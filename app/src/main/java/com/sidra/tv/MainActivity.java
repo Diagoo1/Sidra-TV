@@ -126,6 +126,7 @@ public class MainActivity extends Activity {
     private GlassCard glass(float radius) {
         GlassCard g = new GlassCard(this, px(radius));
         g.source = backdrop;
+        g.tintColor = 0x3D1A1C24;
         g.setLayoutDirection(L.dir(this));
         return g;
     }

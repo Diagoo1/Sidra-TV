@@ -36,7 +36,7 @@ final class ControlLayer extends FrameLayout {
 
     private static final int W = 1920;
     private static final int INK = 0xFF1C1C1E, INK_SUB = 0xFF6E6E73, WHITE_FOCUS = 0xFFF5F5F7;
-    private static final int TILE = 0xB81A1C24;   // rgba(26,28,36,0.72)
+    private static final int TILE = 0x591A1C24;   // the picture shows through: blurred, under a light tint
 
     private final float u;
     private final boolean ar;
@@ -183,7 +183,8 @@ final class ControlLayer extends FrameLayout {
             this.tint = tint;
             float radius = kind == BIG ? 44 : h / 2f;
             card = new GlassCard(c, px(radius));
-            card.photo = false;
+            card.photo = true;
+            card.source = backdrop;
             card.tintColor = TILE;
             card.setLayoutDirection(L.dir(c));
             card.setFocusable(true);
@@ -217,10 +218,10 @@ final class ControlLayer extends FrameLayout {
                 col.setOrientation(LinearLayout.VERTICAL);
                 title.setGravity(Gravity.START);
                 sub.setGravity(Gravity.START);
-                title.setMaxLines(2);
+                title.setMaxLines(1);
                 if (ar) { title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 21 * u); sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 17 * u); }
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                sub.setMaxLines(2);
+                sub.setMaxLines(1);
                 sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 col.addView(title);
                 col.addView(sub);
@@ -249,8 +250,8 @@ final class ControlLayer extends FrameLayout {
                 if (on) ico.setColorFilter(0xFFFFFFFF);
             }
             float s = focused ? (round ? 1.1f : 1.06f) : 1f;
-            card.animate().scaleX(s).scaleY(s).setDuration(200).start();
-            card.setZ(focused ? px(6) : 0);
+            card.animate().scaleX(s).scaleY(s).setDuration(320).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
+            card.lift(focused);
             card.invalidate();
         }
     }
@@ -323,8 +324,9 @@ final class ControlLayer extends FrameLayout {
         head.addView(time, new LinearLayout.LayoutParams(0, px(60), 1f));
         time.setGravity(Gravity.CENTER_VERTICAL);
         final GlassCard tune = new GlassCard(c, px(29));
-        tune.photo = false;
-        tune.tintColor = 0x59788092;
+        tune.photo = true;
+        tune.source = backdrop;
+        tune.tintColor = 0x4D788092;
         tune.setGravity(Gravity.CENTER);
         final ImageView ti = new ImageView(c);
         ti.setImageResource(R.drawable.ic_tune);
@@ -332,7 +334,7 @@ final class ControlLayer extends FrameLayout {
         tune.addView(ti, new LinearLayout.LayoutParams(px(30), px(30)));
         tune.setFocusable(true);
         tune.setClickable(true);
-        tune.setOnFocusChangeListener((v, f) -> { tune.solid = f; tune.tintColor = f ? WHITE_FOCUS : 0x59788092; ti.setColorFilter(f ? INK : 0xFFFFFFFF); tune.animate().scaleX(f ? 1.1f : 1f).scaleY(f ? 1.1f : 1f).setDuration(200).start(); tune.invalidate(); });
+        tune.setOnFocusChangeListener((v, f) -> { tune.solid = f; tune.tintColor = f ? WHITE_FOCUS : 0x4D788092; ti.setColorFilter(f ? INK : 0xFFFFFFFF); tune.animate().scaleX(f ? 1.1f : 1f).scaleY(f ? 1.1f : 1f).setDuration(200).start(); tune.invalidate(); });
         tune.setOnClickListener(v -> { close(); c.startActivity(new Intent(c, SettingsActivity.class)); });
         head.addView(tune, new LinearLayout.LayoutParams(px(58), px(58)));
         gap(head, 14);
@@ -419,7 +421,8 @@ final class ControlLayer extends FrameLayout {
     private View volumeTile() {
         final Context c = getContext();
         final GlassCard t = new GlassCard(c, px(56.5f));
-        t.photo = false;
+        t.photo = true;
+        t.source = backdrop;
         t.tintColor = TILE;
         t.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -451,8 +454,8 @@ final class ControlLayer extends FrameLayout {
             volumeValue.setTextColor(f ? INK : 0xFFFFFFFF);
             volumeTrack.setBackground(Glass.fill(f ? 0x1F000000 : 0x33FFFFFF, px(8)));
             volumeFill.setBackground(Glass.fill(f ? 0xFF1D1D1F : 0xFFFFFFFF, px(8)));
-            t.animate().scaleX(f ? 1.06f : 1f).scaleY(f ? 1.06f : 1f).setDuration(200).start();
-            t.setZ(f ? px(6) : 0);
+            t.animate().scaleX(f ? 1.06f : 1f).scaleY(f ? 1.06f : 1f).setDuration(320).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
+            t.lift(f);
             t.invalidate();
         });
         t.setOnKeyListener((v, key, e) -> {

@@ -45,7 +45,7 @@ final class AppTile extends FrameLayout {
 
     /** called by the owner's focus listener, so the dock can add its own label work */
     void focused(boolean has) {
-        animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).translationZ(has ? 24f : 0f).setDuration(160).start();
+        animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).translationZ(has ? 24f : 0f).setDuration(300).setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
         ring.animate().alpha(has ? 1f : 0f).setDuration(140).start();
     }
 }

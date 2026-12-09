@@ -47,7 +47,10 @@ public class SettingsActivity extends Activity {
         ar = L.ar(this);
         root = new FrameLayout(this);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {0xFF1D3C78, 0xFF0B1A40, 0xFF081538}));
+        final Backdrop bd = new Backdrop(this, 10 * 60_000L);
+        bd.setAlpha(0f);
+        root.addView(bd, new FrameLayout.LayoutParams(1, 1));
+        root.addView(new BlurBg(this, bd), new FrameLayout.LayoutParams(-1, -1));
 
         title = t(52, 0xFFFFFFFF, Fonts.bold(this));
         title.setGravity(Gravity.CENTER);
@@ -60,9 +63,9 @@ public class SettingsActivity extends Activity {
         heroCol.setOrientation(LinearLayout.VERTICAL);
         heroCol.setGravity(Gravity.CENTER_HORIZONTAL);
         heroCard = new FrameLayout(this);
-        heroCard.setBackground(Glass.fill(0x8CFFFFFF, px(120)));
+        heroCard.setBackground(Glass.fill(0x40FFFFFF, px(120)));
         hero = new ImageView(this);
-        hero.setColorFilter(0xC72D374B);
+        hero.setColorFilter(0xE6FFFFFF);
         heroCard.addView(hero, new FrameLayout.LayoutParams(px(300), px(300), Gravity.CENTER));
         heroCol.addView(heroCard, new LinearLayout.LayoutParams(px(560), px(560)));
         desc = t(25, 0xC7FFFFFF, Fonts.medium(this));
@@ -93,6 +96,25 @@ public class SettingsActivity extends Activity {
         root.addView(scroll, sl);
         setContentView(root);
         render(null);
+    }
+
+    /** the photo, blurred (APL's frosted look), under a blue wash */
+    private static final class BlurBg extends View {
+        private final Backdrop bd;
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG), wash = new android.graphics.Paint();
+        private final android.graphics.Rect dst = new android.graphics.Rect();
+        BlurBg(Context c, Backdrop bd) { super(c); this.bd = bd; setWillNotDraw(false); bd.watch(this); }
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); bd.start(); }
+        @Override protected void onDetachedFromWindow() { bd.stop(); bd.unwatch(this); super.onDetachedFromWindow(); }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            int w = getWidth(), h = getHeight();
+            dst.set(0, 0, w, h);
+            cv.drawColor(0xFF0A1A42);
+            if (bd.blurOld != null) { p.setAlpha(255); cv.drawBitmap(bd.blurOld, null, dst, p); }
+            if (bd.blurNew != null) { p.setAlpha(Math.round(255 * bd.blurMix)); cv.drawBitmap(bd.blurNew, null, dst, p); }
+            wash.setShader(new android.graphics.LinearGradient(0, 0, w * 0.45f, h, 0x9E2454A8, 0xD10A1A42, android.graphics.Shader.TileMode.CLAMP));
+            cv.drawRect(0, 0, w, h, wash);
+        }
     }
 
     private static final class ViewGroupLP extends FrameLayout.LayoutParams { ViewGroupLP() { super(-1, -2); } }
@@ -173,26 +195,26 @@ public class SettingsActivity extends Activity {
             title.setText(ar ? "الإعدادات" : "Settings");
             int shown = 0;
             for (Object[] p : Prefs.PARTS) if (Prefs.on(this, (String) p[0])) shown++;
-            first = row(R.drawable.ic_shapes, ar ? "الشاشة الرئيسية" : "Home Screen", L.digits(this, shown + (ar ? " من " : " of ") + Prefs.PARTS.length), ar ? "اختر البطاقات التي تظهر في الشاشة الرئيسية" : "Choose which cards appear on the home screen", true, false, () -> go(CARDS));
-            row(R.drawable.ic_pin, ar ? "الموقع والصلاة" : "Location and Prayer", ar ? "مكة المكرمة" : "Makkah", ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
-            row(R.drawable.ic_globe, ar ? "اللغة" : "Language", ar ? "العربية" : "English", ar ? "تبديل بين العربية والإنجليزية" : "Switch between Arabic and English", false, false, () -> {
+            first = row(R.drawable.ic_h_layout, ar ? "الشاشة الرئيسية" : "Home Screen", L.digits(this, shown + (ar ? " من " : " of ") + Prefs.PARTS.length), ar ? "اختر البطاقات التي تظهر في الشاشة الرئيسية" : "Choose which cards appear on the home screen", true, false, () -> go(CARDS));
+            row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", ar ? "مكة المكرمة" : "Makkah", ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
+            row(R.drawable.ic_h_globe2, ar ? "اللغة" : "Language", ar ? "العربية" : "English", ar ? "تبديل بين العربية والإنجليزية" : "Switch between Arabic and English", false, false, () -> {
                 L.setLang(this, L.ar(this) ? "en" : "ar");
                 Prefs.bump(this);
                 recreate();
             });
-            row(R.drawable.ic_person, ar ? "الملفات الشخصية" : "Profiles", Prefs.profiles(this).get(Prefs.profile(this)), ar ? "لكل ملف بطاقاته وتفضيلاته" : "Each profile keeps its own cards and choices", true, false, () -> go(PROFILES));
-            row(R.drawable.ic_moon, ar ? "شاشة التوقف" : "Screen Saver", ar ? "معاينة" : "Preview", ar ? "صور وآيات وأذكار ومواقيت الصلاة والمناسبات" : "Photos, verses, adhkar, prayer times and occasions", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));
-            row(R.drawable.ic_shapes, ar ? "التطبيقات المخفية" : "Hidden Apps", L.digits(this, String.valueOf(Prefs.hidden(this).size())), ar ? "التطبيقات التي أخفيتها من القائمة" : "Apps you hid from the list", true, false, () -> go(HIDDEN));
-            row(R.drawable.ic_gear, ar ? "النظام" : "System", "", ar ? "إعدادات التلفزيون: الشبكة والصوت والصورة" : "TV settings: network, sound and picture", true, false, () -> {
+            row(R.drawable.ic_h_person2, ar ? "الملفات الشخصية" : "Profiles", Prefs.profiles(this).get(Prefs.profile(this)), ar ? "لكل ملف بطاقاته وتفضيلاته" : "Each profile keeps its own cards and choices", true, false, () -> go(PROFILES));
+            row(R.drawable.ic_h_photos, ar ? "شاشة التوقف" : "Screen Saver", ar ? "معاينة" : "Preview", ar ? "صور وآيات وأذكار ومواقيت الصلاة والمناسبات" : "Photos, verses, adhkar, prayer times and occasions", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));
+            row(R.drawable.ic_h_hide, ar ? "التطبيقات المخفية" : "Hidden Apps", L.digits(this, String.valueOf(Prefs.hidden(this).size())), ar ? "التطبيقات التي أخفيتها من القائمة" : "Apps you hid from the list", true, false, () -> go(HIDDEN));
+            row(R.drawable.ic_h_gear2, ar ? "النظام" : "System", "", ar ? "إعدادات التلفزيون: الشبكة والصوت والصورة" : "TV settings: network, sound and picture", true, false, () -> {
                 try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { }
             });
-            row(R.drawable.ic_info, ar ? "عن سِدرة" : "About", BuildConfig.VERSION_NAME, ar ? "الإصدار والخطوط والإلهام" : "Version, fonts and credits", true, false, () -> go(ABOUT));
+            row(R.drawable.ic_h_info2, ar ? "عن سِدرة" : "About", BuildConfig.VERSION_NAME, ar ? "الإصدار والخطوط والإلهام" : "Version, fonts and credits", true, false, () -> go(ABOUT));
         } else if (page.equals(CARDS)) {
             title.setText(ar ? "الشاشة الرئيسية" : "Home Screen");
             for (final Object[] p : Prefs.PARTS) {
                 final String key = (String) p[0];
                 boolean on = Prefs.on(this, key);
-                View c = row(on ? R.drawable.ic_check : R.drawable.ic_info, (String) p[ar ? 1 : 2], on ? (ar ? "ظاهر" : "Shown") : (ar ? "مخفي" : "Hidden"), ar ? "اضغط لإظهار العنصر أو إخفائه" : "Select to show or hide this element", false, on, () -> {
+                View c = row(R.drawable.ic_h_layout, (String) p[ar ? 1 : 2], on ? (ar ? "ظاهر" : "Shown") : (ar ? "مخفي" : "Hidden"), ar ? "اضغط لإظهار العنصر أو إخفائه" : "Select to show or hide this element", false, on, () -> {
                     Prefs.set(this, key, !Prefs.on(this, key));
                     Prefs.bump(this);
                     render((String) p[ar ? 1 : 2]);

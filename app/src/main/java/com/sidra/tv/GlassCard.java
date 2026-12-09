@@ -25,7 +25,7 @@ class GlassCard extends LinearLayout {
     private final float radius;
     Backdrop source;
     /** APL's glass: ink rgba(26,28,36) at 40% over the blurred photo; the control centre's tiles use 72% and no photo */
-    int tintColor = 0x661A1C24;
+    int tintColor = 0x4D1A1C24;
     /** false: no photo under the tint (the control centre's tiles) */
     boolean photo = true;
     /** the bright focused tile: flat, no sheen, no rim */
@@ -39,6 +39,17 @@ class GlassCard extends LinearLayout {
         setWillNotDraw(false);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(Math.max(1f, radiusPx / 28f));
+    }
+
+    /** a soft shadow under the card while it is raised (focused); drawn by the system, no extra bitmap */
+    void lift(boolean on) {
+        if (on) {
+            setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(android.view.View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); o.setAlpha(1f); }
+            });
+            setElevation(radius * 0.5f);
+            setTranslationZ(radius * 0.4f);
+        } else { setElevation(0); setTranslationZ(0); }
     }
 
     private void shaders(int w, int h) {
