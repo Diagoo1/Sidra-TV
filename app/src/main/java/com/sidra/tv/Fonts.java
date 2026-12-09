@@ -7,7 +7,15 @@ import android.graphics.Typeface;
 final class Fonts {
     private Fonts() { }
 
-    private static Typeface light, regular, medium, bold;
+    private static Typeface light, regular, medium, bold, quran;
+
+    /** the King Fahd Complex's Uthmanic Hafs: the only font that draws the Quran's marks where they belong */
+    static Typeface quran(Context c) {
+        if (quran == null) {
+            try { quran = Typeface.createFromAsset(c.getAssets(), "fonts/UthmanicHafs.ttf"); } catch (RuntimeException e) { quran = regular(c); }
+        }
+        return quran;
+    }
 
     static Typeface light(Context c) { return light != null ? light : (light = load(c, "Light")); }
     static Typeface regular(Context c) { return regular != null ? regular : (regular = load(c, "Regular")); }

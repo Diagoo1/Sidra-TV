@@ -14,7 +14,7 @@ final class Content {
     private Content() { }
 
     static final class Verse { String text, surah; int ayah; }
-    static final class Dhikr { String text, source, when; int count; }
+    static final class Dhikr { String text, source, when; int count; boolean quran; }
 
     private static JSONArray read(Context c, String name) throws IOException, org.json.JSONException {
         try (InputStream in = c.getAssets().open(name)) {
@@ -48,7 +48,7 @@ final class Content {
                 Dhikr d = new Dhikr();
                 d.text = o.optString("uthmani", o.getString("text"));
                 if (d.text.isEmpty()) d.text = o.getString("text");
-                d.source = o.optString("source"); d.when = o.optString("when", "both"); d.count = o.optInt("count", 1);
+                d.quran = !o.optString("quran").isEmpty(); d.source = o.optString("source"); d.when = o.optString("when", "both"); d.count = o.optInt("count", 1);
                 out[i] = d;
             }
             return out;

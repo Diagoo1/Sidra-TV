@@ -56,6 +56,22 @@ final class Weather {
         }
     }
 
+    /** the sentence for the home: «سماء صافية غالباً في مكة المكرمة» */
+    static String sky(Context c, int code) {
+        if (!L.ar(c)) return describe(c, code);
+        if (code == 0) return "سماء صافية";
+        if (code == 1) return "سماء صافية غالباً";
+        if (code == 2) return "غائم جزئياً";
+        if (code == 3) return "سماء غائمة";
+        if (code == 45 || code == 48) return "ضباب";
+        if (code >= 51 && code <= 57) return "رذاذ";
+        if (code >= 61 && code <= 67) return "أمطار";
+        if (code >= 71 && code <= 77) return "ثلوج";
+        if (code >= 80 && code <= 82) return "زخات مطر";
+        if (code >= 95) return "عاصفة رعدية";
+        return "طقس";
+    }
+
     static String describe(Context c, int code) {
         boolean ar = L.ar(c);
         if (code == 0) return ar ? "صافي" : "Clear";

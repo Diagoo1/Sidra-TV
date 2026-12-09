@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
+import android.animation.ValueAnimator;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
@@ -27,6 +29,14 @@ final class Backdrop extends FrameLayout {
     private boolean running, loading;
     private int last = -1;
     private final long everyMs;
+
+    /** the same photo, blurred by scaling it down hard: what the glass cards show behind their text (made once per photo, off the main thread) */
+    Bitmap blurOld, blurNew;
+    float blurMix = 1f;
+    private final List<View> glass = new ArrayList<>();
+    void watch(View v) { if (!glass.contains(v)) glass.add(v); }
+    void unwatch(View v) { glass.remove(v); }
+    private void repaintGlass() { for (View v : glass) v.invalidate(); }
 
     private final Runnable next = new Runnable() {
         @Override public void run() { show(); if (running) main.postDelayed(this, everyMs); }
@@ -65,16 +75,50 @@ final class Backdrop extends FrameLayout {
         final int target = getResources().getDisplayMetrics().widthPixels;
         new Thread(() -> {
             final Bitmap bm = decode(c, file, target);
+            final Bitmap soft = bm == null ? null : blur(bm);
             main.post(() -> {
                 loading = false;
                 if (bm == null || !isAttachedToWindow()) return;
                 final ImageView in = front ? a : b, out = front ? b : a;
                 in.setImageBitmap(bm);
+                blurOld = blurNew != null ? blurNew : soft;
+                blurNew = soft;
+                blurMix = 0f;
+                ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+                va.setDuration(1400);
+                va.addUpdateListener(a -> { blurMix = (Float) a.getAnimatedValue(); repaintGlass(); });
+                va.start();
                 in.animate().alpha(1f).setDuration(1400).start();
                 out.animate().alpha(0f).setDuration(1400).withEndAction(() -> out.setImageDrawable(null)).start();
                 front = !front;
             });
         }, "backdrop").start();
+    }
+
+    private static Bitmap blur(Bitmap src) {
+        int w = Math.max(16, src.getWidth() / 20), h = Math.max(9, src.getHeight() / 20);
+        Bitmap b = Bitmap.createScaledBitmap(src, w, h, true).copy(Bitmap.Config.ARGB_8888, true);
+        int[] px = new int[w * h], tmp = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        for (int pass = 0; pass < 3; pass++) { box(px, tmp, w, h, 2, true); box(tmp, px, w, h, 2, false); }
+        b.setPixels(px, 0, w, 0, 0, w, h);
+        return b;
+    }
+
+    /** a box blur of radius r along one axis, on a small picture (about 100 x 55 points): cheap, and smooth once the picture is scaled up */
+    private static void box(int[] in, int[] out, int w, int h, int r, boolean horizontal) {
+        int len = horizontal ? w : h, lines = horizontal ? h : w;
+        for (int l = 0; l < lines; l++) {
+            for (int i = 0; i < len; i++) {
+                int a = 0, rr = 0, g = 0, bb = 0, n = 0;
+                for (int k = -r; k <= r; k++) {
+                    int j = Math.max(0, Math.min(len - 1, i + k));
+                    int px = in[horizontal ? l * w + j : j * w + l];
+                    a += px >>> 24; rr += (px >> 16) & 255; g += (px >> 8) & 255; bb += px & 255; n++;
+                }
+                out[horizontal ? l * w + i : i * w + l] = ((a / n) << 24) | ((rr / n) << 16) | ((g / n) << 8) | (bb / n);
+            }
+        }
     }
 
     private static Bitmap decode(Context c, String file, int target) {

@@ -29,9 +29,8 @@ final class AppRepo {
     }
 
     private static final String[] POPULAR = {
-        "com.google.android.youtube.tv", "com.netflix.ninja", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus",
-        "com.google.android.youtube.tvunplugged", "com.spotify.tv.android", "com.shahid.tv", "com.android.vending",
-        "com.android.chrome", "com.google.android.apps.tv.launcherx"
+        "com.google.android.youtube.tv", "com.android.vending", "com.android.chrome", "com.netflix.ninja", "com.amazon.amazonvideo.livingroom",
+        "com.disney.disneyplus", "com.shahid.tv", "com.spotify.tv.android"
     };
 
     static List<App> load(Context c) {

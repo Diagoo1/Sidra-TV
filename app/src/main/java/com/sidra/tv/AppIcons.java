@@ -29,12 +29,12 @@ final class AppIcons {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
 
-    static void get(final Context app, final String pkg, final int w, final int h, final Done done) {
+    static void get(final Context app, final String pkg, final String label, final int w, final int h, final Done done) {
         final String key = pkg + "@" + w + "x" + h;
         Bitmap hit = CACHE.get(key);
         if (hit != null) { done.got(hit); return; }
         POOL.execute(() -> {
-            Bitmap b = make(app, pkg, w, h);
+            Bitmap b = make(app, pkg, label, w, h);
             if (b != null) CACHE.put(key, b);
             final Bitmap out = b;
             MAIN.post(() -> done.got(out));
@@ -43,7 +43,7 @@ final class AppIcons {
 
     static void drop() { CACHE.evictAll(); }
 
-    private static Bitmap make(Context c, String pkg, int w, int h) {
+    private static Bitmap make(Context c, String pkg, String label, int w, int h) {
         PackageManager pm = c.getPackageManager();
         try {
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -62,9 +62,18 @@ final class AppIcons {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setShader(new LinearGradient(0, 0, w, h, shade(base, 1.0f), shade(base, 0.55f), Shader.TileMode.CLAMP));
             cv.drawRect(0, 0, w, h, p);
-            int s = Math.round(h * 0.58f);
-            icon.setBounds((w - s) / 2, (h - s) / 2, (w + s) / 2, (h + s) / 2);
+            int s = Math.round(h * 0.62f), top = Math.round(h * 0.09f);
+            icon.setBounds((w - s) / 2, top, (w + s) / 2, top + s);
             icon.draw(cv);
+            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);   // the name, under the icon, as the banner-less tiles of the dock have it
+            tp.setTypeface(Fonts.regular(c));
+            tp.setColor(0xFFF5F1E8);
+            tp.setTextSize(h * 0.085f);
+            tp.setTextAlign(Paint.Align.CENTER);
+            String t = label;
+            while (tp.measureText(t) > w * 0.9f && t.length() > 3) t = t.substring(0, t.length() - 2);
+            if (t.length() < label.length()) t = t + "…";
+            cv.drawText(t, w / 2f, h * 0.93f, tp);
             return out;
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {
             return null;

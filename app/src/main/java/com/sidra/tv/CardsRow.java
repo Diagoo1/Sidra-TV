@@ -1,10 +1,15 @@
 package com.sidra.tv;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -15,26 +20,27 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Prayer times, a verse and the adhkar: plain Views in this process, no page, no script.
- * Rules: nothing is redrawn unless its text changed; the work (times, reading the files) runs on one background thread and only the drawing is posted
- * to the main one; the only motion is a fade (alpha), which the GPU does without a new layout.
+ * Prayer times, a verse and the adhkar: glass cards of plain Views in this process, no page, no script.
+ * Rules: nothing is redrawn unless its text changed; the work runs on one background thread and only the drawing is posted to the main one;
+ * the only motion is a fade (alpha) which the GPU does without a new layout. The Quran is set in the KFGQPC Uthmanic Hafs font, the rest in Cairo.
  */
-final class CardsRow extends LinearLayout {
+final class CardsRow {
     private static final String[] PRAYER_AR = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
     private static final String[] PRAYER_EN = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
     private static final long VERSE_MS = 90_000, DHIKR_MS = 45_000;
 
+    private final Context ctx;
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Random rnd = new Random();
     private final float d;
 
-    private final TextView prayerTitle;
+    final GlassCard prayerBox, verseBox, dhikrBox;
+    private final TextView prayerTitle, verseText, verseRef, dhikrTitle, dhikrWhen, dhikrText, dhikrRef, dhikrCount;
+    private final ImageView dhikrIcon;
+    private final DotsView dots;
     private final TextView[] pName = new TextView[5], pTime = new TextView[5];
     private final View[] pCell = new View[5];
-    private final TextView verseText, verseRef, dhikrTitle, dhikrText, dhikrRef;
-    final LinearLayout prayerBox;
-    final LinearLayout verseBox, dhikrBox;
 
     private Content.Verse[] verses;
     private Content.Dhikr[] adhkar;
@@ -49,95 +55,124 @@ final class CardsRow extends LinearLayout {
         @Override public void run() { rotateDhikr(); if (running) main.postDelayed(this, DHIKR_MS); }
     };
 
-    CardsRow(Context c) {
-        super(c);
+    CardsRow(Context c, Backdrop backdrop) {
+        ctx = c;
         d = c.getResources().getDisplayMetrics().widthPixels / 1280f;
-        setOrientation(HORIZONTAL);
-        setClipChildren(false);
+        final boolean ar = L.ar(c);
 
-        // prayer card
-        prayerBox = card(c);
-        LinearLayout prayer = prayerBox;
-        prayerTitle = label(c, 12, Glass.GOLD, Fonts.medium(c));
-        prayer.addView(prayerTitle);
+        // ---- prayer ----
+        prayerBox = card(backdrop);
+        prayerTitle = label(13, Glass.TEXT, Fonts.medium(c));
+        prayerBox.addView(header(prayerTitle, null, 0, null));
         LinearLayout cols = new LinearLayout(c);
-        cols.setOrientation(HORIZONTAL);
         cols.setLayoutDirection(L.dir(c));
-        cols.setPadding(0, dp(4), 0, 0);
+        cols.setPadding(0, dp(6), 0, 0);
         for (int i = 0; i < 5; i++) {
             LinearLayout cell = new LinearLayout(c);
-            cell.setOrientation(VERTICAL);
+            cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            cell.setPadding(dp(2), dp(3), dp(2), dp(3));
-            pName[i] = label(c, 13, Glass.TEXT, Fonts.medium(c));
-            pTime[i] = label(c, 11, Glass.SUB, Fonts.regular(c));
+            cell.setPadding(dp(2), dp(4), dp(2), dp(4));
+            pName[i] = label(13, Glass.TEXT, Fonts.medium(c));
+            pTime[i] = label(11, Glass.SUB, Fonts.regular(c));
             pName[i].setGravity(Gravity.CENTER);
             pTime[i].setGravity(Gravity.CENTER);
             cell.addView(pName[i]);
             cell.addView(pTime[i]);
             pCell[i] = cell;
-            cols.addView(cell, new LayoutParams(0, -2, 1f));
+            cols.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
         }
-        prayer.addView(cols);
+        prayerBox.addView(cols);
 
-        // verse card
-        verseBox = card(c);
-        TextView vt = label(c, 12, Glass.GOLD, Fonts.medium(c));
-        vt.setText(L.ar(c) ? "آية كريمة" : "Verse");
-        verseText = label(c, 17, Glass.TEXT, Fonts.regular(c));
-        verseText.setMaxLines(3);
-        verseText.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        verseText.setLineSpacing(0, 1.12f);
-        verseText.setPadding(0, dp(4), 0, dp(3));
-        verseRef = label(c, 11, Glass.SUB, Fonts.regular(c));
-        verseBox.addView(vt);
-        verseBox.addView(verseText);
+        // ---- verse ----
+        verseBox = card(backdrop);
+        TextView vt = label(13, Glass.TEXT, Fonts.medium(c));
+        vt.setText(ar ? "آية كريمة" : "Verse");
+        verseBox.addView(header(vt, null, 0, null));
+        verseText = fitted(Fonts.quran(c), 14, 24);
+        verseText.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        verseBox.addView(verseText, new LinearLayout.LayoutParams(-1, 0, 1f));
+        verseRef = label(11, Glass.TEXT, Fonts.regular(c));
         verseBox.addView(verseRef);
 
-        // adhkar card
-        dhikrBox = card(c);
-        dhikrTitle = label(c, 12, Glass.GOLD, Fonts.medium(c));
-        dhikrText = label(c, 14, Glass.TEXT, Fonts.regular(c));
-        dhikrText.setMaxLines(3);
-        dhikrText.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        dhikrText.setLineSpacing(0, 1.12f);
-        dhikrText.setPadding(0, dp(4), 0, dp(3));
-        dhikrRef = label(c, 11, Glass.SUB, Fonts.regular(c));
-        dhikrBox.addView(dhikrTitle);
-        dhikrBox.addView(dhikrText);
-        dhikrBox.addView(dhikrRef);
+        // ---- adhkar ----
+        dhikrBox = card(backdrop);
+        dhikrTitle = label(13, Glass.TEXT, Fonts.medium(c));
+        dhikrWhen = label(11, Glass.SUB, Fonts.regular(c));
+        dhikrIcon = new ImageView(c);
+        dhikrIcon.setColorFilter(Glass.TEXT);
+        dhikrBox.addView(header(dhikrTitle, dhikrIcon, R.drawable.ic_moon, dhikrWhen));
+        dhikrText = fitted(Fonts.regular(c), 12, 19);
+        dhikrText.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        dhikrBox.addView(dhikrText, new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout foot = new LinearLayout(c);
+        foot.setLayoutDirection(L.dir(c));
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        dhikrRef = label(11, Glass.TEXT, Fonts.regular(c));
+        dhikrCount = label(11, Glass.SUB, Fonts.regular(c));
+        dhikrCount.setGravity(Gravity.CENTER);
+        dots = new DotsView(c, d);
+        foot.addView(dhikrRef);
+        foot.addView(dhikrCount, new LinearLayout.LayoutParams(0, -2, 1f));
+        foot.addView(dots);
+        dhikrBox.addView(foot);
     }
 
     private int dp(float v) { return Math.round(v * d); }
 
-    private LayoutParams lp(float weight, int marginStart) {
-        LayoutParams p = new LayoutParams(0, dp(190), weight);
-        p.setMarginStart(marginStart);
-        return p;
+    private GlassCard card(Backdrop b) {
+        GlassCard g = new GlassCard(ctx, dp(18));
+        g.source = b;
+        g.setOrientation(LinearLayout.VERTICAL);
+        g.setLayoutDirection(L.dir(ctx));
+        g.setPadding(dp(14), dp(10), dp(14), dp(10));
+        return g;
     }
 
-    private LinearLayout card(Context c) {
-        LinearLayout l = new LinearLayout(c);
-        l.setOrientation(VERTICAL);
-        l.setLayoutDirection(L.dir(c));
-        l.setPadding(dp(14), dp(8), dp(14), dp(8));
-        l.setBackground(Glass.panel(dp(22)));
-        return l;
-    }
-
-    private TextView label(Context c, int sp, int color, android.graphics.Typeface face) {
-        TextView t = new TextView(c);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sp * d);
+    private TextView label(int sp, int color, android.graphics.Typeface face) {
+        TextView t = new TextView(ctx);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp * d);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);
+        t.setLayoutDirection(L.dir(ctx));
         return t;
     }
 
-    /** the times for today, worked out off the main thread, painted only if the next prayer or the minute count changed */
+    /** text that shrinks until all of it fits the room the card gives it */
+    private TextView fitted(android.graphics.Typeface face, int minSp, int maxSp) {
+        TextView t = label(maxSp, Glass.TEXT, face);
+        t.setAutoSizeTextTypeUniformWithConfiguration(dp(minSp), dp(maxSp), Math.max(1, dp(1)), TypedValue.COMPLEX_UNIT_PX);
+        t.setLineSpacing(0, 1.15f);
+        t.setPadding(0, dp(4), 0, dp(4));
+        return t;
+    }
+
+    /** the title, a thin line that fades out, and what goes at the far end (an icon at the start, a note at the end) */
+    private LinearLayout header(TextView title, ImageView icon, int iconRes, TextView note) {
+        LinearLayout h = new LinearLayout(ctx);
+        h.setLayoutDirection(L.dir(ctx));
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        if (icon != null) {
+            icon.setImageResource(iconRes);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(16), dp(16));
+            ip.setMarginEnd(dp(6));
+            h.addView(icon, ip);
+        }
+        h.addView(title);
+        View line = new View(ctx);
+        line.setBackground(new GradientDrawable(L.ar(ctx) ? GradientDrawable.Orientation.RIGHT_LEFT : GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0x66FFFFFF, 0x00FFFFFF}));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.max(1, dp(1)), 1f);
+        lp.setMarginStart(dp(10));
+        lp.setMarginEnd(dp(10));
+        h.addView(line, lp);
+        if (note != null) h.addView(note);
+        return h;
+    }
+
+    // ---------- prayer ----------
+
     void refreshPrayer() {
-        final Context c = getContext();
-        final boolean ar = L.ar(c);
+        final boolean ar = L.ar(ctx);
         bg.execute(() -> {
             Calendar now = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Riyadh"));
             double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
@@ -147,15 +182,15 @@ final class CardsRow extends LinearLayout {
             int next = -1;
             for (int i = 0; i < 5; i++) if (t[idx[i]] > nowH) { next = i; break; }
             double untilH;
-            if (next == -1) {   // after Isha: Fajr tomorrow
+            if (next == -1) {
                 double[] tm = PrayerTimes.compute(today.plusDays(1), PrayerTimes.MECCA_LAT, PrayerTimes.MECCA_LNG, PrayerTimes.MECCA_TZ);
                 untilH = tm[0] + 24 - nowH;
             } else untilH = t[idx[next]] - nowH;
             int mins = (int) Math.round(untilH * 60);
             final String[] times = new String[5];
-            for (int i = 0; i < 5; i++) times[i] = clock12(c, t[idx[i]]);
+            for (int i = 0; i < 5; i++) times[i] = clock12(t[idx[i]]);
             final int nextIdx = next == -1 ? 0 : next;
-            final String title = (ar ? "الصلاة القادمة · " : "Next · ") + (ar ? PRAYER_AR : PRAYER_EN)[idx[nextIdx]] + (ar ? " بعد " : " in ") + span(c, mins);
+            final String title = (ar ? PRAYER_AR : PRAYER_EN)[idx[nextIdx]] + (ar ? " بعد " : " in ") + span(mins);
             final String key = title + times[0];
             main.post(() -> paintPrayer(key, title, times, nextIdx));
         });
@@ -164,35 +199,38 @@ final class CardsRow extends LinearLayout {
     private void paintPrayer(String key, String title, String[] times, int next) {
         if (key.equals(lastPrayerKey)) return;
         lastPrayerKey = key;
-        boolean ar = L.ar(getContext());
+        boolean ar = L.ar(ctx);
         prayerTitle.setText(title);
         int[] idx = {0, 2, 3, 4, 5};
         for (int i = 0; i < 5; i++) {
             pName[i].setText((ar ? PRAYER_AR : PRAYER_EN)[idx[i]]);
             pTime[i].setText(times[i]);
             boolean on = i == next;
-            pName[i].setTextColor(on ? Glass.GOLD : Glass.TEXT);
-            pCell[i].setBackground(on ? Glass.fill(0x26D9B25F, dp(12)) : null);
+            pName[i].setTextColor(on ? Glass.TEXT : 0x99F5F1E8);
+            pTime[i].setTextColor(on ? Glass.TEXT : 0x80F5F1E8);
+            if (on) {
+                GradientDrawable g = Glass.fill(0x26FFFFFF, dp(10));
+                g.setStroke(Math.max(1, dp(1)), 0x80FFFFFF);
+                pCell[i].setBackground(g);
+            } else pCell[i].setBackground(null);
         }
     }
 
-    private static String clock12(Context c, double h) {
-        int total = (int) Math.round(h * 60);
-        int hh = (total / 60) % 24, mm = total % 60;
-        int h12 = hh % 12 == 0 ? 12 : hh % 12;
-        String s = h12 + ":" + (mm < 10 ? "0" : "") + mm + (L.ar(c) ? (hh < 12 ? " ص" : " م") : (hh < 12 ? " AM" : " PM"));
-        return L.digits(c, s);
+    private String clock12(double h) {
+        int total = (int) Math.round(h * 60), hh = (total / 60) % 24, mm = total % 60, h12 = hh % 12 == 0 ? 12 : hh % 12;
+        return L.digits(ctx, h12 + ":" + (mm < 10 ? "0" : "") + mm + (L.ar(ctx) ? (hh < 12 ? " ص" : " م") : (hh < 12 ? " AM" : " PM")));
     }
 
-    private static String span(Context c, int mins) {
-        boolean ar = L.ar(c);
+    private String span(int mins) {
+        boolean ar = L.ar(ctx);
         int h = mins / 60, m = mins % 60;
-        String s = h > 0 ? (ar ? h + " س " + m + " د" : h + "h " + m + "m") : (ar ? m + " د" : m + " min");
-        return L.digits(c, s);
+        return L.digits(ctx, h > 0 ? (ar ? h + " س و " + m + " د" : h + "h " + m + "m") : (ar ? m + " د" : m + " min"));
     }
+
+    // ---------- verse and adhkar ----------
 
     private void load() {
-        final Context c = getContext().getApplicationContext();
+        final Context c = ctx.getApplicationContext();
         bg.execute(() -> {
             final Content.Verse[] v = Content.verses(c);
             final Content.Dhikr[] a = Content.adhkar(c);
@@ -200,6 +238,7 @@ final class CardsRow extends LinearLayout {
                 verses = v; adhkar = a;
                 vi = v.length == 0 ? 0 : rnd.nextInt(v.length);
                 di = 0;
+                dots.setCount(Math.min(12, Math.max(1, a.length)));
                 if (running) { rotateVerse(); rotateDhikr(); scheduleRotations(); }
             });
         });
@@ -209,32 +248,40 @@ final class CardsRow extends LinearLayout {
         if (verses == null || verses.length == 0) return;
         final Content.Verse v = verses[vi++ % verses.length];
         fade(verseBox, () -> {
-            verseText.setText("﴿" + v.text + "﴾");
-            verseRef.setText(v.surah + " · " + L.digits(getContext(), String.valueOf(v.ayah)));
+            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+            sb.append("﴿").setSpan(new FontSpan(Fonts.regular(ctx)), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.append(v.text);
+            sb.append("﴾").setSpan(new FontSpan(Fonts.regular(ctx)), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            verseText.setText(sb);
+            verseRef.setText(v.surah + " · " + L.digits(ctx, String.valueOf(v.ayah)));
         });
     }
 
     private void rotateDhikr() {
         if (adhkar == null || adhkar.length == 0) return;
-        boolean morning = Dates.morning(Calendar.getInstance());
+        final boolean morning = Dates.morning(Calendar.getInstance());
         Content.Dhikr pick = null;
+        int at = di;
         for (int tries = 0; tries < adhkar.length && pick == null; tries++) {
             Content.Dhikr x = adhkar[di++ % adhkar.length];
             if (x.when.equals("both") || x.when.equals(morning ? "morning" : "evening") || (!morning && x.when.equals("night"))) pick = x;
         }
         if (pick == null) return;
         final Content.Dhikr p = pick;
-        final boolean ar = L.ar(getContext());
+        final int pos = (di - 1) % Math.max(1, dots.count);
+        final boolean ar = L.ar(ctx);
         fade(dhikrBox, () -> {
             dhikrTitle.setText(ar ? (morning ? "أذكار الصباح" : "أذكار المساء") : (morning ? "Morning adhkar" : "Evening adhkar"));
+            dhikrIcon.setImageResource(morning ? R.drawable.ic_sun : R.drawable.ic_moon);
+            dhikrWhen.setText(morning ? (ar ? "حتى الضحى" : "until Duha") : (ar ? "حتى الفجر" : "until Fajr"));
+            dhikrText.setTypeface(p.quran ? Fonts.quran(ctx) : Fonts.regular(ctx));
             dhikrText.setText(p.text);
-            String r = p.source.isEmpty() ? "" : p.source;
-            if (p.count > 1) r = (r.isEmpty() ? "" : r + " · ") + (ar ? "×" : "×") + L.digits(getContext(), String.valueOf(p.count));
-            dhikrRef.setText(r);
+            dhikrRef.setText(p.source);
+            dhikrCount.setText(p.count > 1 ? (ar ? L.digits(ctx, p.count + " مرات") : p.count + " times") : (ar ? "مرة واحدة" : "Once"));
+            dots.setIndex(pos);
         });
     }
 
-    /** a fade out, the swap of the text, a fade in: alpha only */
     private void fade(final View box, final Runnable swap) {
         if (box.getAlpha() < 0.1f || box.getWindowToken() == null) { swap.run(); box.setAlpha(1f); return; }
         box.animate().alpha(0f).setDuration(350).withEndAction(() -> { swap.run(); box.animate().alpha(1f).setDuration(450).start(); }).start();
@@ -259,5 +306,28 @@ final class CardsRow extends LinearLayout {
         running = false;
         main.removeCallbacks(nextVerse);
         main.removeCallbacks(nextDhikr);
+    }
+
+    /** a row of small dots, one lit: where this one stands among the adhkar */
+    private static final class DotsView extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float u;
+        int count = 12, index;
+
+        DotsView(Context c, float unit) { super(c); u = unit; setMinimumHeight(Math.round(8 * u)); }
+
+        void setCount(int n) { count = n; requestLayout(); invalidate(); }
+        void setIndex(int i) { if (i != index) { index = i; invalidate(); } }
+
+        @Override
+        protected void onMeasure(int w, int h) { setMeasuredDimension(Math.round(count * 12 * u), Math.round(10 * u)); }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            for (int i = 0; i < count; i++) {
+                p.setColor(i == index ? 0xFFFFFFFF : 0x59FFFFFF);
+                c.drawCircle((i + 0.5f) * 12 * u, getHeight() / 2f, (i == index ? 3.2f : 2.6f) * u, p);
+            }
+        }
     }
 }
