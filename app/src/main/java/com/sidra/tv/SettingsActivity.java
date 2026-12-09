@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked";
     private static final int W = 1920;
 
     private float u;
@@ -206,6 +206,7 @@ public class SettingsActivity extends Activity {
             });
             row(R.drawable.ic_h_person2, ar ? "الملفات الشخصية" : "Profiles", Prefs.profiles(this).get(Prefs.profile(this)), ar ? "لكل ملف بطاقاته وتفضيلاته" : "Each profile keeps its own cards and choices", true, false, () -> go(PROFILES));
             row(R.drawable.ic_h_photos, ar ? "شاشة التوقف" : "Screen Saver", ar ? "معاينة" : "Preview", ar ? "صور وآيات وأذكار ومواقيت الصلاة والمناسبات" : "Photos, verses, adhkar, prayer times and occasions", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));
+            row(R.drawable.ic_lock, ar ? "الرقابة الأبوية" : "Parental Control", Guard.hasPin(this) ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"), ar ? "رمز سري يقفل تطبيقات تختارها والإعدادات" : "A PIN that locks the apps you choose, and the settings", true, false, () -> go(PARENT));
             row(R.drawable.ic_h_hide, ar ? "التطبيقات المخفية" : "Hidden Apps", L.digits(this, String.valueOf(Prefs.hidden(this).size())), ar ? "التطبيقات التي أخفيتها من القائمة" : "Apps you hid from the list", true, false, () -> go(HIDDEN));
             row(R.drawable.ic_h_gear2, ar ? "النظام" : "System", "", ar ? "إعدادات التلفزيون: الشبكة والصوت والصورة" : "TV settings: network, sound and picture", true, false, () -> {
                 try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { }
@@ -269,6 +270,25 @@ public class SettingsActivity extends Activity {
                 else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
                 list.postDelayed(() -> render(null), 600);
             });
+        } else if (page.equals(PARENT)) {
+            title.setText(ar ? "الرقابة الأبوية" : "Parental Control");
+            if (!Guard.hasPin(this)) {
+                first = row(R.drawable.ic_lock, ar ? "تعيين رمز" : "Set a PIN", "", ar ? "رمز من ٤ أرقام. بعده تقفل التطبيقات والإعدادات" : "A 4-digit PIN. Then you can lock apps and the settings", false, false, () -> Guard.create(this, pin -> { Guard.setPin(this, pin); render(null); }));
+            } else {
+                first = row(R.drawable.ic_shapes, ar ? "التطبيقات المقفلة" : "Locked apps", L.digits(this, String.valueOf(Guard.locked(this).size())), ar ? "اختر التطبيقات التي تطلب الرمز قبل فتحها" : "Choose the apps that ask for the PIN", true, false, () -> go(LOCKED));
+                row(R.drawable.ic_lock, ar ? "تغيير الرمز" : "Change the PIN", "", ar ? "اكتب الرمز الحالي ثم الجديد" : "Type the current PIN, then the new one", false, false, () -> Guard.ask(this, () -> Guard.create(this, pin -> { Guard.setPin(this, pin); render(null); })));
+                row(R.drawable.ic_remove, ar ? "إيقاف الرقابة" : "Turn off", "", ar ? "يمسح الرمز ويفتح كل التطبيقات" : "Removes the PIN and unlocks every app", false, false, () -> Guard.ask(this, () -> { Guard.clear(this); render(null); }));
+            }
+        } else if (page.equals(LOCKED)) {
+            title.setText(ar ? "التطبيقات المقفلة" : "Locked apps");
+            for (final AppRepo.App ap : AppRepo.load(this)) {
+                final boolean lk = Guard.locked(this).contains(ap.pkg);
+                View c = row(R.drawable.ic_lock, ap.label, lk ? (ar ? "مقفل" : "Locked") : "", ar ? "اضغط للقفل أو الفتح" : "Select to lock or unlock", false, lk, () -> {
+                    Guard.setLocked(this, ap.pkg, !Guard.locked(this).contains(ap.pkg));
+                    render(ap.label);
+                });
+                if (first == null) first = c;
+            }
         } else if (page.equals(RADIO)) {
             title.setText(ar ? "إذاعات القرآن" : "Quran Radio");
             for (final Reciters.Station st : Reciters.stations(this)) {
@@ -415,6 +435,7 @@ public class SettingsActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
+        else if (page.equals(LOCKED)) { page = PARENT; render(null); }
         else if (page.equals(RECITER) || page.equals(SURAH) || page.equals(RADIO)) { page = QURAN; render(null); }
         else if (page.equals(QURAN)) { page = HOME; render(null); }
         else if (page.equals(ALERT)) { PrayerAlarm.schedule(this); page = HOME; render(null); }

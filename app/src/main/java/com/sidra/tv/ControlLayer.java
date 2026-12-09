@@ -338,7 +338,7 @@ final class ControlLayer extends FrameLayout {
         tune.setFocusable(true);
         tune.setClickable(true);
         tune.setOnFocusChangeListener((v, f) -> { tune.solid = f; tune.tintColor = f ? WHITE_FOCUS : 0x4D788092; ti.setColorFilter(f ? INK : 0xFFFFFFFF); tune.animate().scaleX(f ? 1.1f : 1f).scaleY(f ? 1.1f : 1f).setDuration(200).start(); tune.invalidate(); });
-        tune.setOnClickListener(v -> { close(); c.startActivity(new Intent(c, SettingsActivity.class)); });
+        tune.setOnClickListener(v -> { close(); Guard.ask(c, () -> c.startActivity(new Intent(c, SettingsActivity.class))); });
         head.addView(tune, new LinearLayout.LayoutParams(px(58), px(58)));
         gap(head, 14);
         final ImageView avatar = new ImageView(c);
@@ -396,7 +396,7 @@ final class ControlLayer extends FrameLayout {
         LinearLayout r5 = row(col, 14);
         r5.addView(new T(R.drawable.ic_image, ar ? "شاشة التوقف" : "Screensaver", ar ? "ابدأ" : "Start", 0, PILL, 240, 113, () -> { close(); launch(new Intent(c, SaverPreview.class)); }).card);
         gap(r5, 14);
-        r5.addView(new T(R.drawable.ic_gear, ar ? "الإعدادات" : "Settings", ar ? "كل الإعدادات" : "All settings", 0, PILL, 240, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class)); }).card);
+        r5.addView(new T(R.drawable.ic_gear, ar ? "الإعدادات" : "Settings", ar ? "كل الإعدادات" : "All settings", 0, PILL, 240, 113, () -> { close(); Guard.ask(c, () -> c.startActivity(new Intent(c, SettingsActivity.class))); }).card);
 
         LinearLayout r6 = row(col, 0);
         r6.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);

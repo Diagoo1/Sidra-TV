@@ -328,7 +328,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
         lp.setMarginEnd(endMargin);
         t.setLayoutParams(lp);
-        t.setOnClickListener(v -> { try { startActivity(a.launch()); } catch (RuntimeException ignored) { } });
+        t.setOnClickListener(v -> {
+            Runnable go = () -> { try { startActivity(a.launch()); } catch (RuntimeException ignored) { } };
+            if (Guard.isLocked(this, a.pkg)) Guard.ask(this, go); else go.run();
+        });
         t.setLongClickable(true);
         t.setOnLongClickListener(v -> { appMenu(a); return true; });
         return t;
@@ -407,6 +410,12 @@ public class MainActivity extends Activity {
             first = menuRow(box, dlg, R.drawable.ic_remove, ar ? "إزالة من الدوك" : "Remove from the dock", () -> { favs.remove(app.pkg); Prefs.setFavourites(this, favs); refreshHome(null); });
             if (at > 0) menuRow(box, dlg, ar ? R.drawable.ic_arrow_r : R.drawable.ic_arrow_l, ar ? "تحريك لليمين" : "Move earlier", () -> { java.util.Collections.swap(favs, at, at - 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
             if (at < favs.size() - 1) menuRow(box, dlg, ar ? R.drawable.ic_arrow_l : R.drawable.ic_arrow_r, ar ? "تحريك لليسار" : "Move later", () -> { java.util.Collections.swap(favs, at, at + 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
+        }
+        if (Guard.hasPin(this)) {
+            final boolean lk = Guard.isLocked(this, app.pkg);
+            menuRow(box, dlg, R.drawable.ic_lock, lk ? (ar ? "فتح القفل" : "Unlock this app") : (ar ? "قفل التطبيق بالرمز" : "Lock with the PIN"), () -> {
+                if (lk) Guard.ask(this, () -> Guard.setLocked(this, app.pkg, false)); else Guard.setLocked(this, app.pkg, true);
+            });
         }
         menuRow(box, dlg, R.drawable.ic_h_hide, ar ? "إخفاء من القائمة" : "Hide from the list", () -> {
             java.util.Set<String> h = Prefs.hidden(this);
