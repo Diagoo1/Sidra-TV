@@ -35,6 +35,8 @@ public class PrayerBanner extends Service {
     private WindowManager wm;
     private View view;
     private Ringtone tone;
+    private final Streamer streamer = new Streamer();
+    private boolean adhanPlaying, bannerGone;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -126,9 +128,18 @@ public class PrayerBanner extends Service {
         };
         tick.run();
 
-        if (PrayerAlarm.sound(this)) playTone();
+        int mode = PrayerAlarm.soundMode(this);
+        if (mode == 1) playTone();
+        else if (mode == 2 && !Streamer.otherAudioPlaying(this)) {
+            adhanPlaying = true;
+            streamer.playRaw(this, PrayerAlarm.adhanRes(this, prayer), failed -> { adhanPlaying = false; if (bannerGone) stopSelf(); });
+        }
         h.postDelayed(() -> {
-            if (view != null) view.animate().alpha(0f).translationY(-60 * u).setDuration(300).withEndAction(this::stopSelf).start();
+            if (view != null) view.animate().alpha(0f).translationY(-60 * u).setDuration(300).withEndAction(() -> {
+                bannerGone = true;
+                if (view != null) { try { wm.removeView(view); } catch (RuntimeException ignored) { } view = null; }
+                if (!adhanPlaying) stopSelf();   // the adhan, if it is playing, is let finish
+            }).start();
         }, secs * 1000L);
     }
 
@@ -156,6 +167,7 @@ public class PrayerBanner extends Service {
     @Override
     public void onDestroy() {
         h.removeCallbacksAndMessages(null);
+        streamer.stop();
         if (tone != null) try { tone.stop(); } catch (RuntimeException ignored) { }
         if (view != null) try { wm.removeView(view); } catch (RuntimeException ignored) { }
         super.onDestroy();

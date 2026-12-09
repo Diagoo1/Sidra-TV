@@ -25,7 +25,21 @@ final class PrayerAlarm {
 
     static boolean enabled(Context c) { return Prefs.get(c, "alert_on", "0").equals("1"); }
     static int seconds(Context c) { try { return Integer.parseInt(Prefs.get(c, "alert_secs", "15")); } catch (NumberFormatException e) { return 15; } }
-    static boolean sound(Context c) { return Prefs.get(c, "alert_sound", "1").equals("1"); }
+    /** 0 silent, 1 short tone, 2 the adhan */
+    static int soundMode(Context c) { try { return Integer.parseInt(Prefs.get(c, "alert_sound", "1")); } catch (NumberFormatException e) { return 1; } }
+    /** the voices kept in the app: Makkah, Egypt, Al-Aqsa, Oman. Fajr has its own recording (with «الصلاة خير من النوم») for Makkah and Egypt */
+    static final String[] VOICES_AR = {"الحرم المكي", "مصر", "المسجد الأقصى", "عُمان"};
+    static final String[] VOICES_EN = {"Makkah", "Egypt", "Al-Aqsa", "Oman"};
+    static int voice(Context c) { try { return Math.max(0, Math.min(3, Integer.parseInt(Prefs.get(c, "adhan_voice", "0")))); } catch (NumberFormatException e) { return 0; } }
+    static int adhanRes(Context c, int prayer) {
+        boolean fajr = prayer == 0;
+        switch (voice(c)) {
+            case 1: return fajr ? R.raw.adhan_egypt_fajr : R.raw.adhan_egypt;
+            case 2: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_aqsa;
+            case 3: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_oman;
+            default: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_makkah;
+        }
+    }
     static boolean prayerOn(Context c, int i) { return Prefs.get(c, KEYS[i], "1").equals("1"); }
 
     /** minutes from the adhan to the iqama, as the home's banner uses */

@@ -3,3 +3,8 @@
 - 3D avatars: Microsoft Fluent Emoji (MIT), picked from APL Launcher's copy.
 - Fonts: Cairo (OFL), KFGQPC Uthmanic Hafs.
 - Icons: Google Material Design Icons (Apache 2.0), https://github.com/google/material-design-icons
+
+## Audio (streamed, not bundled)
+- Quran recitations and the reciters list: [mp3quran.net](https://mp3quran.net) public API. Surah names from the same API.
+- Adhan (kept in the app): "Azaan of World Mosques", Internet Archive (https://archive.org/details/azaan-of-world-mosques_202608), Public Domain Mark 1.0.
+- Reciters: the curated list shared with the Riwaq launcher.

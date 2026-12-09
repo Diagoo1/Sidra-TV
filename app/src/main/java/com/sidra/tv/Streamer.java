@@ -1,0 +1,50 @@
+package com.sidra.tv;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+
+/** One stream from a URL, played only while it is needed; released as soon as it ends. */
+final class Streamer {
+    interface Done { void end(boolean failed); }
+
+    private MediaPlayer mp;
+
+    static boolean otherAudioPlaying(Context c) {
+        return ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).isMusicActive();
+    }
+
+    void play(String url, Done done) {
+        stop();
+        try {
+            mp = new MediaPlayer();
+            mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            mp.setDataSource(url);
+            mp.setOnPreparedListener(MediaPlayer::start);
+            mp.setOnCompletionListener(p -> { release(); done.end(false); });
+            mp.setOnErrorListener((p, w, e) -> { release(); done.end(true); return true; });
+            mp.prepareAsync();
+        } catch (Exception e) { release(); done.end(true); }
+    }
+
+    /** a recording kept inside the app: no internet */
+    void playRaw(Context c, int res, Done done) {
+        stop();
+        try {
+            mp = MediaPlayer.create(c, res, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(), 0);
+            if (mp == null) { done.end(true); return; }
+            mp.setOnCompletionListener(p -> { release(); done.end(false); });
+            mp.setOnErrorListener((p, w, e) -> { release(); done.end(true); return true; });
+            mp.start();
+        } catch (RuntimeException e) { release(); done.end(true); }
+    }
+
+    boolean active() { return mp != null; }
+
+    void stop() { release(); }
+
+    private void release() {
+        if (mp != null) { try { mp.release(); } catch (RuntimeException ignored) { } mp = null; }
+    }
+}

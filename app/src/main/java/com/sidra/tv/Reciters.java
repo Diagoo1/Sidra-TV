@@ -1,0 +1,50 @@
+package com.sidra.tv;
+
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/** The reciters (a curated list in the app, their audio streams from mp3quran.net), and the names of the 114 surahs. */
+final class Reciters {
+    private Reciters() { }
+
+    static final class Reciter { String id, name, server; }
+
+    /** the curated list kept in the app (assets/quran/reciters.json): no call is needed to choose a reciter */
+    static List<Reciter> load(Context c) {
+        List<Reciter> out = new ArrayList<>();
+        try (InputStream in = c.getAssets().open("quran/reciters.json")) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            for (int n; (n = in.read(b)) > 0; ) bo.write(b, 0, n);
+            JSONArray a = new JSONObject(bo.toString("UTF-8")).getJSONArray("reciters");
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject r = a.getJSONObject(i);
+                Reciter x = new Reciter();
+                x.id = r.getString("id"); x.name = L.ar(c) ? r.getString("name") : r.optString("en", r.getString("name")); x.server = r.getString("server");
+                out.add(x);
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    static String[] surahNames(Context c) {
+        try (InputStream in = c.getAssets().open(L.ar(c) ? "suwar_ar.json" : "suwar_en.json")) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            for (int r; (r = in.read(b)) > 0; ) bo.write(b, 0, r);
+            JSONArray a = new JSONArray(bo.toString("UTF-8"));
+            String[] n = new String[a.length()];
+            for (int i = 0; i < n.length; i++) n[i] = a.getString(i);
+            return n;
+        } catch (Exception e) { return new String[0]; }
+    }
+
+    static String url(String server, int surah) { return server + String.format(java.util.Locale.US, "%03d.mp3", surah); }
+}

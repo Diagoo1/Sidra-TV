@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah";
     private static final int W = 1920;
 
     private float u;
@@ -198,6 +198,7 @@ public class SettingsActivity extends Activity {
             first = row(R.drawable.ic_h_layout, ar ? "الشاشة الرئيسية" : "Home Screen", L.digits(this, shown + (ar ? " من " : " of ") + Prefs.PARTS.length), ar ? "اختر البطاقات التي تظهر في الشاشة الرئيسية" : "Choose which cards appear on the home screen", true, false, () -> go(CARDS));
             row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", Place.name(this), ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
             row(R.drawable.ic_bell, ar ? "تنبيه الصلاة" : "Prayer Reminder", PrayerAlarm.enabled(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار في أعلى الشاشة عند دخول وقت الصلاة" : "A banner at the top of the screen when a prayer is due", true, false, () -> go(ALERT));
+            row(R.drawable.ic_book, ar ? "التلاوة" : "Recitation", Prefs.get(this, "reciter_name", "").isEmpty() ? (ar ? "اختر قارئاً" : "Choose a reciter") : Prefs.get(this, "reciter_name", ""), ar ? "استمع إلى القرآن الكريم من الإنترنت بصوت القارئ الذي تختاره" : "Listen to the Quran, streamed in the voice of the reciter you pick", true, false, () -> go(QURAN));
             row(R.drawable.ic_h_globe2, ar ? "اللغة" : "Language", ar ? "العربية" : "English", ar ? "تبديل بين العربية والإنجليزية" : "Switch between Arabic and English", false, false, () -> {
                 L.setLang(this, L.ar(this) ? "en" : "ar");
                 Prefs.bump(this);
@@ -252,6 +253,61 @@ public class SettingsActivity extends Activity {
             Place.Method cm = Place.METHODS[Place.methodIndex(this)];
             first = row(R.drawable.ic_h_pin2, ar ? "المدينة" : "City", Place.name(this), ar ? "المدينة التي تُحسب لها المواقيت والطقس" : "The city the prayer times and the weather are for", true, false, () -> go(CITY));
             row(R.drawable.ic_bell, ar ? "طريقة الحساب" : "Method", (Place.autoMethod(this) ? (ar ? "تلقائي · " : "Auto · ") : "") + (ar ? cm.ar : cm.en), cm.note, true, false, () -> go(METHOD));
+        } else if (page.equals(QURAN)) {
+            title.setText(ar ? "التلاوة" : "Recitation");
+            final String[] names = Reciters.surahNames(this);
+            int cur = Math.max(1, Math.min(114, Integer.parseInt(Prefs.get(this, "surah", "1"))));
+            final boolean has = !Prefs.get(this, "reciter_server", "").isEmpty();
+            final boolean now = QuranPlayer.playing > 0;
+            first = row(R.drawable.ic_h_person2, ar ? "القارئ" : "Reciter", Prefs.get(this, "reciter_name", ""), ar ? "اختر القارئ" : "Choose the reciter", true, false, () -> go(RECITER));
+            row(R.drawable.ic_book, ar ? "السورة" : "Surah", names.length > 0 ? names[cur - 1] : "", ar ? "اختر السورة لتبدأ التلاوة" : "Pick a surah to start", true, false, () -> go(SURAH));
+            final String playLabel = now ? (ar ? "إيقاف" : "Stop") : (ar ? "تشغيل" : "Play");
+            row(R.drawable.ic_h_photos, playLabel, now && QuranPlayer.playing <= names.length ? names[QuranPlayer.playing - 1] : "", ar ? "تُكمل السورة التالية تلقائياً حتى تُوقفها" : "Continues with the next surah until you stop it", false, false, () -> {
+                if (now) QuranPlayer.stop(this);
+                else if (has) QuranPlayer.start(this, cur);
+                else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
+                list.postDelayed(() -> render(null), 600);
+            });
+        } else if (page.equals(RECITER)) {
+            title.setText(ar ? "القارئ" : "Reciter");
+            final String lbl = ar ? "جارٍ التحميل…" : "Loading…";
+            first = row(R.drawable.ic_h_person2, lbl, "", ar ? "القرآن يُبثّ من الإنترنت" : "The Quran streams from the internet", false, false, () -> { });
+            new Thread(() -> {
+                final java.util.List<Reciters.Reciter> rs = Reciters.load(this);
+                runOnUiThread(() -> {
+                    if (isFinishing() || !page.equals(RECITER)) return;
+                    list.removeAllViews();
+                    View f = null;
+                    if (rs.isEmpty()) { f = row(R.drawable.ic_h_person2, ar ? "تعذّر التحميل" : "Could not load", "", ar ? "تحقق من الإنترنت ثم أعد المحاولة" : "Check the internet and try again", false, false, () -> go(RECITER)); }
+                    String cur = Prefs.get(this, "reciter_id", "");
+                    for (final Reciters.Reciter r : rs) {
+                        boolean sel = r.id.equals(cur);
+                        View c = row(R.drawable.ic_h_person2, r.name, "", ar ? "اضغط لاختيار هذا القارئ" : "Select this reciter", false, sel, () -> {
+                            Prefs.put(this, "reciter_id", r.id);
+                            Prefs.put(this, "reciter_name", r.name);
+                            Prefs.put(this, "reciter_server", r.server);
+                            go(QURAN);
+                        });
+                        if (f == null || sel) f = c;
+                    }
+                    if (f != null) f.requestFocus();
+                });
+            }).start();
+        } else if (page.equals(SURAH)) {
+            title.setText(ar ? "السورة" : "Surah");
+            String[] names = Reciters.surahNames(this);
+            int cur = Integer.parseInt(Prefs.get(this, "surah", "1"));
+            for (int i = 0; i < names.length; i++) {
+                final int n = i + 1;
+                View c = row(R.drawable.ic_book, L.digits(this, n + ".  ") + names[i], "", ar ? "اضغط لتشغيل هذه السورة" : "Select to play this surah", false, n == cur, () -> {
+                    if (Prefs.get(this, "reciter_server", "").isEmpty()) { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
+                    Prefs.put(this, "surah", String.valueOf(n));
+                    QuranPlayer.start(this, n);
+                    page = QURAN;
+                    list.postDelayed(() -> render(null), 600);
+                });
+                if (first == null || n == cur) first = c;
+            }
         } else if (page.equals(ALERT)) {
             title.setText(ar ? "تنبيه الصلاة" : "Prayer Reminder");
             final String on = ar ? "مفعّل" : "On", off = ar ? "متوقف" : "Off";
@@ -277,9 +333,15 @@ public class SettingsActivity extends Activity {
                 render(secLabel);
             });
             final String sndLabel = ar ? "الصوت" : "Sound";
-            row(R.drawable.ic_bell, sndLabel, PrayerAlarm.sound(this) ? on : off, ar ? "نغمة قصيرة. لا تُشغَّل إن كان هناك شيء يعمل أصلاً، فيظهر الإشعار فقط" : "A short tone. Skipped when something is already playing: the banner shows alone", false, false, () -> {
-                Prefs.put(this, "alert_sound", PrayerAlarm.sound(this) ? "0" : "1");
+            final String[] modes = ar ? new String[] {"بدون صوت", "نغمة قصيرة", "الأذان"} : new String[] {"Silent", "Short tone", "Adhan"};
+            row(R.drawable.ic_bell, sndLabel, modes[PrayerAlarm.soundMode(this)], ar ? "إن كان هناك شيء يعمل أصلاً يظهر الإشعار بلا صوت. الأذان داخل التطبيق بلا إنترنت" : "If something is already playing the banner comes without sound. The adhan is inside the app, no internet needed", false, false, () -> {
+                Prefs.put(this, "alert_sound", String.valueOf((PrayerAlarm.soundMode(this) + 1) % 3));
                 render(sndLabel);
+            });
+            final String vLabel = ar ? "صوت المؤذن" : "Muezzin";
+            row(R.drawable.ic_h_person2, vLabel, (ar ? PrayerAlarm.VOICES_AR : PrayerAlarm.VOICES_EN)[PrayerAlarm.voice(this)], ar ? "الأذان محفوظ داخل التطبيق. الفجر له تسجيله الخاص" : "Kept inside the app. Fajr has its own recording", false, false, () -> {
+                Prefs.put(this, "adhan_voice", String.valueOf((PrayerAlarm.voice(this) + 1) % 4));
+                render(vLabel);
             });
             for (int i = 0; i < 5; i++) {
                 final int k = i;
@@ -342,6 +404,8 @@ public class SettingsActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
+        else if (page.equals(RECITER) || page.equals(SURAH)) { page = QURAN; render(null); }
+        else if (page.equals(QURAN)) { page = HOME; render(null); }
         else if (page.equals(ALERT)) { PrayerAlarm.schedule(this); page = HOME; render(null); }
         else if (!page.equals(HOME)) { page = HOME; render(null); }
         else finish();
