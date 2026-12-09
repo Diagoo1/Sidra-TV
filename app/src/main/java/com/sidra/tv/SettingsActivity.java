@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio";
     private static final int W = 1920;
 
     private float u;
@@ -258,16 +258,27 @@ public class SettingsActivity extends Activity {
             final String[] names = Reciters.surahNames(this);
             int cur = Math.max(1, Math.min(114, Integer.parseInt(Prefs.get(this, "surah", "1"))));
             final boolean has = !Prefs.get(this, "reciter_server", "").isEmpty();
-            final boolean now = QuranPlayer.playing > 0;
+            final boolean now = QuranPlayer.playing != 0;
             first = row(R.drawable.ic_h_person2, ar ? "القارئ" : "Reciter", Prefs.get(this, "reciter_name", ""), ar ? "اختر القارئ" : "Choose the reciter", true, false, () -> go(RECITER));
             row(R.drawable.ic_book, ar ? "السورة" : "Surah", names.length > 0 ? names[cur - 1] : "", ar ? "اختر السورة لتبدأ التلاوة" : "Pick a surah to start", true, false, () -> go(SURAH));
+            row(R.drawable.ic_h_globe2, ar ? "إذاعات القرآن" : "Quran Radio", "", ar ? "بث مباشر من الإنترنت: إذاعات رسمية وقرّاء" : "Live from the internet: official stations and reciters", true, false, () -> go(RADIO));
             final String playLabel = now ? (ar ? "إيقاف" : "Stop") : (ar ? "تشغيل" : "Play");
-            row(R.drawable.ic_h_photos, playLabel, now && QuranPlayer.playing <= names.length ? names[QuranPlayer.playing - 1] : "", ar ? "تُكمل السورة التالية تلقائياً حتى تُوقفها" : "Continues with the next surah until you stop it", false, false, () -> {
+            row(R.drawable.ic_h_photos, playLabel, now ? (QuranPlayer.playing > 0 && QuranPlayer.playing <= names.length ? names[QuranPlayer.playing - 1] : QuranPlayer.station) : "", ar ? "تُكمل السورة التالية تلقائياً حتى تُوقفها" : "Continues with the next surah until you stop it", false, false, () -> {
                 if (now) QuranPlayer.stop(this);
                 else if (has) QuranPlayer.start(this, cur);
                 else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
                 list.postDelayed(() -> render(null), 600);
             });
+        } else if (page.equals(RADIO)) {
+            title.setText(ar ? "إذاعات القرآن" : "Quran Radio");
+            for (final Reciters.Station st : Reciters.stations(this)) {
+                View c = row(R.drawable.ic_h_globe2, st.name, "", ar ? "اضغط للاستماع المباشر" : "Select to listen live", false, st.name.equals(QuranPlayer.station), () -> {
+                    QuranPlayer.radio(this, st.name, st.url);
+                    page = QURAN;
+                    list.postDelayed(() -> render(null), 800);
+                });
+                if (first == null) first = c;
+            }
         } else if (page.equals(RECITER)) {
             title.setText(ar ? "القارئ" : "Reciter");
             final String lbl = ar ? "جارٍ التحميل…" : "Loading…";
@@ -404,7 +415,7 @@ public class SettingsActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
-        else if (page.equals(RECITER) || page.equals(SURAH)) { page = QURAN; render(null); }
+        else if (page.equals(RECITER) || page.equals(SURAH) || page.equals(RADIO)) { page = QURAN; render(null); }
         else if (page.equals(QURAN)) { page = HOME; render(null); }
         else if (page.equals(ALERT)) { PrayerAlarm.schedule(this); page = HOME; render(null); }
         else if (!page.equals(HOME)) { page = HOME; render(null); }

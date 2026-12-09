@@ -12,22 +12,28 @@ import android.os.IBinder;
 
 /** Plays a surah from the chosen reciter, then the next. It exists only while it plays: it stops itself at the end or on request. */
 public class QuranPlayer extends Service {
-    static volatile int playing = 0;   // the surah now playing, 0 = none
+    static volatile int playing = 0;   // the surah now playing, 0 = none, -1 = a radio station
+    static volatile String station = "";
 
     private final Streamer s = new Streamer();
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     static void start(Context c, int surah) { c.startForegroundService(new Intent(c, QuranPlayer.class).putExtra("surah", surah)); }
+    static void radio(Context c, String name, String url) { c.startForegroundService(new Intent(c, QuranPlayer.class).putExtra("url", url).putExtra("name", name)); }
+    static boolean active() { return playing != 0; }
     static void stop(Context c) { c.stopService(new Intent(c, QuranPlayer.class)); }
 
     @Override
     public int onStartCommand(Intent i, int f, int id) {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel("quran", "Quran", NotificationManager.IMPORTANCE_LOW));
-        Notification n = new Notification.Builder(this, "quran").setSmallIcon(R.drawable.ic_book).setContentTitle(Prefs.get(this, "reciter_name", "")).build();
+        Notification n = new Notification.Builder(this, "quran").setSmallIcon(R.drawable.ic_book).setContentTitle(i != null && i.hasExtra("name") ? i.getStringExtra("name") : Prefs.get(this, "reciter_name", "")).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(8, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK); else startForeground(8, n);
-        play(i == null ? 1 : i.getIntExtra("surah", 1));
+        if (i != null && i.hasExtra("url")) {
+            playing = -1; station = i.getStringExtra("name");
+            s.play(i.getStringExtra("url"), failed -> stopSelf());
+        } else play(i == null ? 1 : i.getIntExtra("surah", 1));
         return START_NOT_STICKY;
     }
 
@@ -40,5 +46,5 @@ public class QuranPlayer extends Service {
     }
 
     @Override
-    public void onDestroy() { playing = 0; s.stop(); super.onDestroy(); }
+    public void onDestroy() { playing = 0; station = ""; s.stop(); super.onDestroy(); }
 }

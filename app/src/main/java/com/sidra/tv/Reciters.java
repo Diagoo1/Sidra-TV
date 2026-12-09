@@ -34,6 +34,30 @@ final class Reciters {
         return out;
     }
 
+    static final class Station { String name, url; }
+
+    /** the radio stations kept in the app (live streams); a station with an «alt» that is not HLS uses it, as the platform player cannot play HLS */
+    static List<Station> stations(Context c) {
+        List<Station> out = new ArrayList<>();
+        try (InputStream in = c.getAssets().open("quran/stations.json")) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            for (int n; (n = in.read(b)) > 0; ) bo.write(b, 0, n);
+            JSONArray a = new JSONObject(bo.toString("UTF-8")).getJSONArray("stations");
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject s = a.getJSONObject(i);
+                Station x = new Station();
+                x.name = L.ar(c) ? s.getString("name") : s.optString("en", s.getString("name"));
+                String u = s.getString("url");
+                if (u.contains(".m3u8") && !s.optString("alt").isEmpty()) u = s.getString("alt");
+                if (u.contains(".m3u8")) continue;
+                x.url = u;
+                out.add(x);
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
     static String[] surahNames(Context c) {
         try (InputStream in = c.getAssets().open(L.ar(c) ? "suwar_ar.json" : "suwar_en.json")) {
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
