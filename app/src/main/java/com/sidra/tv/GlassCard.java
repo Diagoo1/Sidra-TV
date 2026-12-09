@@ -56,7 +56,7 @@ class GlassCard extends LinearLayout {
         if (w == lastW && h == lastH) return;
         lastW = w; lastH = h;
         // light pooling in the top-left corner, and a faint vertical sheen
-        sheenA.setShader(new RadialGradient(w * 0.12f, 0, Math.max(w, 1) * 0.9f, new int[]{0x21FFFFFF, 0x08FFFFFF, 0x00FFFFFF}, new float[]{0f, 0.45f, 0.7f}, Shader.TileMode.CLAMP));
+        sheenA.setShader(new RadialGradient(w * 0.12f, 0, Math.max(w, 1) * 0.9f, new int[]{0x1AFFFFFF, 0x06FFFFFF, 0x00FFFFFF}, new float[]{0f, 0.45f, 0.7f}, Shader.TileMode.CLAMP));
         sheenB.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x12FFFFFF, 0x03FFFFFF, 0x08FFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
         // the hairline: bright where the light hits (top-left) and on the far edge
         rim.setShader(new LinearGradient(0, 0, w, h, new int[]{0x6BFFFFFF, 0x1AFFFFFF, 0x05FFFFFF, 0x0FFFFFFF, 0x3DFFFFFF}, new float[]{0f, 0.24f, 0.5f, 0.76f, 1f}, Shader.TileMode.CLAMP));

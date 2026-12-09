@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         backdrop = new Backdrop(this, 5 * 60_000L);
         root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(this);
-        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x66000000, 0x1A000000, 0x40000000, 0xCC000000}));
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x66000000, 0x33000000, 0x4D000000, 0xCC000000}));
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
 
         scroll = new ScrollView(this);
@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(content, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> { if (control != null) control.pillShown(y < px(30)); });
 
         cards = new CardsRow(this, backdrop);
         buildPage();
@@ -126,7 +127,7 @@ public class MainActivity extends Activity {
     private GlassCard glass(float radius) {
         GlassCard g = new GlassCard(this, px(radius));
         g.source = backdrop;
-        g.tintColor = 0x3D1A1C24;
+        g.tintColor = 0x1F1A1C24;
         g.setLayoutDirection(L.dir(this));
         return g;
     }
@@ -234,6 +235,7 @@ public class MainActivity extends Activity {
             dockLabel.setAlpha(0f);
             place(page, dockLabel, 85, 480, 1110, -1);
             GlassCard shelf = glass(26);
+            shelf.tintColor = 0x4D1A1C24;   // the dock has a level of its own: a little firmer than the cards
             shelf.setGravity(Gravity.CENTER);
             shelf.setClipChildren(false);
             shelf.setClipToPadding(false);
@@ -288,6 +290,7 @@ public class MainActivity extends Activity {
                 final AppTile t = tile(fav.get(i), tw, th, i == fav.size() - 1 ? 0 : gap);
                 t.setOnFocusChangeListener((v, f) -> {
                     t.focused(f);
+                    if (f) scroll.smoothScrollTo(0, 0);
                     if (f && dockLabel != null) {
                         dockLabel.setText(t.app.label);
                         final View tv = t; dock.post(() -> dockLabel.setTranslationX(tv.getLeft() + tv.getWidth() / 2f - dock.getWidth() / 2f));
@@ -363,6 +366,7 @@ public class MainActivity extends Activity {
         shade.setBackgroundColor(0x99000000);
         shade.setOnClickListener(v -> dlg.dismiss());
         final GlassCard box = glass(20);
+        box.tintColor = 0x7A1A1C24;
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(px(14), px(14), px(14), px(14));
         TextView name = text(18, Glass.TEXT, Fonts.bold(this));

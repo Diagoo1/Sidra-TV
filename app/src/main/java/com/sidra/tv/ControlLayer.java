@@ -36,7 +36,7 @@ final class ControlLayer extends FrameLayout {
 
     private static final int W = 1920;
     private static final int INK = 0xFF1C1C1E, INK_SUB = 0xFF6E6E73, WHITE_FOCUS = 0xFFF5F5F7;
-    private static final int TILE = 0x591A1C24;   // the picture shows through: blurred, under a light tint
+    private static final int TILE = 0x381A1C24;   // the picture shows through: blurred, under a light tint
 
     private final float u;
     private final boolean ar;
@@ -153,6 +153,9 @@ final class ControlLayer extends FrameLayout {
         t.setLayoutDirection(L.dir(getContext()));
         return t;
     }
+
+    /** the pill steps aside when the home is scrolled down to the apps, so it never sits on top of anything */
+    void pillShown(boolean shown) { if (!isOpen()) pill.animate().alpha(shown ? 1f : 0f).setDuration(150).start(); }
 
     boolean isOpen() { return panelBox.getVisibility() == VISIBLE || pickerBox.getVisibility() == VISIBLE; }
 
