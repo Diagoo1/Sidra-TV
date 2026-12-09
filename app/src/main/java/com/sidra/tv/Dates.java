@@ -20,6 +20,12 @@ final class Dates {
     private static final String[] MONTHS_EN = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
 
     /** "8:01" and the period ("ص"/"م", "AM"/"PM"), 12-hour */
+    /** 19:02 */
+    static String clockShort(Context c) {
+        Calendar n = Calendar.getInstance();
+        return L.digits(c, String.format(java.util.Locale.US, "%02d:%02d", n.get(Calendar.HOUR_OF_DAY), n.get(Calendar.MINUTE)));
+    }
+
     static String[] clock(Context c, Calendar now) {
         int h = now.get(Calendar.HOUR_OF_DAY), m = now.get(Calendar.MINUTE);
         int h12 = h % 12 == 0 ? 12 : h % 12;

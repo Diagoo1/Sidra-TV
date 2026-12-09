@@ -66,14 +66,14 @@ final class CardsRow {
         prayerBox.addView(header(prayerTitle, null, 0, null));
         LinearLayout cols = new LinearLayout(c);
         cols.setLayoutDirection(L.dir(c));
-        cols.setPadding(0, dp(6), 0, 0);
+        cols.setPadding(0, dp(18), 0, 0);
         for (int i = 0; i < 5; i++) {
             LinearLayout cell = new LinearLayout(c);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            cell.setPadding(dp(2), dp(4), dp(2), dp(4));
-            pName[i] = label(13, Glass.TEXT, Fonts.medium(c));
-            pTime[i] = label(11, Glass.SUB, Fonts.regular(c));
+            cell.setPadding(dp(2), dp(10), dp(2), dp(10));
+            pName[i] = label(15, Glass.TEXT, Fonts.medium(c));
+            pTime[i] = label(12, Glass.SUB, Fonts.regular(c));
             pName[i].setGravity(Gravity.CENTER);
             pTime[i].setGravity(Gravity.CENTER);
             cell.addView(pName[i]);

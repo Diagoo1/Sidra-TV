@@ -48,7 +48,8 @@ public class MainActivity extends Activity {
     private TextView greeting, weatherLine, sunLine, time, period, date, banner, dockLabel, cpuV, ramV, diskV;
     private View cpuBar, ramBar, diskBar;
     private LinearLayout dock;
-    private ControlStrip control;
+    private ControlLayer control;
+    private FrameLayout rootView;
     private ImageView wifi;
 
     @Override
@@ -71,6 +72,7 @@ public class MainActivity extends Activity {
         builtRev = Prefs.rev(this);
 
         FrameLayout root = new FrameLayout(this);
+        rootView = root;
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.setBackgroundColor(0xFF0B0A07);
         backdrop = new Backdrop(this, 5 * 60_000L);
@@ -90,6 +92,14 @@ public class MainActivity extends Activity {
         cards = new CardsRow(this, backdrop);
         buildPage();
         buildApps();
+        if (Prefs.on(this, "quick")) {
+            control = new ControlLayer(this, backdrop, new ControlLayer.Host() {
+                @Override public void blockContent(boolean block) { scroll.setDescendantFocusability(block ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_AFTER_DESCENDANTS); scroll.animate().alpha(block ? 0f : 1f).setDuration(220).start(); }
+                @Override public void clean() { DeviceStatus.clean(MainActivity.this); Toast.makeText(MainActivity.this, ar ? "تم التنظيف" : "Cleaned", Toast.LENGTH_SHORT).show(); pollStatus(); }
+                @Override public void profileChanged() { recreate(); }
+            });
+            root.addView(control, new FrameLayout.LayoutParams(-1, -1));
+        } else control = null;
         setContentView(root);
     }
 
@@ -141,14 +151,6 @@ public class MainActivity extends Activity {
             place(page, banner, 0, 0, W, 26);
         } else banner = null;
 
-        if (Prefs.on(this, "quick")) {
-            control = new ControlStrip(this, backdrop, u);
-            FrameLayout host = new FrameLayout(this);
-            host.setClipChildren(false);
-            host.addView(control, new FrameLayout.LayoutParams(-2, px(38), ar ? Gravity.LEFT : Gravity.RIGHT));
-            place(page, host, 51, 32, 400, 40);
-        } else control = null;
-
         // right-hand column: greeting with the connection, weather, sun, clock, date
         float colX = 960, colW = 270;
         if (Prefs.on(this, "greeting")) {
@@ -189,9 +191,12 @@ public class MainActivity extends Activity {
 
         // cards
         boolean p = Prefs.on(this, "prayer"), v = Prefs.on(this, "verse"), a = Prefs.on(this, "adhkar");
-        if (v) place(page, cards.verseBox, 48, 85, 360, 155);
-        if (p) place(page, cards.prayerBox, v ? 423 : 48, 85, 372, 99);
-        if (a) place(page, cards.dhikrBox, 48, 257, 747, 160);
+        // the two top cards are one size and one line; the adhkar card spans both under them
+        boolean both = v && p;
+        float cw = both ? 366 : 747;
+        if (v) place(page, cards.verseBox, 48, 85, cw, 150);
+        if (p) place(page, cards.prayerBox, v ? 429 : 48, 85, cw, 150);
+        if (a) place(page, cards.dhikrBox, 48, 251, 747, 166);
 
         // device status
         if (Prefs.on(this, "device")) {
@@ -551,5 +556,5 @@ public class MainActivity extends Activity {
     public boolean onKeyLongPress(int keyCode, KeyEvent e) { return super.onKeyLongPress(keyCode, e); }
 
     @Override
-    public void onBackPressed() { if (control != null) control.collapse(); /* this is the home: nowhere else to go back to */ }
+    public void onBackPressed() { if (control != null && control.isOpen()) control.close(); /* else: this is the home, nowhere to go back to */ }
 }

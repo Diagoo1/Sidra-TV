@@ -3,6 +3,9 @@ package com.sidra.tv;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -14,22 +17,38 @@ import android.widget.LinearLayout;
  * The blur is made once per photo, so a card costs one bitmap draw and nothing else.
  */
 class GlassCard extends LinearLayout {
-    private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG), edge = new Paint(Paint.ANTI_ALIAS_FLAG), pic = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG), pic = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Path clip = new Path();
     private final RectF rect = new RectF();
     private final Rect src = new Rect(), dst = new Rect();
     private final int[] at = new int[2];
     private final float radius;
     Backdrop source;
-    int tintColor = 0x4D000000;
+    /** APL's glass: ink rgba(26,28,36) at 40% over the blurred photo; the control centre's tiles use 72% and no photo */
+    int tintColor = 0x661A1C24;
+    /** false: no photo under the tint (the control centre's tiles) */
+    boolean photo = true;
+    /** the bright focused tile: flat, no sheen, no rim */
+    boolean solid = false;
+    private final Paint sheenA = new Paint(), sheenB = new Paint(), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int lastW, lastH;
 
     GlassCard(Context c, float radiusPx) {
         super(c);
         radius = radiusPx;
         setWillNotDraw(false);
-        edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(Math.max(1f, radiusPx / 14f));
-        edge.setColor(0x40FFFFFF);
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setStrokeWidth(Math.max(1f, radiusPx / 28f));
+    }
+
+    private void shaders(int w, int h) {
+        if (w == lastW && h == lastH) return;
+        lastW = w; lastH = h;
+        // light pooling in the top-left corner, and a faint vertical sheen
+        sheenA.setShader(new RadialGradient(w * 0.12f, 0, Math.max(w, 1) * 0.9f, new int[]{0x21FFFFFF, 0x08FFFFFF, 0x00FFFFFF}, new float[]{0f, 0.45f, 0.7f}, Shader.TileMode.CLAMP));
+        sheenB.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x12FFFFFF, 0x03FFFFFF, 0x08FFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        // the hairline: bright where the light hits (top-left) and on the far edge
+        rim.setShader(new LinearGradient(0, 0, w, h, new int[]{0x6BFFFFFF, 0x1AFFFFFF, 0x05FFFFFF, 0x0FFFFFFF, 0x3DFFFFFF}, new float[]{0f, 0.24f, 0.5f, 0.76f, 1f}, Shader.TileMode.CLAMP));
     }
 
     @Override
@@ -46,7 +65,7 @@ class GlassCard extends LinearLayout {
         clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
         int save = cv.save();
         cv.clipPath(clip);
-        if (source != null) {
+        if (source != null && photo && !solid) {
             getLocationOnScreen(at);
             int sw = getResources().getDisplayMetrics().widthPixels, sh = getResources().getDisplayMetrics().heightPixels;
             paintBlur(cv, source.blurOld, 255, at[0], at[1], w, h, sw, sh);
@@ -54,8 +73,9 @@ class GlassCard extends LinearLayout {
         }
         tint.setColor(tintColor);
         cv.drawRect(rect, tint);
+        if (!solid) { shaders(w, h); cv.drawRect(rect, sheenA); cv.drawRect(rect, sheenB); }
         cv.restoreToCount(save);
-        cv.drawRoundRect(rect, radius, radius, edge);
+        if (!solid) { float r = rim.getStrokeWidth() / 2f; rect.inset(r, r); cv.drawRoundRect(rect, radius - r, radius - r, rim); }
         super.dispatchDraw(cv);
     }
 

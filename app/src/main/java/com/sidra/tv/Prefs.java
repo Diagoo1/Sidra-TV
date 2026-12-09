@@ -12,7 +12,7 @@ final class Prefs {
 
     /** every piece of the home that can be shown or hidden: key, Arabic, English, default */
     static final Object[][] PARTS = {
-        {"quick", "أزرار الإعدادات (أعلى اليسار)", "Settings button", true},
+        {"quick", "الملف الشخصي ومركز التحكم", "Profile and control centre", true},
         {"greeting", "التحية", "Greeting", true},
         {"weather", "الطقس", "Weather", true},
         {"clock", "الساعة الكبيرة", "Big clock", true},
@@ -25,7 +25,40 @@ final class Prefs {
         {"dock", "الدوك (التطبيقات المفضلة)", "Dock (favourite apps)", true},
     };
 
-    private static SharedPreferences sp(Context c) { return c.getSharedPreferences("sidra", Context.MODE_PRIVATE); }
+    private static SharedPreferences meta(Context c) { return c.getSharedPreferences("sidra_meta", Context.MODE_PRIVATE); }
+
+    /** each profile has its own file of choices (the first keeps the plain name, so nothing made before profiles is lost) */
+    private static SharedPreferences sp(Context c) {
+        int cur = meta(c).getInt("cur", 0);
+        return c.getSharedPreferences(cur == 0 ? "sidra" : "sidra_p" + cur, Context.MODE_PRIVATE);
+    }
+
+    static java.util.List<String> profiles(Context c) {
+        java.util.List<String> out = new ArrayList<>();
+        String s = meta(c).getString("names", "");
+        if (!s.isEmpty()) for (String n : s.split("\n")) out.add(n);
+        if (out.isEmpty()) out.add(L.ar(c) ? "أنا" : "Me");
+        return out;
+    }
+
+    static int profile(Context c) { return Math.min(meta(c).getInt("cur", 0), profiles(c).size() - 1); }
+    static void setProfile(Context c, int i) { meta(c).edit().putInt("cur", i).apply(); }
+
+    /** a new profile, made current */
+    static void addProfile(Context c) {
+        java.util.List<String> p = profiles(c);
+        p.add((L.ar(c) ? "ملف " : "Profile ") + L.digits(c, String.valueOf(p.size() + 1)));
+        meta(c).edit().putString("names", android.text.TextUtils.join("\n", p)).putInt("cur", p.size() - 1).apply();
+    }
+
+    /** profile colours (APL's own), shown pastel behind the 3D face */
+    static final int[] AVATAR = {0xFF0A84FF, 0xFF30D158, 0xFFFF9F0A, 0xFFBF5AF2, 0xFFFF375F, 0xFF64D2FF, 0xFF5E5CE6, 0xFFFFD60A};
+    static final String[] FACES = {"man-blonde-hair-medium-light", "woman-red-hair-light", "fox", "man-beard-medium-light", "woman-with-headscarf-medium", "bear", "panda", "lion", "cat-face", "robot", "unicorn", "koala"};
+
+    static int pastel(int c) {
+        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        return 0xFF000000 | Math.round(r + (255 - r) * 0.55f) << 16 | Math.round(g + (255 - g) * 0.55f) << 8 | Math.round(b + (255 - b) * 0.55f);
+    }
 
     static boolean on(Context c, String key) {
         boolean def = true;
