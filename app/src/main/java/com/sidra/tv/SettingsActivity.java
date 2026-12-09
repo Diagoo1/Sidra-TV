@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert";
     private static final int W = 1920;
 
     private float u;
@@ -197,6 +197,7 @@ public class SettingsActivity extends Activity {
             for (Object[] p : Prefs.PARTS) if (Prefs.on(this, (String) p[0])) shown++;
             first = row(R.drawable.ic_h_layout, ar ? "الشاشة الرئيسية" : "Home Screen", L.digits(this, shown + (ar ? " من " : " of ") + Prefs.PARTS.length), ar ? "اختر البطاقات التي تظهر في الشاشة الرئيسية" : "Choose which cards appear on the home screen", true, false, () -> go(CARDS));
             row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", Place.name(this), ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
+            row(R.drawable.ic_bell, ar ? "تنبيه الصلاة" : "Prayer Reminder", PrayerAlarm.enabled(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار في أعلى الشاشة عند دخول وقت الصلاة" : "A banner at the top of the screen when a prayer is due", true, false, () -> go(ALERT));
             row(R.drawable.ic_h_globe2, ar ? "اللغة" : "Language", ar ? "العربية" : "English", ar ? "تبديل بين العربية والإنجليزية" : "Switch between Arabic and English", false, false, () -> {
                 L.setLang(this, L.ar(this) ? "en" : "ar");
                 Prefs.bump(this);
@@ -251,6 +252,48 @@ public class SettingsActivity extends Activity {
             Place.Method cm = Place.METHODS[Place.methodIndex(this)];
             first = row(R.drawable.ic_h_pin2, ar ? "المدينة" : "City", Place.name(this), ar ? "المدينة التي تُحسب لها المواقيت والطقس" : "The city the prayer times and the weather are for", true, false, () -> go(CITY));
             row(R.drawable.ic_bell, ar ? "طريقة الحساب" : "Method", (Place.autoMethod(this) ? (ar ? "تلقائي · " : "Auto · ") : "") + (ar ? cm.ar : cm.en), cm.note, true, false, () -> go(METHOD));
+        } else if (page.equals(ALERT)) {
+            title.setText(ar ? "تنبيه الصلاة" : "Prayer Reminder");
+            final String on = ar ? "مفعّل" : "On", off = ar ? "متوقف" : "Off";
+            first = row(R.drawable.ic_bell, ar ? "تفعيل التنبيه" : "Reminder", PrayerAlarm.enabled(this) ? on : off, ar ? "متوقف = لا خدمة ولا استهلاك. مفعّل = منبّه واحد فقط للصلاة القادمة" : "Off = nothing runs. On = a single alarm for the next prayer", false, false, () -> {
+                Prefs.put(this, "alert_on", PrayerAlarm.enabled(this) ? "0" : "1");
+                PrayerAlarm.schedule(this);
+                if (PrayerAlarm.enabled(this) && !Settings.canDrawOverlays(this)) {
+                    try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); } catch (RuntimeException ignored) { }
+                }
+                render(ar ? "تفعيل التنبيه" : "Reminder");
+            });
+            if (PrayerAlarm.enabled(this) && !Settings.canDrawOverlays(this)) {
+                row(R.drawable.ic_h_gear2, ar ? "السماح بالظهور فوق التطبيقات" : "Allow display over apps", off, ar ? "مطلوب كي يظهر الإشعار فوق أي تطبيق يعمل" : "Needed so the banner can show over any running app", true, false, () -> {
+                    try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); } catch (RuntimeException ignored) { }
+                });
+            }
+            final String secLabel = ar ? "مدة الظهور" : "Show for";
+            row(R.drawable.ic_h_layout, secLabel, L.digits(this, PrayerAlarm.seconds(this) + (ar ? " ثانية" : " s")), ar ? "كم ثانية يبقى الإشعار على الشاشة، وعليه شريط يعدّ الوقت" : "How long the banner stays, with a bar counting it down", false, false, () -> {
+                int[] opts = {5, 10, 15, 20, 30, 45, 60};
+                int cur = PrayerAlarm.seconds(this), nx = opts[0];
+                for (int i = 0; i < opts.length; i++) if (opts[i] > cur) { nx = opts[i]; break; }
+                Prefs.put(this, "alert_secs", String.valueOf(nx));
+                render(secLabel);
+            });
+            final String sndLabel = ar ? "الصوت" : "Sound";
+            row(R.drawable.ic_bell, sndLabel, PrayerAlarm.sound(this) ? on : off, ar ? "نغمة قصيرة. لا تُشغَّل إن كان هناك شيء يعمل أصلاً، فيظهر الإشعار فقط" : "A short tone. Skipped when something is already playing: the banner shows alone", false, false, () -> {
+                Prefs.put(this, "alert_sound", PrayerAlarm.sound(this) ? "0" : "1");
+                render(sndLabel);
+            });
+            for (int i = 0; i < 5; i++) {
+                final int k = i;
+                final String nm = ar ? PrayerAlarm.AR[i] : PrayerAlarm.EN[i];
+                row(R.drawable.ic_h_pin2, nm, PrayerAlarm.prayerOn(this, i) ? on : off, ar ? "تنبيه عند دخول وقت هذه الصلاة" : "Remind at the time of this prayer", false, false, () -> {
+                    Prefs.put(this, PrayerAlarm.KEYS[k], PrayerAlarm.prayerOn(this, k) ? "0" : "1");
+                    PrayerAlarm.schedule(this);
+                    render(nm);
+                });
+            }
+            row(R.drawable.ic_h_photos, ar ? "تجربة الآن" : "Test now", "", ar ? "اعرض الإشعار الآن كما سيظهر" : "Show the banner now, as it will appear", false, false, () -> {
+                if (!Settings.canDrawOverlays(this)) { android.widget.Toast.makeText(this, ar ? "اسمح بالظهور فوق التطبيقات أولاً" : "Allow display over apps first", android.widget.Toast.LENGTH_LONG).show(); return; }
+                try { startForegroundService(new Intent(this, PrayerBanner.class).putExtra("prayer", 0)); } catch (RuntimeException ignored) { }
+            });
         } else if (page.equals(CITY)) {
             title.setText(ar ? "المدينة" : "City");
             int cur = Place.cityIndex(this);
@@ -290,6 +333,7 @@ public class SettingsActivity extends Activity {
             row(R.drawable.ic_book, ar ? "الخطوط" : "Fonts", "Cairo · KFGQPC", ar ? "خط القاهرة وخط المصحف (حفص)" : "Cairo and the Uthmanic Hafs Quran font", false, false, () -> { });
             row(R.drawable.ic_shapes, ar ? "مبني على" : "Built on", "APL Launcher", ar ? "تصميم APL Launcher (MIT، Knikt)" : "Design from APL Launcher (MIT, Knikt)", false, false, () -> { });
         }
+        if (focusLabel != null) for (int i = 0; i < list.getChildCount(); i++) if (focusLabel.equals(list.getChildAt(i).getTag())) { first = list.getChildAt(i); break; }
         if (first != null) first.requestFocus();
     }
 
@@ -298,6 +342,7 @@ public class SettingsActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
+        else if (page.equals(ALERT)) { PrayerAlarm.schedule(this); page = HOME; render(null); }
         else if (!page.equals(HOME)) { page = HOME; render(null); }
         else finish();
     }

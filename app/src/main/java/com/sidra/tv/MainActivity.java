@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        PrayerAlarm.schedule(this);   // one cheap alarm call; a no-op when the reminder is off
         super.onCreate(b);
         build();
     }
