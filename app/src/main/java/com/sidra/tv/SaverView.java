@@ -75,7 +75,7 @@ final class SaverView extends FrameLayout {
         row.addView(time);
         placeRaw(root, row, 640, 127, 590, 300);
         tzLine = tv(12, Glass.SUB, Fonts.regular(getContext()));
-        tzLine.setText(ar ? "بتوقيت مكة المكرمة" : "Makkah time");
+        tzLine.setText(ar ? "بتوقيت " + Place.name(getContext()) : Place.name(getContext()) + " time");
         put(root, tzLine, 840, 448, 390, true);
 
         LinearLayout vc = new LinearLayout(getContext());
@@ -176,15 +176,15 @@ final class SaverView extends FrameLayout {
     private void loadInfo() {
         bg.execute(() -> {
             final Weather.Now w = Weather.get(getContext().getApplicationContext());
-            Calendar now = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Riyadh"));
+            Calendar now = Place.calendar(getContext());
             LocalDate today = LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
             double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
-            double[] t = PrayerTimes.compute(today, PrayerTimes.MECCA_LAT, PrayerTimes.MECCA_LNG, PrayerTimes.MECCA_TZ);
+            double[] t = Place.times(getContext(), today);
             int[] idx = {0, 2, 3, 4, 5};
             int next = -1;
             for (int i : idx) if (t[i] > nowH) { next = i; break; }
             double untilH;
-            if (next == -1) { next = 0; untilH = PrayerTimes.compute(today.plusDays(1), PrayerTimes.MECCA_LAT, PrayerTimes.MECCA_LNG, PrayerTimes.MECCA_TZ)[0] + 24 - nowH; }
+            if (next == -1) { next = 0; untilH = Place.times(getContext(), today.plusDays(1))[0] + 24 - nowH; }
             else untilH = t[next] - nowH;
             String[] nm = ar ? new String[] {"الفجر", "", "الظهر", "العصر", "المغرب", "العشاء"} : new String[] {"Fajr", "", "Dhuhr", "Asr", "Maghrib", "Isha"};
             int total = (int) Math.round(t[next] * 60), hh = (total / 60) % 24, mm = total % 60, h12 = hh % 12 == 0 ? 12 : hh % 12;
@@ -197,7 +197,7 @@ final class SaverView extends FrameLayout {
             main.post(() -> {
                 if (w != null) {
                     wTemp.setText(L.digits(getContext(), w.temp + "°  ") + Weather.describe(getContext(), w.code));
-                    wCity.setText((ar ? "مكة المكرمة  ·  " : "Makkah  ·  ") + L.digits(getContext(), w.hi + "° / " + w.lo + "°"));
+                    wCity.setText((Place.name(getContext()) + "  ·  ") + L.digits(getContext(), w.hi + "° / " + w.lo + "°"));
                 }
                 pLabel.setText(ar ? "الصلاة القادمة" : "Next prayer");
                 pTitle.setText(pT);

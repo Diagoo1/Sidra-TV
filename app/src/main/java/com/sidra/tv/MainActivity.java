@@ -480,10 +480,9 @@ public class MainActivity extends Activity {
         if (weatherLine == null && banner == null && wifi == null) return;
         bg.execute(() -> {
             final Weather.Now w = weatherLine != null ? Weather.get(this) : null;
-            Calendar now = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Riyadh"));
+            Calendar now = Place.calendar(this);
             double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
-            double[] t = PrayerTimes.compute(LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH)),
-                PrayerTimes.MECCA_LAT, PrayerTimes.MECCA_LNG, PrayerTimes.MECCA_TZ);
+            double[] t = Place.times(this, LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH)));
             String sun;
             if (nowH < t[PrayerTimes.SUNRISE]) sun = (ar ? "الشروق " : "Sunrise ") + clock(t[PrayerTimes.SUNRISE]);
             else sun = (ar ? "الغروب " : "Sunset ") + clock(t[PrayerTimes.MAGHRIB]);
@@ -499,7 +498,7 @@ public class MainActivity extends Activity {
             final boolean online = online();
             main.post(() -> {
                 if (wifi != null) { wifi.setColorFilter(online ? Glass.GOLD : 0x66FFFFFF); wifi.setAlpha(online ? 1f : 0.6f); }
-                if (weatherLine != null && w != null) weatherLine.setText(Weather.sky(this, w.code) + (ar ? " في مكة المكرمة، " : " in Makkah, ") + L.digits(this, w.temp + "°"));
+                if (weatherLine != null && w != null) weatherLine.setText(Weather.sky(this, w.code) + (ar ? " في " + Place.name(this) + "، " : " in " + Place.name(this) + ", ") + L.digits(this, w.temp + "°"));
                 if (sunLine != null) sunLine.setText(sunTxt);
                 if (banner != null) { banner.setVisibility(banTxt == null ? View.GONE : View.VISIBLE); if (banTxt != null) banner.setText(banTxt); }
             });

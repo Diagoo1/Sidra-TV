@@ -21,6 +21,7 @@ final class Weather {
         try {
             JSONObject o = new JSONObject(s);
             Now n = new Now();
+            if (!Place.city(c).id.equals(o.optString("city", "makkah"))) return null;   // it was for another city
             n.temp = o.getInt("t"); n.hi = o.getInt("h"); n.lo = o.getInt("l"); n.code = o.getInt("c"); n.at = o.getLong("at");
             return n;
         } catch (org.json.JSONException e) { return null; }
@@ -31,7 +32,7 @@ final class Weather {
         Now n = cached(c);
         if (n != null && System.currentTimeMillis() - n.at < 30 * 60_000L) return n;
         try {
-            URL u = new URL("https://api.open-meteo.com/v1/forecast?latitude=" + PrayerTimes.MECCA_LAT + "&longitude=" + PrayerTimes.MECCA_LNG
+            URL u = new URL("https://api.open-meteo.com/v1/forecast?latitude=" + Place.city(c).lat + "&longitude=" + Place.city(c).lng
                 + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1");
             HttpURLConnection h = (HttpURLConnection) u.openConnection();
             h.setConnectTimeout(6000);
@@ -48,6 +49,7 @@ final class Weather {
                 store.put("h", (int) Math.round(daily.getJSONArray("temperature_2m_max").getDouble(0)));
                 store.put("l", (int) Math.round(daily.getJSONArray("temperature_2m_min").getDouble(0)));
                 store.put("at", System.currentTimeMillis());
+                store.put("city", Place.city(c).id);
                 Prefs.put(c, "weather", store.toString());
                 return cached(c);
             } finally { h.disconnect(); }

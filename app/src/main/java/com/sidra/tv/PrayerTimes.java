@@ -10,7 +10,10 @@ final class PrayerTimes {
     /** Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha */
     static final int FAJR = 0, SUNRISE = 1, DHUHR = 2, ASR = 3, MAGHRIB = 4, ISHA = 5;
 
-    static double[] compute(LocalDate day, double lat, double lng, double tz) {
+    static double[] compute(LocalDate day, double lat, double lng, double tz) { return compute(day, lat, lng, tz, 18.5, 0, 90); }
+
+    /** isha: an angle below the horizon, or 0 to use ishaMin minutes after Maghrib */
+    static double[] compute(LocalDate day, double lat, double lng, double tz, double fajrAngle, double ishaAngle, double ishaMin) {
         double d = day.toEpochDay() + 2440587.5 + 0.5 - 2451545.0;
         double g = rad(357.529 + 0.98560028 * d);
         double q = 280.459 + 0.98564736 * d;
@@ -25,12 +28,12 @@ final class PrayerTimes {
         double asrAngle = Math.atan(1 / (1 + Math.tan(Math.abs(la - decl))));
         double maghrib = noon + t(0.833, la, decl);
         double[] r = new double[6];
-        r[FAJR] = noon - t(18.5, la, decl);
+        r[FAJR] = noon - t(fajrAngle, la, decl);
         r[SUNRISE] = noon - t(0.833, la, decl);
         r[DHUHR] = noon + 1.0 / 60;   // a minute after the sun's peak
         r[ASR] = noon + Math.toDegrees(Math.acos((Math.sin(asrAngle) - Math.sin(la) * Math.sin(decl)) / (Math.cos(la) * Math.cos(decl)))) / 15;
         r[MAGHRIB] = maghrib;
-        r[ISHA] = maghrib + 1.5;
+        r[ISHA] = ishaAngle > 0 ? noon + t(ishaAngle, la, decl) : maghrib + ishaMin / 60.0;
         return r;
     }
 

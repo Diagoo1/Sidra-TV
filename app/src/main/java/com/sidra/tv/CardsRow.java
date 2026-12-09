@@ -176,16 +176,16 @@ final class CardsRow {
     void refreshPrayer() {
         final boolean ar = L.ar(ctx);
         bg.execute(() -> {
-            Calendar now = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Riyadh"));
+            Calendar now = Place.calendar(ctx);
             double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
             LocalDate today = LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
-            double[] t = PrayerTimes.compute(today, PrayerTimes.MECCA_LAT, PrayerTimes.MECCA_LNG, PrayerTimes.MECCA_TZ);
+            double[] t = Place.times(ctx, today);
             int[] idx = {0, 2, 3, 4, 5};
             int next = -1;
             for (int i = 0; i < 5; i++) if (t[idx[i]] > nowH) { next = i; break; }
             double untilH;
             if (next == -1) {
-                double[] tm = PrayerTimes.compute(today.plusDays(1), PrayerTimes.MECCA_LAT, PrayerTimes.MECCA_LNG, PrayerTimes.MECCA_TZ);
+                double[] tm = Place.times(ctx, today.plusDays(1));
                 untilH = tm[0] + 24 - nowH;
             } else untilH = t[idx[next]] - nowH;
             int mins = (int) Math.round(untilH * 60);

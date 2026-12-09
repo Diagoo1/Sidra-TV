@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method";
     private static final int W = 1920;
 
     private float u;
@@ -196,7 +196,7 @@ public class SettingsActivity extends Activity {
             int shown = 0;
             for (Object[] p : Prefs.PARTS) if (Prefs.on(this, (String) p[0])) shown++;
             first = row(R.drawable.ic_h_layout, ar ? "الشاشة الرئيسية" : "Home Screen", L.digits(this, shown + (ar ? " من " : " of ") + Prefs.PARTS.length), ar ? "اختر البطاقات التي تظهر في الشاشة الرئيسية" : "Choose which cards appear on the home screen", true, false, () -> go(CARDS));
-            row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", ar ? "مكة المكرمة" : "Makkah", ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
+            row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", Place.name(this), ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
             row(R.drawable.ic_h_globe2, ar ? "اللغة" : "Language", ar ? "العربية" : "English", ar ? "تبديل بين العربية والإنجليزية" : "Switch between Arabic and English", false, false, () -> {
                 L.setLang(this, L.ar(this) ? "en" : "ar");
                 Prefs.bump(this);
@@ -248,8 +248,42 @@ public class SettingsActivity extends Activity {
             }
         } else if (page.equals(PLACE)) {
             title.setText(ar ? "الموقع والصلاة" : "Location and Prayer");
-            first = row(R.drawable.ic_pin, ar ? "المدينة" : "City", ar ? "مكة المكرمة" : "Makkah", ar ? "المواقيت تُحسب لمكة المكرمة" : "Times are calculated for Makkah", false, false, () -> { });
-            row(R.drawable.ic_bell, ar ? "طريقة الحساب" : "Method", ar ? "أم القرى" : "Umm al-Qura", ar ? "الفجر ١٨٫٥° والعشاء بعد المغرب بـ ٩٠ دقيقة" : "Fajr at 18.5° and Isha 90 minutes after Maghrib", false, false, () -> { });
+            Place.Method cm = Place.METHODS[Place.methodIndex(this)];
+            first = row(R.drawable.ic_h_pin2, ar ? "المدينة" : "City", Place.name(this), ar ? "المدينة التي تُحسب لها المواقيت والطقس" : "The city the prayer times and the weather are for", true, false, () -> go(CITY));
+            row(R.drawable.ic_bell, ar ? "طريقة الحساب" : "Method", (Place.autoMethod(this) ? (ar ? "تلقائي · " : "Auto · ") : "") + (ar ? cm.ar : cm.en), cm.note, true, false, () -> go(METHOD));
+        } else if (page.equals(CITY)) {
+            title.setText(ar ? "المدينة" : "City");
+            int cur = Place.cityIndex(this);
+            for (int i = 0; i < Place.CITIES.length; i++) {
+                final Place.City k = Place.CITIES[i];
+                View c = row(R.drawable.ic_h_pin2, ar ? k.ar : k.en, ar ? k.en : k.ar, ar ? "اضغط لاختيار المدينة" : "Select to use this city", false, i == cur, () -> {
+                    Prefs.put(this, "city", k.id);
+                    Prefs.bump(this);
+                    page = PLACE;
+                    render(null);
+                });
+                if (first == null || i == cur) first = c;
+            }
+        } else if (page.equals(METHOD)) {
+            title.setText(ar ? "طريقة الحساب" : "Method");
+            first = row(R.drawable.ic_bell, ar ? "تلقائي" : "Automatic", (ar ? Place.METHODS[Place.city(this).method].ar : Place.METHODS[Place.city(this).method].en), ar ? "الطريقة المتبعة في مدينتك" : "The method your city's authorities use", false, Place.autoMethod(this), () -> {
+                Prefs.put(this, "method", "auto");
+                Prefs.bump(this);
+                page = PLACE;
+                render(null);
+            });
+            for (int i = 0; i < Place.METHODS.length; i++) {
+                final int idx = i;
+                Place.Method m = Place.METHODS[i];
+                boolean sel = !Place.autoMethod(this) && Place.methodIndex(this) == i;
+                View c = row(R.drawable.ic_bell, ar ? m.ar : m.en, "", m.note, false, sel, () -> {
+                    Prefs.put(this, "method", String.valueOf(idx));
+                    Prefs.bump(this);
+                    page = PLACE;
+                    render(null);
+                });
+                if (sel) first = c;
+            }
         } else {
             title.setText(ar ? "عن سِدرة" : "About");
             first = row(R.drawable.ic_info, "Sidra", BuildConfig.VERSION_NAME, ar ? "تطبيق أصلي بلا ودجات" : "A native launcher with no widgets", false, false, () -> { });
@@ -263,7 +297,8 @@ public class SettingsActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (!page.equals(HOME)) { page = HOME; render(null); }
+        if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
+        else if (!page.equals(HOME)) { page = HOME; render(null); }
         else finish();
     }
 }
