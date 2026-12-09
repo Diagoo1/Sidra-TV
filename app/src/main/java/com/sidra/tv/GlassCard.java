@@ -82,12 +82,44 @@ class GlassCard extends LinearLayout {
             paintBlur(cv, source.blurOld, 255, at[0], at[1], w, h, sw, sh);
             paintBlur(cv, source.blurNew, Math.round(255 * source.blurMix), at[0], at[1], w, h, sw, sh);
         }
-        tint.setColor(tintColor);
+        int veil = tintColor;
+        if (source != null && photo && !solid) {
+            // a bright picture behind the glass would wash it out: add a darker veil in proportion to how bright the part under it is
+            float luma = lumaUnder(w, h);
+            float need = Math.max(0f, Math.min(1f, (luma - 0.28f) / 0.42f));
+            int a = Math.min(0xCC, (tintColor >>> 24) + Math.round(need * 0x66));
+            veil = (a << 24) | (tintColor & 0xFFFFFF);
+        }
+        tint.setColor(veil);
         cv.drawRect(rect, tint);
         if (!solid) { shaders(w, h); cv.drawRect(rect, sheenA); cv.drawRect(rect, sheenB); }
         cv.restoreToCount(save);
         if (!solid) { float r = rim.getStrokeWidth() / 2f; rect.inset(r, r); cv.drawRoundRect(rect, radius - r, radius - r, rim); }
         super.dispatchDraw(cv);
+    }
+
+    /** the average brightness (0..1) of the blurred photo under this card, from a few sample points */
+    private float lumaUnder(int w, int h) {
+        float total = 0, weight = 0;
+        for (int k = 0; k < 2; k++) {
+            Bitmap b = k == 0 ? source.blurOld : source.blurNew;
+            float wt = k == 0 ? 1f - source.blurMix : source.blurMix;
+            if (b == null || wt <= 0.001f) continue;
+            if (k == 0 && source.blurNew == null) wt = 1f;
+            int sw = getResources().getDisplayMetrics().widthPixels, sh = getResources().getDisplayMetrics().heightPixels;
+            float sum = 0;
+            int n = 0;
+            for (int i = 0; i < 6; i++) for (int j = 0; j < 4; j++) {
+                int x = Math.min(b.getWidth() - 1, Math.max(0, Math.round((at[0] + w * (i + 0.5f) / 6f) * b.getWidth() / sw)));
+                int y = Math.min(b.getHeight() - 1, Math.max(0, Math.round((at[1] + h * (j + 0.5f) / 4f) * b.getHeight() / sh)));
+                int p = b.getPixel(x, y);
+                sum += (0.2126f * ((p >> 16) & 255) + 0.7152f * ((p >> 8) & 255) + 0.0722f * (p & 255)) / 255f;
+                n++;
+            }
+            total += wt * sum / n;
+            weight += wt;
+        }
+        return weight == 0 ? 0f : total / weight;
     }
 
     private void paintBlur(Canvas cv, Bitmap b, int alpha, int x, int y, int w, int h, int sw, int sh) {
