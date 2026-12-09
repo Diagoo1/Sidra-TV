@@ -1,0 +1,224 @@
+package com.sidra.tv;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.time.LocalDate;
+import java.util.Calendar;
+import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** The screensaver: photos, the clock, a verse, the next prayer, Ramadan and the next occasion. Views only; the clock ticks once a minute, the verse every minute. */
+final class SaverView extends FrameLayout {
+    private static final int W = 1280;
+    private final ExecutorService bg = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private float u;
+    private boolean ar;
+    private Backdrop backdrop;
+    private TextView hijri, greg, wTemp, wCity, time, period, vTitle, vText, vRef;
+    private TextView pLabel, pTitle, pSub, rLabel, rBig, rSub, oLabel, oBig, oSub, tzLine;
+    private Content.Verse[] verses;
+    private int vi;
+    private boolean running;
+
+    private final BroadcastReceiver tick = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { paintClock(); loadInfo(); }
+    };
+    private final Runnable nextVerse = new Runnable() {
+        @Override public void run() { showVerse(); if (running) main.postDelayed(this, 60_000); }
+    };
+
+    private int px(float v) { return Math.round(v * u); }
+
+    SaverView(Context ctx) {
+        super(ctx);
+        u = getResources().getDisplayMetrics().widthPixels / (float) W;
+        ar = L.ar(ctx);
+
+        FrameLayout root = this;
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        root.setBackgroundColor(0xFF000000);
+        backdrop = new Backdrop(ctx, 3 * 60_000L);
+        root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
+        View scrim = new View(getContext());
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x55000000, 0x00000000, 0x33000000, 0xE6000000}));
+        root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+
+        float right = 1230;   // the right edge of the content, in grid units
+        hijri = tv(26, Glass.TEXT, Fonts.medium(getContext())); put(root, hijri, 700, 26, right - 700, true);
+        greg = tv(13, Glass.SUB, Fonts.regular(getContext())); put(root, greg, 700, 66, right - 700, true);
+        wTemp = tv(24, Glass.TEXT, Fonts.medium(getContext())); put(root, wTemp, 43, 26, 400, false);
+        wCity = tv(13, Glass.SUB, Fonts.regular(getContext())); put(root, wCity, 43, 66, 400, false);
+
+        LinearLayout row = new LinearLayout(getContext());
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(Gravity.END | Gravity.TOP);
+        period = tv(36, Glass.GOLD, Fonts.bold(getContext()));
+        time = tv(215, Glass.TEXT, Fonts.bold(getContext()));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2, Gravity.TOP);
+        pl.topMargin = px(40);
+        pl.setMarginEnd(px(8));
+        row.addView(period, pl);
+        row.addView(time);
+        placeRaw(root, row, 640, 127, 590, 300);
+        tzLine = tv(12, Glass.SUB, Fonts.regular(getContext()));
+        tzLine.setText(ar ? "بتوقيت مكة المكرمة" : "Makkah time");
+        put(root, tzLine, 840, 448, 390, true);
+
+        LinearLayout vc = new LinearLayout(getContext());
+        vc.setOrientation(LinearLayout.VERTICAL);
+        vc.setLayoutDirection(L.dir(getContext()));
+        vc.setBackground(Glass.panel(px(10)));
+        vc.setPadding(px(18), px(12), px(18), px(12));
+        vTitle = tv(12, Glass.GOLD, Fonts.medium(getContext()));
+        vText = tv(20, Glass.TEXT, Fonts.regular(getContext()));
+        vText.setPadding(0, px(8), 0, px(6));
+        vText.setLineSpacing(0, 1.12f);
+        vRef = tv(12, Glass.GOLD, Fonts.regular(getContext()));
+        vTitle.setText(ar ? "آية كريمة" : "Verse");
+        vc.addView(vTitle); vc.addView(vText); vc.addView(vRef);
+        placeRaw(root, vc, 43, 282, 614, 128);
+
+        View line = new View(getContext());
+        line.setBackgroundColor(0x33FFFFFF);
+        placeRaw(root, line, 43, 574, 1187, 1);
+        pLabel = tv(12, Glass.GOLD, Fonts.regular(getContext())); put(root, pLabel, 900, 592, 330, true);
+        pTitle = tv(30, Glass.TEXT, Fonts.bold(getContext())); put(root, pTitle, 800, 612, 430, true);
+        pSub = tv(14, Glass.SUB, Fonts.regular(getContext())); put(root, pSub, 800, 662, 430, true);
+        rLabel = tv(12, Glass.GOLD, Fonts.regular(getContext())); center(root, rLabel, 592);
+        rBig = tv(30, Glass.TEXT, Fonts.bold(getContext())); center(root, rBig, 612);
+        rSub = tv(13, Glass.SUB, Fonts.regular(getContext())); center(root, rSub, 662);
+        oLabel = tv(12, Glass.GOLD, Fonts.regular(getContext())); put(root, oLabel, 43, 592, 430, false);
+        oBig = tv(30, Glass.TEXT, Fonts.bold(getContext())); put(root, oBig, 43, 612, 430, false);
+        oSub = tv(14, Glass.SUB, Fonts.regular(getContext())); put(root, oSub, 43, 662, 430, false);
+    }
+
+    /** hug the screen's right (Arabic) or left (English) edge */
+    private void put(FrameLayout root, TextView t, float x, float y, float w, boolean rightSide) {
+        t.setGravity(ar == rightSide ? Gravity.RIGHT : Gravity.LEFT);
+        placeRaw(root, t, ar ? x : W - x - w, y, w, -1);
+        if (!ar) t.setGravity(rightSide ? Gravity.LEFT : Gravity.RIGHT);
+    }
+
+    private void center(FrameLayout root, TextView t, float y) {
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        placeRaw(root, t, 540, y, 200, -1);
+    }
+
+    private void placeRaw(FrameLayout root, View v, float x, float y, float w, float h) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(w), h < 0 ? -2 : px(h));
+        lp.leftMargin = px(x);
+        lp.topMargin = px(y);
+        root.addView(v, lp);
+    }
+
+    private TextView tv(float size, int color, android.graphics.Typeface face) {
+        TextView t = new TextView(getContext());
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextColor(color);
+        t.setTypeface(face);
+        t.setIncludeFontPadding(false);
+        t.setLayoutDirection(L.dir(getContext()));
+        return t;
+    }
+
+    void start() {
+        running = true;
+        getContext().registerReceiver(tick, new IntentFilter(Intent.ACTION_TIME_TICK));
+        backdrop.start();
+        paintClock();
+        loadInfo();
+        bg.execute(() -> {
+            final Content.Verse[] v = Content.verses(getContext().getApplicationContext());
+            main.post(() -> { verses = v; vi = v.length == 0 ? 0 : new Random().nextInt(v.length); if (running) { showVerse(); main.postDelayed(nextVerse, 60_000); } });
+        });
+    }
+
+    void stop() {
+        running = false;
+        main.removeCallbacks(nextVerse);
+        backdrop.stop();
+        try { getContext().unregisterReceiver(tick); } catch (RuntimeException ignored) { }
+        AppIcons.drop();
+    }
+
+    private void showVerse() {
+        if (verses == null || verses.length == 0) return;
+        Content.Verse v = verses[vi++ % verses.length];
+        vText.setText("﴿" + v.text + "﴾");
+        vRef.setText(v.surah + " · " + L.digits(getContext(), String.valueOf(v.ayah)));
+    }
+
+    private void paintClock() {
+        Calendar now = Calendar.getInstance();
+        String[] t = Dates.clock(getContext(), now);
+        time.setText(t[0]);
+        period.setText(t[1]);
+        String g = Dates.gregorian(getContext(), now);
+        hijri.setText(g.substring(0, g.indexOf(ar ? '،' : ',')) + (ar ? "، " : ", ") + Dates.hijri(getContext(), now));
+        greg.setText(Dates.gregorian(getContext(), now) + L.digits(getContext(), " " + now.get(Calendar.YEAR)));
+    }
+
+    /** weather, prayer, Ramadan and the occasion: all worked out on the background thread */
+    private void loadInfo() {
+        bg.execute(() -> {
+            final Weather.Now w = Weather.get(getContext().getApplicationContext());
+            Calendar now = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Riyadh"));
+            LocalDate today = LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
+            double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
+            double[] t = PrayerTimes.compute(today, PrayerTimes.MECCA_LAT, PrayerTimes.MECCA_LNG, PrayerTimes.MECCA_TZ);
+            int[] idx = {0, 2, 3, 4, 5};
+            int next = -1;
+            for (int i : idx) if (t[i] > nowH) { next = i; break; }
+            double untilH;
+            if (next == -1) { next = 0; untilH = PrayerTimes.compute(today.plusDays(1), PrayerTimes.MECCA_LAT, PrayerTimes.MECCA_LNG, PrayerTimes.MECCA_TZ)[0] + 24 - nowH; }
+            else untilH = t[next] - nowH;
+            String[] nm = ar ? new String[] {"الفجر", "", "الظهر", "العصر", "المغرب", "العشاء"} : new String[] {"Fajr", "", "Dhuhr", "Asr", "Maghrib", "Isha"};
+            int total = (int) Math.round(t[next] * 60), hh = (total / 60) % 24, mm = total % 60, h12 = hh % 12 == 0 ? 12 : hh % 12;
+            final String pTime = L.digits(getContext(), h12 + ":" + (mm < 10 ? "0" : "") + mm + (ar ? (hh < 12 ? " ص" : " م") : (hh < 12 ? " AM" : " PM")));
+            final String pT = nm[next] + " " + pTime;
+            int mins = (int) Math.round(untilH * 60);
+            final String pS = (ar ? "بعد " : "in ") + L.digits(getContext(), ar ? (mins / 60) + " ساعات و " + (mins % 60) + " دقيقة" : (mins / 60) + "h " + (mins % 60) + "m");
+            final Occasions.Next ram = Occasions.ramadan(getContext(), today);
+            final Occasions.Next occ = Occasions.next(getContext(), today, true);
+            main.post(() -> {
+                if (w != null) {
+                    wTemp.setText(L.digits(getContext(), w.temp + "°  ") + Weather.describe(getContext(), w.code));
+                    wCity.setText((ar ? "مكة المكرمة  ·  " : "Makkah  ·  ") + L.digits(getContext(), w.hi + "° / " + w.lo + "°"));
+                }
+                pLabel.setText(ar ? "الصلاة القادمة" : "Next prayer");
+                pTitle.setText(pT);
+                pSub.setText(pS);
+                if (ram != null) {
+                    rLabel.setText(ram.name);
+                    rBig.setText(L.digits(getContext(), ram.days + (ar ? " يوم" : " days")));
+                    rSub.setText(Dates.gregorian(getContext(), cal(ram.date)) + (ar ? " · متوقع" : " · expected"));
+                }
+                if (occ != null) {
+                    oLabel.setText(ar ? "المناسبة القادمة" : "Next occasion");
+                    oBig.setText(occ.name);
+                    oSub.setText((occ.days == 0 ? (ar ? "اليوم" : "Today") : (ar ? "بعد " : "in ") + L.digits(getContext(), occ.days + (ar ? " يوم" : " days"))) + " · " + Dates.gregorian(getContext(), cal(occ.date)));
+                }
+            });
+        });
+    }
+
+    private static Calendar cal(LocalDate d) {
+        Calendar c = Calendar.getInstance();
+        c.set(d.getYear(), d.getMonthValue() - 1, d.getDayOfMonth());
+        return c;
+    }
+}

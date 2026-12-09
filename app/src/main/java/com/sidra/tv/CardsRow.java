@@ -33,7 +33,8 @@ final class CardsRow extends LinearLayout {
     private final TextView[] pName = new TextView[5], pTime = new TextView[5];
     private final View[] pCell = new View[5];
     private final TextView verseText, verseRef, dhikrTitle, dhikrText, dhikrRef;
-    private final LinearLayout verseBox, dhikrBox;
+    final LinearLayout prayerBox;
+    final LinearLayout verseBox, dhikrBox;
 
     private Content.Verse[] verses;
     private Content.Dhikr[] adhkar;
@@ -50,24 +51,26 @@ final class CardsRow extends LinearLayout {
 
     CardsRow(Context c) {
         super(c);
-        d = c.getResources().getDisplayMetrics().density;
+        d = c.getResources().getDisplayMetrics().widthPixels / 1280f;
         setOrientation(HORIZONTAL);
         setClipChildren(false);
 
         // prayer card
-        LinearLayout prayer = card(c);
-        prayerTitle = label(c, 15, Glass.GOLD, Fonts.medium(c));
+        prayerBox = card(c);
+        LinearLayout prayer = prayerBox;
+        prayerTitle = label(c, 12, Glass.GOLD, Fonts.medium(c));
         prayer.addView(prayerTitle);
         LinearLayout cols = new LinearLayout(c);
         cols.setOrientation(HORIZONTAL);
-        cols.setPadding(0, dp(12), 0, 0);
+        cols.setLayoutDirection(L.dir(c));
+        cols.setPadding(0, dp(4), 0, 0);
         for (int i = 0; i < 5; i++) {
             LinearLayout cell = new LinearLayout(c);
             cell.setOrientation(VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            cell.setPadding(dp(4), dp(8), dp(4), dp(8));
-            pName[i] = label(c, 15, Glass.TEXT, Fonts.medium(c));
-            pTime[i] = label(c, 14, Glass.SUB, Fonts.regular(c));
+            cell.setPadding(dp(2), dp(3), dp(2), dp(3));
+            pName[i] = label(c, 13, Glass.TEXT, Fonts.medium(c));
+            pTime[i] = label(c, 11, Glass.SUB, Fonts.regular(c));
             pName[i].setGravity(Gravity.CENTER);
             pTime[i].setGravity(Gravity.CENTER);
             cell.addView(pName[i]);
@@ -76,36 +79,33 @@ final class CardsRow extends LinearLayout {
             cols.addView(cell, new LayoutParams(0, -2, 1f));
         }
         prayer.addView(cols);
-        addView(prayer, lp(1.35f, 0));
 
         // verse card
         verseBox = card(c);
-        TextView vt = label(c, 15, Glass.GOLD, Fonts.medium(c));
-        vt.setText(L.ar(c) ? "آية اليوم" : "Verse of the day");
-        verseText = label(c, 19, Glass.TEXT, Fonts.regular(c));
+        TextView vt = label(c, 12, Glass.GOLD, Fonts.medium(c));
+        vt.setText(L.ar(c) ? "آية كريمة" : "Verse");
+        verseText = label(c, 17, Glass.TEXT, Fonts.regular(c));
         verseText.setMaxLines(3);
         verseText.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        verseText.setLineSpacing(0, 1.25f);
-        verseText.setPadding(0, dp(8), 0, dp(6));
-        verseRef = label(c, 13, Glass.SUB, Fonts.regular(c));
+        verseText.setLineSpacing(0, 1.12f);
+        verseText.setPadding(0, dp(4), 0, dp(3));
+        verseRef = label(c, 11, Glass.SUB, Fonts.regular(c));
         verseBox.addView(vt);
         verseBox.addView(verseText);
         verseBox.addView(verseRef);
-        addView(verseBox, lp(1.2f, dp(14)));
 
         // adhkar card
         dhikrBox = card(c);
-        dhikrTitle = label(c, 15, Glass.GOLD, Fonts.medium(c));
-        dhikrText = label(c, 17, Glass.TEXT, Fonts.regular(c));
+        dhikrTitle = label(c, 12, Glass.GOLD, Fonts.medium(c));
+        dhikrText = label(c, 14, Glass.TEXT, Fonts.regular(c));
         dhikrText.setMaxLines(3);
         dhikrText.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        dhikrText.setLineSpacing(0, 1.25f);
-        dhikrText.setPadding(0, dp(8), 0, dp(6));
-        dhikrRef = label(c, 13, Glass.SUB, Fonts.regular(c));
+        dhikrText.setLineSpacing(0, 1.12f);
+        dhikrText.setPadding(0, dp(4), 0, dp(3));
+        dhikrRef = label(c, 11, Glass.SUB, Fonts.regular(c));
         dhikrBox.addView(dhikrTitle);
         dhikrBox.addView(dhikrText);
         dhikrBox.addView(dhikrRef);
-        addView(dhikrBox, lp(1.2f, dp(14)));
     }
 
     private int dp(float v) { return Math.round(v * d); }
@@ -119,14 +119,15 @@ final class CardsRow extends LinearLayout {
     private LinearLayout card(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(VERTICAL);
-        l.setPadding(dp(18), dp(14), dp(18), dp(12));
+        l.setLayoutDirection(L.dir(c));
+        l.setPadding(dp(14), dp(8), dp(14), dp(8));
         l.setBackground(Glass.panel(dp(22)));
         return l;
     }
 
     private TextView label(Context c, int sp, int color, android.graphics.Typeface face) {
         TextView t = new TextView(c);
-        t.setTextSize(sp);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sp * d);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);

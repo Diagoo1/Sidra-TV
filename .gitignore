@@ -4,3 +4,4 @@ build/
 local.properties
 *.log
 *.png.tmp
+/s*.png

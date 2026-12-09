@@ -13,7 +13,7 @@ final class Glass {
     /** a dark translucent panel with a hairline edge */
     static GradientDrawable panel(float radiusPx) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0x66100E0A);
+        g.setColor(0x99100E0A);
         g.setCornerRadius(radiusPx);
         g.setStroke(2, 0x2EFFFFFF);
         return g;

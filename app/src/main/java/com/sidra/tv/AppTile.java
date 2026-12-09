@@ -18,7 +18,7 @@ final class AppTile extends FrameLayout {
     private final View ring;
     private final float radius;
 
-    AppTile(Context c, AppRepo.App app, int wPx, int hPx) {
+    AppTile(Context c, AppRepo.App app, int wPx, int hPx, boolean alwaysName) {
         super(c);
         this.app = app;
         radius = hPx * 0.16f;
@@ -46,7 +46,7 @@ final class AppTile extends FrameLayout {
         name.setSingleLine(true);
         name.setGravity(Gravity.CENTER);
         name.setPadding(8, 6, 8, 8);
-        name.setAlpha(0f);
+        name.setAlpha(alwaysName ? 1f : 0f);
         GradientDrawable shade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x00000000, 0xCC000000});
         shade.setCornerRadii(new float[] {0, 0, 0, 0, radius, radius, radius, radius});
         name.setBackground(shade);
@@ -63,7 +63,7 @@ final class AppTile extends FrameLayout {
         setOnFocusChangeListener((v, has) -> {
             animate().scaleX(has ? 1.1f : 1f).scaleY(has ? 1.1f : 1f).translationZ(has ? 24f : 0f).setDuration(160).start();
             ring.animate().alpha(has ? 1f : 0f).setDuration(140).start();
-            name.animate().alpha(has ? 1f : 0f).setDuration(160).start();
+            if (!alwaysName) name.animate().alpha(has ? 1f : 0f).setDuration(160).start();
         });
     }
 }

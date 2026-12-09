@@ -7,205 +7,435 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** The home: a photo, the time, the favourites on a glass shelf, then every app. */
+/**
+ * The home. Page one is the screen itself, laid out in a 1280 x 720 grid of units (scaled to the screen); page two, below the dock, is every app.
+ * Every part of page one can be switched off in the settings. All Views of this process: no page, no script, no widget host.
+ */
 public class MainActivity extends Activity {
-    private static final int PER_ROW = 7;
+    private static final int W = 1280, H = 720;
+
+    private final ExecutorService bg = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private float u;
+    private boolean ar;
+    private int builtRev, tileFocusIndex;
+    private String builtLang;
 
     private Backdrop backdrop;
-    private TextView greeting, hijri, time, period, date;
-    private LinearLayout content;
     private CardsRow cards;
-    private float d;
+    private FrameLayout page;
+    private LinearLayout content;
+    private ScrollView scroll;
+    private TextView greeting, weatherLine, sunLine, time, period, date, banner, dockLabel, cpuV, ramV, diskV;
+    private View cpuBar, ramBar, diskBar;
+    private LinearLayout dock;
 
     @Override
     protected void attachBaseContext(Context base) { super.attachBaseContext(L.wrap(base)); }
 
-    private int dp(float v) { return Math.round(v * d); }
+    private int px(float v) { return Math.round(v * u); }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        d = getResources().getDisplayMetrics().density;
-        FrameLayout root = new FrameLayout(this);
-        root.setLayoutDirection(L.dir(this));
-        root.setBackgroundColor(0xFF0B0A07);
+        build();
+    }
 
+    // ---------- building ----------
+
+    private void build() {
+        u = getResources().getDisplayMetrics().widthPixels / (float) W;
+        ar = L.ar(this);
+        builtLang = L.lang(this);
+        builtRev = Prefs.rev(this);
+
+        FrameLayout root = new FrameLayout(this);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        root.setBackgroundColor(0xFF0B0A07);
         backdrop = new Backdrop(this, 5 * 60_000L);
         root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
-
         View scrim = new View(this);
-        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xB3000000, 0x33000000, 0x66000000, 0xD9000000}));
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x66000000, 0x1A000000, 0x40000000, 0xCC000000}));
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
 
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        scroll.setClipToPadding(false);
-        scroll.setSmoothScrollingEnabled(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(48), dp(160), dp(48), dp(60));
         scroll.addView(content, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
 
-        root.addView(topBar(), new FrameLayout.LayoutParams(-1, dp(150)));
-        setContentView(root);
+        if (cards == null || !builtLang.equals(cardsLang)) { cards = new CardsRow(this); cardsLang = builtLang; }
+        buildPage();
         buildApps();
+        setContentView(root);
     }
 
-    private View topBar() {
-        FrameLayout bar = new FrameLayout(this);
-        bar.setPadding(dp(48), dp(34), dp(48), 0);
+    private String cardsLang;
 
-        LinearLayout left = new LinearLayout(this);
-        left.setOrientation(LinearLayout.VERTICAL);
-        greeting = text(26, Glass.TEXT, Fonts.medium(this));
-        hijri = text(16, Glass.GOLD, Fonts.regular(this));
-        left.addView(greeting);
-        left.addView(hijri);
-        bar.addView(left, new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.TOP));
-
-        LinearLayout right = new LinearLayout(this);
-        right.setOrientation(LinearLayout.VERTICAL);
-        right.setGravity(Gravity.END);
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.BOTTOM);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        time = text(48, Glass.TEXT, Fonts.light(this));
-        period = text(16, Glass.SUB, Fonts.regular(this));
-        period.setPadding(dp(6), 0, 0, dp(10));
-        row.addView(time);
-        row.addView(period);
-        date = text(15, Glass.SUB, Fonts.regular(this));
-        date.setGravity(Gravity.END);
-        right.addView(row, new LinearLayout.LayoutParams(-2, -2, Gravity.END));
-        right.addView(date, new LinearLayout.LayoutParams(-2, -2, Gravity.END));
-        bar.addView(right, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.TOP));
-        return bar;
+    /** a view placed at x,y with size w,h in grid units; the grid is mirrored for English so the layout flips with the language */
+    private void place(FrameLayout into, View v, float x, float y, float w, float h) {
+        if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(w), h < 0 ? -2 : px(h));
+        lp.leftMargin = px(ar ? x : W - x - w);
+        lp.topMargin = px(y);
+        into.addView(v, lp);
     }
 
-    private TextView text(int sp, int color, android.graphics.Typeface face) {
+    private TextView text(float size, int color, android.graphics.Typeface face) {
         TextView t = new TextView(this);
-        t.setTextSize(sp);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * u);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);
+        t.setLayoutDirection(L.dir(this));
+        t.setGravity(Gravity.START);
         return t;
     }
 
-    private void buildApps() {
+    private void buildPage() {
         content.removeAllViews();
-        if (cards == null) cards = new CardsRow(this);
-        if (cards.getParent() != null) ((ViewGroup) cards.getParent()).removeView(cards);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
-        cp.bottomMargin = dp(22);
-        content.addView(cards, cp);
+        page = new FrameLayout(this);
+        page.setClipChildren(false);
+
+        if (Prefs.on(this, "banner")) {
+            banner = text(13, 0xFF1B1710, Fonts.medium(this));
+            banner.setGravity(Gravity.CENTER);
+            banner.setBackgroundColor(0xCCD9B25F);
+            banner.setVisibility(View.GONE);
+            place(page, banner, 0, 0, W, 26);
+        } else banner = null;
+
+        if (Prefs.on(this, "quick")) {
+            LinearLayout pill = new LinearLayout(this);
+            pill.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            pill.setBackground(Glass.panel(px(14)));
+            pill.setGravity(Gravity.CENTER);
+            pill.setFocusable(true);
+            pill.setClickable(true);
+            TextView gear = text(20, Glass.TEXT, Fonts.medium(this));
+            gear.setText("⚙");
+            gear.setGravity(Gravity.CENTER);
+            pill.addView(gear, new LinearLayout.LayoutParams(px(38), px(32)));
+            pill.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+            pill.setOnFocusChangeListener((v, f) -> pill.setBackground(f ? ring(14) : Glass.panel(px(14))));
+            place(page, pill, 51, 32, 46, 38);
+        }
+
+        // right-hand column: greeting, weather, sun, clock, date
+        float colX = 960, colW = 270;
+        if (Prefs.on(this, "greeting")) {
+            greeting = text(18, Glass.GOLD, Fonts.medium(this));
+            greeting.setGravity(Gravity.START);
+            place(page, greeting, colX, 40, colW, -1);
+        }
+        if (Prefs.on(this, "weather")) {
+            weatherLine = text(12, Glass.SUB, Fonts.regular(this));
+            weatherLine.setGravity(Gravity.START);
+            place(page, weatherLine, colX - 40, 72, colW + 40, -1);
+            sunLine = text(12, Glass.SUB, Fonts.regular(this));
+            sunLine.setGravity(Gravity.START);
+            place(page, sunLine, colX, 94, colW, -1);
+        }
+        if (Prefs.on(this, "clock")) {
+            LinearLayout row = new LinearLayout(this);
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            row.setGravity(Gravity.END | Gravity.BOTTOM);
+            time = text(58, Glass.TEXT, Fonts.bold(this));
+            period = text(16, Glass.GOLD, Fonts.regular(this));
+            period.setPadding(px(6), 0, 0, px(8));
+            row.addView(period);
+            row.addView(time);
+            place(page, row, colX - 20, 130, colW + 20, 75);
+        }
+        if (Prefs.on(this, "date")) {
+            date = text(13, Glass.SUB, Fonts.regular(this));
+            date.setGravity(Gravity.START);
+            place(page, date, colX - 40, 218, colW + 40, -1);
+        }
+
+        // cards
+        boolean p = Prefs.on(this, "prayer"), v = Prefs.on(this, "verse"), a = Prefs.on(this, "adhkar");
+        if (v) place(page, cards.verseBox, 48, 85, 360, 155);
+        if (p) place(page, cards.prayerBox, v ? 423 : 48, 85, 372, 99);
+        if (a) place(page, cards.dhikrBox, 48, 257, 747, 160);
+
+        // device status
+        if (Prefs.on(this, "device")) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setLayoutDirection(L.dir(this));
+            card.setBackground(Glass.panel(px(18)));
+            card.setPadding(px(14), px(12), px(14), px(12));
+            TextView title = text(14, Glass.TEXT, Fonts.medium(this));
+            title.setText(ar ? "حالة الجهاز" : "Device status");
+            card.addView(title);
+            LinearLayout[] r = new LinearLayout[3];
+            String[] names = ar ? new String[] {"المعالج", "الذاكرة", "المساحة"} : new String[] {"CPU", "Memory", "Storage"};
+            for (int i = 0; i < 3; i++) {
+                r[i] = bar(names[i], i);
+                card.addView(r[i]);
+            }
+            TextView clean = text(14, 0xFF1B1710, Fonts.medium(this));
+            clean.setText(ar ? "تنظيف" : "Clean");
+            clean.setGravity(Gravity.CENTER);
+            clean.setBackground(Glass.fill(0xFFD9CDA8, px(10)));
+            clean.setFocusable(true);
+            clean.setClickable(true);
+            clean.setOnFocusChangeListener((x, f) -> clean.setBackground(Glass.fill(f ? Glass.GOLD : 0xFFD9CDA8, px(10))));
+            clean.setOnClickListener(x -> {
+                int n = DeviceStatus.clean(this);
+                Toast.makeText(this, ar ? "تم التنظيف" : "Cleaned", Toast.LENGTH_SHORT).show();
+                pollStatus();
+            });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, px(34));
+            cl.topMargin = px(10);
+            card.addView(clean, cl);
+            place(page, card, 995, 263, 249, 200);
+        }
+
+        // dock
+        if (Prefs.on(this, "dock")) {
+            dockLabel = text(15, Glass.TEXT, Fonts.medium(this));
+            dockLabel.setGravity(Gravity.CENTER_HORIZONTAL);
+            dockLabel.setAlpha(0f);
+            place(page, dockLabel, 85, 480, 1110, -1);
+            dock = new LinearLayout(this);
+            dock.setLayoutDirection(L.dir(this));
+            dock.setClipChildren(false);
+            dock.setClipToPadding(false);
+            dock.setGravity(Gravity.CENTER);
+            dock.setBackground(Glass.panel(px(26)));
+            place(page, dock, 85, 505, 1110, 148);
+        } else dock = null;
+
+        content.addView(page, new LinearLayout.LayoutParams(-1, px(H)));
+    }
+
+    private GradientDrawable ring(float r) {
+        GradientDrawable g = Glass.panel(px(r));
+        g.setStroke(px(2), Glass.GOLD);
+        return g;
+    }
+
+    private LinearLayout bar(String name, int idx) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, px(6), 0, 0);
+        LinearLayout head = new LinearLayout(this);
+        head.setLayoutDirection(L.dir(this));
+        TextView n = text(11, Glass.SUB, Fonts.regular(this));
+        n.setText(name);
+        TextView v = text(11, Glass.TEXT, Fonts.regular(this));
+        v.setGravity(Gravity.END);
+        head.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+        head.addView(v, new LinearLayout.LayoutParams(0, -2, 1f));
+        box.addView(head);
+        FrameLayout track = new FrameLayout(this);
+        track.setBackground(Glass.fill(0x33FFFFFF, px(2)));
+        View fill = new View(this);
+        fill.setBackground(Glass.fill(Glass.GOLD, px(2)));
+        fill.setPivotX(ar ? 1 : 0);
+        track.addView(fill, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, px(3));
+        tl.topMargin = px(4);
+        box.addView(track, tl);
+        if (idx == 0) { cpuV = v; cpuBar = fill; } else if (idx == 1) { ramV = v; ramBar = fill; } else { diskV = v; diskBar = fill; }
+        track.post(() -> fill.setPivotX(ar ? track.getWidth() : 0));
+        fill.setScaleX(0f);
+        return box;
+    }
+
+    private void buildApps() {
         List<AppRepo.App> apps = AppRepo.load(this);
-        int tw = dp(148), th = dp(83), gap = dp(12);
-
-        LinearLayout dock = new LinearLayout(this);
-        dock.setOrientation(LinearLayout.HORIZONTAL);
-        dock.setPadding(dp(16), dp(16), dp(16), dp(16));
-        dock.setBackground(Glass.panel(dp(26)));
-        dock.setClipChildren(false);
-        dock.setClipToPadding(false);
-        List<AppRepo.App> fav = AppRepo.favourites(this, apps, PER_ROW);
-        addTiles(dock, fav, tw, th, gap);
-        content.addView(dock, new LinearLayout.LayoutParams(-2, -2));
-
-        TextView all = text(18, Glass.SUB, Fonts.medium(this));
-        all.setText(R.string.all_apps);
-        all.setPadding(dp(8), dp(28), 0, dp(12));
-        content.addView(all);
-
+        int tw = px(203), th = px(114), gap = px(16);
+        if (dock != null) {
+            dock.removeAllViews();
+            List<AppRepo.App> fav = AppRepo.favourites(this, apps, 5);
+            for (int i = 0; i < fav.size(); i++) {
+                final AppTile t = tile(fav.get(i), tw, th, i == fav.size() - 1 ? 0 : gap, true);
+                t.setOnFocusChangeListener((v, f) -> {
+                    t.animate().scaleX(f ? 1.08f : 1f).scaleY(f ? 1.08f : 1f).translationZ(f ? 24f : 0f).setDuration(160).start();
+                    if (f && dockLabel != null) {
+                        dockLabel.setText(t.app.label);
+                        final View tv = t; dock.post(() -> dockLabel.setTranslationX(tv.getLeft() + tv.getWidth() / 2f - dock.getWidth() / 2f));
+                        dockLabel.setAlpha(1f);
+                    }
+                });
+                dock.addView(t);
+            }
+        }
+        TextView all = text(16, Glass.SUB, Fonts.medium(this));
+        all.setText(ar ? "كل التطبيقات" : "All apps");
+        all.setPadding(px(52), px(10), px(52), px(10));
+        all.setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
+        content.addView(all, new LinearLayout.LayoutParams(-1, -2));
+        int perRow = 7, tw2 = px(148), th2 = px(83);
         LinearLayout row = null;
         int n = 0;
         for (AppRepo.App a : apps) {
-            if (n % PER_ROW == 0) {
+            if (n % perRow == 0) {
                 row = new LinearLayout(this);
+                row.setLayoutDirection(L.dir(this));
                 row.setClipChildren(false);
-                row.setClipToPadding(false);
-                row.setPadding(dp(16), dp(10), dp(16), dp(26));
-                content.addView(row, new LinearLayout.LayoutParams(-2, -2));
+                row.setPadding(px(52), px(8), px(52), px(18));
+                content.addView(row, new LinearLayout.LayoutParams(-1, -2));
             }
-            addTile(row, a, tw, th, n % PER_ROW == PER_ROW - 1 ? 0 : gap);
+            row.addView(tile(a, tw2, th2, px(10), false));
             n++;
         }
     }
 
-    private void addTiles(LinearLayout into, List<AppRepo.App> apps, int tw, int th, int gap) {
-        for (int i = 0; i < apps.size(); i++) addTile(into, apps.get(i), tw, th, i == apps.size() - 1 ? 0 : gap);
+    private AppTile tile(final AppRepo.App a, int w, int h, int endMargin, boolean always) {
+        AppTile t = new AppTile(this, a, w, h, always);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
+        lp.setMarginEnd(endMargin);
+        t.setLayoutParams(lp);
+        t.setOnClickListener(v -> { try { startActivity(a.launch()); } catch (RuntimeException ignored) { } });
+        return t;
     }
 
-    private void addTile(LinearLayout into, final AppRepo.App a, int tw, int th, int gapEnd) {
-        AppTile t = new AppTile(this, a, tw, th);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(tw, th);
-        lp.setMarginEnd(gapEnd);
-        t.setLayoutParams(lp);
-        t.setOnClickListener(v -> {
-            try { startActivity(a.launch()); } catch (RuntimeException ignored) { }
-        });
-        into.addView(t);
-    }
+    // ---------- updating ----------
 
     private final BroadcastReceiver tick = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { paintTime(); cards.refreshPrayer(); }
+        @Override public void onReceive(Context c, Intent i) { paintTime(); cards.refreshPrayer(); sky(); }
     };
 
     private void paintTime() {
         Calendar now = Calendar.getInstance();
-        String[] t = Dates.clock(this, now);
-        time.setText(t[0]);
-        period.setText(t[1]);
-        date.setText(Dates.gregorian(this, now));
-        hijri.setText(Dates.hijri(this, now));
-        greeting.setText(Dates.morning(now) ? R.string.good_morning : R.string.good_evening);
+        if (time != null) { String[] t = Dates.clock(this, now); time.setText(t[0]); period.setText(t[1]); }
+        if (date != null) date.setText(Dates.gregorian(this, now) + (ar ? " – " : " – ") + Dates.hijri(this, now));
+        if (greeting != null) greeting.setText(Dates.morning(now) ? R.string.good_morning : R.string.good_evening);
     }
+
+    /** weather, the sun line and the iqama banner: worked out and fetched off the main thread, drawn on it */
+    private void sky() {
+        if (weatherLine == null && banner == null) return;
+        bg.execute(() -> {
+            final Weather.Now w = weatherLine != null ? Weather.get(this) : null;
+            Calendar now = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Riyadh"));
+            double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
+            double[] t = PrayerTimes.compute(LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH)),
+                PrayerTimes.MECCA_LAT, PrayerTimes.MECCA_LNG, PrayerTimes.MECCA_TZ);
+            String sun;
+            if (nowH < t[PrayerTimes.SUNRISE]) sun = (ar ? "الشروق " : "Sunrise ") + clock(t[PrayerTimes.SUNRISE]);
+            else sun = (ar ? "الغروب " : "Sunset ") + clock(t[PrayerTimes.MAGHRIB]);
+            final String sunTxt = sun;
+            String ban = null;
+            String[] nm = ar ? new String[] {"الفجر", "", "الظهر", "العصر", "المغرب", "العشاء"} : new String[] {"Fajr", "", "Dhuhr", "Asr", "Maghrib", "Isha"};
+            for (int i : new int[] {0, 2, 3, 4, 5}) {
+                int iq = i == PrayerTimes.MAGHRIB ? 10 : 20;
+                int mins = (int) Math.round((t[i] + iq / 60.0 - nowH) * 60);
+                if (mins > 0 && mins <= iq) ban = (ar ? "إقامة " + nm[i] + " بعد " : "Iqama of " + nm[i] + " in ") + L.digits(this, mins + (ar ? " دقيقة" : " min"));
+            }
+            final String banTxt = ban;
+            main.post(() -> {
+                if (weatherLine != null && w != null) weatherLine.setText(L.digits(this, w.temp + "° ") + Weather.describe(this, w.code) + (ar ? " · مكة المكرمة" : " · Makkah"));
+                if (sunLine != null) sunLine.setText(sunTxt);
+                if (banner != null) { banner.setVisibility(banTxt == null ? View.GONE : View.VISIBLE); if (banTxt != null) banner.setText(banTxt); }
+            });
+        });
+    }
+
+    private String clock(double h) {
+        int total = (int) Math.round(h * 60), hh = (total / 60) % 24, mm = total % 60, h12 = hh % 12 == 0 ? 12 : hh % 12;
+        return L.digits(this, h12 + ":" + (mm < 10 ? "0" : "") + mm + (ar ? (hh < 12 ? " ص" : " م") : (hh < 12 ? " AM" : " PM")));
+    }
+
+    private final Runnable poll = new Runnable() {
+        @Override public void run() { pollStatus(); if (active) main.postDelayed(this, 6000); }
+    };
+
+    private void pollStatus() {
+        if (ramBar == null) return;
+        bg.execute(() -> {
+            final DeviceStatus.Snap s = DeviceStatus.read(this);
+            main.post(() -> {
+                if (cpuBar != null) setBar(cpuBar, cpuV, s.cpu < 0 ? -1 : s.cpu / 100f, s.cpu < 0 ? "—" : L.digits(this, s.cpu + (ar ? "٪" : "%")));
+                setBar(ramBar, ramV, (float) (s.ramUsed / s.ramTotal), gb(s.ramUsed) + (ar ? " من " : " of ") + gb(s.ramTotal));
+                setBar(diskBar, diskV, (float) (s.diskUsed / s.diskTotal), gb(s.diskUsed) + (ar ? " من " : " of ") + gb(s.diskTotal));
+            });
+        });
+    }
+
+    private String gb(double g) {
+        String n = String.format(java.util.Locale.US, "%.1f", g);
+        return ar ? L.digits(this, n.replace('.', '٫')) + " جيجا" : n + " GB";
+    }
+
+    private void setBar(View fill, TextView label, float frac, String text) {
+        if (label != null && !text.contentEquals(label.getText())) label.setText(text);
+        float to = Math.max(0f, Math.min(1f, frac));
+        if (Math.abs(fill.getScaleX() - to) < 0.015f) return;   // a change too small to see is not drawn
+        fill.animate().scaleX(to).setDuration(700).start();     // GPU: no re-layout
+    }
+
+    private boolean active;
 
     @Override
     protected void onStart() {
         super.onStart();
+        if (builtRev != Prefs.rev(this) || !builtLang.equals(L.lang(this))) { recreate(); return; }
+        active = true;
         registerReceiver(tick, new IntentFilter(Intent.ACTION_TIME_TICK));
         paintTime();
         backdrop.start();
         cards.start();
+        sky();
+        main.post(poll);
     }
 
     @Override
     protected void onStop() {
-        backdrop.stop();
-        cards.stop();
-        unregisterReceiver(tick);
-        AppIcons.drop();
+        if (active) {
+            active = false;
+            main.removeCallbacks(poll);
+            backdrop.stop();
+            cards.stop();
+            try { unregisterReceiver(tick); } catch (RuntimeException ignored) { }
+            AppIcons.drop();
+        }
         super.onStop();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (getCurrentFocus() == null && content.getChildCount() > 1) {
-            View dock = content.getChildAt(1);
-            if (dock instanceof ViewGroup && ((ViewGroup) dock).getChildCount() > 0) ((ViewGroup) dock).getChildAt(0).requestFocus();
+        if (getCurrentFocus() == null) {
+            View first = dock != null && dock.getChildCount() > 0 ? dock.getChildAt(0) : null;
+            if (first != null) first.requestFocus();
         }
     }
 
     @Override
-    protected void onNewIntent(Intent i) {   // Home pressed on the home: back to the top and the first app
+    protected void onNewIntent(Intent i) {   // Home pressed on the home: back to the top
         super.onNewIntent(i);
-        buildApps();
-        onResume();
+        scroll.smoothScrollTo(0, 0);
+        if (dock != null && dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
     }
+
+    @Override
+    public boolean onKeyLongPress(int keyCode, KeyEvent e) { return super.onKeyLongPress(keyCode, e); }
 
     @Override
     public void onBackPressed() { /* this is the home: nowhere to go back to */ }
