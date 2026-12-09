@@ -1,0 +1,66 @@
+package com.sidra.tv;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** The apps that can be opened from the home: leanback and ordinary launcher entries, each once, never this app. */
+final class AppRepo {
+    private AppRepo() { }
+
+    static final class App {
+        final String pkg, cls, label;
+        App(String pkg, String cls, String label) { this.pkg = pkg; this.cls = cls; this.label = label; }
+
+        Intent launch() {
+            return new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(pkg, cls))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        }
+    }
+
+    private static final String[] POPULAR = {
+        "com.google.android.youtube.tv", "com.netflix.ninja", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus",
+        "com.google.android.youtube.tvunplugged", "com.spotify.tv.android", "com.shahid.tv", "com.android.vending",
+        "com.android.chrome", "com.google.android.apps.tv.launcherx"
+    };
+
+    static List<App> load(Context c) {
+        PackageManager pm = c.getPackageManager();
+        List<ResolveInfo> all = new ArrayList<>();
+        for (String cat : new String[] {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+            all.addAll(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0));
+        Set<String> seen = new HashSet<>();
+        List<App> out = new ArrayList<>();
+        for (ResolveInfo ri : all) {
+            String pkg = ri.activityInfo.packageName;
+            if (pkg.equals(c.getPackageName())) continue;
+            if (!seen.add(pkg)) continue;   // one entry for each app
+            out.add(new App(pkg, ri.activityInfo.name, String.valueOf(ri.loadLabel(pm))));
+        }
+        final Collator col = Collator.getInstance(new Locale(L.lang(c)));
+        out.sort(Comparator.comparing(a -> a.label, col));
+        return out;
+    }
+
+    /** the favourites: the saved order, else the best known streaming apps, else the first of the list */
+    static List<App> favourites(Context c, List<App> apps, int n) {
+        List<String> saved = Prefs.favourites(c);
+        List<App> out = new ArrayList<>();
+        for (String p : saved) for (App a : apps) if (a.pkg.equals(p)) { out.add(a); break; }
+        if (out.isEmpty()) {
+            for (String p : POPULAR) for (App a : apps) if (a.pkg.equals(p) && out.size() < n) { out.add(a); break; }
+            for (App a : apps) if (out.size() < n && !out.contains(a)) out.add(a);
+        }
+        return out;
+    }
+}

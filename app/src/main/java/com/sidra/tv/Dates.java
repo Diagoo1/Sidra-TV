@@ -1,0 +1,49 @@
+package com.sidra.tv;
+
+import android.content.Context;
+
+import java.time.LocalDate;
+import java.time.chrono.HijrahDate;
+import java.time.temporal.ChronoField;
+import java.util.Calendar;
+import java.util.Locale;
+
+/** Time and date lines: the clock, the Gregorian date and the Hijri one (Umm al-Qura). */
+final class Dates {
+    private Dates() { }
+
+    private static final String[] HIJRI_AR = {"محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"};
+    private static final String[] HIJRI_EN = {"Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"};
+    private static final String[] DAYS_AR = {"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"};
+    private static final String[] DAYS_EN = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+    private static final String[] MONTHS_AR = {"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"};
+    private static final String[] MONTHS_EN = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+
+    /** "8:01" and the period ("ص"/"م", "AM"/"PM"), 12-hour */
+    static String[] clock(Context c, Calendar now) {
+        int h = now.get(Calendar.HOUR_OF_DAY), m = now.get(Calendar.MINUTE);
+        int h12 = h % 12 == 0 ? 12 : h % 12;
+        String t = h12 + ":" + (m < 10 ? "0" + m : String.valueOf(m));
+        boolean ar = L.ar(c);
+        return new String[] {L.digits(c, t), h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM")};
+    }
+
+    static String gregorian(Context c, Calendar now) {
+        boolean ar = L.ar(c);
+        String day = (ar ? DAYS_AR : DAYS_EN)[now.get(Calendar.DAY_OF_WEEK) - 1];
+        String month = (ar ? MONTHS_AR : MONTHS_EN)[now.get(Calendar.MONTH)];
+        return day + (ar ? "، " : ", ") + L.digits(c, now.get(Calendar.DAY_OF_MONTH) + " ") + month;
+    }
+
+    static String hijri(Context c, Calendar now) {
+        LocalDate d = LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
+        HijrahDate h = HijrahDate.from(d);
+        boolean ar = L.ar(c);
+        String month = (ar ? HIJRI_AR : HIJRI_EN)[h.get(ChronoField.MONTH_OF_YEAR) - 1];
+        return L.digits(c, h.get(ChronoField.DAY_OF_MONTH) + " ") + month + L.digits(c, " " + h.get(ChronoField.YEAR)) + (ar ? " هـ" : " AH");
+    }
+
+    static boolean morning(Calendar now) { return now.get(Calendar.HOUR_OF_DAY) < 12; }
+
+    static Locale locale(Context c) { return new Locale(L.lang(c)); }
+}

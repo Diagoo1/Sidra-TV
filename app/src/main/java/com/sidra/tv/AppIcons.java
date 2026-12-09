@@ -1,0 +1,96 @@
+package com.sidra.tv;
+
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.LruCache;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** An app's tile picture: its banner, else its icon on a gradient of its own colour. Made on one thread, once per app and size. */
+final class AppIcons {
+    private AppIcons() { }
+
+    interface Done { void got(Bitmap b); }
+
+    private static final ExecutorService POOL = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(12 * 1024 * 1024) {
+        @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
+    };
+
+    static void get(final Context app, final String pkg, final int w, final int h, final Done done) {
+        final String key = pkg + "@" + w + "x" + h;
+        Bitmap hit = CACHE.get(key);
+        if (hit != null) { done.got(hit); return; }
+        POOL.execute(() -> {
+            Bitmap b = make(app, pkg, w, h);
+            if (b != null) CACHE.put(key, b);
+            final Bitmap out = b;
+            MAIN.post(() -> done.got(out));
+        });
+    }
+
+    static void drop() { CACHE.evictAll(); }
+
+    private static Bitmap make(Context c, String pkg, int w, int h) {
+        PackageManager pm = c.getPackageManager();
+        try {
+            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas cv = new Canvas(out);
+            Drawable banner = pm.getApplicationBanner(pkg);
+            if (banner != null) {   // a banner is made for this shape: fill the tile with it, centred
+                int bw = Math.max(1, banner.getIntrinsicWidth()), bh = Math.max(1, banner.getIntrinsicHeight());
+                float s = Math.max(w / (float) bw, h / (float) bh);
+                int dw = Math.round(bw * s), dh = Math.round(bh * s);
+                banner.setBounds((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2);
+                banner.draw(cv);
+                return out;
+            }
+            Drawable icon = pm.getApplicationIcon(pkg);
+            int base = dominant(icon);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setShader(new LinearGradient(0, 0, w, h, shade(base, 1.0f), shade(base, 0.55f), Shader.TileMode.CLAMP));
+            cv.drawRect(0, 0, w, h, p);
+            int s = Math.round(h * 0.58f);
+            icon.setBounds((w - s) / 2, (h - s) / 2, (w + s) / 2, (h + s) / 2);
+            icon.draw(cv);
+            return out;
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** the average colour of what the icon draws (a 16-pixel look at it) */
+    private static int dominant(Drawable d) {
+        Bitmap s = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(s);
+        Rect was = d.copyBounds();
+        d.setBounds(0, 0, 16, 16);
+        d.draw(cv);
+        d.setBounds(was);
+        long r = 0, g = 0, b = 0, n = 0;
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+            int px = s.getPixel(x, y);
+            if (Color.alpha(px) < 128) continue;
+            r += Color.red(px); g += Color.green(px); b += Color.blue(px); n++;
+        }
+        s.recycle();
+        if (n == 0) return 0xFF3A3A40;
+        return Color.rgb((int) (r / n), (int) (g / n), (int) (b / n));
+    }
+
+    private static int shade(int c, float f) {
+        return Color.rgb(Math.min(255, Math.round(Color.red(c) * f * 0.85f)), Math.min(255, Math.round(Color.green(c) * f * 0.85f)), Math.min(255, Math.round(Color.blue(c) * f * 0.85f)));
+    }
+}
