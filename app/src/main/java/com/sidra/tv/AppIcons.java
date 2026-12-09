@@ -49,8 +49,9 @@ final class AppIcons {
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(out);
             Drawable banner = pm.getApplicationBanner(pkg);
-            if (banner != null) {   // a banner is made for this shape: fill the tile with it, centred
-                int bw = Math.max(1, banner.getIntrinsicWidth()), bh = Math.max(1, banner.getIntrinsicHeight());
+            int bw = banner == null ? 1 : Math.max(1, banner.getIntrinsicWidth()), bh = banner == null ? 1 : Math.max(1, banner.getIntrinsicHeight());
+            // a real banner is wide; an almost square one is an icon in disguise and would fill the whole tile, so it is framed like any icon
+            if (banner != null && bw >= 1.5f * bh) {   // made for this shape: fill the tile with it, centred
                 float s = Math.max(w / (float) bw, h / (float) bh);
                 int dw = Math.round(bw * s), dh = Math.round(bh * s);
                 banner.setBounds((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2);
@@ -64,7 +65,12 @@ final class AppIcons {
             cv.drawRect(0, 0, w, h, p);
             int s = Math.round(h * 0.62f), top = Math.round(h * 0.09f);
             icon.setBounds((w - s) / 2, top, (w + s) / 2, top + s);
+            cv.save();
+            android.graphics.Path clip = new android.graphics.Path();   // square icons get softened corners, so none looks cut out of a block
+            clip.addRoundRect((w - s) / 2f, top, (w + s) / 2f, top + s, s * 0.22f, s * 0.22f, android.graphics.Path.Direction.CW);
+            cv.clipPath(clip);
             icon.draw(cv);
+            cv.restore();
             Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);   // the name, under the icon, as the banner-less tiles of the dock have it
             tp.setTypeface(Fonts.regular(c));
             tp.setColor(0xFFF5F1E8);

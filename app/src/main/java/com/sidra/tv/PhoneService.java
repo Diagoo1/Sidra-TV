@@ -1,0 +1,215 @@
+package com.sidra.tv;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.AudioManager;
+import android.os.IBinder;
+import android.view.KeyEvent;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * The phone as a remote. A tiny web server on the home network, running only while the person has turned it on: a page opens on the phone
+ * (no app to install), pairs with the code shown on the TV, and sends keys to Sidra, changes the volume, opens apps and starts the radio.
+ * Off means no service, no socket and no cost.
+ */
+public final class PhoneService extends Service {
+    static final int PORT = 8765;
+    static volatile boolean running;
+    static volatile String code = "";
+
+    private ServerSocket server;
+    private final ExecutorService pool = Executors.newFixedThreadPool(4);
+    private final Set<String> tokens = Collections.synchronizedSet(new HashSet<>());   // paired phones, kept so a restart does not ask again
+    private final SecureRandom rnd = new SecureRandom();
+    private int wrong;
+    private long lockedUntil;
+
+    static void start(Context c) { c.startForegroundService(new Intent(c, PhoneService.class)); }
+    static void stop(Context c) { c.stopService(new Intent(c, PhoneService.class)); }
+
+    /** the TV's address on the home network, for the phone to open */
+    static String address() {
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!n.isUp() || n.isLoopback()) continue;
+                Enumeration<InetAddress> as = n.getInetAddresses();
+                while (as.hasMoreElements()) {
+                    InetAddress a = as.nextElement();
+                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) return "http://" + a.getHostAddress() + ":" + PORT;
+                }
+            }
+        } catch (IOException ignored) { }
+        return "";
+    }
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override public int onStartCommand(Intent i, int f, int id) {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        nm.createNotificationChannel(new NotificationChannel("phone", "Phone remote", NotificationManager.IMPORTANCE_MIN));
+        Notification n = new Notification.Builder(this, "phone").setSmallIcon(R.drawable.ic_phone).setContentTitle("Sidra").setContentText(L.ar(this) ? "التحكم من الهاتف يعمل" : "Phone remote is on").build();
+        startForeground(41, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        if (!running) {
+            tokens.addAll(getSharedPreferences("sidra_phone", MODE_PRIVATE).getStringSet("tokens", new HashSet<>()));
+            code = String.format(java.util.Locale.US, "%04d", rnd.nextInt(10000));
+            running = true;
+            pool.execute(this::serve);
+        }
+        return START_NOT_STICKY;
+    }
+
+    @Override public void onDestroy() {
+        running = false;
+        code = "";
+        try { if (server != null) server.close(); } catch (IOException ignored) { }
+        pool.shutdownNow();
+        super.onDestroy();
+    }
+
+    private void serve() {
+        try {
+            server = new ServerSocket(PORT);
+            while (running) {
+                final Socket s = server.accept();
+                pool.execute(() -> handle(s));
+            }
+        } catch (IOException ignored) { }
+    }
+
+    private void handle(Socket s) {
+        try (Socket sock = s) {
+            sock.setSoTimeout(5000);
+            BufferedReader in = new BufferedReader(new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
+            String line = in.readLine();
+            if (line == null) return;
+            String h;
+            while ((h = in.readLine()) != null && !h.isEmpty()) { }
+            String[] p = line.split(" ");
+            if (p.length < 2) return;
+            String path = p[1], query = "";
+            int q = path.indexOf('?');
+            if (q >= 0) { query = path.substring(q + 1); path = path.substring(0, q); }
+            Map<String, String> a = new HashMap<>();
+            for (String kv : query.split("&")) {
+                int e = kv.indexOf('=');
+                if (e > 0) a.put(kv.substring(0, e), URLDecoder.decode(kv.substring(e + 1), "UTF-8"));
+            }
+            OutputStream out = sock.getOutputStream();
+            if (path.equals("/")) { send(out, "text/html; charset=utf-8", page().getBytes(StandardCharsets.UTF_8)); return; }
+            if (path.equals("/api/pair")) {
+                if (System.currentTimeMillis() < lockedUntil) { send(out, "application/json", "{\"ok\":false,\"wait\":true}".getBytes()); return; }
+                if (!code.isEmpty() && code.equals(a.get("code"))) {
+                    wrong = 0;
+                    byte[] b = new byte[16]; rnd.nextBytes(b);
+                    StringBuilder sb = new StringBuilder();
+                    for (byte x : b) sb.append(String.format("%02x", x));
+                    tokens.add(sb.toString());
+                    getSharedPreferences("sidra_phone", MODE_PRIVATE).edit().putStringSet("tokens", new HashSet<>(tokens)).apply();
+                    send(out, "application/json", ("{\"ok\":true,\"token\":\"" + sb + "\"}").getBytes());
+                } else {
+                    if (++wrong >= 5) { wrong = 0; lockedUntil = System.currentTimeMillis() + 60_000; }
+                    send(out, "application/json", "{\"ok\":false}".getBytes());
+                }
+                return;
+            }
+            if (!tokens.contains(a.get("t"))) { send(out, "application/json", "{\"ok\":false,\"auth\":true}".getBytes()); return; }
+            String body = "{\"ok\":true}";
+            switch (path) {
+                case "/api/key": key(a.get("k")); break;
+                case "/api/vol": vol(a.get("d")); break;
+                case "/api/launch": launch(a.get("pkg")); break;
+                case "/api/radio": radio(a.get("i")); break;
+                case "/api/stop": QuranPlayer.stop(this); break;
+                case "/api/apps": body = apps(); break;
+                case "/api/stations": body = stations(); break;
+                default: body = "{\"ok\":false}";
+            }
+            send(out, "application/json; charset=utf-8", body.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException ignored) { }
+    }
+
+    private static void send(OutputStream out, String type, byte[] body) throws IOException {
+        out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes());
+        out.write(body);
+        out.flush();
+    }
+
+    private void key(String k) {
+        if (k == null) return;
+        if (k.equals("home")) { try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { } return; }
+        // reaches Sidra's own screens: an app cannot send keys to another app
+        SidraApp.press(k);
+    }
+
+    private void vol(String d) {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if ("mute".equals(d)) am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI);
+        else am.adjustStreamVolume(AudioManager.STREAM_MUSIC, "up".equals(d) ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+    }
+
+    private void launch(String pkg) {
+        if (pkg == null) return;
+        for (AppRepo.App a : AppRepo.load(this, false)) if (a.pkg.equals(pkg)) { try { startActivity(a.launch().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { } return; }
+    }
+
+    private void radio(String i) {
+        try {
+            List<Reciters.Station> st = Reciters.stations(this);
+            Reciters.Station x = st.get(Integer.parseInt(i));
+            QuranPlayer.radio(this, x.name, x.url);
+        } catch (RuntimeException ignored) { }
+    }
+
+    private static String esc(String s) { return s.replace("\\", "\\\\").replace("\"", "\\\""); }
+
+    private String apps() {
+        StringBuilder sb = new StringBuilder("{\"ok\":true,\"items\":[");
+        boolean first = true;
+        for (AppRepo.App a : AppRepo.load(this, false)) { if (!first) sb.append(','); first = false; sb.append("{\"n\":\"").append(esc(a.label)).append("\",\"p\":\"").append(a.pkg).append("\"}"); }
+        return sb.append("]}").toString();
+    }
+
+    private String stations() {
+        StringBuilder sb = new StringBuilder("{\"ok\":true,\"items\":[");
+        List<Reciters.Station> st = Reciters.stations(this);
+        for (int i = 0; i < st.size(); i++) { if (i > 0) sb.append(','); sb.append("{\"n\":\"").append(esc(st.get(i).name)).append("\",\"i\":").append(i).append('}'); }
+        return sb.append("]}").toString();
+    }
+
+    private String page() {
+        try (InputStream in = getAssets().open("remote.html")) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] b = new byte[4096]; int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            return bo.toString("UTF-8");
+        } catch (IOException e) { return "remote page missing"; }
+    }
+}

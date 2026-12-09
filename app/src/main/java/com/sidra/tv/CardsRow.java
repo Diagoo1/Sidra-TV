@@ -230,10 +230,7 @@ final class CardsRow {
         }
     }
 
-    private String clock12(double h) {
-        int total = (int) Math.round(h * 60), hh = (total / 60) % 24, mm = total % 60, h12 = hh % 12 == 0 ? 12 : hh % 12;
-        return L.digits(ctx, h12 + ":" + (mm < 10 ? "0" : "") + mm + (L.ar(ctx) ? (hh < 12 ? " ص" : " م") : (hh < 12 ? " AM" : " PM")));
-    }
+    private String clock12(double h) { return Dates.hm(ctx, h); }
 
     private String span(int mins) {
         boolean ar = L.ar(ctx);

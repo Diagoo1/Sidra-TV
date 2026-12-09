@@ -352,7 +352,7 @@ public class MainActivity extends Activity {
         all.setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
         allLabel = all;
         content.addView(all, new LinearLayout.LayoutParams(-1, -2));
-        int perRow = 7, tw2 = px(148), th2 = px(83);
+        int perRow = 6, tw2 = px(170), th2 = px(96);
         LinearLayout row = null;
         int n = 0;
         for (AppRepo.App a : apps) {
@@ -361,10 +361,12 @@ public class MainActivity extends Activity {
                 row.setLayoutDirection(L.dir(this));
                 row.setClipChildren(false);
                 row.setClipToPadding(false);
-                row.setPadding(px(52), px(8), px(52), px(18));
+                row.setPadding(px(52), px(14), px(52), px(26));
                 content.addView(row, new LinearLayout.LayoutParams(-1, -2));
             }
-            row.addView(tile(a, tw2, th2, px(10)));
+            final AppTile gt = tile(a, tw2, th2, px(28));
+            if (n < perRow) gt.setOnFocusChangeListener((v, f) -> { gt.focused(f); if (f) scroll.smoothScrollTo(0, allLabel.getTop() - px(36)); });   // coming down from the dock opens the whole page at once
+            row.addView(gt);
             n++;
         }
     }
@@ -577,10 +579,7 @@ public class MainActivity extends Activity {
         } catch (RuntimeException e) { return false; }
     }
 
-    private String clock(double h) {
-        int total = (int) Math.round(h * 60), hh = (total / 60) % 24, mm = total % 60, h12 = hh % 12 == 0 ? 12 : hh % 12;
-        return L.digits(this, h12 + ":" + (mm < 10 ? "0" : "") + mm + (ar ? (hh < 12 ? " ص" : " م") : (hh < 12 ? " AM" : " PM")));
-    }
+    private String clock(double h) { return Dates.hm(this, h); }
 
     private final Runnable poll = new Runnable() {
         @Override public void run() { pollStatus(); if (active) main.postDelayed(this, 6000); }
@@ -620,6 +619,7 @@ public class MainActivity extends Activity {
         registerReceiver(tick, new IntentFilter(Intent.ACTION_TIME_TICK));
         registerReceiver(now, new IntentFilter("com.sidra.tv.NOW"), Context.RECEIVER_NOT_EXPORTED);
         paintNow();
+        if (Prefs.get(this, "phone", "0").equals("1") && !PhoneService.running) PhoneService.start(this);
         paintTime();
         backdrop.start();
         cards.start();

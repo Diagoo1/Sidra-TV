@@ -1,0 +1,25 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>سِدرة</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#14120d;color:#f3ead7;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
+h1{color:#d9b25f;font-size:20px;margin:4px 0 14px}button{background:#2a261c;color:#f3ead7;border:1px solid #4a4230;border-radius:18px;font-size:22px;padding:0;height:64px}button:active{background:#d9b25f;color:#14120d}
+.pad{direction:ltr;display:grid;grid-template-columns:repeat(3,84px);gap:10px;margin:8px 0}.pad button{height:84px;border-radius:26px}.ok{background:#d9b25f;color:#14120d;font-weight:700}
+.row{display:flex;gap:10px;margin:6px 0;width:100%;max-width:320px}.row button{flex:1}.pair{display:none;flex-direction:column;align-items:center;gap:12px;margin-top:40px}
+input{font-size:30px;text-align:center;width:180px;letter-spacing:8px;background:#2a261c;color:#fff;border:1px solid #4a4230;border-radius:14px;padding:10px}
+.list{width:100%;max-width:420px;display:none;flex-direction:column;gap:8px;margin-top:8px}.list button{height:52px;font-size:17px;text-align:start;padding:0 16px}.tabs button{font-size:16px;height:44px}
+</style></head><body><h1>سِدرة · التحكم</h1>
+<div class="pair" id="pair"><div>اكتب الرمز الظاهر على التلفزيون</div><input id="code" inputmode="numeric" maxlength="4" autofocus><button style="width:180px" onclick="pairNow()">اتصال</button><div id="msg"></div></div>
+<div id="main" style="display:none;width:100%;align-items:center;flex-direction:column">
+<div class="pad"><span></span><button onclick="k('up')">▲</button><span></span><button onclick="k('left')">◀</button><button class="ok" onclick="k('ok')">OK</button><button onclick="k('right')">▶</button><span></span><button onclick="k('down')">▼</button><span></span></div>
+<div class="row"><button onclick="k('back')">رجوع</button><button onclick="k('home')">الرئيسية</button><button onclick="k('menu')">☰</button></div>
+<div class="row"><button onclick="v('down')">🔉 −</button><button onclick="v('mute')">🔇</button><button onclick="v('up')">🔊 +</button></div>
+<div class="row tabs"><button onclick="show('apps')">التطبيقات</button><button onclick="show('radio')">الراديو</button></div>
+<div class="list" id="list"></div></div>
+<script>
+var T=localStorage.getItem('sidra_t')||'';function api(p,cb){fetch(p+(p.indexOf('?')<0?'?':'&')+'t='+T).then(function(r){return r.json()}).then(function(j){if(j.auth){need()}else if(cb)cb(j)}).catch(function(){})}
+function need(){T='';localStorage.removeItem('sidra_t');document.getElementById('main').style.display='none';document.getElementById('pair').style.display='flex'}
+function ready(){document.getElementById('pair').style.display='none';document.getElementById('main').style.display='flex'}
+function pairNow(){fetch('/api/pair?code='+document.getElementById('code').value).then(function(r){return r.json()}).then(function(j){if(j.ok){T=j.token;localStorage.setItem('sidra_t',T);ready()}else document.getElementById('msg').textContent=j.wait?'حاول بعد دقيقة':'الرمز غير صحيح'})}
+function k(x){api('/api/key?k='+x);if(navigator.vibrate)navigator.vibrate(12)}function v(x){api('/api/vol?d='+x)}
+function show(w){var l=document.getElementById('list');l.style.display='flex';l.innerHTML='';api(w=='apps'?'/api/apps':'/api/stations',function(j){j.items.forEach(function(i){var b=document.createElement('button');b.textContent=i.n;b.onclick=function(){api(w=='apps'?'/api/launch?pkg='+i.p:'/api/radio?i='+i.i)};l.appendChild(b)});if(w!='apps'){var s=document.createElement('button');s.textContent='■ إيقاف';s.onclick=function(){api('/api/stop')};l.appendChild(s)}})}
+if(T){ready();api('/api/key?k=none',null)}else need();
+</script></body></html>

@@ -178,7 +178,7 @@ final class SaverView extends FrameLayout {
     private void paintClock() {
         Calendar now = Calendar.getInstance();
         String[] t = Dates.clock(getContext(), now);
-        android.text.SpannableString ts = new android.text.SpannableString(t[0] + " " + t[1]);
+        android.text.SpannableString ts = new android.text.SpannableString((t[0] + " " + t[1]).trim());
         int cut = t[0].length();
         ts.setSpan(new android.text.style.RelativeSizeSpan(0.2f), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         ts.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -203,8 +203,7 @@ final class SaverView extends FrameLayout {
             if (next == -1) { next = 0; untilH = Place.times(getContext(), today.plusDays(1))[0] + 24 - nowH; }
             else untilH = t[next] - nowH;
             String[] nm = ar ? new String[] {"الفجر", "", "الظهر", "العصر", "المغرب", "العشاء"} : new String[] {"Fajr", "", "Dhuhr", "Asr", "Maghrib", "Isha"};
-            int total = (int) Math.round(t[next] * 60), hh = (total / 60) % 24, mm = total % 60, h12 = hh % 12 == 0 ? 12 : hh % 12;
-            final String pTime = L.digits(getContext(), h12 + ":" + (mm < 10 ? "0" : "") + mm + (ar ? (hh < 12 ? " ص" : " م") : (hh < 12 ? " AM" : " PM")));
+            final String pTime = Dates.hm(getContext(), t[next]);
             final String pT = nm[next] + " " + pTime;
             int mins = (int) Math.round(untilH * 60);
             final String pS = (ar ? "بعد " : "in ") + L.digits(getContext(), ar ? (mins / 60) + " ساعات و " + (mins % 60) + " دقيقة" : (mins / 60) + "h " + (mins % 60) + "m");

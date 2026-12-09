@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone";
     private static final int W = 1920;
 
     private float u;
@@ -95,6 +95,7 @@ public class SettingsActivity extends Activity {
         scroll.setPadding(px(20), px(20), px(20), px(40));
         root.addView(scroll, sl);
         setContentView(root);
+        String want = getIntent().getStringExtra("page"); if (want != null) page = want;
         render(null);
     }
 
@@ -169,7 +170,7 @@ public class SettingsActivity extends Activity {
             acc.setColorFilter(f ? 0xFF6E6E73 : 0x8CFFFFFF);
             r.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(250).start();
             r.setZ(f ? px(6) : 0);
-            if (f) { hero.setImageResource(iconRes); desc.setText(about); }
+            if (f) { boolean logo = iconRes == R.drawable.logo_card_ar || iconRes == R.drawable.logo_card_en; hero.setColorFilter(logo ? 0 : 0xE6FFFFFF); if (logo) hero.setColorFilter(null); FrameLayout.LayoutParams hp = (FrameLayout.LayoutParams) hero.getLayoutParams(); hp.width = px(logo ? 500 : 300); hp.height = px(logo ? 260 : 300); hero.setLayoutParams(hp); hero.setImageResource(iconRes); desc.setText(about); }
         });
         r.setOnClickListener(x -> click.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(72));
@@ -196,6 +197,8 @@ public class SettingsActivity extends Activity {
             int shown = 0;
             for (Object[] p : Prefs.PARTS) if (Prefs.on(this, (String) p[0])) shown++;
             first = row(R.drawable.ic_h_layout, ar ? "الشاشة الرئيسية" : "Home Screen", L.digits(this, shown + (ar ? " من " : " of ") + Prefs.PARTS.length), ar ? "اختر البطاقات التي تظهر في الشاشة الرئيسية" : "Choose which cards appear on the home screen", true, false, () -> go(CARDS));
+            final String clk = ar ? "نظام الساعة" : "Clock format";
+            row(R.drawable.ic_clock, clk, Dates.h24(this) ? (ar ? "٢٤ ساعة" : "24-hour") : (ar ? "١٢ ساعة" : "12-hour"), ar ? "يظهر في الساعة الكبيرة ومركز التحكم والمواقيت وشاشة التوقف" : "Used on the home clock, control centre, prayer times and the screen saver", false, false, () -> { Prefs.put(this, "clock24", Dates.h24(this) ? "0" : "1"); render(clk); });
             row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", Place.name(this), ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
             row(R.drawable.ic_bell, ar ? "تنبيه الصلاة" : "Prayer Reminder", PrayerAlarm.enabled(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار في أعلى الشاشة عند دخول وقت الصلاة" : "A banner at the top of the screen when a prayer is due", true, false, () -> go(ALERT));
             row(R.drawable.ic_book, ar ? "التلاوة" : "Recitation", Prefs.get(this, "reciter_name", "").isEmpty() ? (ar ? "اختر قارئاً" : "Choose a reciter") : Prefs.get(this, "reciter_name", ""), ar ? "استمع إلى القرآن الكريم من الإنترنت بصوت القارئ الذي تختاره" : "Listen to the Quran, streamed in the voice of the reciter you pick", true, false, () -> go(QURAN));
@@ -206,6 +209,7 @@ public class SettingsActivity extends Activity {
             });
             row(R.drawable.ic_h_person2, ar ? "الملفات الشخصية" : "Profiles", Prefs.profiles(this).get(Prefs.profile(this)), ar ? "لكل ملف بطاقاته وتفضيلاته" : "Each profile keeps its own cards and choices", true, false, () -> go(PROFILES));
             row(R.drawable.ic_h_photos, ar ? "شاشة التوقف" : "Screen Saver", SaverSound.modeName(this, SaverSound.mode(this)), ar ? "صور وآيات وأذكار ومواقيت الصلاة، مع صوت اختياري" : "Photos, verses, adhkar and prayer times, with an optional sound", true, false, () -> go(SAVER));
+            row(R.drawable.ic_phone, ar ? "التحكم من الهاتف" : "Phone Remote", PhoneService.running ? (ar ? "يعمل" : "On") : (ar ? "متوقف" : "Off"), ar ? "استخدم هاتفك كريموت: صفحة تُفتح من المتصفح بلا تطبيق" : "Use your phone as a remote: a web page, no app to install", true, false, () -> go(PHONE));
             row(R.drawable.ic_h_home, ar ? "الشاشة الرئيسية الافتراضية" : "Default Home", isDefaultHome() ? (ar ? "سِدرة" : "Sidra") : (ar ? "ليست سِدرة" : "Not Sidra"), ar ? "اجعل سِدرة هي الشاشة التي يفتحها زر الرئيسية" : "Make Sidra the screen the Home button opens", false, false, () -> makeDefaultHome());
             row(R.drawable.ic_moon, ar ? "الأوضاع الخاصة" : "Special Modes", ar ? "الجمعة ورمضان" : "Friday and Ramadan", ar ? "تغييرات تلقائية في الشاشة الرئيسية يوم الجمعة وفي رمضان" : "Automatic changes to the home on Fridays and in Ramadan", true, false, () -> go(MODES));
             row(R.drawable.ic_lock, ar ? "الرقابة الأبوية" : "Parental Control", Guard.hasPin(this) ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"), ar ? "رمز سري يقفل تطبيقات تختارها والإعدادات" : "A PIN that locks the apps you choose, and the settings", true, false, () -> go(PARENT));
@@ -272,6 +276,17 @@ public class SettingsActivity extends Activity {
                 else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
                 list.postDelayed(() -> render(null), 600);
             });
+        } else if (page.equals(PHONE)) {
+            title.setText(ar ? "التحكم من الهاتف" : "Phone Remote");
+            final String tl = ar ? "تفعيل" : "Enable";
+            first = row(R.drawable.ic_phone, tl, PhoneService.running ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "يشغّل خادماً صغيراً على شبكة البيت ما دام مفعّلاً. وهو متوقف تماماً ولا يستهلك شيئاً إذا أُوقف" : "Runs a small server on the home network while on. When off it is fully stopped and costs nothing", false, false, () -> {
+                if (PhoneService.running) { Prefs.put(this, "phone", "0"); PhoneService.stop(this); } else { Prefs.put(this, "phone", "1"); PhoneService.start(this); }
+                list.postDelayed(() -> render(tl), 600);
+            });
+            if (PhoneService.running) {
+                row(R.drawable.ic_globe, ar ? "العنوان" : "Address", PhoneService.address().replace("http://", ""), ar ? "افتح هذا العنوان في متصفح الهاتف (نفس شبكة الواي فاي)" : "Open this address in the phone's browser (same Wi-Fi)", false, false, () -> { });
+                row(R.drawable.ic_lock, ar ? "رمز الاقتران" : "Pairing code", L.digits(this, PhoneService.code), ar ? "اكتبه مرة واحدة في الهاتف" : "Type it once on the phone", false, false, () -> { });
+            }
         } else if (page.equals(SAVER)) {
             title.setText(ar ? "شاشة التوقف" : "Screen Saver");
             first = row(R.drawable.ic_h_photos, ar ? "معاينة" : "Preview", "", ar ? "شاهد شاشة التوقف الآن بصوتها" : "See the screen saver now, with its sound", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));
@@ -481,7 +496,7 @@ public class SettingsActivity extends Activity {
             }
         } else {
             title.setText(ar ? "عن سِدرة" : "About");
-            first = row(R.drawable.ic_info, "Sidra", BuildConfig.VERSION_NAME, ar ? "تطبيق أصلي بلا ودجات" : "A native launcher with no widgets", false, false, () -> { });
+            first = row(ar ? R.drawable.logo_card_ar : R.drawable.logo_card_en, ar ? "سِدرة" : "Sidra", BuildConfig.VERSION_NAME, ar ? "تطبيق أصلي بلا ودجات" : "A native launcher with no widgets", false, false, () -> { });
             row(R.drawable.ic_book, ar ? "الخطوط" : "Fonts", "Cairo · KFGQPC", ar ? "خط القاهرة وخط المصحف (حفص)" : "Cairo and the Uthmanic Hafs Quran font", false, false, () -> { });
             row(R.drawable.ic_shapes, ar ? "مبني على" : "Built on", "APL Launcher", ar ? "تصميم APL Launcher (MIT، Knikt)" : "Design from APL Launcher (MIT, Knikt)", false, false, () -> { });
         }

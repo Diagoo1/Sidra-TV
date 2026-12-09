@@ -21,16 +21,31 @@ final class Dates {
 
     /** "8:01" and the period ("ص"/"م", "AM"/"PM"), 12-hour */
     /** 19:02 */
-    static String clockShort(Context c) {
-        Calendar n = Calendar.getInstance();
-        return L.digits(c, String.format(java.util.Locale.US, "%02d:%02d", n.get(Calendar.HOUR_OF_DAY), n.get(Calendar.MINUTE)));
+    /** the 24-hour clock, when the person chose it in settings (pref clock24) */
+    static boolean h24(Context c) { return Prefs.get(c, "clock24", "0").equals("1"); }
+
+    /** a time of day given in hours (13.5 = 1:30 pm), written the way the person chose: 1:30 م or 13:30 */
+    static String hm(Context c, double h) {
+        int total = (int) Math.round(h * 60), hh = (total / 60) % 24, mm = total % 60;
+        boolean ar = L.ar(c);
+        if (h24(c)) return L.digits(c, String.format(java.util.Locale.US, "%02d:%02d", hh, mm));
+        int h12 = hh % 12 == 0 ? 12 : hh % 12;
+        return L.digits(c, h12 + ":" + (mm < 10 ? "0" : "") + mm + (ar ? (hh < 12 ? " ص" : " م") : (hh < 12 ? " AM" : " PM")));
     }
 
+    /** 7:02 م, or 19:02 */
+    static String clockShort(Context c) {
+        Calendar n = Calendar.getInstance();
+        return hm(c, n.get(Calendar.HOUR_OF_DAY) + n.get(Calendar.MINUTE) / 60.0);
+    }
+
+    /** the big clock: the digits, and the period (empty in 24-hour) */
     static String[] clock(Context c, Calendar now) {
         int h = now.get(Calendar.HOUR_OF_DAY), m = now.get(Calendar.MINUTE);
+        boolean ar = L.ar(c);
+        if (h24(c)) return new String[] {L.digits(c, String.format(java.util.Locale.US, "%02d:%02d", h, m)), ""};
         int h12 = h % 12 == 0 ? 12 : h % 12;
         String t = h12 + ":" + (m < 10 ? "0" + m : String.valueOf(m));
-        boolean ar = L.ar(c);
         return new String[] {L.digits(c, t), h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM")};
     }
 

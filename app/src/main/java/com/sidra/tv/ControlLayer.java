@@ -157,6 +157,16 @@ final class ControlLayer extends FrameLayout {
     /** the pill steps aside when the home is scrolled down to the apps, so it never sits on top of anything */
     void pillShown(boolean shown) { if (!isOpen()) pill.animate().alpha(shown ? 1f : 0f).setDuration(150).start(); }
 
+    /** a lifted tile and its shadow reach past its box: nothing in the panel may crop them */
+    private static void unclip(View v) {
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            g.setClipChildren(false);
+            g.setClipToPadding(false);
+            for (int i = 0; i < g.getChildCount(); i++) unclip(g.getChildAt(i));
+        }
+    }
+
     boolean isOpen() { return panelBox.getVisibility() == VISIBLE || pickerBox.getVisibility() == VISIBLE; }
 
     void close() {
@@ -309,6 +319,7 @@ final class ControlLayer extends FrameLayout {
         pickerBox.setVisibility(GONE);
         dim.setVisibility(VISIBLE);
         panelBox.setVisibility(VISIBLE);
+        unclip(panelBox);
         pill.setAlpha(0f);
         host.blockContent(true);
 
@@ -401,6 +412,8 @@ final class ControlLayer extends FrameLayout {
         LinearLayout r6 = row(col, 0);
         r6.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         r6.addView(new T(R.drawable.ic_search, ar ? "بحث" : "Search", null, 0, ROUND, 113, 113, () -> { close(); launch(new Intent(Intent.ACTION_ASSIST)); }).card);
+        gap(r6, 14);
+        r6.addView(new T(R.drawable.ic_phone, ar ? "الهاتف" : "Phone", null, 0, ROUND, 113, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "phone").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }).card);
 
         wifi.card.requestFocus();
     }
@@ -490,6 +503,7 @@ final class ControlLayer extends FrameLayout {
         panelBox.setVisibility(GONE);
         pickerBox.removeAllViews();
         pickerBox.setVisibility(VISIBLE);
+        unclip(pickerBox);
         dim.setVisibility(VISIBLE);
         host.blockContent(true);
         List<String> names = Prefs.profiles(c);
