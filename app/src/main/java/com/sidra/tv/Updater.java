@@ -24,7 +24,7 @@ import java.net.URL;
  * It is an update of the same app signed with the same key, so it replaces it in place and keeps everything the person set.
  */
 final class Updater {
-    static final String API = "https://api.github.com/repos/Diagoo1/Sidra/releases/latest";
+    static final String API = "https://api.github.com/repos/Diagoo1/Sidra-TV/releases/latest";
 
     interface Listener { void on(String state, String text); }   // state: checking, none, found, loading, installing, error
 

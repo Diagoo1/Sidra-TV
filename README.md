@@ -2,7 +2,7 @@
 
 A premium, light Arabic launcher for Android TV. Native Java, no widgets, no heavy background work: it updates only when something changes.
 
-**Site:** https://diagoo1.github.io/Sidra/ · **Download:** [latest release](https://github.com/Diagoo1/Sidra/releases/latest)
+**Site:** https://diagoo1.github.io/Sidra-TV/ · **Download:** [latest release](https://github.com/Diagoo1/Sidra-TV/releases/latest)
 
 ## What it does
 - Home with glass cards over rotating photos; every element can be hidden from Settings. Arabic and English.
@@ -14,7 +14,7 @@ A premium, light Arabic launcher for Android TV. Native Java, no widgets, no hea
 - In-app updates: Settings, Developer, Update. It checks the latest GitHub release, downloads the APK and installs it over the old one.
 
 ## Install
-1. Download `Sidra-x.y.z.apk` from the [Releases](https://github.com/Diagoo1/Sidra/releases) page (for example with the Downloader app on the TV) and install it.
+1. Download `Sidra-x.y.z.apk` from the [Releases](https://github.com/Diagoo1/Sidra-TV/releases) page (for example with the Downloader app on the TV) and install it.
 2. Settings, Default home screen, to make Sidra your home.
 3. Later versions: Settings, Developer, Update.
 
@@ -35,7 +35,7 @@ See [NOTICE.md](NOTICE.md). Design follows APL Launcher (MIT).
 
 لانشر عربي فاخر وخفيف لتلفزيون أندرويد، مكتوب بـ Java الأصلية، بلا ويدجت ولا عمل ثقيل في الخلفية: لا يتحدّث إلا عند التغيير.
 
-**الموقع:** https://diagoo1.github.io/Sidra/ · **التحميل:** [آخر إصدار](https://github.com/Diagoo1/Sidra/releases/latest)
+**الموقع:** https://diagoo1.github.io/Sidra-TV/ · **التحميل:** [آخر إصدار](https://github.com/Diagoo1/Sidra-TV/releases/latest)
 
 ## المميزات
 - شاشة رئيسية ببطاقات زجاجية فوق صور متبدّلة، وكل عنصر قابل للإخفاء. عربي وإنجليزي.

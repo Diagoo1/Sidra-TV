@@ -4,12 +4,9 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -26,13 +23,14 @@ import android.widget.TextView;
 /** The maker's card: a blurred photo behind a glass card with a gold frame, the maker's photo, the line «made with ♥ by», his name, and links. */
 public class DevActivity extends Activity {
     static final String MAIL = "tarek.sadek44@gmail.com";
-    static final String SITE = "https://diagoo1.github.io/Sidra/";
-    static final String RELEASES = "https://github.com/Diagoo1/Sidra/releases";
+    static final String SITE = "https://diagoo1.github.io/Sidra-TV/";
+    static final String RELEASES = "https://github.com/Diagoo1/Sidra-TV/releases";
 
     private static final int GOLD = 0xFFD9B25F, GOLD2 = 0xFFF0D79A;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private ImageView heart;
+    private Backdrop bd;
     private TextView status;
     private boolean ar, running, busy;
     private float u;
@@ -67,32 +65,23 @@ public class DevActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
 
-        // the photo, blurred by shrinking it hard and stretching it back, under a deep tint
-        ImageView bg = new ImageView(this);
-        bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inSampleSize = 16;
-        Bitmap small = BitmapFactory.decodeResource(getResources(), R.drawable.dev_photo, o);
-        if (small != null) bg.setImageBitmap(small);
-        root.addView(bg, new FrameLayout.LayoutParams(-1, -1));
+        // the same photo background as the rest of the app, under a light scrim
+        bd = new Backdrop(this, 10 * 60_000L);
+        root.addView(bd, new FrameLayout.LayoutParams(-1, -1));
         View tint = new View(this);
-        GradientDrawable tg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xB3070B1C, 0xE6050612});
-        tint.setBackground(tg);
+        tint.setBackgroundColor(0x33000000);
         root.addView(tint, new FrameLayout.LayoutParams(-1, -1));
 
-        // gold frame: a gold gradient outline with the dark glass inside it
-        GradientDrawable outer = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {GOLD2, 0xFF8A6A2B, GOLD, 0xFF6B4F1D});
-        outer.setCornerRadius(px(60));
-        GradientDrawable inner = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xF01C2236, 0xF70B0F1D});
-        inner.setCornerRadius(px(57));
-        LayerDrawable frame = new LayerDrawable(new android.graphics.drawable.Drawable[] {outer, inner});
-        frame.setLayerInset(1, px(3), px(3), px(3), px(3));
-
-        LinearLayout card = new LinearLayout(this);
+        GlassCard card = new GlassCard(this, px(60));
+        card.source = bd;
+        card.tintColor = 0x66161A28;
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(px(70), px(34), px(70), px(40));
-        card.setBackground(frame);
+        GradientDrawable rimG = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {0xCCF0D79A, 0x33D9B25F, 0x99D9B25F});
+        rimG.setCornerRadius(px(60));
+        rimG.setStroke(Math.max(2, px(3)), 0xB3D9B25F);
+        card.setForeground(rimG);
         card.setElevation(px(24));
         card.setClipChildren(false);
         card.setClipToPadding(false);
@@ -269,6 +258,6 @@ public class DevActivity extends Activity {
         return t;
     }
 
-    @Override protected void onStart() { super.onStart(); running = true; h.postDelayed(beat, 600); }
-    @Override protected void onStop() { running = false; h.removeCallbacksAndMessages(null); super.onStop(); }
+    @Override protected void onStart() { super.onStart(); running = true; h.postDelayed(beat, 600); bd.start(); }
+    @Override protected void onStop() { running = false; h.removeCallbacksAndMessages(null); bd.stop(); super.onStop(); }
 }
