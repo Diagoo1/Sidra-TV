@@ -78,6 +78,7 @@
         </receiver>
 
         <receiver android:name=".Updater$InstallResult" android:exported="false" />
+        <activity android:name=".SetupActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".DevActivity" android:exported="false" android:screenOrientation="landscape" />
 
         <service

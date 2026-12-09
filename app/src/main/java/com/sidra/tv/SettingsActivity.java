@@ -218,6 +218,7 @@ public class SettingsActivity extends Activity {
             row(R.drawable.ic_h_gear2, ar ? "النظام" : "System", "", ar ? "إعدادات التلفزيون: الشبكة والصوت والصورة" : "TV settings: network, sound and picture", true, false, () -> {
                 try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { }
             });
+            row(R.drawable.ic_h_gear2, ar ? "إعداد تلفزيوني" : "TV setup", "", ar ? "يجهّز سِدرة من التلفزيون نفسه: الصلاحيات، الأسهم، الشاشة الرئيسية، التسريع، وتعطيل تطبيقات. قابل للتراجع" : "Sets Sidra up from the TV itself: permissions, arrows, home screen, speed-up and turning apps off. Reversible", true, false, () -> startActivity(new Intent(this, SetupActivity.class)));
             row(R.drawable.ic_person, ar ? "المطوّر" : "Developer", ar ? "طارق صادق" : "Tarek Sadek", ar ? "صُنع بكل حب بواسطة طارق صادق" : "Made with love by Tarek Sadek", true, false, () -> startActivity(new Intent(this, DevActivity.class)));
             row(R.drawable.ic_h_info2, ar ? "عن سِدرة" : "About", BuildConfig.VERSION_NAME, ar ? "الإصدار والخطوط والإلهام" : "Version, fonts and credits", true, false, () -> go(ABOUT));
         } else if (page.equals(CARDS)) {
