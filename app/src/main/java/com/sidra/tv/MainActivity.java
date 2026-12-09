@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private ControlLayer control;
     private FrameLayout rootView;
     private TextView nowChip;
+    private View veil, allLabel;
     private ImageView wifi;
 
     @Override
@@ -83,6 +84,18 @@ public class MainActivity extends Activity {
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x66000000, 0x33000000, 0x4D000000, 0xCC000000}));
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
 
+        // the soft blurred photo that fades in behind the list of apps once it is scrolled into view
+        veil = new View(this) {
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                android.graphics.Bitmap b = backdrop.blurNew;
+                if (b == null) { c.drawColor(0xB3101218); return; }
+                android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+                c.drawBitmap(b, null, new android.graphics.Rect(0, 0, getWidth(), getHeight()), p);
+                c.drawColor(0x8C0E1016);
+            }
+        };
+        veil.setAlpha(0f);
+        root.addView(veil, new FrameLayout.LayoutParams(-1, -1));
         scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -90,7 +103,12 @@ public class MainActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(content, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
-        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> { if (control != null) control.pillShown(y < px(30)); });
+        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            if (control != null) control.pillShown(y < px(30));
+            int at = allLabel == null ? 0 : allLabel.getTop();
+            float a = at <= 0 ? 0f : Math.max(0f, Math.min(1f, (y - (at - px(520))) / (float) px(320)));
+            if (Math.abs(a - veil.getAlpha()) > 0.01f) { veil.setAlpha(a); veil.invalidate(); }
+        });
 
         cards = new CardsRow(this, backdrop);
         buildPage();
@@ -332,6 +350,7 @@ public class MainActivity extends Activity {
         all.setText(ar ? "كل التطبيقات" : "All apps");
         all.setPadding(px(52), px(10), px(52), px(10));
         all.setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
+        allLabel = all;
         content.addView(all, new LinearLayout.LayoutParams(-1, -2));
         int perRow = 7, tw2 = px(148), th2 = px(83);
         LinearLayout row = null;
