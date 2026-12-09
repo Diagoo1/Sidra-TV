@@ -1,0 +1,133 @@
+package com.sidra.tv;
+
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInstaller;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/**
+ * Looks at the project's latest GitHub release and, when it is newer, downloads the APK and hands it to the system installer.
+ * It is an update of the same app signed with the same key, so it replaces it in place and keeps everything the person set.
+ */
+final class Updater {
+    static final String API = "https://api.github.com/repos/Diagoo1/Sidra/releases/latest";
+
+    interface Listener { void on(String state, String text); }   // state: checking, none, found, loading, installing, error
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private Updater() { }
+
+    static boolean newer(String remote, String mine) {
+        String[] a = remote.replaceAll("[^0-9.]", "").split("\\."), b = mine.replaceAll("[^0-9.]", "").split("\\.");
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            int x = i < a.length && !a[i].isEmpty() ? Integer.parseInt(a[i]) : 0, y = i < b.length && !b[i].isEmpty() ? Integer.parseInt(b[i]) : 0;
+            if (x != y) return x > y;
+        }
+        return false;
+    }
+
+    /** check and, if there is something newer, install it. Runs off the main thread; the listener is called on the main one. */
+    static void run(final Context ctx, final boolean ar, final Listener l) {
+        final Context c = ctx.getApplicationContext();
+        new Thread(() -> {
+            try {
+                post(l, "checking", ar ? "جارٍ الفحص…" : "Checking…");
+                String body = new String(read(open(API)), "UTF-8");
+                JSONObject rel = new JSONObject(body);
+                String tag = rel.optString("tag_name", "");
+                if (tag.isEmpty() || !newer(tag, BuildConfig.VERSION_NAME)) {
+                    post(l, "none", ar ? "أنت على أحدث إصدار " + BuildConfig.VERSION_NAME : "You have the latest version " + BuildConfig.VERSION_NAME);
+                    return;
+                }
+                String url = null;
+                JSONArray assets = rel.optJSONArray("assets");
+                if (assets != null) for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.getJSONObject(i);
+                    if (a.optString("name").endsWith(".apk")) { url = a.optString("browser_download_url"); break; }
+                }
+                if (url == null) { post(l, "error", ar ? "لا يوجد ملف تثبيت في الإصدار" : "The release has no APK"); return; }
+                if (Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls()) {
+                    post(l, "error", ar ? "اسمح لسِدرة بتثبيت التحديثات ثم أعد المحاولة" : "Allow Sidra to install updates, then try again");
+                    c.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    return;
+                }
+                post(l, "loading", ar ? "تنزيل " + tag + "…" : "Downloading " + tag + "…");
+                HttpURLConnection h = open(url);
+                long total = h.getContentLengthLong();
+                PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+                PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                int id = pi.createSession(sp);
+                PackageInstaller.Session s = pi.openSession(id);
+                long done = 0;
+                int lastPct = -1;
+                try (InputStream in = h.getInputStream(); OutputStream out = s.openWrite("sidra.apk", 0, total > 0 ? total : -1)) {
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        done += n;
+                        if (total > 0) {
+                            int pct = (int) (done * 100 / total);
+                            if (pct != lastPct && pct % 5 == 0) { lastPct = pct; post(l, "loading", (ar ? "تنزيل " : "Downloading ") + tag + " " + pct + "%"); }
+                        }
+                    }
+                    s.fsync(out);
+                }
+                post(l, "installing", ar ? "جارٍ التثبيت…" : "Installing…");
+                Intent cb = new Intent(c, InstallResult.class);
+                PendingIntent pend = PendingIntent.getBroadcast(c, id, cb, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+                s.commit(pend.getIntentSender());
+                s.close();
+            } catch (Exception e) {
+                post(l, "error", ar ? "تعذّر التحديث، تأكد من الاتصال بالإنترنت" : "Update failed, check the internet");
+            }
+        }, "sidra-update").start();
+    }
+
+    private static HttpURLConnection open(String u) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
+        h.setConnectTimeout(12000);
+        h.setReadTimeout(20000);
+        h.setRequestProperty("User-Agent", "Sidra-TV");
+        h.setRequestProperty("Accept", "application/vnd.github+json");
+        h.setInstanceFollowRedirects(true);
+        if (h.getResponseCode() >= 300) throw new java.io.IOException("http " + h.getResponseCode());
+        return h;
+    }
+
+    private static byte[] read(HttpURLConnection h) throws Exception {
+        try (InputStream in = h.getInputStream(); java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream()) {
+            byte[] b = new byte[8192];
+            int n;
+            while ((n = in.read(b)) > 0) o.write(b, 0, n);
+            return o.toByteArray();
+        }
+    }
+
+    private static void post(Listener l, String st, String tx) { MAIN.post(() -> l.on(st, tx)); }
+
+    /** the system asks for the person's OK on the install; this passes that request on to the screen */
+    public static class InstallResult extends BroadcastReceiver {
+        @Override public void onReceive(Context c, Intent i) {
+            if (i.getIntExtra(PackageInstaller.EXTRA_STATUS, -1) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent go = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (go != null) c.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            }
+        }
+    }
+}

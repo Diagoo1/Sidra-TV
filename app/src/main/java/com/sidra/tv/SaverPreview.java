@@ -3,11 +3,15 @@ package com.sidra.tv;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.KeyEvent;
+import android.view.WindowManager;
 
 /** The screensaver shown on demand (from the settings), so it can be seen without waiting for the TV to idle; any key closes it. */
 public class SaverPreview extends Activity {
     private SaverView view;
+    private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override
     protected void attachBaseContext(Context base) { super.attachBaseContext(L.wrap(base)); }
@@ -15,11 +19,17 @@ public class SaverPreview extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         view = new SaverView(this);
         setContentView(view);
     }
 
-    @Override protected void onStart() { super.onStart(); view.start(); }
-    @Override protected void onStop() { view.stop(); super.onStop(); }
+    @Override protected void onStart() {
+        super.onStart();
+        view.start();
+        int mins = getIntent().getIntExtra("mins", 0);   // 0: until a key is pressed (preview)
+        if (mins > 0) h.postDelayed(this::finish, mins * 60000L);
+    }
+    @Override protected void onStop() { h.removeCallbacksAndMessages(null); view.stop(); super.onStop(); finish(); }
     @Override public boolean onKeyDown(int k, KeyEvent e) { finish(); return true; }
 }

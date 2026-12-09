@@ -10,15 +10,26 @@ android {
         applicationId 'com.sidra.tv'
         minSdk 26
         targetSdk 34
-        versionCode 1
+        versionCode vc(file('../VERSION').text.trim())
         versionName file('../VERSION').text.trim()
     }
 
     buildFeatures { buildConfig true }
 
+    signingConfigs {
+        // one stable key for every release, so an update installs over the old version and keeps its settings
+        release {
+            storeFile file(System.getProperty('user.home') + '/.android/debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.release
         }
     }
 
@@ -27,3 +38,5 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+static int vc(String v) { def p = v.tokenize('.').collect { it as int }; return p[0] * 10000 + p[1] * 100 + p[2] }

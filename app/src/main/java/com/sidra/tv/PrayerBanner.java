@@ -44,7 +44,7 @@ public class PrayerBanner extends Service {
     public int onStartCommand(Intent i, int flags, int id) {
         startAsForeground();
         int prayer = i == null ? 0 : i.getIntExtra("prayer", 0);
-        if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY; }
+        if (!Settings.canDrawOverlays(this) || (PrayerAlarm.hideOverMedia(this) && Streamer.otherAudioPlaying(this))) { stopSelf(); return START_NOT_STICKY; }
         show(prayer);
         return START_NOT_STICKY;
     }

@@ -641,9 +641,29 @@ public class MainActivity extends Activity {
         super.onStop();
     }
 
+    private final android.os.Handler idle = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable goSaver = () -> {
+        int run = SaverSettings.runMins(this);
+        startActivity(new Intent(this, SaverPreview.class).putExtra("mins", run));
+    };
+
+    /** (re)arm the idle timer: the home keeps the screen awake while a saver is wanted, and the saver ends by itself */
+    private void armIdle() {
+        idle.removeCallbacks(goSaver);
+        int after = SaverSettings.afterMins(this);
+        if (after > 0) {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            idle.postDelayed(goSaver, after * 60000L);
+        } else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    @Override public void onUserInteraction() { super.onUserInteraction(); armIdle(); }
+    @Override protected void onPause() { idle.removeCallbacks(goSaver); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onPause(); }
+
     @Override
     protected void onResume() {
         super.onResume();
+        armIdle();
         if (getCurrentFocus() == null) {
             View first = dock != null && dock.getChildCount() > 0 ? dock.getChildAt(0) : null;
             if (first != null) first.requestFocus();

@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr";
     private static final int W = 1920;
 
     private float u;
@@ -200,6 +200,7 @@ public class SettingsActivity extends Activity {
             final String clk = ar ? "نظام الساعة" : "Clock format";
             row(R.drawable.ic_clock, clk, Dates.h24(this) ? (ar ? "٢٤ ساعة" : "24-hour") : (ar ? "١٢ ساعة" : "12-hour"), ar ? "يظهر في الساعة الكبيرة ومركز التحكم والمواقيت وشاشة التوقف" : "Used on the home clock, control centre, prayer times and the screen saver", false, false, () -> { Prefs.put(this, "clock24", Dates.h24(this) ? "0" : "1"); render(clk); });
             row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", Place.name(this), ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
+            row(R.drawable.ic_moon, ar ? "أذكار منبّهة" : "Dhikr Reminders", DhikrAlarm.enabled(this) ? (ar ? "كل " + L.digits(this, String.valueOf(DhikrAlarm.every(this))) + " د" : "every " + DhikrAlarm.every(this) + " min") : (ar ? "متوقفة" : "Off"), ar ? "تسبيح وتهليل وصلاة على النبي في إشعار خفيف أعلى الشاشة" : "A light notch with a dhikr or blessings on the Prophet", true, false, () -> go(DHIKR));
             row(R.drawable.ic_bell, ar ? "تنبيه الصلاة" : "Prayer Reminder", PrayerAlarm.enabled(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار في أعلى الشاشة عند دخول وقت الصلاة" : "A banner at the top of the screen when a prayer is due", true, false, () -> go(ALERT));
             row(R.drawable.ic_book, ar ? "التلاوة" : "Recitation", Prefs.get(this, "reciter_name", "").isEmpty() ? (ar ? "اختر قارئاً" : "Choose a reciter") : Prefs.get(this, "reciter_name", ""), ar ? "استمع إلى القرآن الكريم من الإنترنت بصوت القارئ الذي تختاره" : "Listen to the Quran, streamed in the voice of the reciter you pick", true, false, () -> go(QURAN));
             row(R.drawable.ic_h_globe2, ar ? "اللغة" : "Language", ar ? "العربية" : "English", ar ? "تبديل بين العربية والإنجليزية" : "Switch between Arabic and English", false, false, () -> {
@@ -217,6 +218,7 @@ public class SettingsActivity extends Activity {
             row(R.drawable.ic_h_gear2, ar ? "النظام" : "System", "", ar ? "إعدادات التلفزيون: الشبكة والصوت والصورة" : "TV settings: network, sound and picture", true, false, () -> {
                 try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { }
             });
+            row(R.drawable.ic_person, ar ? "المطوّر" : "Developer", ar ? "طارق صادق" : "Tarek Sadek", ar ? "صُنع بكل حب بواسطة طارق صادق" : "Made with love by Tarek Sadek", true, false, () -> startActivity(new Intent(this, DevActivity.class)));
             row(R.drawable.ic_h_info2, ar ? "عن سِدرة" : "About", BuildConfig.VERSION_NAME, ar ? "الإصدار والخطوط والإلهام" : "Version, fonts and credits", true, false, () -> go(ABOUT));
         } else if (page.equals(CARDS)) {
             title.setText(ar ? "الشاشة الرئيسية" : "Home Screen");
@@ -276,12 +278,68 @@ public class SettingsActivity extends Activity {
                 else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
                 list.postDelayed(() -> render(null), 600);
             });
+        } else if (page.equals(DHIKR)) {
+            title.setText(ar ? "أذكار منبّهة" : "Dhikr Reminders");
+            final String on = ar ? "مفعّل" : "On", off = ar ? "متوقف" : "Off";
+            final String t1 = ar ? "تفعيل" : "Enable";
+            first = row(R.drawable.ic_moon, t1, DhikrAlarm.enabled(this) ? on : off, ar ? "متوقف = لا شيء يعمل ولا استهلاك. مفعّل = إشعار خفيف كل فترة فوق أي تطبيق" : "Off = nothing runs. On = a light notch every so often, over any app", false, false, () -> {
+                Prefs.put(this, "dhikr_on", DhikrAlarm.enabled(this) ? "0" : "1");
+                DhikrAlarm.schedule(this);
+                if (DhikrAlarm.enabled(this) && !Settings.canDrawOverlays(this)) {
+                    try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); } catch (RuntimeException ignored) { }
+                }
+                render(t1);
+            });
+            if (DhikrAlarm.enabled(this) && !Settings.canDrawOverlays(this)) {
+                row(R.drawable.ic_h_gear2, ar ? "السماح بالظهور فوق التطبيقات" : "Allow display over apps", off, ar ? "مطلوب كي يظهر الإشعار فوق أي تطبيق" : "Needed so the notch can show over any app", false, false, () -> {
+                    try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); } catch (RuntimeException ignored) { }
+                });
+            }
+            final String t2 = ar ? "كل كم" : "Every";
+            row(R.drawable.ic_clock, t2, ar ? L.digits(this, DhikrAlarm.every(this) >= 60 ? (DhikrAlarm.every(this) / 60) + " ساعة" : DhikrAlarm.every(this) + " دقيقة") : (DhikrAlarm.every(this) >= 60 ? (DhikrAlarm.every(this) / 60) + " h" : DhikrAlarm.every(this) + " min"), ar ? "الفاصل بين الإشعارات" : "The gap between reminders", false, false, () -> {
+                Prefs.put(this, "dhikr_every", String.valueOf(DhikrAlarm.next(DhikrAlarm.EVERY, DhikrAlarm.every(this))));
+                DhikrAlarm.schedule(this);
+                render(t2);
+            });
+            final String t3 = ar ? "مدة الظهور" : "Shown for";
+            row(R.drawable.ic_clock, t3, L.digits(this, DhikrAlarm.seconds(this) + (ar ? " ثوانٍ" : " s")), ar ? "كم ثانية يبقى الإشعار قبل أن يصعد" : "How long the notch stays before it goes back up", false, false, () -> {
+                Prefs.put(this, "dhikr_secs", String.valueOf(DhikrAlarm.next(DhikrAlarm.SECS, DhikrAlarm.seconds(this))));
+                render(t3);
+            });
+            final String t4 = ar ? "الصوت" : "Sound";
+            row(R.drawable.ic_bell, t4, DhikrAlarm.sound(this) ? on : off, ar ? "مقطع قصير مع الإشعار (صلاة على النبي أو تسبيح)" : "A short clip with the notch (blessings or tasbeeh)", false, false, () -> {
+                Prefs.put(this, "dhikr_sound", DhikrAlarm.sound(this) ? "0" : "1");
+                render(t4);
+            });
+            final String t5 = ar ? "الصلاة على النبي" : "Blessings on the Prophet";
+            row(R.drawable.ic_moon, t5, DhikrAlarm.salatOn(this) ? on : off, ar ? "اللهم صلِّ وسلِّم على نبينا محمد" : "Salawat among the reminders", false, false, () -> {
+                Prefs.put(this, "dhikr_salat", DhikrAlarm.salatOn(this) ? "0" : "1");
+                render(t5);
+            });
+            final String t6 = ar ? "التسبيح والتهليل والتكبير" : "Tasbeeh, tahlil, takbeer";
+            row(R.drawable.ic_moon, t6, DhikrAlarm.tasbeehOn(this) ? on : off, ar ? "سبحان الله، الحمد لله، لا إله إلا الله، الله أكبر، اذكر الله" : "Subhan Allah, Alhamdulillah, La ilaha illa Allah, Allahu Akbar", false, false, () -> {
+                Prefs.put(this, "dhikr_tasbeeh", DhikrAlarm.tasbeehOn(this) ? "0" : "1");
+                render(t6);
+            });
+            final String t7 = ar ? "عند تشغيل ميديا" : "While media plays";
+            row(R.drawable.ic_image, t7, DhikrAlarm.hideOverMedia(this) ? (ar ? "لا يظهر" : "Hidden") : (ar ? "يظهر بلا صوت" : "Shown, silent"), ar ? "لو فيديو أو صوت شغال (يوتيوب مثلاً): يظهر الإشعار بدون صوت، أو لا يظهر أبداً" : "If a video or audio is playing (YouTube, say): show the notch without sound, or not at all", false, false, () -> {
+                Prefs.put(this, "dhikr_media", DhikrAlarm.hideOverMedia(this) ? "silent" : "hide");
+                render(t7);
+            });
+            row(R.drawable.ic_check, ar ? "تجربة الآن" : "Try now", "", ar ? "يُظهر إشعاراً الآن" : "Shows one now", false, false, () -> {
+                if (!Settings.canDrawOverlays(this)) { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); return; }
+                try { startForegroundService(new Intent(this, DhikrBanner.class)); } catch (RuntimeException ignored) { }
+            });
         } else if (page.equals(PHONE)) {
             title.setText(ar ? "التحكم من الهاتف" : "Phone Remote");
             final String tl = ar ? "تفعيل" : "Enable";
             first = row(R.drawable.ic_phone, tl, PhoneService.running ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "يشغّل خادماً صغيراً على شبكة البيت ما دام مفعّلاً. وهو متوقف تماماً ولا يستهلك شيئاً إذا أُوقف" : "Runs a small server on the home network while on. When off it is fully stopped and costs nothing", false, false, () -> {
                 if (PhoneService.running) { Prefs.put(this, "phone", "0"); PhoneService.stop(this); } else { Prefs.put(this, "phone", "1"); PhoneService.start(this); }
                 list.postDelayed(() -> render(tl), 600);
+            });
+            final String axl = ar ? "الأسهم في كل التطبيقات" : "Arrows in every app";
+            row(R.drawable.ic_access, axl, RemoteAccess.live != null ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "يفتح إعدادات الإتاحة لتشغيل «سِدرة». يسمح للهاتف بتحريك التحديد والضغط والرجوع داخل أي تطبيق. لا يقرأ شيئاً" : "Opens accessibility settings to switch Sidra on, so the phone can move, press and go back inside any app. It reads nothing", false, false, () -> {
+                try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (RuntimeException ignored) { }
             });
             if (PhoneService.running) {
                 row(R.drawable.ic_globe, ar ? "العنوان" : "Address", PhoneService.address().replace("http://", ""), ar ? "افتح هذا العنوان في متصفح الهاتف (نفس شبكة الواي فاي)" : "Open this address in the phone's browser (same Wi-Fi)", false, false, () -> { });
@@ -292,6 +350,16 @@ public class SettingsActivity extends Activity {
             first = row(R.drawable.ic_h_photos, ar ? "معاينة" : "Preview", "", ar ? "شاهد شاشة التوقف الآن بصوتها" : "See the screen saver now, with its sound", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));
             row(R.drawable.ic_h_gear2, ar ? "تفعيلها كشاشة توقف للتلفزيون" : "Use as the TV's screen saver", "", ar ? "يفتح إعدادات شاشة التوقف في النظام لاختيار سِدرة" : "Opens the system screen saver settings so you can pick Sidra", false, false, () -> {
                 try { startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS)); } catch (RuntimeException e) { try { startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)); } catch (RuntimeException ignored) { } }
+            });
+            final String af = ar ? "تبدأ بعد" : "Starts after";
+            row(R.drawable.ic_h_gear2, af, SaverSettings.label(ar, SaverSettings.afterMins(this)), ar ? "تبدأ من الشاشة الرئيسية بعد هذه المدة بلا لمس" : "Starts from the home after this long untouched", false, false, () -> {
+                SaverSettings.next(this, "saver_after", SaverSettings.AFTER, SaverSettings.afterMins(this));
+                render(af);
+            });
+            final String rn = ar ? "تعمل لمدة" : "Runs for";
+            row(R.drawable.ic_h_gear2, rn, SaverSettings.label(ar, SaverSettings.runMins(this)), ar ? "بعدها تنتهي وتُترك الشاشة للنوم العادي" : "Then it ends and the TV is left to sleep as usual", false, false, () -> {
+                SaverSettings.next(this, "saver_run", SaverSettings.RUN, SaverSettings.runMins(this));
+                render(rn);
             });
             final String sl = ar ? "الصوت" : "Sound";
             row(R.drawable.ic_bell, sl, SaverSound.modeName(this, SaverSound.mode(this)), ar ? "ما يُسمع أثناء شاشة التوقف: أصوات الطبيعة أو إذاعة القرآن أو تلاوة قارئ. يتوقف عند انتهائها" : "What plays under the screen saver: nature sounds, a Quran radio or a reciter. It stops when the saver does", false, false, () -> {
@@ -443,6 +511,11 @@ public class SettingsActivity extends Activity {
                 Prefs.put(this, "adhan_voice", String.valueOf((PrayerAlarm.voice(this) + 1) % 5));
                 render(vLabel);
             });
+            final String mdl = ar ? "عند تشغيل ميديا" : "While media plays";
+            row(R.drawable.ic_image, mdl, PrayerAlarm.hideOverMedia(this) ? (ar ? "لا يظهر" : "Hidden") : (ar ? "يظهر بلا صوت" : "Shown, silent"), ar ? "لو فيديو أو صوت شغال (يوتيوب مثلاً): يظهر الإشعار بدون صوت، أو لا يظهر أبداً" : "If a video or audio is playing (YouTube, say): show the banner without sound, or not at all", false, false, () -> {
+                Prefs.put(this, "alert_media", PrayerAlarm.hideOverMedia(this) ? "silent" : "hide");
+                render(mdl);
+            });
             final String lenLabel = ar ? "طول الأذان" : "Adhan length";
             row(R.drawable.ic_clock, lenLabel, PrayerAlarm.shortAdhan(this) ? (ar ? "قصير (تذكير)" : "Short (reminder)") : (ar ? "كامل" : "Full"), ar ? "كامل: الأذان بصوت المؤذن المختار. قصير: تسجيل تذكير مدته نحو ٢٠ ثانية" : "Full: the adhan in the chosen voice. Short: a reminder recording of about 20 seconds", false, false, () -> {
                 Prefs.put(this, "adhan_len", PrayerAlarm.shortAdhan(this) ? "full" : "short");
@@ -537,6 +610,7 @@ public class SettingsActivity extends Activity {
         else if (page.equals(RECITER) || page.equals(SURAH) || page.equals(RADIO)) { page = QURAN; render(null); }
         else if (page.equals(QURAN)) { page = HOME; render(null); }
         else if (page.equals(ALERT)) { PrayerAlarm.schedule(this); page = HOME; render(null); }
+        else if (page.equals(DHIKR)) { DhikrAlarm.schedule(this); page = HOME; render(null); }
         else if (!page.equals(HOME)) { page = HOME; render(null); }
         else finish();
     }

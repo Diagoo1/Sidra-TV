@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سِدرة · Sidra TV</title>
+<meta name="description" content="Sidra TV: a premium Arabic launcher for Android TV with prayer times, dhikr reminders, a screensaver, phone remote and in-app updates. مفتوح المصدر.">
+<link rel="icon" href="assets/logo.png">
+<style>
+@font-face{font-family:C;src:url(assets/fonts/Cairo-Regular.woff2);font-weight:400}
+@font-face{font-family:C;src:url(assets/fonts/Cairo-Medium.woff2);font-weight:500}
+@font-face{font-family:C;src:url(assets/fonts/Cairo-Bold.woff2);font-weight:700}
+
+:root{--bg:#0f0e0c;--card:#ffffff0c;--line:#ffffff1c;--text:#f6f1e7;--muted:#bdb4a3;--gold:#d9b25f;--gold2:#f0d79a}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:C,system-ui,sans-serif;line-height:1.75}
+a{color:inherit}.wrap{width:min(1160px,92vw);margin:0 auto}
+nav{position:fixed;inset:0 0 auto 0;z-index:10;backdrop-filter:blur(14px);background:#0f0e0ccc;border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:64px}
+nav .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;text-decoration:none}
+nav .logo img{width:36px;height:36px;border-radius:10px}
+nav .links{display:flex;gap:18px;margin-inline-start:auto;font-size:15px}
+nav .links a{text-decoration:none;color:var(--muted)}nav .links a:hover{color:var(--gold2)}
+.lang{border:1px solid var(--line);background:transparent;color:var(--text);padding:6px 14px;border-radius:999px;font:700 14px C;cursor:pointer}
+.gh{padding:7px 16px;border-radius:999px;background:var(--gold);color:#1a1405;font-weight:700;text-decoration:none;font-size:14px}
+.hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden}
+.slides,.slides i{position:absolute;inset:0}
+.slides i{background-size:cover;background-position:center;opacity:0;transform:scale(1.06);transition:opacity 1.8s ease,transform 9s ease}
+.slides i.on{opacity:1;transform:scale(1)}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0f0e0c88,#0f0e0ccc 70%,var(--bg))}
+.hero .wrap{position:relative;z-index:1;padding:110px 0 60px}
+h1{margin:0;font-size:clamp(40px,6.4vw,80px);line-height:1.15;font-weight:700}
+h1 span{background:linear-gradient(90deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:640px;margin:18px 0 30px;font-size:clamp(18px,2vw,22px);color:#e8e1d2}
+.cta{display:flex;flex-wrap:wrap;gap:14px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:999px;font-weight:700;font-size:18px;text-decoration:none;border:1px solid var(--line);background:#ffffff14;transition:.2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:linear-gradient(90deg,var(--gold),#b8923f);color:#1a1405;border:0;box-shadow:0 12px 30px #d9b25f33}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:32px}
+.chip{padding:6px 14px;border-radius:999px;background:#ffffff12;border:1px solid var(--line);font-size:15px}
+section{padding:72px 0}
+.kicker{color:var(--gold);font-weight:700}
+h2{margin:6px 0 10px;font-size:clamp(28px,3.6vw,42px);line-height:1.25}
+.sub{color:var(--muted);max-width:720px;margin:0 0 28px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.card{padding:24px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+.card h3{margin:0 0 6px;font-size:21px}.card p{margin:0;color:var(--muted)}
+.ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;margin-bottom:14px;font-size:22px;background:#d9b25f22}
+.pcard{padding:28px;border-radius:26px;border:1px solid var(--line);background:linear-gradient(160deg,#ffffff12,#ffffff05);box-shadow:inset 0 3px 0 var(--gold)}
+.pcard h3{margin:0;font-size:25px}
+.steps{counter-reset:s;list-style:none;margin:16px 0 0;padding:0}
+.steps li{counter-increment:s;position:relative;padding-inline-start:46px;padding-bottom:14px}
+.steps li:before{content:counter(s);position:absolute;inset-inline-start:0;top:2px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#d9b25f2e;color:var(--gold2);font-weight:700}
+.code{display:flex;align-items:center;gap:10px;margin:10px 0;padding:10px 12px;border-radius:14px;background:#050504;border:1px solid var(--line);direction:ltr}
+.code code{flex:1;font:15px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+.copy{padding:7px 14px;border:0;border-radius:10px;background:var(--gold);color:#1a1405;font:700 14px C;cursor:pointer}
+.note{margin-top:14px;padding:14px 16px;border-radius:16px;background:#d9b25f14;border:1px solid #d9b25f40;color:var(--gold2);font-size:15px}
+details{margin:10px 0;border:1px solid var(--line);border-radius:16px;background:#ffffff08}
+summary{cursor:pointer;padding:14px 16px;font-weight:700}
+details .body{padding:0 16px 16px;color:var(--muted)}
+.credit{padding:26px;border-radius:22px;border:1px solid #d9b25f55;background:#d9b25f10;margin-bottom:18px}
+.credit h3{margin:0 0 6px;color:var(--gold2)}
+.credits{color:var(--muted);font-size:15px}.credits li{margin:4px 0}
+footer{padding:36px 0 50px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+[data-l]{display:none}html[lang=ar] [data-l=ar],html[lang=en] [data-l=en]{display:revert}
+@media(max-width:760px){nav .links{display:none}nav .gh{margin-inline-start:auto}}
+.gal{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.gal figure{margin:0}.gal figcaption{margin-top:6px;font-size:14px;color:var(--muted);text-align:center}
+.gal img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;border:1px solid var(--line);cursor:zoom-in;transition:.25s;background:#1a1814}
+.gal img:hover{transform:scale(1.03);border-color:var(--gold)}
+#lb{position:fixed;inset:0;z-index:50;background:#000d;display:none;place-items:center;cursor:zoom-out}
+#lb.on{display:grid}#lb img{max-width:94vw;max-height:92vh;border-radius:14px}
+footer{background:linear-gradient(180deg,transparent,#d9b25f0d);padding:56px 0 40px}
+.fgrid{display:grid;gap:32px;grid-template-columns:1.4fr 1fr 1fr}
+.fbrand{display:flex;align-items:center;gap:12px;font:700 24px C;color:var(--text)}.fbrand img{width:48px;height:48px;border-radius:14px}
+.fcol h4{margin:0 0 10px;color:var(--gold2);font-size:16px}.fcol a{display:block;text-decoration:none;margin:5px 0}.fcol a:hover{color:var(--gold2)}
+.fmade{margin-top:34px;padding-top:20px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+.fmade b{color:var(--gold2)}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr}}
+
+.dev{display:flex;gap:26px;align-items:center;flex-wrap:wrap}.dev img{width:130px;height:130px;border-radius:50%;object-fit:cover;border:4px solid var(--gold)}.dev h3{margin:0;font-size:30px}.dev a{margin-inline-end:10px}
+.hrt{color:#ff4d5e;display:inline-block;animation:b 1.5s infinite}@keyframes b{0%,30%,100%{transform:scale(1)}10%,40%{transform:scale(1.3)}}
+
+details p{padding:0 16px 16px;color:var(--muted);margin:0}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+ <a class="logo" href="#top"><img src="assets/logo.png" alt=""><span>سِدرة</span></a>
+ <div class="links">
+  <a href="#features"><span data-l="ar">المميزات</span><span data-l="en">Features</span></a>
+  <a href="#gallery"><span data-l="ar">المعرض</span><span data-l="en">Gallery</span></a>
+  <a href="#install"><span data-l="ar">التثبيت</span><span data-l="en">Install</span></a>
+  <a href="#faq"><span data-l="ar">أسئلة</span><span data-l="en">FAQ</span></a>
+  <a href="#maker"><span data-l="ar">المطوّر</span><span data-l="en">Maker</span></a>
+ </div>
+ <button class="lang" id="lang">English</button>
+ <a class="gh" href="https://github.com/Diagoo1/Sidra">GitHub</a>
+</div></nav>
+
+<header class="hero" id="top">
+ <div class="slides" id="slides"></div>
+ <div class="wrap">
+  <h1><span data-l="ar">سِدرة</span><span data-l="en">Sidra TV</span><br>
+   <span data-l="ar" style="font-size:.55em;color:var(--text);-webkit-text-fill-color:var(--text)">واجهتك العربية لتلفزيون أندرويد</span>
+   <span data-l="en" style="font-size:.55em;-webkit-text-fill-color:var(--text)">Your Arabic home for Android TV</span></h1>
+  <p class="lead"><span data-l="ar">لانشر عربي فاخر وخفيف: مواقيت الصلاة وأذكار منبّهة، شاشة توقف، تحكم من الهاتف، وتحديث من داخل التطبيق. كل عنصر قابل للإخفاء.</span><span data-l="en">A premium, light Arabic launcher: prayer times and dhikr reminders, a screensaver, phone remote and in-app updates. Every element can be switched off.</span></p>
+  <div class="cta">
+   <a class="btn primary" href="https://github.com/Diagoo1/Sidra/releases/latest"><span data-l="ar">تحميل الإصدار الأخير</span><span data-l="en">Download the latest</span></a>
+   <a class="btn" href="https://github.com/Diagoo1/Sidra"><span data-l="ar">الكود المفتوح</span><span data-l="en">Open source</span></a>
+  </div>
+  <div class="chips">
+   <span class="chip">🕌 <span data-l="ar">الصلاة والأذكار</span><span data-l="en">Prayer & adhkar</span></span>
+   <span class="chip">📖 <span data-l="ar">شاشة توقف</span><span data-l="en">Screensaver</span></span>
+   <span class="chip">📱 <span data-l="ar">تحكم من الهاتف</span><span data-l="en">Phone remote</span></span>
+   <span class="chip">🔄 <span data-l="ar">تحديث تلقائي</span><span data-l="en">In-app update</span></span>
+  </div>
+ </div>
+</header>
+
+<section id="features"><div class="wrap">
+ <div class="kicker"><span data-l="ar">المميزات</span><span data-l="en">Features</span></div>
+ <h2><span data-l="ar">كل ما تحتاجه على شاشة واحدة</span><span data-l="en">Everything on one screen</span></h2>
+ <p class="sub"><span data-l="ar">تصميم هادئ بخلفيات صور، وخفيف على التلفزيونات الضعيفة.</span><span data-l="en">A calm design over photo backgrounds, light enough for weak TVs.</span></p>
+ <div class="grid"><div class="card"><div class="ico">🕌</div><h3><span data-l="ar">الصلاة والأذكار</span><span data-l="en">Prayer & adhkar</span></h3><p><span data-l="ar">مواقيت لمدينتك، أذان مدينة بصوته، تنبيه قبل الأذان وإقامة، وتذكير بالصلاة على النبي والتسبيح كنوتش خفيف ينزل من أعلى الشاشة.</span><span data-l="en">Times for your city, the Madinah adhan, a reminder before it, iqama, and gentle salawat and tasbeeh reminders as a notch that drops from the top.</span></p></div><div class="card"><div class="ico">📖</div><h3><span data-l="ar">شاشة التوقف</span><span data-l="en">Screensaver</span></h3><p><span data-l="ar">تبدأ من الشاشة الرئيسية بعد المدة التي تختارها، خلفيات تنتقل بنعومة وصوت طبيعة أو قرآن أو إذاعة، وتنتهي بنفسها.</span><span data-l="en">Starts from the home after a time you choose, crossfading photos with nature, Quran or radio sound, and ends by itself.</span></p></div><div class="card"><div class="ico">📱</div><h3><span data-l="ar">التحكم من الهاتف</span><span data-l="en">Phone remote</span></h3><p><span data-l="ar">صفحة على شبكة بيتك بكود اقتران: أسهم وموافق ورجوع، وتعمل حتى داخل التطبيقات الأخرى عند تفعيل خدمة الإتاحة.</span><span data-l="en">A page on your home network with a pairing code: arrows, OK and back, working inside other apps too once the accessibility service is on.</span></p></div><div class="card"><div class="ico">🪟</div><h3><span data-l="ar">زجاجي وخفيف</span><span data-l="en">Glass & light</span></h3><p><span data-l="ar">تصميم ذهبي وفحمي بخلفيات صور، بلا ويدجت، ولا يتحدّث إلا عند التغيير، وكل عنصر في الصفحة الرئيسية يمكن إخفاؤه.</span><span data-l="en">A gold-and-charcoal glass design over photos, no widgets, updating only on change; every element on the home can be hidden.</span></p></div><div class="card"><div class="ico">🧒</div><h3><span data-l="ar">ملفات وقفل</span><span data-l="en">Profiles & locks</span></h3><p><span data-l="ar">ملفات شخصية، رقابة أبوية، تطبيقات مقفلة أو مخفية، وكل ملف بإعداداته.</span><span data-l="en">Profiles, parental control, locked or hidden apps, each profile with its own settings.</span></p></div><div class="card"><div class="ico">🔄</div><h3><span data-l="ar">تحديث من داخل التطبيق</span><span data-l="en">In-app updates</span></h3><p><span data-l="ar">من بطاقة المطوّر تفحص الإصدار الجديد على GitHub وتنزّله وتثبّته فوق القديم بلا تعارض.</span><span data-l="en">From the developer card it checks GitHub for a newer release, downloads it and installs over the old one, with no conflict.</span></p></div></div>
+</div></section>
+
+<section id="gallery"><div class="wrap">
+ <div class="kicker"><span data-l="ar">المعرض</span><span data-l="en">Gallery</span></div>
+ <h2><span data-l="ar">من شاشة التلفزيون نفسها</span><span data-l="en">From the TV screen itself</span></h2>
+ <p class="sub"><span data-l="ar">لقطات حقيقية من سِدرة. اضغط على أي لقطة لتكبيرها.</span><span data-l="en">Real captures of Sidra. Click one to enlarge.</span></p>
+ <div class="gal" id="gal"><figure><img loading="lazy" src="assets/shots/home.jpg" alt="Home"><figcaption><span data-l="ar">الشاشة الرئيسية</span><span data-l="en">Home</span></figcaption></figure><figure><img loading="lazy" src="assets/shots/apps.jpg" alt="Apps page"><figcaption><span data-l="ar">صفحة التطبيقات</span><span data-l="en">Apps page</span></figcaption></figure><figure><img loading="lazy" src="assets/shots/settings.jpg" alt="Settings"><figcaption><span data-l="ar">الإعدادات</span><span data-l="en">Settings</span></figcaption></figure><figure><img loading="lazy" src="assets/shots/dev.jpg" alt="Developer card"><figcaption><span data-l="ar">بطاقة المطوّر</span><span data-l="en">Developer card</span></figcaption></figure></div>
+</div></section>
+
+<section id="install"><div class="wrap">
+ <div class="kicker"><span data-l="ar">التثبيت</span><span data-l="en">Install</span></div>
+ <h2>Android TV · Google TV</h2>
+ <p class="sub"><span data-l="ar">يحتاج Android 8 أو أحدث.</span><span data-l="en">Needs Android 8 or newer.</span></p>
+ <div class="pcard">
+  <ol class="steps">
+   <li><span data-l="ar">من متجر Google Play ثبّت تطبيق <b>Downloader</b>، وافتحه وأدخل رابط ملف APK من صفحة الإصدارات، ثم Go ← Install.</span><span data-l="en">Install <b>Downloader</b> from Google Play, open it, enter the APK link from the Releases page, then Go, Install.</span></li>
+   <li><span data-l="ar">أو نزّل ملف APK من صفحة الإصدارات على GitHub وثبّته بأي طريقة تفضّلها.</span><span data-l="en">Or download the APK from the GitHub Releases page and install it any way you prefer.</span></li>
+   <li><span data-l="ar">اجعل سِدرة الشاشة الرئيسية من: الإعدادات ← الشاشة الرئيسية الافتراضية.</span><span data-l="en">Make Sidra your home from Settings, Default home screen.</span></li>
+   <li><span data-l="ar">بعد ذلك التحديثات من داخل التطبيق: الإعدادات ← المطوّر ← تحديث.</span><span data-l="en">After that, update from inside the app: Settings, Developer, Update.</span></li>
+  </ol>
+  <div class="note"><span data-l="ar">قد يطلب التلفزيون السماح بالتثبيت من مصدر خارجي لأول مرة؛ هذا طبيعي لتطبيق خارج المتجر.</span><span data-l="en">The TV may ask once to allow installs from this source; that is normal for an app outside the store.</span></div>
+ </div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+ <div class="kicker"><span data-l="ar">أسئلة</span><span data-l="en">FAQ</span></div>
+ <h2><span data-l="ar">أسئلة شائعة</span><span data-l="en">Common questions</span></h2>
+ <details><summary><span data-l="ar">هل يجمع التطبيق بيانات عني؟</span><span data-l="en">Does it collect data about me?</span></summary><p><span data-l="ar">لا. الإعدادات على جهازك. التطبيق يتصل بالإنترنت فقط لمواقيت الصلاة والطقس والتلاوة والإذاعة وفحص التحديثات.</span><span data-l="en">No. Settings stay on your device. It only goes online for prayer times, weather, recitation, radio and update checks.</span></p></details>
+ <details><summary><span data-l="ar">كيف أتحكم من الهاتف؟</span><span data-l="en">How do I use the phone remote?</span></summary><p><span data-l="ar">من مركز التحكم اضغط زر الهاتف، وافتح العنوان المعروض من هاتفك على نفس الشبكة وأدخل كود الاقتران. لتعمل الأسهم داخل التطبيقات الأخرى فعّل خدمة «سِدرة» من إعدادات الإتاحة.</span><span data-l="en">Press the phone button in the control centre, open the shown address on a phone on the same network and enter the pairing code. For arrows inside other apps, switch Sidra on in Accessibility settings.</span></p></details>
+ <details><summary><span data-l="ar">هل التحديث يمسح إعداداتي؟</span><span data-l="en">Does updating wipe my settings?</span></summary><p><span data-l="ar">لا. التحديث يُثبَّت فوق النسخة الحالية بنفس التوقيع فتبقى كل إعداداتك.</span><span data-l="en">No. It installs over the current version with the same signature, so all your settings stay.</span></p></details>
+</div></section>
+
+<section id="maker"><div class="wrap">
+ <div class="kicker"><span data-l="ar">المطوّر</span><span data-l="en">Maker</span></div>
+ <div class="pcard dev">
+  <div>
+   <h3><span data-l="ar">طارق صادق</span><span data-l="en">Tarek Sadek</span></h3>
+   <p><span data-l="ar">صُنع بكل</span><span data-l="en">Made with</span> <span class="hrt">♥</span> <span data-l="ar">حب بواسطة طارق صادق</span><span data-l="en">love by Tarek Sadek</span></p>
+   <a class="btn" href="mailto:tarek.sadek44@gmail.com">✉ <span data-l="ar">راسلني</span><span data-l="en">Email me</span></a>
+   <a class="btn" href="https://github.com/Diagoo1/Sidra">GitHub</a>
+  </div>
+ </div>
+</div></section>
+
+<footer><div class="wrap">
+ <div class="fgrid">
+  <div><div class="fbrand"><img src="assets/logo.png" alt=""><span data-l="ar">سِدرة</span><span data-l="en">Sidra TV</span></div><p><span data-l="ar">لانشر عربي لتلفزيون أندرويد. مفتوح المصدر.</span><span data-l="en">An Arabic launcher for Android TV. Open source.</span></p></div>
+  <div class="fcol"><h4><span data-l="ar">روابط</span><span data-l="en">Links</span></h4><a href="https://github.com/Diagoo1/Sidra">GitHub</a><a href="https://github.com/Diagoo1/Sidra/releases"><span data-l="ar">الإصدارات</span><span data-l="en">Releases</span></a></div>
+  <div class="fcol"><h4><span data-l="ar">تواصل</span><span data-l="en">Contact</span></h4><a href="mailto:tarek.sadek44@gmail.com">tarek.sadek44@gmail.com</a></div>
+ </div>
+ <div class="fmade"><span><span data-l="ar">صُنع بكل</span><span data-l="en">Made with</span> <span class="hrt">♥</span> <span data-l="ar">بواسطة طارق صادق</span><span data-l="en">by Tarek Sadek</span></span><span>© Sidra TV</span></div>
+</div></footer>
+<div id="lb"><img alt=""></div>
+<script>
+const h=document.documentElement,L=localStorage.getItem('lang')||(navigator.language.startsWith('ar')?'ar':'en');
+function setL(l){h.lang=l;h.dir=l=='ar'?'rtl':'ltr';document.getElementById('lang').textContent=l=='ar'?'English':'العربية';localStorage.setItem('lang',l)}
+setL(L);document.getElementById('lang').onclick=()=>setL(h.lang=='ar'?'en':'ar');
+const BG=['0SUho_B0nus.jpg','4q87Z96NBYg.jpg','7EkyXZYeYsw.jpg','9hWJs7iblh8.jpg','cyt-ridgelines-03-golden-hour.jpg','cyt-twilight-01-fuji-twilight.jpg'];
+const s=document.getElementById('slides');BG.forEach(f=>{const e=document.createElement('i');e.style.backgroundImage='url(assets/bg/'+f+')';s.appendChild(e)});
+const lb=document.getElementById('lb');document.querySelectorAll('#gal img').forEach(i=>i.onclick=()=>{lb.firstChild.src=i.src;lb.classList.add('on')});lb.onclick=()=>lb.classList.remove('on');
+let k=0;const sl=s.children;sl[0].classList.add('on');setInterval(()=>{sl[k].classList.remove('on');k=(k+1)%sl.length;sl[k].classList.add('on')},6000);
+</script>
+</body></html>

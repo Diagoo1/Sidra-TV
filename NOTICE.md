@@ -11,3 +11,6 @@
 
 ## Madinah adhan and reminder
 `adhan_madinah.mp3` (full) and `adhan_madinah_short.mp3` (short reminder) were supplied by the app owner. Nature loops `amb_*.wav` come from the owner's Riwaq project.
+
+## Dhikr reminders
+`dhikr_salat.mp3` and `dhikr_tasbeeh.mp3` (the short salawat and tasbeeh sounds) and the developer card photo were supplied by the app owner.

@@ -164,9 +164,10 @@ public final class PhoneService extends Service {
 
     private void key(String k) {
         if (k == null) return;
+        if (k.equals("home") && SidraApp.top() == null && RemoteAccess.live != null) { RemoteAccess.press("home"); return; }
         if (k.equals("home")) { try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { } return; }
-        // reaches Sidra's own screens: an app cannot send keys to another app
-        SidraApp.press(k);
+        // Sidra's own screens are steered directly; any other app through the accessibility service, if the person switched it on
+        if (SidraApp.top() != null) { if (k.equals("home")) return; SidraApp.press(k); } else RemoteAccess.press(k);
     }
 
     private void vol(String d) {

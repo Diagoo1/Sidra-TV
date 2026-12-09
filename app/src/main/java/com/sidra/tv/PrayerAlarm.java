@@ -25,6 +25,8 @@ final class PrayerAlarm {
 
     static final int SUHOOR_MIN = 30;
 
+    /** while something else plays: banner without sound (false), or no banner at all (true) */
+    static boolean hideOverMedia(Context c) { return Prefs.get(c, "alert_media", "silent").equals("hide"); }
     static boolean enabled(Context c) { return Prefs.get(c, "alert_on", "0").equals("1"); }
     static int seconds(Context c) { try { return Integer.parseInt(Prefs.get(c, "alert_secs", "15")); } catch (NumberFormatException e) { return 15; } }
     /** 0 silent, 1 short tone, 2 the adhan */
