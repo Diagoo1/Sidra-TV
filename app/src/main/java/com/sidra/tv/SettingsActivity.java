@@ -358,7 +358,7 @@ public class SettingsActivity extends Activity {
                 render(af);
             });
             final String rn = ar ? "تعمل لمدة" : "Runs for";
-            row(R.drawable.ic_h_gear2, rn, SaverSettings.label(ar, SaverSettings.runMins(this)), ar ? "بعدها تنتهي وتُترك الشاشة للنوم العادي" : "Then it ends and the TV is left to sleep as usual", false, false, () -> {
+            row(R.drawable.ic_h_gear2, rn, SaverSettings.runLabel(ar, SaverSettings.runMins(this)), ar ? "بعدها تنتهي وتُترك الشاشة للنوم العادي. «دائم» تبقى ما دامت شاشة التوقف ظاهرة" : "Then it ends and the TV is left to sleep as usual. Always keeps it on for as long as it shows", false, false, () -> {
                 SaverSettings.next(this, "saver_run", SaverSettings.RUN, SaverSettings.runMins(this));
                 render(rn);
             });

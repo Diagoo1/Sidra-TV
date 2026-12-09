@@ -69,12 +69,12 @@ public class DevActivity extends Activity {
         bd = new Backdrop(this, 10 * 60_000L);
         root.addView(bd, new FrameLayout.LayoutParams(-1, -1));
         View tint = new View(this);
-        tint.setBackgroundColor(0x33000000);
+        tint.setBackgroundColor(0x59000000);
         root.addView(tint, new FrameLayout.LayoutParams(-1, -1));
 
         GlassCard card = new GlassCard(this, px(60));
         card.source = bd;
-        card.tintColor = 0x66161A28;
+        card.tintColor = 0x78161A28;
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(px(70), px(34), px(70), px(40));

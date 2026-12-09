@@ -55,11 +55,11 @@ public class SetupActivity extends Activity {
         bd = new Backdrop(this, 10 * 60_000L);
         root.addView(bd, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(this);
-        scrim.setBackgroundColor(0x40000000);
+        scrim.setBackgroundColor(0x59000000);
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         GlassCard card = new GlassCard(this, px(56));
         card.source = bd;
-        card.tintColor = 0x66161A28;
+        card.tintColor = 0x78161A28;
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(px(60), px(44), px(60), px(40));
         GradientDrawable rim = new GradientDrawable();

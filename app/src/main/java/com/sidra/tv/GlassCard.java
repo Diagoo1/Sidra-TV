@@ -86,8 +86,8 @@ class GlassCard extends LinearLayout {
         if (source != null && photo && !solid) {
             // a bright picture behind the glass would wash it out: add a darker veil in proportion to how bright the part under it is
             float luma = lumaUnder(w, h);
-            float need = Math.max(0f, Math.min(1f, (luma - 0.28f) / 0.42f));
-            int a = Math.min(0xCC, (tintColor >>> 24) + Math.round(need * 0x66));
+            float need = Math.max(0f, Math.min(1f, (luma - 0.18f) / 0.34f));
+            int a = Math.min(0xDD, (tintColor >>> 24) + Math.round(need * 0x90));
             veil = (a << 24) | (tintColor & 0xFFFFFF);
         }
         tint.setColor(veil);
