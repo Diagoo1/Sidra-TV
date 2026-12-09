@@ -127,7 +127,7 @@ public class MainActivity extends Activity {
     private GlassCard glass(float radius) {
         GlassCard g = new GlassCard(this, px(radius));
         g.source = backdrop;
-        g.tintColor = 0x1F1A1C24;
+        g.tintColor = 0x261A1C24;
         g.setLayoutDirection(L.dir(this));
         return g;
     }
@@ -235,7 +235,7 @@ public class MainActivity extends Activity {
             dockLabel.setAlpha(0f);
             place(page, dockLabel, 85, 480, 1110, -1);
             GlassCard shelf = glass(26);
-            shelf.tintColor = 0x4D1A1C24;   // the dock has a level of its own: a little firmer than the cards
+            shelf.tintColor = 0x3D1A1C24;   // the dock has a level of its own: a little firmer than the cards
             shelf.setGravity(Gravity.CENTER);
             shelf.setClipChildren(false);
             shelf.setClipToPadding(false);
@@ -366,13 +366,32 @@ public class MainActivity extends Activity {
         shade.setBackgroundColor(0x99000000);
         shade.setOnClickListener(v -> dlg.dismiss());
         final GlassCard box = glass(20);
-        box.tintColor = 0x7A1A1C24;
+        box.tintColor = 0x591A1C24;
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(px(14), px(14), px(14), px(14));
-        TextView name = text(18, Glass.TEXT, Fonts.bold(this));
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.VERTICAL);
+        head.setGravity(Gravity.CENTER_HORIZONTAL);
+        head.setPadding(0, px(6), 0, px(12));
+        ImageView appIcon = new ImageView(this);
+        try { appIcon.setImageDrawable(getPackageManager().getApplicationIcon(app.pkg)); } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        appIcon.setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(16)); } });
+        appIcon.setClipToOutline(true);
+        head.addView(appIcon, new LinearLayout.LayoutParams(px(64), px(64)));
+        TextView name = text(22, Glass.GOLD, Fonts.bold(this));
         name.setText(app.label);
-        name.setPadding(px(10), px(4), px(10), px(10));
-        box.addView(name);
+        name.setGravity(Gravity.CENTER);
+        name.setSingleLine(true);
+        name.setShadowLayer(px(4), 0, px(1), 0xB3000000);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
+        nl.topMargin = px(10);
+        head.addView(name, nl);
+        View rule = new View(this);
+        rule.setBackgroundColor(0x33FFFFFF);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(200), Math.max(1, px(1)));
+        rl.topMargin = px(12);
+        head.addView(rule, rl);
+        box.addView(head);
 
         List<AppRepo.App> all = AppRepo.load(this, false);
         final List<String> favs = new java.util.ArrayList<>();
@@ -381,14 +400,14 @@ public class MainActivity extends Activity {
         final boolean user = isUserApp(app.pkg);
         View first = null;
         if (at < 0) {
-            if (favs.size() < 5) first = menuRow(box, dlg, ar ? "إضافة إلى الدوك" : "Add to the dock", () -> { favs.add(app.pkg); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
-            else first = menuRow(box, dlg, ar ? "استبدال آخر تطبيق في الدوك" : "Replace the last dock app", () -> { favs.set(4, app.pkg); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
+            if (favs.size() < 5) first = menuRow(box, dlg, R.drawable.ic_plus, ar ? "إضافة إلى الدوك" : "Add to the dock", () -> { favs.add(app.pkg); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
+            else first = menuRow(box, dlg, R.drawable.ic_plus, ar ? "استبدال آخر تطبيق في الدوك" : "Replace the last dock app", () -> { favs.set(4, app.pkg); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
         } else {
-            first = menuRow(box, dlg, ar ? "إزالة من الدوك" : "Remove from the dock", () -> { favs.remove(app.pkg); Prefs.setFavourites(this, favs); refreshHome(null); });
-            if (at > 0) menuRow(box, dlg, ar ? "تحريك لليمين" : "Move earlier", () -> { java.util.Collections.swap(favs, at, at - 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
-            if (at < favs.size() - 1) menuRow(box, dlg, ar ? "تحريك لليسار" : "Move later", () -> { java.util.Collections.swap(favs, at, at + 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
+            first = menuRow(box, dlg, R.drawable.ic_remove, ar ? "إزالة من الدوك" : "Remove from the dock", () -> { favs.remove(app.pkg); Prefs.setFavourites(this, favs); refreshHome(null); });
+            if (at > 0) menuRow(box, dlg, ar ? R.drawable.ic_arrow_r : R.drawable.ic_arrow_l, ar ? "تحريك لليمين" : "Move earlier", () -> { java.util.Collections.swap(favs, at, at - 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
+            if (at < favs.size() - 1) menuRow(box, dlg, ar ? R.drawable.ic_arrow_l : R.drawable.ic_arrow_r, ar ? "تحريك لليسار" : "Move later", () -> { java.util.Collections.swap(favs, at, at + 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
         }
-        menuRow(box, dlg, ar ? "إخفاء من القائمة" : "Hide from the list", () -> {
+        menuRow(box, dlg, R.drawable.ic_h_hide, ar ? "إخفاء من القائمة" : "Hide from the list", () -> {
             java.util.Set<String> h = Prefs.hidden(this);
             h.add(app.pkg);
             Prefs.setHidden(this, h);
@@ -396,10 +415,10 @@ public class MainActivity extends Activity {
             Prefs.setFavourites(this, favs);
             refreshHome(null);
         });
-        menuRow(box, dlg, ar ? "تفاصيل التطبيق" : "App info", () -> {
+        menuRow(box, dlg, R.drawable.ic_h_info2, ar ? "تفاصيل التطبيق" : "App info", () -> {
             try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + app.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
         });
-        if (user) menuRow(box, dlg, ar ? "إلغاء التثبيت" : "Uninstall", () -> {
+        if (user) menuRow(box, dlg, R.drawable.ic_bin, ar ? "إلغاء التثبيت" : "Uninstall", () -> {
             try { startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + app.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
         });
         shade.addView(box, new FrameLayout.LayoutParams(px(330), -2, Gravity.CENTER));
@@ -415,13 +434,29 @@ public class MainActivity extends Activity {
         } catch (android.content.pm.PackageManager.NameNotFoundException e) { return false; }
     }
 
-    private TextView menuRow(LinearLayout into, final android.app.Dialog dlg, String label, final Runnable action) {
-        final TextView r = text(16, Glass.TEXT, Fonts.medium(this));
-        r.setText(label);
-        r.setPadding(px(14), px(11), px(14), px(11));
+    private View menuRow(LinearLayout into, final android.app.Dialog dlg, int iconRes, String label, final Runnable action) {
+        final LinearLayout r = new LinearLayout(this);
+        r.setLayoutDirection(L.dir(this));
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(px(16), px(11), px(16), px(11));
+        final ImageView ic = new ImageView(this);
+        ic.setImageResource(iconRes);
+        ic.setColorFilter(Glass.TEXT);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(px(24), px(24));
+        il.setMarginEnd(px(14));
+        r.addView(ic, il);
+        final TextView t = text(16, Glass.TEXT, Fonts.medium(this));
+        t.setText(label);
+        t.setShadowLayer(px(3), 0, px(1), 0x99000000);
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         r.setFocusable(true);
         r.setClickable(true);
-        r.setOnFocusChangeListener((v, f) -> { r.setBackground(f ? Glass.fill(0xFFFFFFFF, px(12)) : null); r.setTextColor(f ? 0xFF1B1710 : Glass.TEXT); });
+        r.setOnFocusChangeListener((v, f) -> {
+            r.setBackground(f ? Glass.fill(0xFFFFFFFF, px(14)) : null);
+            t.setTextColor(f ? 0xFF1B1710 : Glass.TEXT);
+            t.setShadowLayer(f ? 0 : px(3), 0, px(1), 0x99000000);
+            ic.setColorFilter(f ? 0xFF1B1710 : Glass.TEXT);
+        });
         r.setOnClickListener(v -> { dlg.dismiss(); action.run(); });
         into.addView(r, new LinearLayout.LayoutParams(-1, -2));
         return r;

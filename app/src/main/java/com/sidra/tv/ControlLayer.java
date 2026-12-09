@@ -36,7 +36,7 @@ final class ControlLayer extends FrameLayout {
 
     private static final int W = 1920;
     private static final int INK = 0xFF1C1C1E, INK_SUB = 0xFF6E6E73, WHITE_FOCUS = 0xFFF5F5F7;
-    private static final int TILE = 0x381A1C24;   // the picture shows through: blurred, under a light tint
+    private static final int TILE = 0x331A1C24;   // the picture shows through: blurred, under a light tint
 
     private final float u;
     private final boolean ar;
@@ -445,9 +445,9 @@ final class ControlLayer extends FrameLayout {
         volumeTrack.addView(volumeFill, new FrameLayout.LayoutParams(0, -1, Gravity.LEFT));
         t.addView(volumeTrack, new LinearLayout.LayoutParams(0, px(16), 1f));
         volumeValue = txt(25, 0xFFFFFFFF, Fonts.bold(c));
-        volumeValue.setGravity(Gravity.END);
-        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(px(56), -2);
-        vl.setMarginStart(px(20));
+        volumeValue.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(px(64), -2);
+        vl.setMarginStart(px(16));
         t.addView(volumeValue, vl);
         volumeTrack.post(this::paintVolume);
         t.setOnFocusChangeListener((v, f) -> {
@@ -480,7 +480,7 @@ final class ControlLayer extends FrameLayout {
         ViewGroup.LayoutParams lp = volumeFill.getLayoutParams();
         lp.width = Math.round(volumeTrack.getWidth() * (cur / (float) max));
         volumeFill.setLayoutParams(lp);
-        volumeValue.setText(L.digits(getContext(), String.valueOf(Math.round(100f * cur / max))));
+        volumeValue.setText(String.valueOf(Math.round(100f * cur / max)));
     }
 
     // ---------- the profiles ----------

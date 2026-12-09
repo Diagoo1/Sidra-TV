@@ -96,11 +96,11 @@ final class Backdrop extends FrameLayout {
     }
 
     private static Bitmap blur(Bitmap src) {
-        int w = Math.max(16, src.getWidth() / 20), h = Math.max(9, src.getHeight() / 20);
+        int w = Math.max(16, src.getWidth() / 9), h = Math.max(9, src.getHeight() / 9);
         Bitmap b = Bitmap.createScaledBitmap(src, w, h, true).copy(Bitmap.Config.ARGB_8888, true);
         int[] px = new int[w * h], tmp = new int[w * h];
         b.getPixels(px, 0, w, 0, 0, w, h);
-        for (int pass = 0; pass < 3; pass++) { box(px, tmp, w, h, 2, true); box(tmp, px, w, h, 2, false); }
+        for (int pass = 0; pass < 2; pass++) { box(px, tmp, w, h, 2, true); box(tmp, px, w, h, 2, false); }
         b.setPixels(px, 0, w, 0, 0, w, h);
         return b;
     }
