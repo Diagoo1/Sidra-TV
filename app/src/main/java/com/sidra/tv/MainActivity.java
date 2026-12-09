@@ -360,6 +360,7 @@ public class MainActivity extends Activity {
                 row = new LinearLayout(this);
                 row.setLayoutDirection(L.dir(this));
                 row.setClipChildren(false);
+                row.setClipToPadding(false);
                 row.setPadding(px(52), px(8), px(52), px(18));
                 content.addView(row, new LinearLayout.LayoutParams(-1, -2));
             }

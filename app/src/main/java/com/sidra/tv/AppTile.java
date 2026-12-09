@@ -36,11 +36,15 @@ final class AppTile extends FrameLayout {
 
         ring = new View(c);
         GradientDrawable r = new GradientDrawable();
-        r.setCornerRadius(radius);
-        r.setStroke(Math.max(3, hPx / 36), 0xFFFFFFFF);
+        // the frame sits just outside the icon, so a bright icon can never hide it and nothing crops it
+        final int s = Math.max(4, hPx / 24);
+        r.setCornerRadius(radius + s);
+        r.setStroke(s, 0xFFFFFFFF);
         ring.setBackground(r);
         ring.setAlpha(0f);
-        addView(ring, new LayoutParams(-1, -1));
+        LayoutParams rl = new LayoutParams(-1, -1);
+        rl.setMargins(-s, -s, -s, -s);
+        addView(ring, rl);
     }
 
     /** called by the owner's focus listener, so the dock can add its own label work */
