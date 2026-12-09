@@ -23,6 +23,8 @@ final class PrayerAlarm {
     static final String[] AR = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
     static final String[] EN = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
 
+    static final int SUHOOR_MIN = 30;
+
     static boolean enabled(Context c) { return Prefs.get(c, "alert_on", "0").equals("1"); }
     static int seconds(Context c) { try { return Integer.parseInt(Prefs.get(c, "alert_secs", "15")); } catch (NumberFormatException e) { return 15; } }
     /** 0 silent, 1 short tone, 2 the adhan */
@@ -59,20 +61,27 @@ final class PrayerAlarm {
         ZoneId zone = ZoneId.of(Place.city(app).zone);
         ZonedDateTime now = ZonedDateTime.now(zone);
         LocalDate day = now.toLocalDate();
+        long best = Long.MAX_VALUE;
+        int bestK = -1;
         for (int add = 0; add < 3; add++) {
-            double[] t = Place.times(app, day.plusDays(add));
-            for (int k = 0; k < 5; k++) {
-                if (!prayerOn(app, k)) continue;
-                long at = day.plusDays(add).atStartOfDay(zone).toInstant().toEpochMilli() + Math.round(t[SLOTS[k]] * 3600_000.0);
-                if (at <= System.currentTimeMillis() + 1000) continue;
-                PendingIntent pi = intent(app, k, at);
-                try {
-                    if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-                    else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-                } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi); }
-                return;
+            LocalDate d = day.plusDays(add);
+            double[] t = Place.times(app, d);
+            long base = d.atStartOfDay(zone).toInstant().toEpochMilli();
+            for (int k = 0; k < 6; k++) {
+                double h;
+                if (k == 5) { if (!Modes.ramadan(app, d) || !Modes.suhoorAlert(app) || !prayerOn(app, 0)) continue; h = t[SLOTS[0]] - SUHOOR_MIN / 60.0; }
+                else { if (!prayerOn(app, k)) continue; h = t[SLOTS[k]]; }
+                long at = base + Math.round(h * 3600_000.0);
+                if (at > System.currentTimeMillis() + 1000 && at < best) { best = at; bestK = k; }
             }
+            if (bestK >= 0) break;
         }
+        if (bestK < 0) return;
+        PendingIntent pi = intent(app, bestK, best);
+        try {
+            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi);
+            else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi);
+        } catch (SecurityException e) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi); }
     }
 
 }

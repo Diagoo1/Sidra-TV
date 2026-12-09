@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes";
     private static final int W = 1920;
 
     private float u;
@@ -206,6 +206,7 @@ public class SettingsActivity extends Activity {
             });
             row(R.drawable.ic_h_person2, ar ? "الملفات الشخصية" : "Profiles", Prefs.profiles(this).get(Prefs.profile(this)), ar ? "لكل ملف بطاقاته وتفضيلاته" : "Each profile keeps its own cards and choices", true, false, () -> go(PROFILES));
             row(R.drawable.ic_h_photos, ar ? "شاشة التوقف" : "Screen Saver", ar ? "معاينة" : "Preview", ar ? "صور وآيات وأذكار ومواقيت الصلاة والمناسبات" : "Photos, verses, adhkar, prayer times and occasions", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));
+            row(R.drawable.ic_moon, ar ? "الأوضاع الخاصة" : "Special Modes", ar ? "الجمعة ورمضان" : "Friday and Ramadan", ar ? "تغييرات تلقائية في الشاشة الرئيسية يوم الجمعة وفي رمضان" : "Automatic changes to the home on Fridays and in Ramadan", true, false, () -> go(MODES));
             row(R.drawable.ic_lock, ar ? "الرقابة الأبوية" : "Parental Control", Guard.hasPin(this) ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"), ar ? "رمز سري يقفل تطبيقات تختارها والإعدادات" : "A PIN that locks the apps you choose, and the settings", true, false, () -> go(PARENT));
             row(R.drawable.ic_h_hide, ar ? "التطبيقات المخفية" : "Hidden Apps", L.digits(this, String.valueOf(Prefs.hidden(this).size())), ar ? "التطبيقات التي أخفيتها من القائمة" : "Apps you hid from the list", true, false, () -> go(HIDDEN));
             row(R.drawable.ic_h_gear2, ar ? "النظام" : "System", "", ar ? "إعدادات التلفزيون: الشبكة والصوت والصورة" : "TV settings: network, sound and picture", true, false, () -> {
@@ -269,6 +270,27 @@ public class SettingsActivity extends Activity {
                 else if (has) QuranPlayer.start(this, cur);
                 else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
                 list.postDelayed(() -> render(null), 600);
+            });
+        } else if (page.equals(MODES)) {
+            title.setText(ar ? "الأوضاع الخاصة" : "Special Modes");
+            final String[] names = ar ? new String[] {"تلقائي", "مفعّل دائماً", "متوقف"} : new String[] {"Automatic", "Always on", "Off"};
+            final String fl = ar ? "وضع الجمعة" : "Friday mode", rl = ar ? "وضع رمضان" : "Ramadan mode", sl = ar ? "تنبيه السحور" : "Suhoor reminder";
+            first = row(R.drawable.ic_h_home, fl, names[java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF).indexOf(Modes.state(this, "friday"))], ar ? "تحية الجمعة، «الجمعة» بدل الظهر، آيات من سورة الكهف، والصلاة على النبي. تلقائي = يوم الجمعة فقط" : "Friday greeting, Jumu'ah in place of Dhuhr, Al-Kahf verses and salawat. Automatic = on Fridays only", false, false, () -> {
+                Prefs.put(this, "mode_friday", Modes.next(Modes.state(this, "friday")));
+                Prefs.bump(this);
+                PrayerAlarm.schedule(this);
+                render(fl);
+            });
+            row(R.drawable.ic_moon, rl, names[java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF).indexOf(Modes.state(this, "ramadan"))], ar ? "عدّاد الإفطار والإمساك، تحية رمضان، أدعية الإفطار وليلة القدر. تلقائي = في شهر رمضان فقط" : "Iftar and imsak countdown, Ramadan greeting, iftar and Laylat al-Qadr duas. Automatic = in the month of Ramadan only", false, false, () -> {
+                Prefs.put(this, "mode_ramadan", Modes.next(Modes.state(this, "ramadan")));
+                Prefs.bump(this);
+                PrayerAlarm.schedule(this);
+                render(rl);
+            });
+            row(R.drawable.ic_bell, sl, Modes.suhoorAlert(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار قبل الفجر بنصف ساعة في رمضان. يتبع تنبيه الصلاة والفجر" : "A banner 30 minutes before Fajr in Ramadan. Follows the prayer reminder and Fajr", false, false, () -> {
+                Prefs.put(this, "suhoor_alert", Modes.suhoorAlert(this) ? "0" : "1");
+                PrayerAlarm.schedule(this);
+                render(sl);
             });
         } else if (page.equals(PARENT)) {
             title.setText(ar ? "الرقابة الأبوية" : "Parental Control");

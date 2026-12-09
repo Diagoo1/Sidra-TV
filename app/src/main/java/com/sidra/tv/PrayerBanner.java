@@ -61,7 +61,8 @@ public class PrayerBanner extends Service {
         final boolean ar = L.ar(c);
         final float u = getResources().getDisplayMetrics().widthPixels / 1920f;
         final int secs = PrayerAlarm.seconds(this);
-        final long iqamaAt = System.currentTimeMillis() + PrayerAlarm.iqamaMinutes(prayer) * 60_000L;
+        final boolean suhoor = prayer == 5, fri = Modes.friday(this), ram = Modes.ramadan(this);
+        final long iqamaAt = System.currentTimeMillis() + (suhoor ? PrayerAlarm.SUHOOR_MIN : PrayerAlarm.iqamaMinutes(prayer)) * 60_000L;
 
         FrameLayout box = new FrameLayout(c);
         box.setLayoutDirection(L.dir(c));
@@ -86,7 +87,13 @@ public class PrayerBanner extends Service {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         TextView title = tv(c, 34 * u, Glass.TEXT, Fonts.bold(c));
-        title.setText(ar ? "حان الآن وقت صلاة " + PrayerAlarm.AR[prayer] : "It is time for " + PrayerAlarm.EN[prayer] + " prayer");
+        String head;
+        if (suhoor) head = ar ? "وقت السحور. الفجر بعد قليل" : "Suhoor time. Fajr is near";
+        else if (prayer == 1 && fri) head = ar ? "حان الآن وقت صلاة الجمعة" : "It is time for Jumu'ah prayer";
+        else if (prayer == 3 && ram) head = ar ? "حان الآن المغرب. أفطر هنيئاً" : "Maghrib. Time to break the fast";
+        else if (prayer == 0 && ram) head = ar ? "حان الآن الفجر. بدأ الإمساك" : "Fajr. The fast has begun";
+        else head = ar ? "حان الآن وقت صلاة " + PrayerAlarm.AR[prayer] : "It is time for " + PrayerAlarm.EN[prayer] + " prayer";
+        title.setText(head);
         final TextView sub = tv(c, 26 * u, Glass.GOLD, Fonts.medium(c));
         col.addView(title);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
@@ -122,7 +129,7 @@ public class PrayerBanner extends Service {
             @Override public void run() {
                 long left = Math.max(0, (iqamaAt - System.currentTimeMillis()) / 1000);
                 String t = L.digits(c, (left / 60) + (ar ? " د و " : " min ") + (left % 60) + (ar ? " ث" : " s"));
-                sub.setText((ar ? "المتبقي على الإقامة " : "Iqama in ") + t);
+                sub.setText(suhoor ? (ar ? "المتبقي على الفجر " : "Fajr in ") + t : (ar ? "المتبقي على الإقامة " : "Iqama in ") + t);
                 h.postDelayed(this, 1000);
             }
         };
@@ -130,6 +137,7 @@ public class PrayerBanner extends Service {
 
         int mode = PrayerAlarm.soundMode(this);
         if (mode == 1) playTone();
+        else if (mode == 2 && prayer == 5) playTone();
         else if (mode == 2 && !Streamer.otherAudioPlaying(this)) {
             adhanPlaying = true;
             streamer.playRaw(this, PrayerAlarm.adhanRes(this, prayer), failed -> { adhanPlaying = false; if (bannerGone) stopSelf(); });

@@ -42,6 +42,7 @@ final class CardsRow {
     private final TextView[] pName = new TextView[5], pTime = new TextView[5];
     private final View[] pCell = new View[5];
 
+    private TextView verseHead;
     private Content.Verse[] verses;
     private Content.Dhikr[] adhkar;
     private int vi, di;
@@ -85,7 +86,7 @@ final class CardsRow {
 
         // ---- verse ----
         verseBox = card(backdrop);
-        TextView vt = label(13, Glass.TEXT, Fonts.medium(c));
+        TextView vt = verseHead = label(13, Glass.TEXT, Fonts.medium(c));
         vt.setText(ar ? "آية كريمة" : "Verse");
         verseBox.addView(header(vt, null, 0, null));
         verseText = fitted(Fonts.quran(c), 14, 24);
@@ -192,8 +193,19 @@ final class CardsRow {
             final String[] times = new String[5];
             for (int i = 0; i < 5; i++) times[i] = clock12(t[idx[i]]);
             final int nextIdx = next == -1 ? 0 : next;
-            final String title = (ar ? PRAYER_AR : PRAYER_EN)[idx[nextIdx]] + (ar ? " بعد " : " in ") + span(mins);
-            final String key = title + times[0];
+            final boolean fri = Modes.friday(ctx), ram = Modes.ramadan(ctx);
+            String ttl = (ar ? PRAYER_AR : PRAYER_EN)[idx[nextIdx]] + (ar ? " بعد " : " in ") + span(mins);
+            if (fri && idx[nextIdx] == PrayerTimes.DHUHR) ttl = (ar ? "الجمعة بعد " : "Jumu'ah in ") + span(mins);
+            if (ram) {
+                // between Fajr and Maghrib: the fast is on, count down to the iftar; otherwise to the next Fajr (the imsak)
+                if (nowH >= t[PrayerTimes.FAJR] && nowH < t[PrayerTimes.MAGHRIB]) ttl = (ar ? "الإفطار بعد " : "Iftar in ") + span((int) Math.round((t[PrayerTimes.MAGHRIB] - nowH) * 60));
+                else {
+                    double fajrH = nowH < t[PrayerTimes.FAJR] ? t[PrayerTimes.FAJR] : Place.times(ctx, today.plusDays(1))[PrayerTimes.FAJR] + 24;
+                    ttl = (ar ? "الإمساك بعد " : "Imsak in ") + span((int) Math.round((fajrH - nowH) * 60));
+                }
+            }
+            final String title = ttl;
+            final String key = title + times[0] + fri;
             main.post(() -> paintPrayer(key, title, times, nextIdx));
         });
     }
@@ -205,7 +217,7 @@ final class CardsRow {
         prayerTitle.setText(title);
         int[] idx = {0, 2, 3, 4, 5};
         for (int i = 0; i < 5; i++) {
-            pName[i].setText((ar ? PRAYER_AR : PRAYER_EN)[idx[i]]);
+            pName[i].setText(idx[i] == PrayerTimes.DHUHR && Modes.friday(ctx) ? (ar ? "الجمعة" : "Jumu'ah") : (ar ? PRAYER_AR : PRAYER_EN)[idx[i]]);
             pTime[i].setText(times[i]);
             boolean on = i == next;
             pName[i].setTextColor(on ? Glass.TEXT : 0x99F5F1E8);
@@ -234,11 +246,13 @@ final class CardsRow {
     private void load() {
         final Context c = ctx.getApplicationContext();
         bg.execute(() -> {
-            final Content.Verse[] v = Content.verses(c);
+            final boolean fri = Modes.friday(c);
+            final Content.Verse[] v = Content.verses(c, fri ? "verses_friday.json" : "verses.json");
             final Content.Dhikr[] a = Content.adhkar(c);
             main.post(() -> {
                 verses = v; adhkar = a;
-                vi = v.length == 0 ? 0 : rnd.nextInt(v.length);
+                vi = v.length == 0 ? 0 : fri ? 0 : rnd.nextInt(v.length);
+                final boolean arr = L.ar(ctx); verseHead.setText(fri ? (arr ? "آية كريمة · اقرأ سورة الكهف" : "Verse · read Al-Kahf today") : (arr ? "آية كريمة" : "Verse"));
                 di = 0;
                 dots.setCount(Math.min(12, Math.max(1, a.length)));
                 if (running) { rotateVerse(); rotateDhikr(); scheduleRotations(); }
@@ -266,7 +280,9 @@ final class CardsRow {
         int at = di;
         for (int tries = 0; tries < adhkar.length && pick == null; tries++) {
             Content.Dhikr x = adhkar[di++ % adhkar.length];
-            if (x.when.equals("both") || x.when.equals(morning ? "morning" : "evening") || (!morning && x.when.equals("night"))) pick = x;
+            if (x.when.equals("friday")) { if (Modes.friday(ctx)) pick = x; }
+            else if (x.when.equals("ramadan")) { if (Modes.ramadan(ctx)) pick = x; }
+            else if (x.when.equals("both") || x.when.equals(morning ? "morning" : "evening") || (!morning && x.when.equals("night"))) pick = x;
         }
         if (pick == null) return;
         final Content.Dhikr p = pick;

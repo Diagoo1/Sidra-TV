@@ -25,9 +25,11 @@ final class Content {
         }
     }
 
-    static Verse[] verses(Context c) {
+    static Verse[] verses(Context c) { return verses(c, "verses.json"); }
+
+    static Verse[] verses(Context c, String file) {
         try {
-            JSONArray a = read(c, "verses.json");
+            JSONArray a = read(c, file);
             Verse[] out = new Verse[a.length()];
             for (int i = 0; i < out.length; i++) {
                 JSONObject o = a.getJSONObject(i);

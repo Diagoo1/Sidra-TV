@@ -482,7 +482,13 @@ public class MainActivity extends Activity {
         Calendar now = Calendar.getInstance();
         if (time != null) { String[] t = Dates.clock(this, now); time.setText(t[0]); period.setText(t[1]); }
         if (date != null) date.setText(Dates.gregorian(this, now) + (ar ? " – " : " – ") + Dates.hijri(this, now));
-        if (greeting != null) greeting.setText(Dates.morning(now) ? R.string.good_morning : R.string.good_evening);
+        if (greeting != null) {
+            boolean fri = Modes.friday(this), ram = Modes.ramadan(this);
+            if (fri && ram) greeting.setText(ar ? "جمعة رمضانية مباركة" : "Blessed Ramadan Friday");
+            else if (fri) greeting.setText(ar ? "جمعة مباركة" : "Blessed Friday");
+            else if (ram) greeting.setText(ar ? "رمضان كريم" : "Ramadan Kareem");
+            else greeting.setText(Dates.morning(now) ? R.string.good_morning : R.string.good_evening);
+        }
     }
 
     /** weather, the sun line and the iqama banner: worked out and fetched off the main thread, drawn on it */
