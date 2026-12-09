@@ -29,17 +29,21 @@ final class PrayerAlarm {
     static int seconds(Context c) { try { return Integer.parseInt(Prefs.get(c, "alert_secs", "15")); } catch (NumberFormatException e) { return 15; } }
     /** 0 silent, 1 short tone, 2 the adhan */
     static int soundMode(Context c) { try { return Integer.parseInt(Prefs.get(c, "alert_sound", "1")); } catch (NumberFormatException e) { return 1; } }
-    /** the voices kept in the app: Makkah, Egypt, Al-Aqsa, Oman. Fajr has its own recording (with «الصلاة خير من النوم») for Makkah and Egypt */
-    static final String[] VOICES_AR = {"الحرم المكي", "مصر", "المسجد الأقصى", "عُمان"};
-    static final String[] VOICES_EN = {"Makkah", "Egypt", "Al-Aqsa", "Oman"};
-    static int voice(Context c) { try { return Math.max(0, Math.min(3, Integer.parseInt(Prefs.get(c, "adhan_voice", "0")))); } catch (NumberFormatException e) { return 0; } }
+    /** the voices kept in the app. Fajr has its own recording (with «الصلاة خير من النوم») for Makkah, Egypt and Madinah */
+    static final String[] VOICES_AR = {"المدينة المنورة", "الحرم المكي", "مصر", "المسجد الأقصى", "عُمان"};
+    static final String[] VOICES_EN = {"Madinah", "Makkah", "Egypt", "Al-Aqsa", "Oman"};
+    static int voice(Context c) { try { return Math.max(0, Math.min(4, Integer.parseInt(Prefs.get(c, "adhan_voice", "0")))); } catch (NumberFormatException e) { return 0; } }
+    /** the full adhan, or the short one: the reminder recording (about 20 seconds) */
+    static boolean shortAdhan(Context c) { return Prefs.get(c, "adhan_len", "full").equals("short"); }
     static int adhanRes(Context c, int prayer) {
+        if (shortAdhan(c)) return R.raw.adhan_madinah_short;
         boolean fajr = prayer == 0;
         switch (voice(c)) {
-            case 1: return fajr ? R.raw.adhan_egypt_fajr : R.raw.adhan_egypt;
-            case 2: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_aqsa;
-            case 3: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_oman;
-            default: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_makkah;
+            case 2: return fajr ? R.raw.adhan_egypt_fajr : R.raw.adhan_egypt;
+            case 3: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_aqsa;
+            case 4: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_oman;
+            case 1: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_makkah;
+            default: return fajr ? R.raw.adhan_makkah_fajr : R.raw.adhan_madinah;
         }
     }
     static boolean prayerOn(Context c, int i) { return Prefs.get(c, KEYS[i], "1").equals("1"); }

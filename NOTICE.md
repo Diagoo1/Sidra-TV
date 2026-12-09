@@ -8,3 +8,6 @@
 - Quran recitations and the reciters list: [mp3quran.net](https://mp3quran.net) public API. Surah names from the same API.
 - Adhan (kept in the app): "Azaan of World Mosques", Internet Archive (https://archive.org/details/azaan-of-world-mosques_202608), Public Domain Mark 1.0.
 - Reciters: the curated list shared with the Riwaq launcher.
+
+## Madinah adhan and reminder
+`adhan_madinah.mp3` (full) and `adhan_madinah_short.mp3` (short reminder) were supplied by the app owner. Nature loops `amb_*.wav` come from the owner's Riwaq project.

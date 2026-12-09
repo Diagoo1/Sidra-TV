@@ -33,6 +33,8 @@ final class SaverView extends FrameLayout {
     private Content.Verse[] verses;
     private int vi;
     private boolean running;
+    private TextView soundLine;
+    private final SaverSound sound = new SaverSound();
 
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { paintClock(); loadInfo(); }
@@ -57,6 +59,10 @@ final class SaverView extends FrameLayout {
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x55000000, 0x00000000, 0x33000000, 0xE6000000}));
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
 
+        soundLine = tv(13, Glass.GOLD, Fonts.medium(getContext()));
+        soundLine.setGravity(Gravity.CENTER_HORIZONTAL);
+        placeRaw(root, soundLine, 340, 100, 600, -1);
+
         float right = 1230;   // the right edge of the content, in grid units
         hijri = tv(26, Glass.TEXT, Fonts.medium(getContext())); put(root, hijri, 700, 26, right - 700, true);
         greg = tv(13, Glass.SUB, Fonts.regular(getContext())); put(root, greg, 700, 66, right - 700, true);
@@ -71,9 +77,8 @@ final class SaverView extends FrameLayout {
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2, Gravity.TOP);
         pl.topMargin = px(40);
         pl.setMarginEnd(px(8));
-        row.addView(period, pl);
         row.addView(time);
-        placeRaw(root, row, 640, 127, 590, 300);
+        placeRaw(root, row, 380, 127, 850, 300);
         tzLine = tv(12, Glass.SUB, Fonts.regular(getContext()));
         tzLine.setText(ar ? "بتوقيت " + Place.name(getContext()) : Place.name(getContext()) + " time");
         put(root, tzLine, 840, 448, 390, true);
@@ -84,9 +89,9 @@ final class SaverView extends FrameLayout {
         vc.setBackground(Glass.panel(px(10)));
         vc.setPadding(px(18), px(12), px(18), px(12));
         vTitle = tv(12, Glass.GOLD, Fonts.medium(getContext()));
-        vText = tv(20, Glass.TEXT, Fonts.regular(getContext()));
+        vText = tv(20, Glass.TEXT, Fonts.quran(getContext()));
         vText.setPadding(0, px(8), 0, px(6));
-        vText.setLineSpacing(0, 1.12f);
+        vText.setLineSpacing(0, 1.3f);
         vRef = tv(12, Glass.GOLD, Fonts.regular(getContext()));
         vTitle.setText(ar ? "آية كريمة" : "Verse");
         vc.addView(vTitle); vc.addView(vText); vc.addView(vRef);
@@ -131,6 +136,7 @@ final class SaverView extends FrameLayout {
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);
+        t.setShadowLayer(Math.max(2, 4 * u), 0, Math.max(1, 1.5f * u), 0xB3000000);   // readable over any photo
         t.setLayoutDirection(L.dir(getContext()));
         return t;
     }
@@ -139,6 +145,8 @@ final class SaverView extends FrameLayout {
         running = true;
         getContext().registerReceiver(tick, new IntentFilter(Intent.ACTION_TIME_TICK));
         backdrop.start();
+        String playing = sound.start(getContext().getApplicationContext());
+        if (playing != null) soundLine.setText("♪  " + playing);
         paintClock();
         loadInfo();
         bg.execute(() -> {
@@ -151,6 +159,7 @@ final class SaverView extends FrameLayout {
         running = false;
         main.removeCallbacks(nextVerse);
         backdrop.stop();
+        sound.stop();
         try { getContext().unregisterReceiver(tick); } catch (RuntimeException ignored) { }
         AppIcons.drop();
     }
@@ -158,15 +167,22 @@ final class SaverView extends FrameLayout {
     private void showVerse() {
         if (verses == null || verses.length == 0) return;
         Content.Verse v = verses[vi++ % verses.length];
-        vText.setText("﴿" + v.text + "﴾");
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        sb.append("﴿").setSpan(new FontSpan(Fonts.regular(getContext())), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(v.text);
+        sb.append("﴾").setSpan(new FontSpan(Fonts.regular(getContext())), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        vText.setText(sb);
         vRef.setText(v.surah + " · " + L.digits(getContext(), String.valueOf(v.ayah)));
     }
 
     private void paintClock() {
         Calendar now = Calendar.getInstance();
         String[] t = Dates.clock(getContext(), now);
-        time.setText(t[0]);
-        period.setText(t[1]);
+        android.text.SpannableString ts = new android.text.SpannableString(t[0] + " " + t[1]);
+        int cut = t[0].length();
+        ts.setSpan(new android.text.style.RelativeSizeSpan(0.2f), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ts.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        time.setText(ts);
         String g = Dates.gregorian(getContext(), now);
         hijri.setText(g.substring(0, g.indexOf(ar ? '،' : ',')) + (ar ? "، " : ", ") + Dates.hijri(getContext(), now));
         greg.setText(Dates.gregorian(getContext(), now) + L.digits(getContext(), " " + now.get(Calendar.YEAR)));

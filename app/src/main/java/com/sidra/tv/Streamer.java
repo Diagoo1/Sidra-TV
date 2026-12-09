@@ -40,6 +40,17 @@ final class Streamer {
         } catch (RuntimeException e) { release(); done.end(true); }
     }
 
+    /** a short recording played again and again until stop() */
+    void loopRaw(Context c, int res) {
+        stop();
+        try {
+            mp = MediaPlayer.create(c, res, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(), 0);
+            if (mp == null) return;
+            mp.setLooping(true);
+            mp.start();
+        } catch (RuntimeException e) { release(); }
+    }
+
     boolean active() { return mp != null; }
 
     void stop() { release(); }

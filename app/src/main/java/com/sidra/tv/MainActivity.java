@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     private LinearLayout dock;
     private ControlLayer control;
     private FrameLayout rootView;
+    private TextView nowChip;
     private ImageView wifi;
 
     @Override
@@ -102,7 +103,33 @@ public class MainActivity extends Activity {
             });
             root.addView(control, new FrameLayout.LayoutParams(-1, -1));
         } else control = null;
+        // the chip that shows what the Quran player is playing, top centre; select it to stop
+        nowChip = new TextView(this);
+        nowChip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(15));
+        nowChip.setTextColor(Glass.TEXT);
+        nowChip.setTypeface(Fonts.medium(this));
+        nowChip.setSingleLine(true);
+        nowChip.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nowChip.setPadding(px(18), px(8), px(18), px(8));
+        nowChip.setFocusable(true);
+        nowChip.setClickable(true);
+        nowChip.setVisibility(View.GONE);
+        nowChip.setBackground(Glass.fill(0xCC1A1C24, px(20)));
+        nowChip.setOnFocusChangeListener((v, f) -> { nowChip.setBackground(Glass.fill(f ? 0xFFF5F5F7 : 0xCC1A1C24, px(20))); nowChip.setTextColor(f ? 0xFF1C1C1E : Glass.TEXT); });
+        nowChip.setOnClickListener(v -> QuranPlayer.stop(this));
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        cl.topMargin = px(22);
+        root.addView(nowChip, cl);
         setContentView(root);
+    }
+
+    private final BroadcastReceiver now = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { paintNow(); } };
+
+    private void paintNow() {
+        if (nowChip == null) return;
+        boolean on = QuranPlayer.playing != 0;
+        nowChip.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) nowChip.setText("♪  " + QuranPlayer.label(this) + "   ■");
     }
 
     /** a view placed at x,y with size w,h in grid units; the grid is mirrored for English so the layout flips with the language */
@@ -571,6 +598,8 @@ public class MainActivity extends Activity {
         if (builtRev != Prefs.rev(this) || !builtLang.equals(L.lang(this))) { recreate(); return; }
         active = true;
         registerReceiver(tick, new IntentFilter(Intent.ACTION_TIME_TICK));
+        registerReceiver(now, new IntentFilter("com.sidra.tv.NOW"), Context.RECEIVER_NOT_EXPORTED);
+        paintNow();
         paintTime();
         backdrop.start();
         cards.start();
@@ -586,6 +615,7 @@ public class MainActivity extends Activity {
             backdrop.stop();
             cards.stop();
             try { unregisterReceiver(tick); } catch (RuntimeException ignored) { }
+            try { unregisterReceiver(now); } catch (RuntimeException ignored) { }
             AppIcons.drop();
         }
         super.onStop();

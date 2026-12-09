@@ -20,6 +20,15 @@ public class QuranPlayer extends Service {
     @Override public IBinder onBind(Intent i) { return null; }
 
     static void start(Context c, int surah) { c.startForegroundService(new Intent(c, QuranPlayer.class).putExtra("surah", surah)); }
+    /** what is playing now, for the chip on the home and the screensaver */
+    static String label(Context c) {
+        if (playing == -1) return station;
+        String[] n = Reciters.surahNames(c);
+        return Prefs.get(c, "reciter_name", "") + (playing > 0 && playing <= n.length ? " · " + n[playing - 1] : "");
+    }
+
+    static void announce(Context c) { c.sendBroadcast(new Intent("com.sidra.tv.NOW").setPackage(c.getPackageName())); }
+
     static void radio(Context c, String name, String url) { c.startForegroundService(new Intent(c, QuranPlayer.class).putExtra("url", url).putExtra("name", name)); }
     static boolean active() { return playing != 0; }
     static void stop(Context c) { c.stopService(new Intent(c, QuranPlayer.class)); }
@@ -31,7 +40,7 @@ public class QuranPlayer extends Service {
         Notification n = new Notification.Builder(this, "quran").setSmallIcon(R.drawable.ic_book).setContentTitle(i != null && i.hasExtra("name") ? i.getStringExtra("name") : Prefs.get(this, "reciter_name", "")).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(8, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK); else startForeground(8, n);
         if (i != null && i.hasExtra("url")) {
-            playing = -1; station = i.getStringExtra("name");
+            playing = -1; station = i.getStringExtra("name"); announce(this);
             s.play(i.getStringExtra("url"), failed -> stopSelf());
         } else play(i == null ? 1 : i.getIntExtra("surah", 1));
         return START_NOT_STICKY;
@@ -41,10 +50,11 @@ public class QuranPlayer extends Service {
         String server = Prefs.get(this, "reciter_server", "");
         if (server.isEmpty() || surah > 114) { stopSelf(); return; }
         playing = surah;
+        announce(this);
         Prefs.put(this, "surah", String.valueOf(surah));
         s.play(Reciters.url(server, surah), failed -> { if (failed) stopSelf(); else play(surah + 1); });
     }
 
     @Override
-    public void onDestroy() { playing = 0; station = ""; s.stop(); super.onDestroy(); }
+    public void onDestroy() { playing = 0; station = ""; s.stop(); announce(this); super.onDestroy(); }
 }

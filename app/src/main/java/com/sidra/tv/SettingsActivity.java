@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst";
     private static final int W = 1920;
 
     private float u;
@@ -205,7 +205,8 @@ public class SettingsActivity extends Activity {
                 recreate();
             });
             row(R.drawable.ic_h_person2, ar ? "الملفات الشخصية" : "Profiles", Prefs.profiles(this).get(Prefs.profile(this)), ar ? "لكل ملف بطاقاته وتفضيلاته" : "Each profile keeps its own cards and choices", true, false, () -> go(PROFILES));
-            row(R.drawable.ic_h_photos, ar ? "شاشة التوقف" : "Screen Saver", ar ? "معاينة" : "Preview", ar ? "صور وآيات وأذكار ومواقيت الصلاة والمناسبات" : "Photos, verses, adhkar, prayer times and occasions", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));
+            row(R.drawable.ic_h_photos, ar ? "شاشة التوقف" : "Screen Saver", SaverSound.modeName(this, SaverSound.mode(this)), ar ? "صور وآيات وأذكار ومواقيت الصلاة، مع صوت اختياري" : "Photos, verses, adhkar and prayer times, with an optional sound", true, false, () -> go(SAVER));
+            row(R.drawable.ic_h_home, ar ? "الشاشة الرئيسية الافتراضية" : "Default Home", isDefaultHome() ? (ar ? "سِدرة" : "Sidra") : (ar ? "ليست سِدرة" : "Not Sidra"), ar ? "اجعل سِدرة هي الشاشة التي يفتحها زر الرئيسية" : "Make Sidra the screen the Home button opens", false, false, () -> makeDefaultHome());
             row(R.drawable.ic_moon, ar ? "الأوضاع الخاصة" : "Special Modes", ar ? "الجمعة ورمضان" : "Friday and Ramadan", ar ? "تغييرات تلقائية في الشاشة الرئيسية يوم الجمعة وفي رمضان" : "Automatic changes to the home on Fridays and in Ramadan", true, false, () -> go(MODES));
             row(R.drawable.ic_lock, ar ? "الرقابة الأبوية" : "Parental Control", Guard.hasPin(this) ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"), ar ? "رمز سري يقفل تطبيقات تختارها والإعدادات" : "A PIN that locks the apps you choose, and the settings", true, false, () -> go(PARENT));
             row(R.drawable.ic_h_hide, ar ? "التطبيقات المخفية" : "Hidden Apps", L.digits(this, String.valueOf(Prefs.hidden(this).size())), ar ? "التطبيقات التي أخفيتها من القائمة" : "Apps you hid from the list", true, false, () -> go(HIDDEN));
@@ -271,6 +272,37 @@ public class SettingsActivity extends Activity {
                 else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
                 list.postDelayed(() -> render(null), 600);
             });
+        } else if (page.equals(SAVER)) {
+            title.setText(ar ? "شاشة التوقف" : "Screen Saver");
+            first = row(R.drawable.ic_h_photos, ar ? "معاينة" : "Preview", "", ar ? "شاهد شاشة التوقف الآن بصوتها" : "See the screen saver now, with its sound", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));
+            row(R.drawable.ic_h_gear2, ar ? "تفعيلها كشاشة توقف للتلفزيون" : "Use as the TV's screen saver", "", ar ? "يفتح إعدادات شاشة التوقف في النظام لاختيار سِدرة" : "Opens the system screen saver settings so you can pick Sidra", false, false, () -> {
+                try { startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS)); } catch (RuntimeException e) { try { startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)); } catch (RuntimeException ignored) { } }
+            });
+            final String sl = ar ? "الصوت" : "Sound";
+            row(R.drawable.ic_bell, sl, SaverSound.modeName(this, SaverSound.mode(this)), ar ? "ما يُسمع أثناء شاشة التوقف: أصوات الطبيعة أو إذاعة القرآن أو تلاوة قارئ. يتوقف عند انتهائها" : "What plays under the screen saver: nature sounds, a Quran radio or a reciter. It stops when the saver does", false, false, () -> {
+                Prefs.put(this, "saver_sound", SaverSound.next(SaverSound.mode(this)));
+                render(sl);
+            });
+            String m = SaverSound.mode(this);
+            if (m.equals(SaverSound.NATURE)) {
+                final String nl = ar ? "نوع الصوت" : "Nature sound";
+                row(R.drawable.ic_h_photos, nl, (ar ? SaverSound.NATURE_AR : SaverSound.NATURE_EN)[SaverSound.natureIndex(this)], ar ? "مطر، عصافير، شلال، بحر أو رياح" : "Rain, birds, waterfall, sea or wind", false, false, () -> {
+                    Prefs.put(this, "saver_nature", SaverSound.NATURES[(SaverSound.natureIndex(this) + 1) % SaverSound.NATURES.length]);
+                    render(nl);
+                });
+            } else if (m.equals(SaverSound.RADIO)) {
+                String cur = Prefs.get(this, "saver_station", "");
+                row(R.drawable.ic_h_globe2, ar ? "المحطة" : "Station", cur.isEmpty() ? (ar ? "الأولى" : "First") : cur, ar ? "اختر الإذاعة" : "Choose the station", true, false, () -> go(SAVERST));
+            } else if (m.equals(SaverSound.RECITER)) {
+                row(R.drawable.ic_h_person2, ar ? "القارئ" : "Reciter", Prefs.get(this, "reciter_name", "").isEmpty() ? (ar ? "اختر من صفحة التلاوة" : "Pick on the Recitation page") : Prefs.get(this, "reciter_name", ""), ar ? "القارئ والسورة من صفحة التلاوة. تكمل السور بعدها" : "The reciter and surah come from the Recitation page; it carries on through the surahs", true, false, () -> go(QURAN));
+            }
+        } else if (page.equals(SAVERST)) {
+            title.setText(ar ? "المحطة" : "Station");
+            String cur = Prefs.get(this, "saver_station", "");
+            for (final Reciters.Station st : Reciters.stations(this)) {
+                View c = row(R.drawable.ic_h_globe2, st.name, "", ar ? "اضغط لاختيار هذه الإذاعة" : "Select this station", false, st.name.equals(cur), () -> { Prefs.put(this, "saver_station", st.name); page = SAVER; render(null); });
+                if (first == null || st.name.equals(cur)) first = c;
+            }
         } else if (page.equals(MODES)) {
             title.setText(ar ? "الأوضاع الخاصة" : "Special Modes");
             final String[] names = ar ? new String[] {"تلقائي", "مفعّل دائماً", "متوقف"} : new String[] {"Automatic", "Always on", "Off"};
@@ -393,8 +425,13 @@ public class SettingsActivity extends Activity {
             });
             final String vLabel = ar ? "صوت المؤذن" : "Muezzin";
             row(R.drawable.ic_h_person2, vLabel, (ar ? PrayerAlarm.VOICES_AR : PrayerAlarm.VOICES_EN)[PrayerAlarm.voice(this)], ar ? "الأذان محفوظ داخل التطبيق. الفجر له تسجيله الخاص" : "Kept inside the app. Fajr has its own recording", false, false, () -> {
-                Prefs.put(this, "adhan_voice", String.valueOf((PrayerAlarm.voice(this) + 1) % 4));
+                Prefs.put(this, "adhan_voice", String.valueOf((PrayerAlarm.voice(this) + 1) % 5));
                 render(vLabel);
+            });
+            final String lenLabel = ar ? "طول الأذان" : "Adhan length";
+            row(R.drawable.ic_clock, lenLabel, PrayerAlarm.shortAdhan(this) ? (ar ? "قصير (تذكير)" : "Short (reminder)") : (ar ? "كامل" : "Full"), ar ? "كامل: الأذان بصوت المؤذن المختار. قصير: تسجيل تذكير مدته نحو ٢٠ ثانية" : "Full: the adhan in the chosen voice. Short: a reminder recording of about 20 seconds", false, false, () -> {
+                Prefs.put(this, "adhan_len", PrayerAlarm.shortAdhan(this) ? "full" : "short");
+                render(lenLabel);
             });
             for (int i = 0; i < 5; i++) {
                 final int k = i;
@@ -452,12 +489,36 @@ public class SettingsActivity extends Activity {
         if (first != null) first.requestFocus();
     }
 
+    private boolean isDefaultHome() {
+        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        android.content.pm.ResolveInfo r = getPackageManager().resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+        return r != null && getPackageName().equals(r.activityInfo.packageName);
+    }
+
+    /** the system asks the person to confirm; there is no way for an app to take the role silently */
+    private void makeDefaultHome() {
+        try {
+            android.app.role.RoleManager rm = (android.app.role.RoleManager) getSystemService(Context.ROLE_SERVICE);
+            if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
+                startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), 77);
+                return;
+            }
+        } catch (RuntimeException ignored) { }
+        try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); } catch (RuntimeException e) {
+            android.widget.Toast.makeText(this, ar ? "اختر سِدرة من إعدادات النظام ثم التطبيقات الافتراضية" : "Pick Sidra in the system settings, default apps", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) { super.onActivityResult(req, res, data); if (req == 77) render(null); }
+
     private void go(String p) { page = p; render(null); }
 
     @Override
     public void onBackPressed() {
         if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
         else if (page.equals(LOCKED)) { page = PARENT; render(null); }
+        else if (page.equals(SAVERST)) { page = SAVER; render(null); }
         else if (page.equals(RECITER) || page.equals(SURAH) || page.equals(RADIO)) { page = QURAN; render(null); }
         else if (page.equals(QURAN)) { page = HOME; render(null); }
         else if (page.equals(ALERT)) { PrayerAlarm.schedule(this); page = HOME; render(null); }
