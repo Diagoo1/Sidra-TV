@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     private Backdrop backdrop;
     private TextView greeting, hijri, time, period, date;
     private LinearLayout content;
+    private CardsRow cards;
     private float d;
 
     @Override
@@ -54,7 +55,7 @@ public class MainActivity extends Activity {
         scroll.setSmoothScrollingEnabled(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(48), dp(190), dp(48), dp(60));
+        content.setPadding(dp(48), dp(160), dp(48), dp(60));
         scroll.addView(content, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
 
@@ -105,6 +106,11 @@ public class MainActivity extends Activity {
 
     private void buildApps() {
         content.removeAllViews();
+        if (cards == null) cards = new CardsRow(this);
+        if (cards.getParent() != null) ((ViewGroup) cards.getParent()).removeView(cards);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+        cp.bottomMargin = dp(22);
+        content.addView(cards, cp);
         List<AppRepo.App> apps = AppRepo.load(this);
         int tw = dp(148), th = dp(83), gap = dp(12);
 
@@ -154,7 +160,7 @@ public class MainActivity extends Activity {
     }
 
     private final BroadcastReceiver tick = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { paintTime(); }
+        @Override public void onReceive(Context c, Intent i) { paintTime(); cards.refreshPrayer(); }
     };
 
     private void paintTime() {
@@ -173,11 +179,13 @@ public class MainActivity extends Activity {
         registerReceiver(tick, new IntentFilter(Intent.ACTION_TIME_TICK));
         paintTime();
         backdrop.start();
+        cards.start();
     }
 
     @Override
     protected void onStop() {
         backdrop.stop();
+        cards.stop();
         unregisterReceiver(tick);
         AppIcons.drop();
         super.onStop();
@@ -186,8 +194,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (getCurrentFocus() == null && content.getChildCount() > 0) {
-            View dock = content.getChildAt(0);
+        if (getCurrentFocus() == null && content.getChildCount() > 1) {
+            View dock = content.getChildAt(1);
             if (dock instanceof ViewGroup && ((ViewGroup) dock).getChildCount() > 0) ((ViewGroup) dock).getChildAt(0).requestFocus();
         }
     }
