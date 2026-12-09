@@ -45,6 +45,16 @@ final class Prefs {
         sp(c).edit().putString("fav", android.text.TextUtils.join(",", pkgs)).apply();
     }
 
+    static java.util.Set<String> hidden(Context c) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (String s : sp(c).getString("hidden", "").split(",")) if (!s.isEmpty()) out.add(s);
+        return out;
+    }
+
+    static void setHidden(Context c, java.util.Set<String> pkgs) {
+        sp(c).edit().putString("hidden", android.text.TextUtils.join(",", pkgs)).apply();
+    }
+
     /** a counter the settings bumps when something changed, so the home knows to rebuild */
     static int rev(Context c) { return sp(c).getInt("rev", 0); }
     static void bump(Context c) { sp(c).edit().putInt("rev", rev(c) + 1).apply(); }

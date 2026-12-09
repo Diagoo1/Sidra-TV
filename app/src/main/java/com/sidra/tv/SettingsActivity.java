@@ -19,7 +19,7 @@ import android.widget.TextView;
  * A card opens its page (rows for the cards of the home, the language...) or does its job (preview, the system's settings). Back returns.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden";
 
     private float u;
     private boolean ar;
@@ -173,6 +173,7 @@ public class SettingsActivity extends Activity {
                 card(R.drawable.ic_gear, ar ? "النظام" : "System", ar ? "إعدادات التلفزيون" : "TV settings", () -> {
                     try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { }
                 }));
+ add(card(R.drawable.ic_shapes, ar ? "التطبيقات المخفية" : "Hidden apps", L.digits(this, Prefs.hidden(this).size() + (ar ? " تطبيق" : " apps")), () -> go(HIDDEN)), 20);
             add(card(R.drawable.ic_info, ar ? "عن سِدرة" : "About Sidra", ar ? "الإصدار " + BuildConfig.VERSION_NAME : "Version " + BuildConfig.VERSION_NAME, () -> go(ABOUT)), 20);
         } else if (page.equals(CARDS)) {
             title(ar ? "البطاقات" : "Cards");
@@ -187,6 +188,23 @@ public class SettingsActivity extends Activity {
                 c.setTag(key);
                 add(c, 14);
                 if (first == null || key.equals(focusKey)) first = key.equals(focusKey) || first == null ? c : first;
+            }
+        } else if (page.equals(HIDDEN)) {
+            title(ar ? "التطبيقات المخفية" : "Hidden apps");
+            java.util.Set<String> hid = Prefs.hidden(this);
+            if (hid.isEmpty()) { first = card(R.drawable.ic_info, ar ? "لا يوجد تطبيقات مخفية" : "No hidden apps", ar ? "اضغط مطولاً على تطبيق في الهوم لإخفائه" : "Long-press an app on the home to hide it", () -> { }); add(first, 14); }
+            for (final String pkg : new java.util.ArrayList<>(hid)) {
+                String label = pkg;
+                try { label = String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0))); } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+                View c = card(R.drawable.ic_shapes, label, ar ? "اضغط لإظهاره" : "Select to show", () -> {
+                    java.util.Set<String> h = Prefs.hidden(this);
+                    h.remove(pkg);
+                    Prefs.setHidden(this, h);
+                    Prefs.bump(this);
+                    render(null);
+                });
+                add(c, 14);
+                if (first == null) first = c;
             }
         } else if (page.equals(PLACE)) {
             title(ar ? "الموقع والصلاة" : "Location and prayer");

@@ -273,7 +273,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildApps() {
-        List<AppRepo.App> apps = AppRepo.load(this);
+        List<AppRepo.App> apps = AppRepo.load(this, false);
         int tw = px(203), th = px(114), gap = px(16);
         if (dock != null) {
             dock.removeAllViews();
@@ -319,7 +319,102 @@ public class MainActivity extends Activity {
         lp.setMarginEnd(endMargin);
         t.setLayoutParams(lp);
         t.setOnClickListener(v -> { try { startActivity(a.launch()); } catch (RuntimeException ignored) { } });
+        t.setLongClickable(true);
+        t.setOnLongClickListener(v -> { appMenu(a); return true; });
         return t;
+    }
+
+    // ---------- the menu of an app (long press) ----------
+
+    private void refreshHome(String focusPkg) {
+        buildPage();
+        buildApps();
+        pollStatus();
+        cards.refreshPrayer();
+        sky();
+        paintTime();
+        final String want = focusPkg;
+        content.post(() -> {
+            View f = want == null ? null : findTile(content, want);
+            if (f == null && dock != null && dock.getChildCount() > 0) f = dock.getChildAt(0);
+            if (f != null) f.requestFocus();
+        });
+    }
+
+    private View findTile(ViewGroup g, String pkg) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (v instanceof AppTile && ((AppTile) v).app.pkg.equals(pkg)) return v;
+            if (v instanceof ViewGroup && !(v instanceof AppTile)) { View r = findTile((ViewGroup) v, pkg); if (r != null) return r; }
+        }
+        return null;
+    }
+
+    private void appMenu(final AppRepo.App app) {
+        final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        FrameLayout shade = new FrameLayout(this);
+        shade.setLayoutDirection(L.dir(this));
+        shade.setBackgroundColor(0x99000000);
+        shade.setOnClickListener(v -> dlg.dismiss());
+        final GlassCard box = glass(20);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(14), px(14), px(14), px(14));
+        TextView name = text(18, Glass.TEXT, Fonts.bold(this));
+        name.setText(app.label);
+        name.setPadding(px(10), px(4), px(10), px(10));
+        box.addView(name);
+
+        List<AppRepo.App> all = AppRepo.load(this, false);
+        final List<String> favs = new java.util.ArrayList<>();
+        for (AppRepo.App a : AppRepo.favourites(this, all, 5)) favs.add(a.pkg);
+        final int at = favs.indexOf(app.pkg);
+        final boolean user = isUserApp(app.pkg);
+        View first = null;
+        if (at < 0) {
+            if (favs.size() < 5) first = menuRow(box, dlg, ar ? "إضافة إلى الدوك" : "Add to the dock", () -> { favs.add(app.pkg); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
+            else first = menuRow(box, dlg, ar ? "استبدال آخر تطبيق في الدوك" : "Replace the last dock app", () -> { favs.set(4, app.pkg); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
+        } else {
+            first = menuRow(box, dlg, ar ? "إزالة من الدوك" : "Remove from the dock", () -> { favs.remove(app.pkg); Prefs.setFavourites(this, favs); refreshHome(null); });
+            if (at > 0) menuRow(box, dlg, ar ? "تحريك لليمين" : "Move earlier", () -> { java.util.Collections.swap(favs, at, at - 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
+            if (at < favs.size() - 1) menuRow(box, dlg, ar ? "تحريك لليسار" : "Move later", () -> { java.util.Collections.swap(favs, at, at + 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
+        }
+        menuRow(box, dlg, ar ? "إخفاء من القائمة" : "Hide from the list", () -> {
+            java.util.Set<String> h = Prefs.hidden(this);
+            h.add(app.pkg);
+            Prefs.setHidden(this, h);
+            favs.remove(app.pkg);
+            Prefs.setFavourites(this, favs);
+            refreshHome(null);
+        });
+        menuRow(box, dlg, ar ? "تفاصيل التطبيق" : "App info", () -> {
+            try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + app.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
+        });
+        if (user) menuRow(box, dlg, ar ? "إلغاء التثبيت" : "Uninstall", () -> {
+            try { startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + app.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
+        });
+        shade.addView(box, new FrameLayout.LayoutParams(px(330), -2, Gravity.CENTER));
+        dlg.setContentView(shade);
+        dlg.show();
+        if (first != null) first.requestFocus();
+    }
+
+    private boolean isUserApp(String pkg) {
+        try {
+            android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
+            return (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0 || (ai.flags & android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) { return false; }
+    }
+
+    private TextView menuRow(LinearLayout into, final android.app.Dialog dlg, String label, final Runnable action) {
+        final TextView r = text(16, Glass.TEXT, Fonts.medium(this));
+        r.setText(label);
+        r.setPadding(px(14), px(11), px(14), px(11));
+        r.setFocusable(true);
+        r.setClickable(true);
+        r.setOnFocusChangeListener((v, f) -> { r.setBackground(f ? Glass.fill(0xFFFFFFFF, px(12)) : null); r.setTextColor(f ? 0xFF1B1710 : Glass.TEXT); });
+        r.setOnClickListener(v -> { dlg.dismiss(); action.run(); });
+        into.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        return r;
     }
 
     // ---------- updating ----------

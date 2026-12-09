@@ -33,7 +33,11 @@ final class AppRepo {
         "com.disney.disneyplus", "com.shahid.tv", "com.spotify.tv.android"
     };
 
-    static List<App> load(Context c) {
+    /** every app, hidden ones too (for the screen that gives them back) */
+    static List<App> load(Context c) { return load(c, true); }
+
+    static List<App> load(Context c, boolean withHidden) {
+        Set<String> hide = withHidden ? new HashSet<>() : Prefs.hidden(c);
         PackageManager pm = c.getPackageManager();
         List<ResolveInfo> all = new ArrayList<>();
         for (String cat : new String[] {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
@@ -42,7 +46,7 @@ final class AppRepo {
         List<App> out = new ArrayList<>();
         for (ResolveInfo ri : all) {
             String pkg = ri.activityInfo.packageName;
-            if (pkg.equals(c.getPackageName())) continue;
+            if (pkg.equals(c.getPackageName()) || hide.contains(pkg)) continue;
             if (!seen.add(pkg)) continue;   // one entry for each app
             out.add(new App(pkg, ri.activityInfo.name, String.valueOf(ri.loadLabel(pm))));
         }
