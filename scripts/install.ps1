@@ -52,26 +52,51 @@ if ($cur -notlike "*$svc*") {
   A shell "settings put secure enabled_accessibility_services '$v'" | Out-Null
   A shell settings put secure accessibility_enabled 1 | Out-Null
 }
-A shell cmd role add-role-holder --user 0 android.app.role.HOME $pkg | Out-Null
-A shell cmd package set-home-activity "$pkg/.MainActivity" | Out-Null
 
-# ---- turn the old home screen off, only once Home really opens Sidra ----
+# ---- make the Home button open Sidra ----
+# Where the maker's launcher outranks every other app (Google TV) it is turned off first, then the setup wizard behind it,
+# unless the Wi-Fi in use belongs to that wizard. If Home still does not open Sidra, everything is switched back on.
 $homeQuery = '-a android.intent.action.MAIN -c android.intent.category.HOME'
 function HomeIsSidra { "$(A shell "cmd package resolve-activity --brief $homeQuery")" -like "*$pkg/*" }
-if (HomeIsSidra) {
-  $others = @(A shell "cmd package query-activities --brief $homeQuery" | ForEach-Object { if ($_.Trim() -match '^([A-Za-z0-9_.]+)/\S+$') { $Matches[1] } } |
-    Where-Object { $_ -notmatch '^(android|com\.sidra\..*|com\.cvte\..*|.*(settings|setup|wraith|provision).*)$' } | Select-Object -Unique)
-  if ("$(A shell pm path com.smartdevice.global.service)" -like '*package:*') { $others = @($others | Where-Object { $_ -ne 'com.google.android.apps.tv.launcherx' }) }
-  $off = @($others | Where-Object { "$(A shell pm disable-user --user 0 $_)" -match 'disabled' })
-  if (HomeIsSidra) {
-    foreach ($p in $off) { Add-Content $ledger $p; Write-Host "Old home screen turned off: $p" }
-    Write-Host 'The Home button now opens Sidra.' -ForegroundColor Green
-  } else {
-    foreach ($p in $off) { A shell pm enable --user 0 $p | Out-Null }
-    Write-Host 'The old home screen was switched back on, to be safe.' -ForegroundColor Yellow
+function ClaimHome {
+  A shell cmd role add-role-holder --user 0 android.app.role.HOME $pkg | Out-Null
+  A shell cmd package set-home-activity "$pkg/.MainActivity" | Out-Null
+}
+function SafeForWifi($owner) {   # Android forgets a Wi-Fi network when the app that saved it is turned off
+  $d = @(A shell "dumpsys wifi | grep -E 'mWifiInfo|ID: [0-9]+ SSID|cname='")
+  if (-not ($d -like "*cname=$owner*")) { return $true }
+  $id = $null
+  foreach ($l in $d) { if ($l -match 'mWifiInfo.*Net ID: (-?\d+)') { $id = $Matches[1]; break } }
+  if ($null -eq $id -or $id -eq '-1') { return "$(A shell ip route)" -like '*dev eth*' }
+  $current = $false
+  foreach ($l in $d) {
+    if ($l -match '\bID: (\d+) SSID') { $current = $Matches[1] -eq $id }
+    elseif ($current -and $l -match 'cname=(\S+)') { return $Matches[1] -ne $owner }
   }
+  return $false
+}
+function TurnOffHome($p) { if ("$(A shell pm disable-user --user 0 $p)" -match 'disabled') { $script:off += $p } }
+
+$homes = @(A shell "cmd package query-activities --brief $homeQuery" | ForEach-Object { if ($_.Trim() -match '^([A-Za-z0-9_.]+)/\S+$') { $Matches[1] } } |
+  Where-Object { $_ -notmatch '^(android|com\.sidra\..*|com\.cvte\..*|.*settings.*)$' } | Select-Object -Unique)
+if ("$(A shell pm path com.smartdevice.global.service)" -like '*package:*') { $homes = @($homes | Where-Object { $_ -ne 'com.google.android.apps.tv.launcherx' }) }
+$wizard = 'setup|wraith|provision'
+$script:off = @()
+$wifiAtRisk = $false
+ClaimHome
+foreach ($p in @($homes | Where-Object { $_ -notmatch $wizard })) { TurnOffHome $p }
+ClaimHome
+if (-not (HomeIsSidra)) {
+  foreach ($p in @($homes | Where-Object { $_ -match $wizard })) { if (SafeForWifi $p) { TurnOffHome $p } else { $wifiAtRisk = $true } }
+  ClaimHome
+}
+if (HomeIsSidra) {
+  foreach ($p in $script:off) { Add-Content $ledger $p; Write-Host "Old home screen turned off: $p" }
+  Write-Host 'The Home button now opens Sidra.' -ForegroundColor Green
 } else {
-  Write-Host 'The TV did not make Sidra the home screen: press Home on the remote and choose Sidra. The old one was left as it is.' -ForegroundColor Yellow
+  foreach ($p in $script:off) { A shell pm enable --user 0 $p | Out-Null }
+  if ($wifiAtRisk) { Write-Host 'Home was left as it was: turning the old one off would make the TV forget its Wi-Fi. On the TV, forget the network, connect to it again, then run this once more.' -ForegroundColor Yellow }
+  else { Write-Host 'The TV did not accept Sidra as the home screen, so the old one was left as it was.' -ForegroundColor Yellow }
 }
 A shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 | Out-Null
 

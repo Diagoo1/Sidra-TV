@@ -5,6 +5,13 @@ import android.service.dreams.DreamService;
 
 /** The system screensaver: the SaverView, started and stopped with the dream. */
 public class SidraDream extends DreamService {
+    /** any key ends the screensaver, but mute and volume do what they say instead */
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        if (!Volume.is(e.getKeyCode())) return super.dispatchKeyEvent(e);
+        if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) Volume.press(this, e.getKeyCode());
+        return true;
+    }
+
     private SaverView view;
 
     @Override

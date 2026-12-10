@@ -287,10 +287,10 @@ public class SleepActivity extends Activity {
 
     @Override
     public boolean onKeyDown(int k, KeyEvent e) {
-        if (slept) { finish(); return true; }
+        if (slept && !Volume.is(k)) { finish(); return true; }
         if (running) {
             if (k == KeyEvent.KEYCODE_BACK) { finish(); return true; }
-            if (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN || k == KeyEvent.KEYCODE_VOLUME_MUTE) return super.onKeyDown(k, e);
+            if (Volume.is(k)) return super.onKeyDown(k, e);
             litUntil = SystemClock.elapsedRealtime() + 6000;
             h.removeCallbacks(tick);
             tick.run();

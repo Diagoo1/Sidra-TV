@@ -1,13 +1,14 @@
 package com.sidra.tv;
 
 import android.accessibilityservice.AccessibilityService;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 /**
- * Lets the phone remote steer other apps too: it moves the focus and presses what is focused, and does Back and Home. It reads nothing and
- * listens to nothing (no events are asked for): it only acts when the phone sends a key, and only while the person has switched it on.
+ * Two jobs, only while the person has switched it on. The phone remote can steer other apps: move the focus, press, Back and Home.
+ * And the remote's app buttons open their apps (see Buttons). It reads nothing on the screen by itself and keeps no record of key presses.
  */
 public class RemoteAccess extends AccessibilityService {
     static volatile RemoteAccess live;
@@ -16,6 +17,30 @@ public class RemoteAccess extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
     @Override public void onInterrupt() { }
     @Override public boolean onUnbind(android.content.Intent i) { live = null; return super.onUnbind(i); }
+
+    /** set while Settings waits for the person to press the button they want to teach */
+    static volatile java.util.function.IntConsumer learner;
+    private int swallow;   // the release of a button we took is ours too
+
+    @Override protected boolean onKeyEvent(KeyEvent e) {
+        int scan = e.getScanCode();
+        if (scan == 0 || Buttons.ordinary(e.getKeyCode())) return false;
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (!down && scan == swallow) { swallow = 0; return true; }
+        java.util.function.IntConsumer l = learner;
+        if (l != null && down) {
+            learner = null;
+            swallow = scan;
+            l.accept(scan);
+            return true;
+        }
+        String app = Buttons.all(this).get(scan);
+        if (app == null && Sources.isKey(e.getKeyCode())) app = Sources.CHOICE;   // the Source button needs no teaching
+        if (!Buttons.canOpen(this, app)) return false;
+        if (down && e.getRepeatCount() == 0) Buttons.open(this, app);
+        swallow = scan;
+        return true;
+    }
 
     /** puts the TV to sleep, the same as its power button; false when the service is off */
     static boolean sleep() {

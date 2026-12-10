@@ -199,6 +199,20 @@ final class ControlLayer extends FrameLayout {
 
     boolean isOpen() { return panelBox.getVisibility() == VISIBLE || pickerBox.getVisibility() == VISIBLE; }
 
+    /** while the panel is open the remote stays in it: pushing past an edge must not send the focus somewhere unseen */
+    @Override
+    public View focusSearch(View focused, int direction) {
+        View next = super.focusSearch(focused, direction);
+        if (isOpen() && inPanel(focused) && (next == null || !inPanel(next))) return focused;
+        return next;
+    }
+
+    private boolean inPanel(View v) {
+        for (android.view.ViewParent p = v == null ? null : v.getParent(); p != null; p = p.getParent())
+            if (p == panelBox || p == playerBox || p == pickerBox) return true;
+        return false;
+    }
+
     void close() {
         dim.setVisibility(GONE);
         panelBox.setVisibility(GONE);
@@ -420,7 +434,7 @@ final class ControlLayer extends FrameLayout {
         gap(r3, 14);
         r3.addView(new T(R.drawable.ic_cast, ar ? "البث" : "Cast", null, 0, ROUND, 113, 113, () -> launch(new Intent("android.settings.CAST_SETTINGS"))).card);
         gap(r3, 14);
-        r3.addView(new T(R.drawable.ic_input, ar ? "المصادر" : "Sources", null, 0, ROUND, 113, 113, () -> { close(); launch(new Intent("android.settings.SETTINGS")); }).card);
+        r3.addView(new T(R.drawable.ic_input, ar ? "المصادر" : "Sources", null, 0, ROUND, 113, 113, () -> { close(); Sources.open(getContext()); }).card);
 
         LinearLayout r4 = row(col, 14);
         r4.addView(volumeTile());
@@ -436,7 +450,9 @@ final class ControlLayer extends FrameLayout {
         gap(r6, 14);
         r6.addView(new T(R.drawable.ic_phone, ar ? "الهاتف" : "Phone", null, 0, ROUND, 113, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "phone").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }).card);
 
-        wifi.card.requestFocus();
+        // Android 11 refuses focus to a view that has not been laid out yet, which left the panel deaf to the remote
+        if (!wifi.card.requestFocus()) wifi.card.post(wifi.card::requestFocus);
+        wifi.card.post(() -> { if (panelBox.getVisibility() == VISIBLE && !panelBox.hasFocus()) wifi.card.requestFocus(); });
     }
 
     private View volumeTile() {

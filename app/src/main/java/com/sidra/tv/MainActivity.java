@@ -717,8 +717,18 @@ public class MainActivity extends Activity {
         if (dock != null && dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
     }
 
+    /** the remote's Menu button does what holding OK does: the options of whatever is focused */
     @Override
-    public boolean onKeyLongPress(int keyCode, KeyEvent e) { return super.onKeyLongPress(keyCode, e); }
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_MENU && (control == null || !control.isOpen())) {
+            View v = getCurrentFocus();
+            if (v != null && v.isLongClickable()) {
+                if (e.getAction() == KeyEvent.ACTION_UP) v.performLongClick();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
 
     @Override
     public void onBackPressed() { if (control != null && control.isOpen()) control.close(); /* else: this is the home, nowhere to go back to */ }

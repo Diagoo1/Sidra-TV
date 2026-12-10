@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr", PICK = "pick", UPDATES = "updates", WEATHER = "wx";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr", PICK = "pick", BUTTONS = "buttons", SOURCES = "sources", UPDATES = "updates", WEATHER = "wx";
     private String updateText;
     private boolean updating;
     private String pickTitle, pickBack, pickLabel;
@@ -237,6 +237,7 @@ public class SettingsActivity extends Activity {
             row(R.drawable.ic_h_person2, ar ? "الملفات الشخصية" : "Profiles", Prefs.profiles(this).get(Prefs.profile(this)), ar ? "لكل ملف بطاقاته وتفضيلاته" : "Each profile keeps its own cards and choices", true, false, () -> go(PROFILES));
             row(R.drawable.ic_h_photos, ar ? "شاشة التوقف" : "Screen Saver", SaverSound.modeName(this, SaverSound.mode(this)), ar ? "صور وآيات وأذكار ومواقيت الصلاة، مع صوت اختياري" : "Photos, verses, adhkar and prayer times, with an optional sound", true, false, () -> go(SAVER));
             row(R.drawable.ic_phone, ar ? "التحكم من الهاتف" : "Phone Remote", PhoneService.running ? (ar ? "يعمل" : "On") : (ar ? "متوقف" : "Off"), ar ? "استخدم هاتفك كريموت: صفحة تُفتح من المتصفح بلا تطبيق" : "Use your phone as a remote: a web page, no app to install", true, false, () -> go(PHONE));
+            row(R.drawable.ic_h_gear2, ar ? "أزرار الريموت" : "Remote buttons", "", ar ? "ماذا تفتح أزرار Netflix وYouTube وغيرها" : "What the Netflix, YouTube and other buttons open", true, false, () -> go(BUTTONS));
             row(R.drawable.ic_h_home, ar ? "الشاشة الرئيسية الافتراضية" : "Default Home", isDefaultHome() ? (ar ? "سِدرة" : "Sidra") : (ar ? "ليست سِدرة" : "Not Sidra"), ar ? "اجعل سِدرة هي الشاشة التي يفتحها زر الرئيسية" : "Make Sidra the screen the Home button opens", false, false, () -> makeDefaultHome());
             row(R.drawable.ic_moon, ar ? "الأوضاع الخاصة" : "Special Modes", ar ? "الجمعة ورمضان" : "Friday and Ramadan", ar ? "تغييرات تلقائية في الشاشة الرئيسية يوم الجمعة وفي رمضان" : "Automatic changes to the home on Fridays and in Ramadan", true, false, () -> go(MODES));
             row(R.drawable.ic_lock, ar ? "الرقابة الأبوية" : "Parental Control", Guard.hasPin(this) ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"), ar ? "رمز سري يقفل تطبيقات تختارها والإعدادات" : "A PIN that locks the apps you choose, and the settings", true, false, () -> go(PARENT));
@@ -269,6 +270,33 @@ public class SettingsActivity extends Activity {
                 if (first == null || idx == Prefs.profile(this)) first = c;
             }
             if (names.size() < Prefs.FACES.length) row(R.drawable.ic_plus, ar ? "إضافة ملف" : "Add Profile", "", ar ? "ملف جديد بإعداداته الخاصة" : "A new profile with its own settings", false, false, () -> { Prefs.addProfile(this); Prefs.bump(this); render(null); });
+        } else if (page.equals(SOURCES)) {
+            title.setText(ar ? "المصادر" : "Sources");
+            for (android.media.tv.TvInputInfo in : Sources.inputs(this)) {
+                View r = row(R.drawable.ic_input, String.valueOf(in.loadLabel(this)), "", ar ? "اضغط للانتقال إلى هذا المدخل" : "Press to switch to this input", true, false, () -> { Sources.switchTo(this, in); finish(); });
+                if (first == null) first = r;
+            }
+        } else if (page.equals(BUTTONS)) {
+            title.setText(ar ? "أزرار الريموت" : "Remote buttons");
+            if (RemoteAccess.live == null) {
+                first = row(R.drawable.ic_info, ar ? "فعّل خدمة سِدرة أولاً" : "Switch on Sidra's service first", "", ar ? "من إعدادات إمكانية الوصول، أو من «إعداد تلفزيوني»" : "In the accessibility settings, or through TV setup", true, false, () -> {
+                    try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (RuntimeException ignored) { }
+                });
+            } else {
+                final boolean waiting = RemoteAccess.learner != null;
+                first = row(R.drawable.ic_plus, waiting ? (ar ? "اضغط الزر الآن…" : "Press the button now…") : (ar ? "إضافة زر" : "Add a button"), "",
+                        ar ? "اضغط هنا، ثم اضغط في الريموت الزر الذي تريده، ثم اختر ما يفتحه" : "Press here, then press the button on the remote, then choose what it opens", false, false, () -> {
+                    RemoteAccess.learner = scan -> runOnUiThread(() -> chooseApp(scan));
+                    render(null);
+                });
+                java.util.Map<String, String> apps = Buttons.apps(this);
+                for (java.util.Map.Entry<Integer, String> b : Buttons.all(this).entrySet()) {
+                    final int scan = b.getKey();
+                    String name = b.getValue().isEmpty() ? (ar ? "بدون" : "Nothing") : apps.get(b.getValue());
+                    if (name == null) continue;   // the app is not on this TV
+                    row(R.drawable.ic_h_gear2, name, (ar ? "زر " : "button ") + L.digits(this, String.valueOf(scan)), ar ? "اضغط لتغيير ما يفتحه هذا الزر" : "Press to change what this button opens", true, false, () -> chooseApp(scan));
+                }
+            }
         } else if (page.equals(HIDDEN)) {
             title.setText(ar ? "التطبيقات المخفية" : "Hidden Apps");
             java.util.Set<String> hid = Prefs.hidden(this);
@@ -680,7 +708,21 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) { super.onActivityResult(req, res, data); if (req == 77) render(null); }
 
-    private void go(String p) { page = p; render(null); }
+    private void go(String p) { RemoteAccess.learner = null; page = p; render(null); }
+
+    private void chooseApp(final int scan) {
+        if (isFinishing() || isDestroyed()) return;
+        java.util.Map<String, String> apps = Buttons.apps(this);
+        final java.util.List<String> packages = new java.util.ArrayList<>(apps.keySet());
+        String[] names = new String[packages.size() + 1];
+        names[0] = ar ? "بدون" : "Nothing";
+        for (int i = 0; i < packages.size(); i++) names[i + 1] = apps.get(packages.get(i));
+        page = BUTTONS;
+        pick(ar ? "ماذا يفتح هذا الزر؟" : "What should this button open?", names, packages.indexOf(Buttons.all(this).get(scan)) + 1,
+                i -> Buttons.set(this, scan, i == 0 ? "" : packages.get(i - 1)));
+    }
+
+    @Override protected void onStop() { RemoteAccess.learner = null; super.onStop(); }
 
     private String cardName(String key) {
         if (key.equals("weather")) return ar ? "طقس الأسبوع" : "Week's weather";

@@ -54,7 +54,7 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 ### After installing
 - **Updates:** Settings, Developer, **Update**. It checks the latest release here, downloads it and installs it over the old one with no conflict, and your settings stay.
 - **Put it back as it was:** TV setup, **Undo**. Apps you turned off come back, animations return to normal and the arrows service is switched off. To remove the app, use Android's own Uninstall.
-- **Arrows inside other apps:** the phone page (control centre, phone button) drives Sidra's own screens by itself; inside other apps it needs the **Sidra** accessibility service, which TV setup switches on. It reads nothing and acts only on a key from your phone.
+- **Arrows inside other apps:** the phone page (control centre, phone button) drives Sidra's own screens by itself; inside other apps it needs the **Sidra** accessibility service, which TV setup switches on. The same service makes the remote's app buttons (Netflix, YouTube…) keep working once the maker's launcher is off; teach it any button in Settings, **Remote buttons**.
 
 ## A look inside
 

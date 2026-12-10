@@ -205,15 +205,10 @@ public class SetupActivity extends Activity {
                 mk(2, t("خدمة الأسهم تعمل", "Arrows service is on"), 1);
 
                 mk(3, t("الشاشة الرئيسية", "Home screen"), 0);
-                a.shell("cmd role add-role-holder --user 0 android.app.role.HOME " + PKG);
-                a.shell("cmd package set-home-activity " + PKG + "/.MainActivity");
-                if (!homeIsSidra(a)) mk(3, t("لم يقبل التلفزيون الضبط: اضغط زر الرئيسية واختر سِدرة", "The TV did not accept it: press Home and choose Sidra"), 2);   // the old home stays untouched
-                else {
-                    int old = turnOffOtherHomes(a);
-                    mk(3, old < 0 ? t("سِدرة هي الشاشة الرئيسية (القديمة بقيت مفعّلة للأمان)", "Sidra is the home screen (the old one was left on, to be safe)")
-                            : old == 0 ? t("سِدرة هي الشاشة الرئيسية", "Sidra is the home screen")
-                            : t("سِدرة هي الشاشة الرئيسية، وعُطّلت الواجهة القديمة", "Sidra is the home screen, and the old one is off"), 1);
-                }
+                int old = takeHome(a);
+                if (old == WIFI_AT_RISK) mk(3, t("لم تتغير الواجهة: انسَ شبكة الواي فاي من الإعدادات، اتصل بها من جديد، ثم أعد الإعداد", "Home not changed: forget the Wi-Fi in Settings, connect again, then run setup again"), 2);
+                else if (old == REFUSED) mk(3, t("لم يقبل التلفزيون تغيير الواجهة، فبقيت كما كانت", "The TV did not accept the new home screen, so it was left as it was"), 2);
+                else mk(3, old == 0 ? t("سِدرة هي الشاشة الرئيسية", "Sidra is the home screen") : t("سِدرة هي الشاشة الرئيسية، وعُطّلت الواجهة القديمة", "Sidra is the home screen, and the old one is off"), 1);
 
                 mk(4, t("تسريع الحركات", "Faster animations"), 0);
                 for (String k : new String[] {"window_animation_scale", "transition_animation_scale", "animator_duration_scale"}) a.shell("settings put global " + k + " 0.5");
@@ -231,40 +226,69 @@ public class SetupActivity extends Activity {
     }
 
     private static final String HOME_QUERY = " -a android.intent.action.MAIN -c android.intent.category.HOME";
-    /** home screens that must stay: Android's last resort, the settings, setup wizards (one may own the saved Wi-Fi), CVTE boards */
-    private static final Pattern KEEP_HOME = Pattern.compile("^(android|com\\.sidra\\..*|com\\.cvte\\..*|.*(settings|setup|wraith|provision).*)$");
+    /** home screens that must stay: Android's last resort, the settings, CVTE boards */
+    private static final Pattern KEEP_HOME = Pattern.compile("^(android|com\\.sidra\\..*|com\\.cvte\\..*|.*settings.*)$");
+    /** setup wizards claim Home too (Google TV), and one may own the saved Wi-Fi network */
+    private static final Pattern WIZARD = Pattern.compile(".*(setup|wraith|provision).*");
+    private static final int REFUSED = -1, WIFI_AT_RISK = -2;
 
     /** whether pressing Home opens Sidra */
     private boolean homeIsSidra(AdbSelf a) throws IOException {
         return a.shell("cmd package resolve-activity --brief" + HOME_QUERY).contains(PKG + "/");
     }
 
+    private void claimHome(AdbSelf a) throws IOException {
+        a.shell("cmd role add-role-holder --user 0 android.app.role.HOME " + PKG);
+        a.shell("cmd package set-home-activity " + PKG + "/.MainActivity");
+    }
+
     /**
-     * Turns off the other home screens, so Home can only mean Sidra. Called only once Home already opens Sidra; if that stops being true,
-     * they are switched back on. Returns how many were turned off, or -1 if they had to be restored.
+     * Makes the Home button mean Sidra. Where the maker's launcher outranks every other app (Google TV), it has to be turned off first,
+     * and then so does the setup wizard behind it, unless the Wi-Fi in use belongs to that wizard. If Home still does not open Sidra,
+     * everything is switched back on. Returns how many were turned off, REFUSED or WIFI_AT_RISK.
      */
-    private int turnOffOtherHomes(AdbSelf a) throws IOException {
-        List<String> others = new ArrayList<>();
+    private int takeHome(AdbSelf a) throws IOException {
+        List<String> launchers = new ArrayList<>(), wizards = new ArrayList<>(), off = new ArrayList<>();
         for (String l : a.shell("cmd package query-activities --brief" + HOME_QUERY).split("\n")) {
             l = l.trim();
             int slash = l.indexOf('/');
             if (slash <= 0 || l.contains(" ")) continue;
             String p = l.substring(0, slash);
-            if (!KEEP_HOME.matcher(p).matches() && !others.contains(p)) others.add(p);
+            List<String> into = WIZARD.matcher(p).matches() ? wizards : launchers;
+            if (!KEEP_HOME.matcher(p).matches() && !into.contains(p)) into.add(p);
         }
         // on some Google TVs the remote's app buttons crash without the stock launcher
-        if (a.shell("pm path com.smartdevice.global.service").contains("package:")) others.remove("com.google.android.apps.tv.launcherx");
-        List<String> off = new ArrayList<>();
-        for (String p : others) if (a.shell("pm disable-user --user 0 " + p).contains("disabled")) off.add(p);
+        if (a.shell("pm path com.smartdevice.global.service").contains("package:")) launchers.remove("com.google.android.apps.tv.launcherx");
+        claimHome(a);
+        for (String p : launchers) if (a.shell("pm disable-user --user 0 " + p).contains("disabled")) off.add(p);
+        claimHome(a);
+        boolean wifi = false;
+        if (!homeIsSidra(a)) {
+            for (String p : wizards) {
+                if (!safeForWifi(a, p)) wifi = true;
+                else if (a.shell("pm disable-user --user 0 " + p).contains("disabled")) off.add(p);
+            }
+            claimHome(a);
+        }
         if (!homeIsSidra(a)) {
             for (String p : off) a.shell("pm enable --user 0 " + p);
-            return -1;
+            return wifi ? WIFI_AT_RISK : REFUSED;
         }
         if (!off.isEmpty()) {
             String ledger = Prefs.get(this, LEDGER, "");
             Prefs.put(this, LEDGER, (ledger.isEmpty() ? "" : ledger + ",") + android.text.TextUtils.join(",", off));   // so Undo brings them back
         }
         return off.size();
+    }
+
+    /** Android forgets a Wi-Fi network when the app that saved it is turned off: true only if the one in use is not this app's */
+    private boolean safeForWifi(AdbSelf a, String pkg) throws IOException {
+        String dump = a.shell("dumpsys wifi | grep -E 'mWifiInfo|ID: [0-9]+ SSID|cname='");
+        if (!dump.contains("cname=" + pkg)) return true;
+        java.util.regex.Matcher now = Pattern.compile("mWifiInfo.*Net ID: (-?\\d+)").matcher(dump);
+        if (!now.find() || now.group(1).equals("-1")) return a.shell("ip route").contains("dev eth");   // on a cable
+        java.util.regex.Matcher saved = Pattern.compile("\\bID: " + now.group(1) + " SSID[\\s\\S]*?cname=(\\S+)").matcher(dump);
+        return saved.find() && !saved.group(1).equals(pkg);
     }
 
     private void undo() {

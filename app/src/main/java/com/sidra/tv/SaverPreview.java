@@ -33,5 +33,5 @@ public class SaverPreview extends Activity {
         if (mins > 0) h.postDelayed(this::finish, mins * 60000L);
     }
     @Override protected void onStop() { h.removeCallbacksAndMessages(null); view.stop(); super.onStop(); finish(); }
-    @Override public boolean onKeyDown(int k, KeyEvent e) { finish(); return true; }
+    @Override public boolean onKeyDown(int k, KeyEvent e) { if (Volume.is(k)) return super.onKeyDown(k, e); finish(); return true; }
 }
