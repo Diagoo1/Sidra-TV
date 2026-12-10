@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     private FrameLayout page;
     private LinearLayout content;
     private ScrollView scroll;
+    private WeatherIcon wxIcon;
+    private TextView wxTemp, wxDetail;
     private TextView greeting, weatherLine, sunLine, time, period, date, banner, dockLabel, cpuV, ramV, diskV;
     private View cpuBar, ramBar, diskBar;
     private LinearLayout dock;
@@ -192,7 +194,37 @@ public class MainActivity extends Activity {
             g.addView(wifi);
             place(page, g, colX, 38, colW, 26);
         }
-        if (Prefs.on(this, "weather")) {
+        wxIcon = null;
+        wxTemp = null;
+        wxDetail = null;
+        weatherLine = null;
+        sunLine = null;
+        if (Prefs.on(this, "weather") && Weather.pictures(this)) {
+            // a coloured picture, the temperature large, and beside them the sky and the day's high, low and sunset
+            LinearLayout wx = new LinearLayout(this);
+            wx.setLayoutDirection(L.dir(this));
+            wx.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            wxIcon = new WeatherIcon(this);
+            wx.addView(wxIcon, new LinearLayout.LayoutParams(px(54), px(54)));
+            wxTemp = text(30, Glass.TEXT, Fonts.bold(this));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+            tl.setMarginStart(px(6));
+            tl.setMarginEnd(px(10));
+            wx.addView(wxTemp, tl);
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            weatherLine = text(12, Glass.TEXT, Fonts.medium(this));
+            weatherLine.setSingleLine(true);
+            wxDetail = text(11, Glass.SUB, Fonts.regular(this));
+            wxDetail.setSingleLine(true);
+            sunLine = text(11, Glass.SUB, Fonts.regular(this));
+            sunLine.setSingleLine(true);
+            col.addView(weatherLine);
+            col.addView(wxDetail);
+            col.addView(sunLine);
+            wx.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+            place(page, wx, colX - 40, 69, colW + 40, 62);
+        } else if (Prefs.on(this, "weather")) {
             weatherLine = text(12, Glass.SUB, Fonts.regular(this));
             weatherLine.setGravity(Gravity.START);
             place(page, weatherLine, colX - 40, 72, colW + 40, -1);
@@ -522,9 +554,10 @@ public class MainActivity extends Activity {
 
     /** weather, the sun line and the iqama banner: worked out and fetched off the main thread, drawn on it */
     private void sky() {
-        if (weatherLine == null && banner == null && wifi == null) return;
+        final boolean card = Prefs.on(this, "adhkar") && !"adhkar".equals(Weather.thirdCard(this));
+        if (weatherLine == null && banner == null && wifi == null && !card) { cards.setWeather(null); return; }
         bg.execute(() -> {
-            final Weather.Now w = weatherLine != null ? Weather.get(this) : null;
+            final Weather.Now w = weatherLine != null || card ? Weather.get(this) : null;
             Calendar now = Place.calendar(this);
             double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
             double[] t = Place.times(this, LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH)));
@@ -543,7 +576,15 @@ public class MainActivity extends Activity {
             final boolean online = online();
             main.post(() -> {
                 if (wifi != null) { wifi.setColorFilter(online ? Glass.GOLD : 0x66FFFFFF); wifi.setAlpha(online ? 1f : 0.6f); }
-                if (weatherLine != null && w != null) weatherLine.setText(Weather.sky(this, w.code) + (ar ? " في " + Place.name(this) + "، " : " in " + Place.name(this) + ", ") + L.digits(this, w.temp + "°"));
+                cards.setWeather(card ? w : null);
+                if (wxIcon != null) {
+                    if (w != null) {
+                        wxIcon.set(w.code, w.night, Weather.motion(this));
+                        wxTemp.setText(L.digits(this, w.temp + "°"));
+                        weatherLine.setText(Weather.describe(this, w.code) + " · " + Place.name(this));
+                        wxDetail.setText(L.digits(this, (ar ? "العظمى " : "High ") + w.hi + "°" + (ar ? "  الصغرى " : "  Low ") + w.lo + "°"));
+                    }
+                } else if (weatherLine != null && w != null) weatherLine.setText(Weather.sky(this, w.code) + (ar ? " في " + Place.name(this) + "، " : " in " + Place.name(this) + ", ") + L.digits(this, w.temp + "°"));
                 if (sunLine != null) sunLine.setText(sunTxt);
                 if (banner != null) { banner.setVisibility(banTxt == null ? View.GONE : View.VISIBLE); if (banTxt != null) banner.setText(banTxt); }
             });

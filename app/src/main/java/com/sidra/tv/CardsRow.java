@@ -39,6 +39,11 @@ final class CardsRow {
     private final TextView prayerTitle, verseText, verseRef, dhikrTitle, dhikrWhen, dhikrText, dhikrRef, dhikrCount;
     private final ImageView dhikrIcon;
     private final DotsView dots;
+    private final LinearLayout dhikrPane, weatherPane;
+    private final TextView weatherTitle, weatherNote;
+    private final TextView[] wDay = new TextView[7], wTemp = new TextView[7], wRain = new TextView[7];
+    private final WeatherIcon[] wIcon = new WeatherIcon[7];
+    private boolean weatherTurn, haveWeek;
     private final TextView[] pName = new TextView[5], pTime = new TextView[5];
     private final View[] pCell = new View[5];
 
@@ -53,8 +58,56 @@ final class CardsRow {
         @Override public void run() { rotateVerse(); if (running) main.postDelayed(this, VERSE_MS); }
     };
     private final Runnable nextDhikr = new Runnable() {
-        @Override public void run() { rotateDhikr(); if (running) main.postDelayed(this, DHIKR_MS); }
+        @Override public void run() { turnThirdCard(); if (running) main.postDelayed(this, DHIKR_MS); }
     };
+
+    // ---------- the third card: adhkar, the week's weather, or both in turns ----------
+
+    private void turnThirdCard() {
+        String mode = Weather.thirdCard(ctx);
+        if (mode.equals("weather") && haveWeek) return;   // nothing to turn
+        if (!mode.equals("both") || !haveWeek) { rotateDhikr(); return; }
+        weatherTurn = !weatherTurn;
+        if (weatherTurn) fade(dhikrBox, this::showPane);
+        else { rotateDhikr(); main.postDelayed(this::showPane, 360); }   // swap while the card is faded out
+    }
+
+    private void showPane() {
+        String mode = Weather.thirdCard(ctx);
+        boolean weather = haveWeek && (mode.equals("weather") || (mode.equals("both") && weatherTurn));
+        dhikrPane.setVisibility(weather ? View.GONE : View.VISIBLE);
+        weatherPane.setVisibility(weather ? View.VISIBLE : View.GONE);
+    }
+
+    /** the forecast for the week, from the home's own weather fetch */
+    void setWeather(Weather.Now w) {
+        haveWeek = w != null && w.week.length > 0;
+        if (haveWeek) {
+            boolean ar = L.ar(ctx);
+            weatherTitle.setText((ar ? "طقس الأسبوع · " : "This week · ") + Place.name(ctx));
+            weatherNote.setText((ar ? "الآن " : "Now ") + L.digits(ctx, w.temp + "°") + (ar ? "، " : ", ") + Weather.describe(ctx, w.code));
+            boolean move = Weather.motion(ctx);
+            for (int i = 0; i < 7; i++) {
+                boolean has = i < w.week.length;
+                ((View) wDay[i].getParent()).setVisibility(has ? View.VISIBLE : View.INVISIBLE);
+                if (!has) continue;
+                Weather.Day d = w.week[i];
+                String name = ar ? "اليوم" : "Today";
+                if (i > 0) try {
+                    name = LocalDate.parse(d.date).getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, ar ? new java.util.Locale("ar") : java.util.Locale.ENGLISH);
+                } catch (java.time.DateTimeException e) { name = ""; }
+                wDay[i].setText(name);
+                wIcon[i].set(d.code, false, move);
+                wTemp[i].setText(L.digits(ctx, d.hi + "°  " + d.lo + "°"));
+                android.text.SpannableString s = new android.text.SpannableString(wTemp[i].getText());
+                int at = s.toString().indexOf("  ");
+                if (at > 0) s.setSpan(new android.text.style.ForegroundColorSpan(0x99F5F1E8), at, s.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                wTemp[i].setText(s);
+                wRain[i].setText(d.rain >= 10 ? L.digits(ctx, d.rain + (ar ? "٪ مطر" : "% rain")) : " ");
+            }
+        }
+        showPane();
+    }
 
     CardsRow(Context c, Backdrop backdrop) {
         ctx = c;
@@ -101,10 +154,13 @@ final class CardsRow {
         dhikrWhen = label(11, Glass.SUB, Fonts.regular(c));
         dhikrIcon = new ImageView(c);
         dhikrIcon.setColorFilter(Glass.TEXT);
-        dhikrBox.addView(header(dhikrTitle, dhikrIcon, R.drawable.ic_moon, dhikrWhen));
+        dhikrPane = new LinearLayout(c);
+        dhikrPane.setOrientation(LinearLayout.VERTICAL);
+        dhikrBox.addView(dhikrPane, new LinearLayout.LayoutParams(-1, -1));
+        dhikrPane.addView(header(dhikrTitle, dhikrIcon, R.drawable.ic_moon, dhikrWhen));
         dhikrText = fitted(Fonts.regular(c), 12, 19);
         dhikrText.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        dhikrBox.addView(dhikrText, new LinearLayout.LayoutParams(-1, 0, 1f));
+        dhikrPane.addView(dhikrText, new LinearLayout.LayoutParams(-1, 0, 1f));
         LinearLayout foot = new LinearLayout(c);
         foot.setLayoutDirection(L.dir(c));
         foot.setGravity(Gravity.CENTER_VERTICAL);
@@ -115,7 +171,50 @@ final class CardsRow {
         foot.addView(dhikrRef);
         foot.addView(dhikrCount, new LinearLayout.LayoutParams(0, -2, 1f));
         foot.addView(dots);
-        dhikrBox.addView(foot);
+        dhikrPane.addView(foot);
+
+        // ---- the week's weather, in the same card ----
+        weatherPane = new LinearLayout(c);
+        weatherPane.setOrientation(LinearLayout.VERTICAL);
+        weatherPane.setVisibility(View.GONE);
+        weatherTitle = label(13, Glass.TEXT, Fonts.medium(c));
+        weatherNote = label(11, Glass.SUB, Fonts.regular(c));
+        weatherPane.addView(header(weatherTitle, null, 0, weatherNote));
+        LinearLayout week = new LinearLayout(c);
+        week.setLayoutDirection(L.dir(c));
+        week.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < 7; i++) {
+            LinearLayout col = new LinearLayout(c);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            col.setPadding(0, dp(5), 0, dp(5));
+            if (i == 0) {
+                GradientDrawable today = Glass.fill(0x1FFFFFFF, dp(10));
+                today.setStroke(Math.max(1, dp(1)), 0x59FFFFFF);
+                col.setBackground(today);
+            }
+            wDay[i] = label(12, Glass.TEXT, Fonts.medium(c));
+            wIcon[i] = new WeatherIcon(c);
+            wTemp[i] = label(13, Glass.TEXT, Fonts.bold(c));
+            wRain[i] = label(10, 0xFF8FD0FF, Fonts.medium(c));
+            wDay[i].setGravity(Gravity.CENTER_HORIZONTAL);
+            wTemp[i].setGravity(Gravity.CENTER_HORIZONTAL);
+            wRain[i].setGravity(Gravity.CENTER_HORIZONTAL);
+            col.addView(wDay[i]);
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(dp(46), dp(46));
+            il.topMargin = dp(2);
+            col.addView(wIcon[i], il);
+            col.addView(wTemp[i]);
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+            rl.topMargin = dp(3);
+            col.addView(wRain[i], rl);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
+            cp.setMarginStart(dp(3));
+            cp.setMarginEnd(dp(3));
+            week.addView(col, cp);
+        }
+        weatherPane.addView(week, new LinearLayout.LayoutParams(-1, 0, 1f));
+        dhikrBox.addView(weatherPane, new LinearLayout.LayoutParams(-1, -1));
     }
 
     private int dp(float v) { return Math.round(v * d); }
@@ -315,6 +414,7 @@ final class CardsRow {
         refreshPrayer();
         if (verses == null) load();
         else { rotateVerse(); rotateDhikr(); scheduleRotations(); }
+        showPane();
     }
 
     void stop() {

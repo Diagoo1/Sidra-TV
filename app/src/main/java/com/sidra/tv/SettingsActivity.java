@@ -22,7 +22,7 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr", PICK = "pick", UPDATES = "updates";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr", PICK = "pick", UPDATES = "updates", WEATHER = "wx";
     private String updateText;
     private boolean updating;
     private String pickTitle, pickBack, pickLabel;
@@ -218,6 +218,7 @@ public class SettingsActivity extends Activity {
                 Prefs.bump(this);
                 render(bl);
             });
+            row(R.drawable.ic_sun, ar ? "الطقس" : "Weather", cardName(Weather.thirdCard(this)), ar ? "أيقونات الطقس المتحركة وطقس الأسبوع في البطاقة الثالثة" : "Animated weather pictures and the week ahead in the third card", true, false, () -> go(WEATHER));
             row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", Place.name(this), ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
             row(R.drawable.ic_moon, ar ? "أذكار منبّهة" : "Dhikr Reminders", DhikrAlarm.enabled(this) ? (ar ? "كل " + L.digits(this, String.valueOf(DhikrAlarm.every(this))) + " د" : "every " + DhikrAlarm.every(this) + " min") : (ar ? "متوقفة" : "Off"), ar ? "تسبيح وتهليل وصلاة على النبي في إشعار خفيف أعلى الشاشة" : "A light notch with a dhikr or blessings on the Prophet", true, false, () -> go(DHIKR));
             row(R.drawable.ic_bell, ar ? "تنبيه الصلاة" : "Prayer Reminder", PrayerAlarm.enabled(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار في أعلى الشاشة عند دخول وقت الصلاة" : "A banner at the top of the screen when a prayer is due", true, false, () -> go(ALERT));
@@ -298,6 +299,30 @@ public class SettingsActivity extends Activity {
                 else if (has) QuranPlayer.start(this, cur);
                 else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
                 list.postDelayed(() -> render(null), 600);
+            });
+        } else if (page.equals(WEATHER)) {
+            title.setText(ar ? "الطقس" : "Weather");
+            final String on = ar ? "مفعّلة" : "On", off = ar ? "متوقفة" : "Off";
+            final String pl = ar ? "أيقونات الطقس" : "Weather pictures";
+            first = row(R.drawable.ic_sun, pl, Weather.pictures(this) ? on : off, ar ? "أيقونة ملوّنة ودرجة الحرارة بخط كبير أعلى الشاشة. متوقفة: سطر نصي بسيط" : "A coloured picture and a large temperature at the top. Off: a plain line of text", false, false, () -> {
+                Prefs.put(this, "wx_icons", Weather.pictures(this) ? "0" : "1");
+                Prefs.bump(this);
+                render(pl);
+            });
+            final String ml = ar ? "حركة الأيقونات" : "Moving pictures";
+            row(R.drawable.ic_h_photos, ml, Weather.motion(this) ? on : off, ar ? "دوران أشعة الشمس وحركة السحب وسقوط المطر" : "The sun's rays turn, clouds drift and rain falls", false, false, () -> {
+                Prefs.put(this, "wx_motion", Weather.motion(this) ? "0" : "1");
+                Prefs.bump(this);
+                render(ml);
+            });
+            final String cl = ar ? "البطاقة الثالثة" : "Third card";
+            row(R.drawable.ic_h_layout, cl, cardName(Weather.thirdCard(this)), ar ? "ماذا تعرض البطاقة العريضة: الأذكار، أو طقس سبعة أيام، أو الاثنين بالتناوب" : "What the wide card shows: the adhkar, seven days of weather, or both in turns", true, false, () -> {
+                final String[] keys = {"adhkar", "weather", "both"};
+                pick(cl, new String[] {cardName("adhkar"), cardName("weather"), cardName("both")}, java.util.Arrays.asList(keys).indexOf(Weather.thirdCard(this)), i -> {
+                    Prefs.put(this, "card3", keys[i]);
+                    if (i > 0) Prefs.set(this, "adhkar", true);   // the card has to be on the screen to show it
+                    Prefs.bump(this);
+                });
             });
         } else if (page.equals(UPDATES)) {
             title.setText(ar ? "التحديثات" : "Updates");
@@ -645,6 +670,12 @@ public class SettingsActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) { super.onActivityResult(req, res, data); if (req == 77) render(null); }
 
     private void go(String p) { page = p; render(null); }
+
+    private String cardName(String key) {
+        if (key.equals("weather")) return ar ? "طقس الأسبوع" : "Week's weather";
+        if (key.equals("both")) return ar ? "الأذكار والطقس" : "Adhkar and weather";
+        return ar ? "الأذكار" : "Adhkar";
+    }
 
     @Override
     public void onBackPressed() {
