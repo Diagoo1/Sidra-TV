@@ -113,13 +113,56 @@ html[dir=ltr] #progress{transform-origin:left}
 #lb::backdrop{background:#081722df;backdrop-filter:blur(6px)}
 body:has(#lb[open]){overflow:hidden}
 .viewer-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-block:6px 10px}
-.viewer-bar small{display:block;color:var(--muted);font-variant-numeric:tabular-nums}
+.viewer-bar small{display:block;text-align:start;color:var(--muted);font-variant-numeric:tabular-nums}
 #lb button{font:inherit;color:var(--text);cursor:pointer;border:1px solid var(--line);border-radius:9px;background:#ffffff0d;padding:4px 12px}
 #lb button:hover,#lb button[aria-current=true]{border-color:var(--accent);color:var(--sand)}
 .viewer-image{display:block;width:100%;height:min(56dvh,calc(90vw * 9 / 16));object-fit:contain;border-radius:12px;background:#081722}
 .viewer-thumbs{display:flex;gap:7px;overflow:auto;padding:5px}
 #lb .viewer-thumbs button{flex:0 0 auto;padding:2px}
 .viewer-thumbs img{display:block;width:clamp(54px,10vw,94px);aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+
+/* TV-readable controls and a footer that keeps its hierarchy on narrow screens. */
+footer{padding:36px 0 78px;background:linear-gradient(160deg,#183745,#0c1e2c 72%)}
+footer .wrap{display:block}
+.fgrid{padding:28px;gap:24px;border:1px solid #9ddbd238;border-radius:22px;background:#102433a8}
+.fcol a{width:fit-content;padding:4px 2px}
+.fcol p{max-width:30ch;margin-bottom:0}
+.fmade{align-items:center;margin-top:22px;padding-top:16px}
+.signature{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;text-decoration:none;color:var(--text);padding:9px 14px;border-radius:999px;background:#9ddbd210;border:1px solid #9ddbd233}
+.signature-heart{color:#ff9fa7;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){.signature-heart{animation:heartbeat 2.2s ease-in-out infinite}}
+@keyframes heartbeat{0%,30%,100%{transform:scale(1)}10%{transform:scale(1.24)}20%{transform:scale(1.12)}}
+.shot-open{min-width:0}
+.shot-open:focus-visible{outline-offset:2px}
+.viewer-bar button{min-height:44px}
+.viewer-thumbs{overscroll-behavior-inline:contain}
+@media(max-width:760px){
+ html{scroll-padding-top:124px}
+ nav .wrap{height:auto;min-height:60px;flex-wrap:wrap;gap:8px;padding-block:8px}
+ nav .links{order:4;width:100%;margin:0;display:flex;overflow:auto;gap:6px;scrollbar-width:none}
+ nav .links a{flex:none;padding:7px 10px;background:#9ddbd210;border-radius:8px;font-size:13px}
+ .hero .wrap{padding-top:144px}
+ .gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .gal figure{padding:5px;border-radius:12px}
+ .gal figcaption{line-height:1.4;font-size:12px;padding-inline:2px}
+ .expand-icon svg{width:17px;height:17px}
+ .shot-open .expand-icon{inset-inline-end:5px;bottom:5px;padding:3px}
+ .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));padding:18px;gap:18px}
+ .fcol:first-child{grid-column:1/-1}
+ .fmade{flex-direction:column;justify-content:center;row-gap:8px}
+ .signature{font-size:13px}
+}
+@media(min-width:1400px){
+ .wrap{width:min(1480px,89vw)}
+ section{padding-block:92px}
+ nav .wrap{height:76px}
+ nav .links{gap:24px;font-size:18px}
+ .card p,.fcol p,.fcol a,.sub{font-size:18px}
+ .gal{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .gal figcaption{font-size:16px}
+ #lb{width:min(1320px,90vw)}
+ #to-top{width:58px;height:58px}
+}
 </style>
 </head>
 <body>
@@ -177,12 +220,18 @@ body:has(#lb[open]){overflow:hidden}
   <div class="fcol"><h4><span data-l="ar">المشروع</span><span data-l="en">Project</span></h4>
    <a href="https://github.com/Diagoo1/Sidra-TV">GitHub</a><a href="https://github.com/Diagoo1/Sidra-TV/releases"><span data-l="ar">الإصدارات</span><span data-l="en">Releases</span></a></div>
  </div>
- <div class="fmade"><span>© 2026 Sidra TV</span>
-  <span><span data-l="ar">صُنع بحب بواسطة</span><span data-l="en">Made with care by</span> <b>Tarek Sadek</b> · <a href="https://github.com/Diagoo1">Diagoo1</a></span></div>
+ <div class="fmade">
+  <span class="copyright">© 2026 Sidra TV</span>
+  <a class="signature" href="https://github.com/Diagoo1" dir="ltr">
+   <span>Made with love</span>
+   <svg class="signature-heart" viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12 21 3.6 12.8C-1.3 8 5.6 1.5 10 5.9L12 8l2-2.1C18.4 1.5 25.3 8 20.4 12.8Z"/></svg>
+   <span>by <b lang="ar" dir="rtl" data-l="ar">طارق صادق</b><b data-l="en">Tarek Sadek</b></span>
+  </a>
+ </div>
 </div></footer>
 <a id="to-top" href="#top" hidden aria-label="الرجوع لأعلى"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 13 6-6 6 6M12 7v11"/></svg></a>
 <dialog id="lb" aria-labelledby="shot-title">
- <header class="viewer-bar"><div><strong id="shot-title"></strong><small id="shot-count"></small></div><button type="button" id="shot-close"><span data-l="ar">إغلاق</span><span data-l="en">Close</span></button></header>
+ <header class="viewer-bar"><div><strong id="shot-title"></strong><small id="shot-count" dir="ltr"></small></div><button type="button" id="shot-close"><span data-l="ar">إغلاق</span><span data-l="en">Close</span></button></header>
  <img class="viewer-image" alt="">
  <div class="viewer-bar"><button type="button" id="shot-prev"><span data-l="ar">السابق</span><span data-l="en">Previous</span></button><button type="button" id="shot-next"><span data-l="ar">التالي</span><span data-l="en">Next</span></button></div>
  <div class="viewer-thumbs" id="shot-thumbs"></div>
