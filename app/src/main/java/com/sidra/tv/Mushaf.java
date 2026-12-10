@@ -179,6 +179,19 @@ final class Mushaf {
         return out;
     }
 
+    /** one ayah's words as the pages hold them, without its number; an ayah may run over a page's edge */
+    String ayahText(int key) {
+        StringBuilder b = new StringBuilder();
+        int p = pageOf(key);
+        for (int page = Math.max(1, p - 1); page <= Math.min(PAGES, p + 1); page++)
+            for (Row row : rows(page)) {
+                if (row.words == null) continue;
+                for (int i = 0; i < row.words.length; i++)
+                    if (row.keys[i] == key && !isMark(row.words[i])) b.append(b.length() == 0 ? "" : " ").append(row.words[i]);
+            }
+        return b.toString();
+    }
+
     static boolean isMark(String word) { return word.charAt(0) == '۝'; }
 
     /**

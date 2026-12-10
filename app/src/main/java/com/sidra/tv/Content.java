@@ -13,7 +13,7 @@ import java.io.InputStream;
 final class Content {
     private Content() { }
 
-    static final class Verse { String text, surah; int ayah; }
+    static final class Verse { String text, surah, key; int ayah; boolean khatt; }
     static final class Dhikr { String text, source, when; int count; boolean quran; }
 
     private static JSONArray read(Context c, String name) throws IOException, org.json.JSONException {
@@ -34,7 +34,7 @@ final class Content {
             for (int i = 0; i < out.length; i++) {
                 JSONObject o = a.getJSONObject(i);
                 Verse v = new Verse();
-                v.text = o.getString("t"); v.surah = plain(o.getString("s")); v.ayah = o.getInt("a");
+                v.text = o.getString("t"); v.surah = plain(o.getString("s")); v.ayah = o.getInt("a"); v.key = o.optString("r");
                 out[i] = v;
             }
             return out;

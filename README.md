@@ -81,7 +81,7 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 - **App search** with a keyboard made for the remote, Arabic included.
 - **Scenes:** one press for sleep, Quran, cinema or guests.
 - **Your own backgrounds:** sets you pick photo by photo, and your own video as a live wallpaper.
-- **Settings** put in order, with related things side by side.
+- **Settings** in eight clear sections.
 
 ## What you get
 

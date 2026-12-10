@@ -50,6 +50,8 @@ final class CardsRow {
     private final View[] pCell = new View[5];
 
     private TextView verseHead;
+    private android.graphics.Typeface khatt;   // the Mushaf's own font, for verses taken from its pages
+    private boolean kahf;
     private Content.Verse[] verses;
     private Content.Dhikr[] adhkar;
     private int vi, di;
@@ -161,7 +163,7 @@ final class CardsRow {
         book.setColorFilter(Glass.TEXT);
         verseBox.addView(header(vt, book, R.drawable.ic_book, verseGo));
         mushafPlace();
-        verseText = fitted(Fonts.quran(c), 12, 24);
+        verseText = fitted(Fonts.quran(c), 15, 24);
         verseText.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         verseBox.addView(verseText, new LinearLayout.LayoutParams(-1, 0, 1f));
         verseRef = label(11, Glass.TEXT, Fonts.regular(c));
@@ -177,7 +179,7 @@ final class CardsRow {
         dhikrPane.setOrientation(LinearLayout.VERTICAL);
         dhikrBox.addView(dhikrPane, new LinearLayout.LayoutParams(-1, -1));
         dhikrPane.addView(header(dhikrTitle, dhikrIcon, R.drawable.ic_moon, dhikrWhen));
-        dhikrText = fitted(Fonts.regular(c), 12, 19);
+        dhikrText = fitted(Fonts.regular(c), 17, 19);
         dhikrText.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         dhikrPane.addView(dhikrText, new LinearLayout.LayoutParams(-1, 0, 1f));
         LinearLayout foot = new LinearLayout(c);
@@ -383,11 +385,23 @@ final class CardsRow {
             final boolean fri = Modes.friday(c);
             final Content.Verse[] v = Content.verses(c, fri ? "verses_friday.json" : "verses.json");
             final Content.Dhikr[] a = Content.adhkar(c);
+            // Friday's list is written for another font: take the same ayat from the Mushaf's pages, with the font made for them
+            android.graphics.Typeface face = null;
+            if (fri) try {
+                Mushaf m = new Mushaf(c);
+                for (Content.Verse x : v) {
+                    String[] k = x.key.split(":");
+                    String text = m.ayahText(Integer.parseInt(k[0]) * 1000 + Integer.parseInt(k[1]));
+                    if (!text.isEmpty()) { x.text = text; x.khatt = true; }
+                }
+                face = m.khatt;
+            } catch (java.io.IOException | RuntimeException ignored) { }
+            final android.graphics.Typeface pageFont = face;
             main.post(() -> {
-                verses = v; adhkar = a;
+                verses = v; adhkar = a; khatt = pageFont; kahf = fri;
                 vi = v.length == 0 ? 0 : fri ? 0 : rnd.nextInt(v.length);
-                final boolean arr = L.ar(ctx); verseHead.setText(fri ? (arr ? "المصحف الشريف · اقرأ سورة الكهف" : "The Mushaf · read Al-Kahf today") : (arr ? "المصحف الشريف" : "The Mushaf"));
-                di = 0;
+                verseHead.setText(L.ar(ctx) ? "المصحف الشريف" : "The Mushaf");
+                di = 0; saying = null;
                 dots.setCount(Math.min(12, Math.max(1, a.length)));
                 if (running) { rotateVerse(); rotateDhikr(); scheduleRotations(); }
             });
@@ -396,21 +410,78 @@ final class CardsRow {
 
     private void rotateVerse() {
         if (verses == null || verses.length == 0) return;
-        final Content.Verse v = verses[vi++ % verses.length];
+        // an ayah too long for the card is passed over: it is never cut, and never shrunk past reading
+        Content.Verse next = verses[vi++ % verses.length];
+        for (int tries = 1; tries < verses.length && !fits(next); tries++) next = verses[vi++ % verses.length];
+        final Content.Verse v = next;
         Motion.words(() -> {
-            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
-            sb.append("﴿").setSpan(new FontSpan(Fonts.regular(ctx)), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            sb.append(v.text);
-            sb.append("﴾").setSpan(new FontSpan(Fonts.regular(ctx)), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            verseText.setText(sb);
+            verseText.setTypeface(verseFont(v));
+            verseText.setText(dressed(v));
             verseText.write(150);
-            verseRef.setText(v.surah + " · " + L.digits(ctx, String.valueOf(v.ayah)));
+            verseRef.setText(v.surah + " · " + L.digits(ctx, String.valueOf(v.ayah)) + (kahf ? (L.ar(ctx) ? "  ·  اقرأ الكهف اليوم" : "  ·  read Al-Kahf today") : ""));
         }, verseText, verseRef);
     }
 
+    private android.graphics.Typeface verseFont(Content.Verse v) { return v.khatt && khatt != null ? khatt : Fonts.quran(ctx); }
+
+    private CharSequence dressed(Content.Verse v) {
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        sb.append("﴿").setSpan(new FontSpan(Fonts.regular(ctx)), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(v.text);
+        sb.append("﴾").setSpan(new FontSpan(Fonts.regular(ctx)), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (v.khatt && khatt != null)
+            for (int i = 0; i < sb.length(); i++) if (sb.charAt(i) == ' ') sb.setSpan(new android.text.style.ScaleXSpan(2.2f), i, i + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
+
+    /** whether the whole ayah stands inside the card at the smallest size it is shown in */
+    private boolean fits(Content.Verse v) {
+        int w = verseText.getWidth(), h = verseText.getHeight() - verseText.getPaddingTop() - verseText.getPaddingBottom();
+        if (w <= 0 || h <= 0) return v.text.length() <= 110;   // not laid out yet
+        return smallest(verseText, dressed(v), verseFont(v), 15, w).getHeight() <= h;
+    }
+
+    /** the text as it would be laid out in this view at the smallest size it is shown in */
+    private android.text.StaticLayout smallest(TextView in, CharSequence s, android.graphics.Typeface face, int size, int w) {
+        android.text.TextPaint p = new android.text.TextPaint(in.getPaint());
+        p.setTextSize(dp(size));
+        p.setTypeface(face);
+        android.text.StaticLayout.Builder b = android.text.StaticLayout.Builder.obtain(s, 0, s.length(), p, w).setLineSpacing(0, 1.15f).setIncludePad(false)
+                .setBreakStrategy(in.getBreakStrategy()).setHyphenationFrequency(in.getHyphenationFrequency());
+        if (android.os.Build.VERSION.SDK_INT >= 28) b.setUseLineSpacingFromFallbacks(true);
+        return b.build();
+    }
+
+    /** a dhikr too long for the card, cut between its lines into parts that are shown one after another; the words are untouched */
+    private java.util.List<String> parts(Content.Dhikr x) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        int w = dhikrText.getWidth(), h = dhikrText.getHeight() - dhikrText.getPaddingTop() - dhikrText.getPaddingBottom();
+        if (w > 0 && h > 0) {
+            android.text.StaticLayout l = smallest(dhikrText, x.text, x.quran ? Fonts.quran(ctx) : Fonts.regular(ctx), 17, w);
+            for (int from = 0, n = l.getLineCount(); from < n; ) {
+                int to = from;
+                while (to < n && l.getLineBottom(to) - l.getLineTop(from) <= h) to++;
+                if (to == from) to++;
+                out.add(x.text.substring(l.getLineStart(from), l.getLineEnd(to - 1)).trim());
+                from = to;
+            }
+        }
+        if (out.isEmpty()) out.add(x.text);
+        return out;
+    }
+
+    private Content.Dhikr saying;
+    private java.util.List<String> sayingParts;
+    private int sayingPart;
+    private boolean waited;
+
     private void rotateDhikr() {
         if (adhkar == null || adhkar.length == 0) return;
+        // right after the card is built it has no width to cut a long dhikr by: wait a moment, once
+        if (dhikrText.getWidth() == 0 && !waited) { waited = true; main.postDelayed(this::rotateDhikr, 300); return; }
         final boolean morning = Dates.morning(Calendar.getInstance());
+        // the rest of a long one comes before the next
+        if (saying != null && sayingPart + 1 < sayingParts.size()) { sayingPart++; showDhikr(morning); return; }
         Content.Dhikr pick = null;
         int at = di;
         for (int tries = 0; tries < adhkar.length && pick == null; tries++) {
@@ -420,7 +491,16 @@ final class CardsRow {
             else if (x.when.equals("both") || x.when.equals(morning ? "morning" : "evening") || (!morning && x.when.equals("night"))) pick = x;
         }
         if (pick == null) return;
-        final Content.Dhikr p = pick;
+        saying = pick;
+        sayingParts = parts(pick);
+        sayingPart = 0;
+        showDhikr(morning);
+    }
+
+    private void showDhikr(final boolean morning) {
+        final Content.Dhikr p = saying;
+        final String words = sayingParts.get(sayingPart);
+        final String which = sayingParts.size() < 2 ? "" : "  ·  " + L.digits(ctx, (sayingPart + 1) + "/" + sayingParts.size());
         final int pos = (di - 1) % Math.max(1, dots.count);
         final boolean ar = L.ar(ctx);
         Motion.words(() -> {
@@ -428,10 +508,10 @@ final class CardsRow {
             dhikrIcon.setImageResource(morning ? R.drawable.ic_sun : R.drawable.ic_moon);
             dhikrWhen.setText(morning ? (ar ? "حتى الضحى" : "until Duha") : (ar ? "حتى الفجر" : "until Fajr"));
             dhikrText.setTypeface(p.quran ? Fonts.quran(ctx) : Fonts.regular(ctx));
-            dhikrText.setText(p.text);
+            dhikrText.setText(words);
             dhikrText.write(250);
             dhikrRef.setText(p.source);
-            dhikrCount.setText(p.count > 1 ? (ar ? L.digits(ctx, p.count + " مرات") : p.count + " times") : (ar ? "مرة واحدة" : "Once"));
+            dhikrCount.setText((p.count > 1 ? (ar ? L.digits(ctx, p.count + " مرات") : p.count + " times") : (ar ? "مرة واحدة" : "Once")) + which);
             dots.setIndex(pos);
         }, dhikrText, dhikrRef, dhikrCount);
     }
