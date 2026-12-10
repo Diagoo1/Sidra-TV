@@ -22,7 +22,9 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr", PICK = "pick";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr", PICK = "pick", UPDATES = "updates";
+    private String updateText;
+    private boolean updating;
     private String pickTitle, pickBack, pickLabel;
     private String[] pickNames;
     private int pickCur;
@@ -231,6 +233,7 @@ public class SettingsActivity extends Activity {
             });
             row(R.drawable.ic_h_gear2, ar ? "إعداد تلفزيوني" : "TV setup", "", ar ? "يجهّز سِدرة من التلفزيون نفسه: الصلاحيات، الأسهم، الشاشة الرئيسية، التسريع، وتعطيل تطبيقات. قابل للتراجع" : "Sets Sidra up from the TV itself: permissions, arrows, home screen, speed-up and turning apps off. Reversible", true, false, () -> startActivity(new Intent(this, SetupActivity.class)));
             row(R.drawable.ic_person, ar ? "المطوّر" : "Developer", ar ? "طارق صادق" : "Tarek Sadek", ar ? "صُنع بكل حب بواسطة طارق صادق" : "Made with love by Tarek Sadek", true, false, () -> startActivity(new Intent(this, DevActivity.class)));
+            row(R.drawable.ic_refresh, ar ? "التحديثات" : "Updates", BuildConfig.VERSION_NAME, ar ? "ابحث عن إصدار جديد وثبّته" : "Look for a new version and install it", true, false, () -> go(UPDATES));
             row(R.drawable.ic_h_info2, ar ? "عن سِدرة" : "About", BuildConfig.VERSION_NAME, ar ? "الإصدار والخطوط والإلهام" : "Version, fonts and credits", true, false, () -> go(ABOUT));
         } else if (page.equals(CARDS)) {
             title.setText(ar ? "الشاشة الرئيسية" : "Home Screen");
@@ -289,6 +292,23 @@ public class SettingsActivity extends Activity {
                 else if (has) QuranPlayer.start(this, cur);
                 else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
                 list.postDelayed(() -> render(null), 600);
+            });
+        } else if (page.equals(UPDATES)) {
+            title.setText(ar ? "التحديثات" : "Updates");
+            final String ck = ar ? "تحديث الآن" : "Update now";
+            first = row(R.drawable.ic_refresh, ck, updateText == null ? "" : updateText, ar ? "يبحث عن إصدار جديد، وإن وجده ينزّله ويثبّته فوق الحالي دون مسح إعداداتك" : "Looks for a new version, downloads it and installs it over this one; your settings stay", false, false, () -> {
+                if (updating) return;
+                updating = true;
+                Updater.run(this, ar, (state, text) -> {
+                    updateText = text;
+                    if (!state.equals("checking") && !state.equals("loading")) updating = false;
+                    if (page.equals(UPDATES)) render(ck);
+                });
+            });
+            row(R.drawable.ic_h_info2, ar ? "الإصدار الحالي" : "Current version", BuildConfig.VERSION_NAME, ar ? "النسخة المثبّتة على هذا الجهاز" : "The version on this device", false, false, () -> { });
+            row(R.drawable.ic_download, ar ? "كل الإصدارات" : "All releases", "GitHub", ar ? "صفحة الإصدارات وما الجديد في كل منها" : "The releases page and what changed in each", true, false, () -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Diagoo1/Sidra-TV/releases"))); }
+                catch (RuntimeException e) { android.widget.Toast.makeText(this, ar ? "لا يوجد تطبيق لفتحه" : "No app to open it", android.widget.Toast.LENGTH_LONG).show(); }
             });
         } else if (page.equals(PICK)) {
             title.setText(pickTitle);

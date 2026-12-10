@@ -24,7 +24,7 @@ import android.widget.TextView;
 public class DevActivity extends Activity {
     static final String MAIL = "tarek.sadek44@gmail.com";
     static final String SITE = "https://diagoo1.github.io/Sidra-TV/";
-    static final String RELEASES = "https://github.com/Diagoo1/Sidra-TV/releases";
+    static final String PAYPAL = "https://paypal.me/Diagoo1";
 
     private static final int GOLD = 0xFFD9B25F, GOLD2 = 0xFFF0D79A;
 
@@ -32,7 +32,7 @@ public class DevActivity extends Activity {
     private ImageView heart;
     private Backdrop bd;
     private TextView status;
-    private boolean ar, running, busy;
+    private boolean ar, running;
     private float u;
     private final Runnable beat = new Runnable() {
         @Override public void run() {
@@ -74,14 +74,11 @@ public class DevActivity extends Activity {
 
         GlassCard card = new GlassCard(this, px(60));
         card.source = bd;
-        card.tintColor = 0x78161A28;
+        card.tintColor = 0xC4121520;
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(px(70), px(34), px(70), px(40));
-        GradientDrawable rimG = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {0xCCF0D79A, 0x33D9B25F, 0x99D9B25F});
-        rimG.setCornerRadius(px(60));
-        rimG.setStroke(Math.max(2, px(3)), 0xB3D9B25F);
-        card.setForeground(rimG);
+        card.setForeground(goldFrame(px(60), Math.max(2, px(3))));
         card.setElevation(px(24));
         card.setClipChildren(false);
         card.setClipToPadding(false);
@@ -158,57 +155,65 @@ public class DevActivity extends Activity {
             open(m);
         });
         icon(icons, R.drawable.ic_globe, ar ? "موقع سِدرة" : "Website", () -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE))));
-        icon(icons, R.drawable.ic_download, ar ? "الإصدارات" : "Releases", () -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES))));
         LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-2, -2);
         il.topMargin = px(22);
         card.addView(icons, il);
 
-        // update
-        final LinearLayout upd = new LinearLayout(this);
-        upd.setGravity(Gravity.CENTER_VERTICAL);
-        upd.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        upd.setPadding(px(30), 0, px(30), 0);
-        upd.setFocusable(true);
-        upd.setClickable(true);
+        // support the maker
+        final LinearLayout sup = new LinearLayout(this);
+        sup.setGravity(Gravity.CENTER_VERTICAL);
+        sup.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        sup.setPadding(px(30), 0, px(30), 0);
+        sup.setFocusable(true);
+        sup.setClickable(true);
         final GradientDrawable ug = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0x30D9B25F, 0x18D9B25F});
         ug.setCornerRadius(px(40));
         ug.setStroke(Math.max(1, px(2)), 0x66D9B25F);
-        upd.setBackground(ug);
+        sup.setBackground(ug);
         final ImageView ui = new ImageView(this);
-        ui.setImageResource(R.drawable.ic_refresh);
-        ui.setColorFilter(GOLD2);
-        upd.addView(ui, new LinearLayout.LayoutParams(px(36), px(36)));
+        ui.setImageResource(R.drawable.ic_heart);
+        sup.addView(ui, new LinearLayout.LayoutParams(px(36), px(36)));
         final TextView ut = tv(28, 0xFFFFFFFF, Fonts.medium(this));
-        ut.setText(ar ? "تحديث" : "Update");
+        ut.setText(ar ? "ادعمني" : "Support me");
         LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(0, -2, 1f);
         ul.setMargins(px(16), 0, px(16), 0);
-        upd.addView(ut, ul);
+        sup.addView(ut, ul);
         status = tv(24, 0xB3FFFFFF, Fonts.regular(this));
-        status.setText((ar ? "الإصدار " : "Version ") + BuildConfig.VERSION_NAME);
-        upd.addView(status);
-        upd.setOnFocusChangeListener((x, f) -> {
-            ug.setColor(f ? 0xFFD9B25F : 0x00000000);
+        status.setTextDirection(View.TEXT_DIRECTION_LTR);
+        status.setText("paypal.me/Diagoo1");
+        sup.addView(status);
+        sup.setOnFocusChangeListener((x, f) -> {
             ug.setColors(f ? new int[] {GOLD2, GOLD} : new int[] {0x30D9B25F, 0x18D9B25F});
             ut.setTextColor(f ? 0xFF1A1405 : 0xFFFFFFFF);
             status.setTextColor(f ? 0xFF4A3A14 : 0xB3FFFFFF);
-            ui.setColorFilter(f ? 0xFF1A1405 : GOLD2);
-            upd.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(200).start();
+            sup.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(200).start();
         });
-        upd.setOnClickListener(x -> {
-            if (busy) return;
-            busy = true;
-            Updater.run(this, ar, (st, tx) -> {
-                status.setText(tx);
-                if (!st.equals("checking") && !st.equals("loading")) busy = false;
-            });
-        });
+        sup.setOnClickListener(x -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(PAYPAL))));
         LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(px(700), px(72));
         ulp.topMargin = px(26);
-        card.addView(upd, ulp);
+        card.addView(sup, ulp);
 
         root.addView(card, new FrameLayout.LayoutParams(px(860), -2, Gravity.CENTER));
         setContentView(root);
         mail.requestFocus();
+    }
+
+    /** a gold hairline that is brighter where the light hits; a stroke only, nothing is painted over the card */
+    private static android.graphics.drawable.Drawable goldFrame(final float radius, final float width) {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect b = getBounds();
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(width);
+                p.setShader(new android.graphics.LinearGradient(0, 0, b.width(), b.height(), new int[] {0xE6F0D79A, 0x40D9B25F, 0xB3D9B25F}, null, android.graphics.Shader.TileMode.CLAMP));
+                float h = width / 2f;
+                c.drawRoundRect(b.left + h, b.top + h, b.right - h, b.bottom - h, radius - h, radius - h, p);
+            }
+            @Override public void setAlpha(int a) { p.setAlpha(a); }
+            @Override public void setColorFilter(android.graphics.ColorFilter f) { p.setColorFilter(f); }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
     }
 
     private void open(Intent i) { try { startActivity(i); } catch (RuntimeException e) { if (status != null) status.setText(ar ? "لا يوجد تطبيق لفتحه" : "No app to open it"); } }

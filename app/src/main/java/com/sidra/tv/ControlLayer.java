@@ -93,7 +93,7 @@ final class ControlLayer extends FrameLayout {
         pill.addView(pillFace, new LinearLayout.LayoutParams(px(46), px(46)));
         pill.setFocusable(true);
         pill.setClickable(true);
-        pill.setOnFocusChangeListener((v, f) -> { pill.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(200).start(); ring(pillFace, f); });
+        pill.setOnFocusChangeListener((v, f) -> { pill.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(200).start(); pill.setForeground(f ? ringOutside() : null); });
         pill.setOnClickListener(v -> openPanel());
         LayoutParams pl = new LayoutParams(px(62), px(62));
         pl.topMargin = px(32);
@@ -115,9 +115,8 @@ final class ControlLayer extends FrameLayout {
         return lp;
     }
 
-    private void ring(View v, boolean f) {
-        v.setBackground(f ? ringBg() : null);
-    }
+    /** the focus ring sits around the picture with a small gap, never on top of it */
+    private android.graphics.drawable.Drawable ringOutside() { return new android.graphics.drawable.InsetDrawable(ringBg(), -px(8)); }
 
     private GradientDrawable ringBg() {
         GradientDrawable g = new GradientDrawable();
@@ -359,7 +358,7 @@ final class ControlLayer extends FrameLayout {
         av.setFocusable(true);
         av.setClickable(true);
         av.setOnFocusChangeListener((v, f) -> {
-            av.setForeground(f ? ringBg() : null);
+            av.setForeground(f ? ringOutside() : null);
             av.animate().scaleX(f ? 1.18f : 1f).scaleY(f ? 1.18f : 1f).setDuration(220).start();
         });
         av.setOnClickListener(v -> openPicker());
@@ -414,6 +413,8 @@ final class ControlLayer extends FrameLayout {
         r6.addView(new T(R.drawable.ic_search, ar ? "بحث" : "Search", null, 0, ROUND, 113, 113, () -> { close(); launch(new Intent(Intent.ACTION_ASSIST)); }).card);
         gap(r6, 14);
         r6.addView(new T(R.drawable.ic_phone, ar ? "الهاتف" : "Phone", null, 0, ROUND, 113, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "phone").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }).card);
+        gap(r6, 14);
+        r6.addView(new NowPlaying(c, backdrop, true), new LinearLayout.LayoutParams(px(240), px(113)));
 
         wifi.card.requestFocus();
     }
@@ -587,7 +588,7 @@ final class ControlLayer extends FrameLayout {
             box.addView(ck, cl);
         }
         box.setOnFocusChangeListener((v, f) -> {
-            faceBox.setForeground(f ? ringBg() : null);
+            faceBox.setForeground(f ? ringOutside() : null);
             faceBox.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(240).start();
             n.setTextColor(f ? 0xFFFFFFFF : 0xD9FFFFFF);
         });

@@ -10,6 +10,17 @@ final class Streamer {
     interface Done { void end(boolean failed); }
 
     private MediaPlayer mp;
+    private boolean ready, held;   // held: paused by the person, also while the stream is still loading
+
+    void pause() {
+        held = true;
+        if (mp != null && ready) try { mp.pause(); } catch (RuntimeException ignored) { }
+    }
+
+    void resume() {
+        held = false;
+        if (mp != null && ready) try { mp.start(); } catch (RuntimeException ignored) { }
+    }
 
     static boolean otherAudioPlaying(Context c) {
         return ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).isMusicActive();
@@ -21,7 +32,7 @@ final class Streamer {
             mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             mp.setDataSource(url);
-            mp.setOnPreparedListener(MediaPlayer::start);
+            mp.setOnPreparedListener(p -> { ready = true; if (!held) p.start(); });
             mp.setOnCompletionListener(p -> { release(); done.end(false); });
             mp.setOnErrorListener((p, w, e) -> { release(); done.end(true); return true; });
             mp.prepareAsync();
@@ -56,6 +67,8 @@ final class Streamer {
     void stop() { release(); }
 
     private void release() {
+        ready = false;
+        held = false;
         if (mp != null) { try { mp.release(); } catch (RuntimeException ignored) { } mp = null; }
     }
 }

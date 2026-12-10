@@ -34,6 +34,10 @@ final class SaverView extends FrameLayout {
     private int vi;
     private boolean running;
     private TextView soundLine;
+    private android.widget.LinearLayout soundRow;
+    private SoundBars soundBars;
+    private String ownSound;
+    private final BroadcastReceiver nowTick = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { paintSound(); } };
     private final SaverSound sound = new SaverSound();
 
     private final BroadcastReceiver tick = new BroadcastReceiver() {
@@ -60,8 +64,24 @@ final class SaverView extends FrameLayout {
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
 
         soundLine = tv(13, Glass.GOLD, Fonts.medium(getContext()));
-        soundLine.setGravity(Gravity.CENTER_HORIZONTAL);
-        placeRaw(root, soundLine, 340, 100, 600, -1);
+        soundLine.setSingleLine(true);
+        soundLine.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        soundLine.setMaxWidth(px(520));
+        // what is playing, with moving bars; to look at only, no buttons
+        soundRow = new android.widget.LinearLayout(getContext());
+        soundRow.setGravity(Gravity.CENTER);
+        soundRow.setLayoutDirection(L.dir(getContext()));
+        soundRow.setVisibility(View.GONE);
+        soundBars = new SoundBars(getContext());
+        android.widget.LinearLayout.LayoutParams bl = new android.widget.LinearLayout.LayoutParams(px(22), px(17));
+        bl.setMarginEnd(px(10));
+        soundRow.addView(soundBars, bl);
+        soundRow.addView(soundLine);
+        soundRow.setBackground(Glass.fill(0x99101218, px(18)));
+        soundRow.setPadding(px(16), px(7), px(16), px(7));
+        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        sp.topMargin = px(96);
+        root.addView(soundRow, sp);
 
         float right = 1230;   // the right edge of the content, in grid units
         hijri = tv(26, Glass.TEXT, Fonts.medium(getContext())); put(root, hijri, 700, 26, right - 700, true);
@@ -95,7 +115,7 @@ final class SaverView extends FrameLayout {
         vRef = tv(12, Glass.GOLD, Fonts.regular(getContext()));
         vTitle.setText(ar ? "آية كريمة" : "Verse");
         vc.addView(vTitle); vc.addView(vText); vc.addView(vRef);
-        placeRaw(root, vc, 43, 282, 614, 128);
+        placeRaw(root, vc, 43, 282, 614, -1);   // as tall as the verse needs
 
         View line = new View(getContext());
         line.setBackgroundColor(0x33FFFFFF);
@@ -141,12 +161,21 @@ final class SaverView extends FrameLayout {
         return t;
     }
 
+    private void paintSound() {
+        String line = QuranPlayer.active() ? QuranPlayer.label(getContext()) : ownSound;
+        soundRow.setVisibility(line == null ? View.GONE : View.VISIBLE);
+        if (line != null) soundLine.setText(line);
+        soundBars.setMoving(!(QuranPlayer.active() && QuranPlayer.paused));
+    }
+
     void start() {
         running = true;
+        getContext().registerReceiver(nowTick, new IntentFilter("com.sidra.tv.NOW"), Context.RECEIVER_NOT_EXPORTED);
         getContext().registerReceiver(tick, new IntentFilter(Intent.ACTION_TIME_TICK));
         backdrop.start();
         String playing = sound.start(getContext().getApplicationContext());
-        if (playing != null) soundLine.setText("♪  " + playing);
+        ownSound = QuranPlayer.active() ? null : playing;
+        paintSound();
         paintClock();
         loadInfo();
         bg.execute(() -> {
@@ -160,6 +189,7 @@ final class SaverView extends FrameLayout {
         main.removeCallbacks(nextVerse);
         backdrop.stop();
         sound.stop();
+        try { getContext().unregisterReceiver(nowTick); } catch (RuntimeException ignored) { }
         try { getContext().unregisterReceiver(tick); } catch (RuntimeException ignored) { }
         AppIcons.drop();
     }

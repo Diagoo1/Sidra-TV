@@ -14,6 +14,8 @@ import android.os.IBinder;
 public class QuranPlayer extends Service {
     static volatile int playing = 0;   // the surah now playing, 0 = none, -1 = a radio station
     static volatile String station = "";
+    static volatile boolean paused;
+    private String radioUrl;
 
     private final Streamer s = new Streamer();
 
@@ -31,17 +33,28 @@ public class QuranPlayer extends Service {
 
     static void radio(Context c, String name, String url) { c.startForegroundService(new Intent(c, QuranPlayer.class).putExtra("url", url).putExtra("name", name)); }
     static boolean active() { return playing != 0; }
+    static void toggle(Context c) { if (active()) c.startService(new Intent(c, QuranPlayer.class).putExtra("toggle", true)); }
     static void stop(Context c) { c.stopService(new Intent(c, QuranPlayer.class)); }
 
     @Override
     public int onStartCommand(Intent i, int f, int id) {
+        if (i != null && i.hasExtra("toggle")) {
+            if (playing == 0) { stopSelf(); return START_NOT_STICKY; }
+            paused = !paused;
+            if (paused) s.pause();
+            else if (playing == -1) s.play(radioUrl, failed -> stopSelf());   // a live station: join it again at "now"
+            else s.resume();
+            announce(this);
+            return START_NOT_STICKY;
+        }
+        paused = false;
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel("quran", "Quran", NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(this, "quran").setSmallIcon(R.drawable.ic_book).setContentTitle(i != null && i.hasExtra("name") ? i.getStringExtra("name") : Prefs.get(this, "reciter_name", "")).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(8, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK); else startForeground(8, n);
         if (i != null && i.hasExtra("url")) {
-            playing = -1; station = i.getStringExtra("name"); announce(this);
-            s.play(i.getStringExtra("url"), failed -> stopSelf());
+            playing = -1; station = i.getStringExtra("name"); radioUrl = i.getStringExtra("url"); announce(this);
+            s.play(radioUrl, failed -> stopSelf());
         } else play(i == null ? 1 : i.getIntExtra("surah", 1));
         return START_NOT_STICKY;
     }
@@ -56,5 +69,5 @@ public class QuranPlayer extends Service {
     }
 
     @Override
-    public void onDestroy() { playing = 0; station = ""; s.stop(); announce(this); super.onDestroy(); }
+    public void onDestroy() { playing = 0; paused = false; station = ""; s.stop(); announce(this); super.onDestroy(); }
 }
