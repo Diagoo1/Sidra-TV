@@ -1,361 +1,376 @@
 {
- "version": 1,
+ "version": 2,
+ "groups": [
+  {
+   "id": "nature",
+   "ar": "الطبيعة",
+   "en": "Nature"
+  },
+  {
+   "id": "heritage",
+   "ar": "الهوية العربية",
+   "en": "Arabian heritage"
+  },
+  {
+   "id": "serenity",
+   "ar": "السكينة",
+   "en": "Serenity"
+  },
+  {
+   "id": "space",
+   "ar": "الفضاء",
+   "en": "Cosmos"
+  },
+  {
+   "id": "world",
+   "ar": "حول العالم",
+   "en": "Around the world"
+  }
+ ],
  "categories": [
-  {
-   "id": "desert",
-   "ar": "الصحراء",
-   "en": "Desert"
-  },
-  {
-   "id": "sea",
-   "ar": "البحر",
-   "en": "Sea"
-  },
   {
    "id": "mountains",
    "ar": "الجبال",
-   "en": "Mountains"
+   "en": "Mountains",
+   "group": "nature"
   },
   {
-   "id": "forest",
-   "ar": "الغابات والشلالات",
-   "en": "Forests and falls"
+   "id": "forests",
+   "ar": "الغابات",
+   "en": "Forests",
+   "group": "nature"
   },
   {
-   "id": "night",
-   "ar": "سماء الليل",
-   "en": "Night sky"
+   "id": "waterfalls",
+   "ar": "الشلالات",
+   "en": "Waterfalls",
+   "group": "nature"
   },
   {
-   "id": "mosque",
-   "ar": "المساجد والعمارة الإسلامية",
-   "en": "Mosques and Islamic art"
+   "id": "lakes",
+   "ar": "البحيرات",
+   "en": "Lakes",
+   "group": "nature"
+  },
+  {
+   "id": "seas",
+   "ar": "البحار",
+   "en": "Seas",
+   "group": "nature"
+  },
+  {
+   "id": "meadows",
+   "ar": "المروج",
+   "en": "Meadows",
+   "group": "nature"
+  },
+  {
+   "id": "alula",
+   "ar": "العلا",
+   "en": "AlUla",
+   "group": "heritage"
+  },
+  {
+   "id": "rain",
+   "ar": "أجواء المطر",
+   "en": "Rain",
+   "group": "serenity"
+  },
+  {
+   "id": "fireplace",
+   "ar": "المدفأة",
+   "en": "Fireplace",
+   "group": "serenity"
+  },
+  {
+   "id": "fog",
+   "ar": "الضباب",
+   "en": "Mist",
+   "group": "serenity"
+  },
+  {
+   "id": "calm-night",
+   "ar": "هدوء الليل",
+   "en": "Calm night",
+   "group": "serenity"
+  },
+  {
+   "id": "galaxies",
+   "ar": "المجرات",
+   "en": "Galaxies",
+   "group": "space"
+  },
+  {
+   "id": "modern-cities",
+   "ar": "المدن الحديثة",
+   "en": "Cities",
+   "group": "world"
   }
  ],
  "photos": [
   {
-   "id": "desert-1",
-   "cat": "desert",
-   "file": "photos/desert-1.jpg",
-   "thumb": "thumbs/desert-1.jpg",
-   "size": 267956,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Khongoryn_Els_14.jpg"
-  },
-  {
-   "id": "desert-2",
-   "cat": "desert",
-   "file": "photos/desert-2.jpg",
-   "thumb": "thumbs/desert-2.jpg",
-   "size": 471504,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:California_Desert.jpg"
-  },
-  {
-   "id": "desert-3",
-   "cat": "desert",
-   "file": "photos/desert-3.jpg",
-   "thumb": "thumbs/desert-3.jpg",
-   "size": 639879,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Nevada_landscape._(26573804739).jpg"
-  },
-  {
-   "id": "desert-4",
-   "cat": "desert",
-   "file": "photos/desert-4.jpg",
-   "thumb": "thumbs/desert-4.jpg",
-   "size": 552736,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Rippled_gypsum_dune_under_heavy_cloud,_White_Sands_National_Park,_New_Mexico.jpg"
-  },
-  {
-   "id": "desert-5",
-   "cat": "desert",
-   "file": "photos/desert-5.jpg",
-   "thumb": "thumbs/desert-5.jpg",
-   "size": 404715,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Contrasting_Landscapes_(Unsplash).jpg"
-  },
-  {
-   "id": "sea-1",
-   "cat": "sea",
-   "file": "photos/sea-1.jpg",
-   "thumb": "thumbs/sea-1.jpg",
-   "size": 306646,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Sunset_over_a_sea_in_Fl%C3%B8_(Unsplash).jpg"
-  },
-  {
-   "id": "sea-2",
-   "cat": "sea",
-   "file": "photos/sea-2.jpg",
-   "thumb": "thumbs/sea-2.jpg",
-   "size": 422749,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Sunset_sky_water.jpg"
-  },
-  {
-   "id": "sea-3",
-   "cat": "sea",
-   "file": "photos/sea-3.jpg",
-   "thumb": "thumbs/sea-3.jpg",
-   "size": 478326,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Sunset_reflected_in_the_sea%27s_waves_(Unsplash).jpg"
-  },
-  {
-   "id": "sea-4",
-   "cat": "sea",
-   "file": "photos/sea-4.jpg",
-   "thumb": "thumbs/sea-4.jpg",
-   "size": 306291,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Red-yellow_sun_at_sunset_(1).jpg"
-  },
-  {
-   "id": "sea-5",
-   "cat": "sea",
-   "file": "photos/sea-5.jpg",
-   "thumb": "thumbs/sea-5.jpg",
-   "size": 499454,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Windmills_on_the_horizon_(Unsplash).jpg"
-  },
-  {
-   "id": "sea-6",
-   "cat": "sea",
-   "file": "photos/sea-6.jpg",
-   "thumb": "thumbs/sea-6.jpg",
-   "size": 343635,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Desert_mountain_at_sunset_(Unsplash).jpg"
-  },
-  {
-   "id": "mountains-1",
+   "id": "mountains_1",
    "cat": "mountains",
-   "file": "photos/mountains-1.jpg",
-   "thumb": "thumbs/mountains-1.jpg",
-   "size": 416269,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Lake_Mountain_Landscape.jpg"
+   "file": "photos/mountains_1.jpg",
+   "thumb": "thumbs/mountains_1.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Passo_Pordoi-bops_01.jpg",
+   "size": 655279
   },
   {
-   "id": "mountains-2",
+   "id": "mountains_2",
    "cat": "mountains",
-   "file": "photos/mountains-2.jpg",
-   "thumb": "thumbs/mountains-2.jpg",
-   "size": 825159,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Scenic_landscape_of_Greek_mountains_and_lake.jpg"
+   "file": "photos/mountains_2.jpg",
+   "thumb": "thumbs/mountains_2.jpg",
+   "license": "CC BY-SA 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Cuernos_del_Paine_in_Torres_del_Paine_National_Park.jpg",
+   "size": 392261
   },
   {
-   "id": "mountains-3",
+   "id": "mountains_3",
    "cat": "mountains",
-   "file": "photos/mountains-3.jpg",
-   "thumb": "thumbs/mountains-3.jpg",
-   "size": 380022,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Landscape-mountains-nature-lake_(24326735085).jpg"
+   "file": "photos/mountains_3.jpg",
+   "thumb": "thumbs/mountains_3.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lagangarbh_cottage_with_Buachaille_Etive_M%C3%B2r.jpg",
+   "size": 542326
   },
   {
-   "id": "mountains-4",
+   "id": "mountains_4",
    "cat": "mountains",
-   "file": "photos/mountains-4.jpg",
-   "thumb": "thumbs/mountains-4.jpg",
-   "size": 668062,
+   "file": "photos/mountains_4.jpg",
+   "thumb": "thumbs/mountains_4.jpg",
    "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Mountain_lake_(Unsplash).jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_(Unsplash).jpg",
+   "size": 373182
   },
   {
-   "id": "mountains-5",
-   "cat": "mountains",
-   "file": "photos/mountains-5.jpg",
-   "thumb": "thumbs/mountains-5.jpg",
-   "size": 927822,
+   "id": "forests_1",
+   "cat": "forests",
+   "file": "photos/forests_1.jpg",
+   "thumb": "thumbs/forests_1.jpg",
    "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:The_Moraine_Lake_landscape_(Unsplash).jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:Beech_and_ferns_in_Gullmarsskogen.jpg",
+   "size": 804555
   },
   {
-   "id": "mountains-6",
-   "cat": "mountains",
-   "file": "photos/mountains-6.jpg",
-   "thumb": "thumbs/mountains-6.jpg",
-   "size": 981427,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Tranquil_mountain_lake_(Unsplash).jpg"
+   "id": "forests_2",
+   "cat": "forests",
+   "file": "photos/forests_2.jpg",
+   "thumb": "thumbs/forests_2.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Beech_Forest_(AU),_Great_Otway_National_Park,_Californian_Redwoods_--_2019_--_1416.jpg",
+   "size": 949881
   },
   {
-   "id": "forest-1",
-   "cat": "forest",
-   "file": "photos/forest-1.jpg",
-   "thumb": "thumbs/forest-1.jpg",
-   "size": 906377,
+   "id": "forests_3",
+   "cat": "forests",
+   "file": "photos/forests_3.jpg",
+   "thumb": "thumbs/forests_3.jpg",
    "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Forests_at_Athirapally_Waterfall.jpg"
+   "source": "https://freenaturestock.com/license/",
+   "size": 318027
   },
   {
-   "id": "forest-2",
-   "cat": "forest",
-   "file": "photos/forest-2.jpg",
-   "thumb": "thumbs/forest-2.jpg",
-   "size": 681237,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Waterfall_in_forest.jpg"
+   "id": "waterfalls_1",
+   "cat": "waterfalls",
+   "file": "photos/waterfalls_1.jpg",
+   "thumb": "thumbs/waterfalls_1.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sk%C3%B3gafoss_July_2014.JPG",
+   "size": 407834
   },
   {
-   "id": "forest-3",
-   "cat": "forest",
-   "file": "photos/forest-3.jpg",
-   "thumb": "thumbs/forest-3.jpg",
-   "size": 916815,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Small_waterfall_in_a_sunny_forest_(Unsplash).jpg"
+   "id": "lakes_1",
+   "cat": "lakes",
+   "file": "photos/lakes_1.jpg",
+   "thumb": "thumbs/lakes_1.jpg",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lake_Bled_sunrise_(2).jpg",
+   "size": 366618
   },
   {
-   "id": "forest-4",
-   "cat": "forest",
-   "file": "photos/forest-4.jpg",
-   "thumb": "thumbs/forest-4.jpg",
-   "size": 660486,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Butte_Creek_Waterfall,_Oregon_(31900065663).jpg"
+   "id": "lakes_2",
+   "cat": "lakes",
+   "file": "photos/lakes_2.jpg",
+   "thumb": "thumbs/lakes_2.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lac_de_Montriond_06.jpg",
+   "size": 261314
   },
   {
-   "id": "forest-5",
-   "cat": "forest",
-   "file": "photos/forest-5.jpg",
-   "thumb": "thumbs/forest-5.jpg",
-   "size": 1169271,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Blue_stream_with_a_waterfall_(Unsplash).jpg"
+   "id": "lakes_3",
+   "cat": "lakes",
+   "file": "photos/lakes_3.jpg",
+   "thumb": "thumbs/lakes_3.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Gurudongmar_Lake_Sikkim,_India_(edit).jpg",
+   "size": 594946
   },
   {
-   "id": "forest-6",
-   "cat": "forest",
-   "file": "photos/forest-6.jpg",
-   "thumb": "thumbs/forest-6.jpg",
-   "size": 817274,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Waterfall_under_a_forest_(Unsplash).jpg"
+   "id": "lakes_4",
+   "cat": "lakes",
+   "file": "photos/lakes_4.jpg",
+   "thumb": "thumbs/lakes_4.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Mount_Shasta,_Lake_Siskiyou,_SW_view.jpg",
+   "size": 804080
   },
   {
-   "id": "night-1",
-   "cat": "night",
-   "file": "photos/night-1.jpg",
-   "thumb": "thumbs/night-1.jpg",
-   "size": 1098875,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Blue-universe-956981.jpg"
+   "id": "seas_1",
+   "cat": "seas",
+   "file": "photos/seas_1.jpg",
+   "thumb": "thumbs/seas_1.jpg",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Elephant_Island_by_Landsat_8.jpeg",
+   "size": 217153
   },
   {
-   "id": "night-2",
-   "cat": "night",
-   "file": "photos/night-2.jpg",
-   "thumb": "thumbs/night-2.jpg",
-   "size": 446109,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Haleakala_Summit,_Starry_Sky_(Unsplash).jpg"
+   "id": "seas_2",
+   "cat": "seas",
+   "file": "photos/seas_2.jpg",
+   "thumb": "thumbs/seas_2.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Anantara_Kihavah_-_Aerial_Hero_Shot_2024.jpg",
+   "size": 510588
   },
   {
-   "id": "night-3",
-   "cat": "night",
-   "file": "photos/night-3.jpg",
-   "thumb": "thumbs/night-3.jpg",
-   "size": 782810,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Starry_sky_over_the_Tatras_(Unsplash).jpg"
+   "id": "seas_3",
+   "cat": "seas",
+   "file": "photos/seas_3.jpg",
+   "thumb": "thumbs/seas_3.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:198_Granite_rock_in_La_Digue_Island_at_sunset_Photo_by_Giles_Laurent.jpg",
+   "size": 363920
   },
   {
-   "id": "night-4",
-   "cat": "night",
-   "file": "photos/night-4.jpg",
-   "thumb": "thumbs/night-4.jpg",
-   "size": 330114,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Starry_sky_over_a_mountain_and_a_lake_(Unsplash).jpg"
+   "id": "seas_4",
+   "cat": "seas",
+   "file": "photos/seas_4.jpg",
+   "thumb": "thumbs/seas_4.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Grand_Anse-La_Digue-Seychellen.jpg",
+   "size": 426488
   },
   {
-   "id": "night-5",
-   "cat": "night",
-   "file": "photos/night-5.jpg",
-   "thumb": "thumbs/night-5.jpg",
-   "size": 747306,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Stars_and_Milky_Way_over_%C3%85byfjorden_2.jpg"
+   "id": "meadows_1",
+   "cat": "meadows",
+   "file": "photos/meadows_1.jpg",
+   "thumb": "thumbs/meadows_1.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Landscape_of_Bajura.jpg",
+   "size": 458057
   },
   {
-   "id": "night-6",
-   "cat": "night",
-   "file": "photos/night-6.jpg",
-   "thumb": "thumbs/night-6.jpg",
-   "size": 659344,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:MountainsWithStars.jpg"
+   "id": "alula_1",
+   "cat": "alula",
+   "file": "photos/alula_1.jpg",
+   "thumb": "thumbs/alula_1.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Madain_Saleh_2017_02.jpg",
+   "size": 523224
   },
   {
-   "id": "night-7",
-   "cat": "night",
-   "file": "photos/night-7.jpg",
-   "thumb": "thumbs/night-7.jpg",
-   "size": 193103,
+   "id": "rain_1",
+   "cat": "rain",
+   "file": "photos/rain_1.jpg",
+   "thumb": "thumbs/rain_1.jpg",
    "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:5%5E_Illuminated_Waxing_Crescent_Moon_with_Aldebaran_at_the_lower-left._-_Flickr_-_StephenGA.jpg"
+   "source": "https://freenaturestock.com/license/",
+   "size": 435408
   },
   {
-   "id": "mosque-1",
-   "cat": "mosque",
-   "file": "photos/mosque-1.jpg",
-   "thumb": "thumbs/mosque-1.jpg",
-   "size": 1310968,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Istanbul_-_Blue_Mosque_-_2026-03-_p02.jpg"
+   "id": "fireplace_1",
+   "cat": "fireplace",
+   "file": "photos/fireplace_1.jpg",
+   "thumb": "thumbs/fireplace_1.jpg",
+   "license": "CC BY 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Flaming_wood.JPG",
+   "size": 390068
   },
   {
-   "id": "mosque-2",
-   "cat": "mosque",
-   "file": "photos/mosque-2.jpg",
-   "thumb": "thumbs/mosque-2.jpg",
-   "size": 928738,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Sultan_Ahmed_Mosque_Interior,_2024.jpg"
+   "id": "fireplace_2",
+   "cat": "fireplace",
+   "file": "photos/fireplace_2.jpg",
+   "thumb": "thumbs/fireplace_2.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Campfire_flames_at_night.jpg",
+   "size": 339111
   },
   {
-   "id": "mosque-3",
-   "cat": "mosque",
-   "file": "photos/mosque-3.jpg",
-   "thumb": "thumbs/mosque-3.jpg",
-   "size": 690425,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Dome_of_the_Rock_(11).jpg"
+   "id": "fireplace_3",
+   "cat": "fireplace",
+   "file": "photos/fireplace_3.jpg",
+   "thumb": "thumbs/fireplace_3.jpg",
+   "license": "CC BY 2.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Campfire_(15621989189).jpg",
+   "size": 579968
   },
   {
-   "id": "mosque-5",
-   "cat": "mosque",
-   "file": "photos/mosque-5.jpg",
-   "thumb": "thumbs/mosque-5.jpg",
-   "size": 786597,
+   "id": "fireplace_4",
+   "cat": "fireplace",
+   "file": "photos/fireplace_4.jpg",
+   "thumb": "thumbs/fireplace_4.jpg",
    "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Patio_de_los_Arrayanes_Alhambra_Granada_Spain.jpg"
+   "source": "https://freenaturestock.com/license/",
+   "size": 218886
   },
   {
-   "id": "mosque-6",
-   "cat": "mosque",
-   "file": "photos/mosque-6.jpg",
-   "thumb": "thumbs/mosque-6.jpg",
-   "size": 917209,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Galerie_patio_de_los_arrayanes_Alhambra_Granada_Spain.jpg"
+   "id": "fog_1",
+   "cat": "fog",
+   "file": "photos/fog_1.jpg",
+   "thumb": "thumbs/fog_1.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Wooden_walkway_leading_to_a_hut_with_straw_roof_in_front_of_karst_mountains_with_mist,_at_sunrise,_Vang_Vieng,_Laos.jpg",
+   "size": 579650
   },
   {
-   "id": "mosque-7",
-   "cat": "mosque",
-   "file": "photos/mosque-7.jpg",
-   "thumb": "thumbs/mosque-7.jpg",
-   "size": 558991,
+   "id": "calm-night_1",
+   "cat": "calm-night",
+   "file": "photos/calm-night_1.jpg",
+   "thumb": "thumbs/calm-night_1.jpg",
    "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Kalan_Mosque_04.jpg"
+   "source": "https://commons.wikimedia.org/wiki/File:Starry_sky_over_a_mountain_and_a_lake_(Unsplash).jpg",
+   "size": 329976
+  },
+  {
+   "id": "calm-night_2",
+   "cat": "calm-night",
+   "file": "photos/calm-night_2.jpg",
+   "thumb": "thumbs/calm-night_2.jpg",
+   "license": "CC0",
+   "source": "https://freenaturestock.com/license/",
+   "size": 455874
+  },
+  {
+   "id": "galaxies_1",
+   "cat": "galaxies",
+   "file": "photos/galaxies_1.jpg",
+   "thumb": "thumbs/galaxies_1.jpg",
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg",
+   "size": 400580
+  },
+  {
+   "id": "modern-cities_1",
+   "cat": "modern-cities",
+   "file": "photos/modern-cities_1.jpg",
+   "thumb": "thumbs/modern-cities_1.jpg",
+   "license": "CC BY-SA 4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Skylines_of_the_Central_Business_District,_Singapore_at_dusk.jpg",
+   "size": 590808
+  }
+ ],
+ "live": [
+  {
+   "id": "fire",
+   "ar": "المدفأة",
+   "en": "Fireplace",
+   "file": "live/fire.webm",
+   "thumb": "thumbs/live_fire.jpg",
+   "size": 13997265,
+   "license": "CC BY 3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Fantastic-fireplace-fire-chimney-hearth-_background_-_texture_-_motion_graphics_-_free_video_library.webm"
   }
  ],
  "sounds": [
@@ -556,11 +571,24 @@
    "ar": "ليلة ممطرة",
    "en": "Rainy night",
    "subAr": "مطر · رعد بعيد",
-   "subEn": "Rain · distant thunder",
-   "photos": "night",
+   "subEn": "Rain · far thunder",
+   "photos": "rain",
    "mix": {
     "rain-window": 80,
     "thunder-far": 45
+   },
+   "radio": false
+  },
+  {
+   "id": "fire",
+   "ar": "دفء المدفأة",
+   "en": "By the fire",
+   "subAr": "نار هادئة · مطر",
+   "subEn": "Fire · rain",
+   "photos": "fireplace",
+   "mix": {
+    "fire": 80,
+    "rain": 25
    },
    "radio": false
   },
@@ -570,7 +598,7 @@
    "en": "Calm sea",
    "subAr": "أمواج · نوارس",
    "subEn": "Waves · gulls",
-   "photos": "sea",
+   "photos": "seas",
    "mix": {
     "beach": 80,
     "gulls": 20
@@ -578,27 +606,15 @@
    "radio": false
   },
   {
-   "id": "garden",
-   "ar": "حديقة الصباح",
-   "en": "Morning garden",
+   "id": "forest",
+   "ar": "صباح الغابة",
+   "en": "Forest morning",
    "subAr": "ماء · طيور",
    "subEn": "Water · birds",
-   "photos": "forest",
+   "photos": "forests",
    "mix": {
     "water": 45,
     "birds": 70
-   },
-   "radio": false
-  },
-  {
-   "id": "desert",
-   "ar": "ليالي الصحراء",
-   "en": "Desert nights",
-   "subAr": "هواء الليل",
-   "subEn": "Night wind",
-   "photos": "desert",
-   "mix": {
-    "wind": 45
    },
    "radio": false
   },
@@ -616,12 +632,25 @@
    "radio": false
   },
   {
+   "id": "night",
+   "ar": "ليل هادئ",
+   "en": "Quiet night",
+   "subAr": "ضفادع · نسيم",
+   "subEn": "Frogs · breeze",
+   "photos": "calm-night",
+   "mix": {
+    "frogs": 35,
+    "breeze": 40
+   },
+   "radio": false
+  },
+  {
    "id": "reflect",
    "ar": "لحظات التدبر",
    "en": "Reflection",
    "subAr": "إذاعة القرآن الكريم",
    "subEn": "Quran radio",
-   "photos": "mosque",
+   "photos": "fog",
    "mix": {},
    "radio": true
   }
