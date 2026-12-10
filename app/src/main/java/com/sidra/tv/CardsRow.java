@@ -36,7 +36,9 @@ final class CardsRow {
     private final float d;
 
     final GlassCard prayerBox, verseBox, dhikrBox;
-    private final TextView prayerTitle, verseText, verseRef, dhikrTitle, dhikrWhen, dhikrText, dhikrRef, dhikrCount;
+    private TextView verseGo;
+    private final TextView prayerTitle, verseRef, dhikrTitle, dhikrWhen, dhikrRef, dhikrCount;
+    private final WritingText verseText, dhikrText;
     private final ImageView dhikrIcon;
     private final DotsView dots;
     private final LinearLayout dhikrPane, weatherPane;
@@ -150,9 +152,16 @@ final class CardsRow {
         // ---- verse ----
         verseBox = card(backdrop);
         TextView vt = verseHead = label(13, Glass.TEXT, Fonts.medium(c));
-        vt.setText(ar ? "آية كريمة" : "Verse");
-        verseBox.addView(header(vt, null, 0, null));
-        verseText = fitted(Fonts.quran(c), 14, 24);
+        vt.setText(ar ? "المصحف الشريف" : "The Mushaf");
+        // the card is the way into the Mushaf: it says so, and where the reading stopped
+        verseGo = label(11, Glass.TEXT, Fonts.bold(c));
+        verseGo.setPadding(dp(11), dp(2), dp(11), dp(4));
+        mushafFocus(false);
+        ImageView book = new ImageView(c);
+        book.setColorFilter(Glass.TEXT);
+        verseBox.addView(header(vt, book, R.drawable.ic_book, verseGo));
+        mushafPlace();
+        verseText = fitted(Fonts.quran(c), 12, 24);
         verseText.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         verseBox.addView(verseText, new LinearLayout.LayoutParams(-1, 0, 1f));
         verseRef = label(11, Glass.TEXT, Fonts.regular(c));
@@ -242,18 +251,23 @@ final class CardsRow {
 
     private TextView label(int sp, int color, android.graphics.Typeface face) {
         TextView t = new TextView(ctx);
+        style(t, sp, color, face);
+        return t;
+    }
+
+    private void style(TextView t, int sp, int color, android.graphics.Typeface face) {
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp * d);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);
         t.setShadowLayer(dp(3), 0, dp(1), 0x80000000);
         t.setLayoutDirection(L.dir(ctx));
-        return t;
     }
 
     /** text that shrinks until all of it fits the room the card gives it */
-    private TextView fitted(android.graphics.Typeface face, int minSp, int maxSp) {
-        TextView t = label(maxSp, Glass.TEXT, face);
+    private WritingText fitted(android.graphics.Typeface face, int minSp, int maxSp) {
+        WritingText t = new WritingText(ctx);
+        style(t, maxSp, Glass.TEXT, face);
         t.setAutoSizeTextTypeUniformWithConfiguration(dp(minSp), dp(maxSp), Math.max(1, dp(1)), TypedValue.COMPLEX_UNIT_PX);
         t.setLineSpacing(0, 1.15f);
         t.setPadding(0, dp(4), 0, dp(4));
@@ -261,7 +275,7 @@ final class CardsRow {
     }
 
     /** the title, a thin line that fades out, and what goes at the far end (an icon at the start, a note at the end) */
-    private LinearLayout header(TextView title, ImageView icon, int iconRes, TextView note) {
+    private LinearLayout header(TextView title, ImageView icon, int iconRes, View note) {
         LinearLayout h = new LinearLayout(ctx);
         h.setLayoutDirection(L.dir(ctx));
         h.setGravity(Gravity.CENTER_VERTICAL);
@@ -350,6 +364,19 @@ final class CardsRow {
 
     // ---------- verse and adhkar ----------
 
+    void mushafPlace() {
+        boolean arr = L.ar(ctx);
+        String page = Prefs.get(ctx, "mushaf_page", "");
+        verseGo.setText(page.isEmpty() ? (arr ? "اقرأ" : "Read") : L.digits(ctx, (arr ? "تابع القراءة · صفحة " : "Continue · page ") + page));
+    }
+
+    /** as in the settings: a flat pill of glass, solid white while its card is chosen */
+    void mushafFocus(boolean on) {
+        verseGo.setBackground(SettingsLook.pill(on, dp(11)));
+        verseGo.setTextColor(on ? SettingsLook.INK : Glass.TEXT);
+        verseGo.setShadowLayer(on ? 0 : dp(3), 0, on ? 0 : dp(1), 0x80000000);
+    }
+
     private void load() {
         final Context c = ctx.getApplicationContext();
         bg.execute(() -> {
@@ -359,7 +386,7 @@ final class CardsRow {
             main.post(() -> {
                 verses = v; adhkar = a;
                 vi = v.length == 0 ? 0 : fri ? 0 : rnd.nextInt(v.length);
-                final boolean arr = L.ar(ctx); verseHead.setText(fri ? (arr ? "آية كريمة · اقرأ سورة الكهف" : "Verse · read Al-Kahf today") : (arr ? "آية كريمة" : "Verse"));
+                final boolean arr = L.ar(ctx); verseHead.setText(fri ? (arr ? "المصحف الشريف · اقرأ سورة الكهف" : "The Mushaf · read Al-Kahf today") : (arr ? "المصحف الشريف" : "The Mushaf"));
                 di = 0;
                 dots.setCount(Math.min(12, Math.max(1, a.length)));
                 if (running) { rotateVerse(); rotateDhikr(); scheduleRotations(); }
@@ -376,6 +403,7 @@ final class CardsRow {
             sb.append(v.text);
             sb.append("﴾").setSpan(new FontSpan(Fonts.regular(ctx)), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             verseText.setText(sb);
+            verseText.write(150);
             verseRef.setText(v.surah + " · " + L.digits(ctx, String.valueOf(v.ayah)));
         }, verseText, verseRef);
     }
@@ -401,6 +429,7 @@ final class CardsRow {
             dhikrWhen.setText(morning ? (ar ? "حتى الضحى" : "until Duha") : (ar ? "حتى الفجر" : "until Fajr"));
             dhikrText.setTypeface(p.quran ? Fonts.quran(ctx) : Fonts.regular(ctx));
             dhikrText.setText(p.text);
+            dhikrText.write(250);
             dhikrRef.setText(p.source);
             dhikrCount.setText(p.count > 1 ? (ar ? L.digits(ctx, p.count + " مرات") : p.count + " times") : (ar ? "مرة واحدة" : "Once"));
             dots.setIndex(pos);

@@ -64,6 +64,7 @@ final class SaverView extends FrameLayout {
         root.setBackgroundColor(0xFF000000);
         backdrop = new Backdrop(ctx, 3 * 60_000L);
         backdrop.allowLive = true;
+        backdrop.drift = true;
         root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(getContext());
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x55000000, 0x00000000, 0x33000000, 0xE6000000}));
@@ -86,7 +87,7 @@ final class SaverView extends FrameLayout {
         soundRow.setBackground(Glass.fill(0x99101218, px(18)));
         soundRow.setPadding(px(16), px(7), px(16), px(7));
         FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        sp.topMargin = px(96);
+        sp.topMargin = px(30);
         root.addView(soundRow, sp);
 
         float right = 1230;   // the right edge of the content, in grid units
@@ -194,6 +195,9 @@ final class SaverView extends FrameLayout {
     }
 
     /** shows a relax scene: its own photos and sound instead of the person's choices. Call before start() */
+    /** someone else is already making the sound: the Quran scene */
+    boolean quiet;
+
     void scene(String source, String mix, boolean radio) {
         backdrop.use(source);
         sceneMix = MixPlayer.parse(mix);
@@ -207,7 +211,8 @@ final class SaverView extends FrameLayout {
         backdrop.start();
         Context app = getContext().getApplicationContext();
         String playing;
-        if (sceneMix == null) playing = sound.start(app);
+        if (quiet) playing = null;
+        else if (sceneMix == null) playing = sound.start(app);
         else {
             QuranPlayer.stop(app);
             String own = Prefs.get(app, "scene_sound", "scene");   // "scene", or one of the app's sounds over these photos

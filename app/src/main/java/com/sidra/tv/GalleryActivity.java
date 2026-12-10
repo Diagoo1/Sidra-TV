@@ -49,6 +49,7 @@ public class GalleryActivity extends Activity {
     private JSONObject data;
     private int tab;   // 0: backgrounds, 1: live wallpapers, 2: relax scenes
     private boolean offline, picking;
+    private boolean bar;   // the buttons being made sit together in one glass bar
     private String shown = "";   // the list the page was built from
 
     @Override
@@ -82,14 +83,19 @@ public class GalleryActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, px(46), 0, px(22));
         column.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        bar = true;
         tabs = chips(new String[] {"0", "1", "2"}, new String[] {t("الخلفيات", "Backgrounds"), t("خلفيات لايف", "Live wallpapers"), t("أجواء الراحة", "Relax")}, () -> String.valueOf(tab), v -> {
             tab = Integer.parseInt(v);
             fill();
             scroll.scrollTo(0, 0);
         }, 28);
-        tabs.setGravity(Gravity.CENTER);
-        tabs.setPadding(0, 0, 0, px(14));
-        column.addView(tabs, new LinearLayout.LayoutParams(-1, -2));
+        bar = false;
+        tabs.setPadding(px(6), px(6), px(6), px(6));
+        tabs.setBackground(Glass.fill(0x1FFFFFFF, px(60)));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.gravity = Gravity.CENTER_HORIZONTAL;
+        tl.bottomMargin = px(14);
+        column.addView(tabs, tl);
         scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setVerticalFadingEdgeEnabled(true);
@@ -136,9 +142,14 @@ public class GalleryActivity extends Activity {
 
     private void backgrounds(JSONObject cat) {
         LinearLayout every = chips(new String[] {"1", "5", "15", "30", "60"},
-            ar ? new String[] {"دقيقة", "٥ دقائق", "١٥ دقيقة", "٣٠ دقيقة", "ساعة"} : new String[] {"1 min", "5 min", "15 min", "30 min", "1 hour"},
+            ar ? new String[] {"دقيقة", L.digits(this, "٥ دقائق"), L.digits(this, "١٥ دقيقة"), L.digits(this, "٣٠ دقيقة"), "ساعة"} : new String[] {"1 min", "5 min", "15 min", "30 min", "1 hour"},
             () -> Backdrop.minutes(this), v -> { Prefs.put(this, "bg_every", v); Prefs.bump(this); }, 22);
         heading(t("خلفية الشاشة الرئيسية", "Home background"), null, t("تتغير كل", "Changes every"), every);
+        LinearLayout order = chips(new String[] {"random", "list"}, new String[] {t("عشوائي", "Shuffled"), t("بالترتيب", "In order")},
+            () -> Prefs.get(this, "bg_order", "random"), v -> { Prefs.put(this, "bg_order", v); Prefs.bump(this); }, 22);
+        order.setGravity(Gravity.END);   // under the other choice, on its side
+        order.setPadding(px(86), px(8), px(86), 0);
+        page.addView(order, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout top = grid();
         source(top, t("ميكس عشوائي", "Random mix"), "mix", null, t("من كل الصور على الجهاز", "From every photo on the TV"));
         source(top, t("صور سِدرة", "Sidra's photos"), "builtin", null, t("المضمّنة في البرنامج", "Inside the app"));
@@ -147,6 +158,26 @@ public class GalleryActivity extends Activity {
         more.art("add");
         more.status = () -> t("من التلفزيون أو فلاشة", "From the TV or a USB stick");
         more.setOnClickListener(v -> { picking = true; startActivity(new Intent(this, PhotosActivity.class)); });
+
+        heading(t("مجموعاتي", "My sets"), t("اختر صورك المفضلة من المكتبة · ضغطة مطوّلة للتعديل", "Pick your favourite photos · hold to edit"), null, null);
+        LinearLayout sets = grid();
+        for (final String id : PhotoSets.all(this)) {
+            final String key = "set:" + id;
+            Card c = new Card(sets, PhotoSets.name(this, id), null);
+            c.key = key;
+            c.picture.addView(c.photo(PhotoSets.files(this, id).get(0).getPath(), false), new FrameLayout.LayoutParams(-1, -1));
+            c.status = () -> L.digits(this, PhotoSets.files(this, id).size() + t(" صور", " photos"));
+            c.setOnClickListener(v -> choose(key));
+            c.setOnLongClickListener(v -> {
+                picking = true;
+                startActivity(new Intent(this, SetActivity.class).putExtra("id", id));
+                return true;
+            });
+        }
+        Card make = new Card(sets, t("مجموعة جديدة", "New set"), null);
+        make.art("add");
+        make.status = () -> t("من أي قسم في المكتبة", "From any section");
+        make.setOnClickListener(v -> { picking = true; startActivity(new Intent(this, SetActivity.class)); });
 
         List<JSONObject> sections = new ArrayList<>();
         for (JSONObject g : Library.list(cat, "groups"))
@@ -162,6 +193,24 @@ public class GalleryActivity extends Activity {
     private void liveWallpapers(JSONObject cat) {
         heading(t("خلفيات لايف", "Live wallpapers"), t("فيديو هادئ يتحرك خلف الشاشة، بدون صوت", "A quiet moving picture, no sound"), null, null);
         LinearLayout grid = grid();
+        Card add = new Card(grid, t("إضافة فيديو", "Add a video"), null);
+        add.art("add");
+        add.status = () -> t("من التلفزيون أو فلاشة", "From the TV or a USB stick");
+        add.setOnClickListener(v -> { picking = true; startActivity(new Intent(this, PhotosActivity.class).putExtra("video", true)); });
+        if (MyVideo.there(this)) {
+            Card own = new Card(grid, t("الفيديو الخاص بي", "My video"), null);
+            own.key = "video";
+            own.picture.addView(own.photo(MyVideo.still(this).getPath(), false), new FrameLayout.LayoutParams(-1, -1));
+            own.status = () -> t("ضغطة مطوّلة للحذف", "Hold to remove");
+            own.setOnClickListener(v -> choose("video"));
+            own.setOnLongClickListener(v -> {
+                MyVideo.delete(this);
+                if ("video".equals(Backdrop.chosen(this))) Prefs.put(this, "bg_source", "builtin");
+                removed();
+                fill();
+                return true;
+            });
+        }
         for (JSONObject l : Library.list(cat, "live")) live(grid, l);
     }
 
@@ -180,7 +229,7 @@ public class GalleryActivity extends Activity {
         final String key = "live:" + l.optString("id");
         Card c = new Card(grid, Library.name(this, l), l.optString("thumb"));
         c.key = key;
-        c.status = () -> Library.has(this, l.optString("file")) ? (key.equals(Backdrop.chosen(this)) ? t("✓ مختارة", "✓ Chosen") : t("على الجهاز", "On the TV"))
+        c.status = () -> Library.has(this, l.optString("file")) ? (key.equals(Backdrop.chosen(this)) ? t("مختارة", "Chosen") : t("على الجهاز", "On the TV"))
             : size(l.optLong("size"));
         c.setOnClickListener(v -> {
             List<String> need = new ArrayList<>();
@@ -241,12 +290,13 @@ public class GalleryActivity extends Activity {
         line.setGravity(Gravity.CENTER_VERTICAL);
         line.setClipChildren(false);
         final TextView[] chips = new TextView[values.length];
+        final boolean inBar = bar;
         final Runnable paint = () -> {
             String on = now.get();
             for (int i = 0; i < values.length; i++) {
                 boolean f = chips[i].isFocused(), is = values[i].equals(on);
-                chips[i].setBackground(Glass.fill(f ? 0xFFFFFFFF : is ? 0x59D9C39A : SettingsLook.GLASS, px(40)));
-                chips[i].setTextColor(f ? SettingsLook.INK : is ? 0xFFF8EBCB : 0xFFFFFFFF);
+                chips[i].setBackground(Glass.fill(f ? 0xFFFFFFFF : is ? 0x5CFFFFFF : inBar ? 0 : SettingsLook.GLASS, px(40)));
+                chips[i].setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
             }
         };
         for (int i = 0; i < values.length; i++) {
@@ -289,15 +339,14 @@ public class GalleryActivity extends Activity {
         final Card c = new Card(row, name, photos == null ? null : photos.get(0).optString("thumb"));
         c.key = key;
         c.status = () -> {
-            String on = key.equals(Backdrop.chosen(this)) ? "✓ " : "";
             if (key.equals("mine")) {
                 File[] f = Library.mine(this).listFiles();
                 int n = f == null ? 0 : f.length;
-                return on + (n == 0 ? t("أرسلها من الهاتف", "Send them from your phone") : L.digits(this, n + t(" صورة", " photos")));
+                return (n == 0 ? t("أرسلها من الهاتف", "Send them from your phone") : L.digits(this, n + t(" صورة · طوّل للإدارة", " photos · hold to manage")));
             }
-            if (photos == null) return on + sub;
+            if (photos == null) return sub;
             int have = Library.downloaded(this, id).size();
-            if (have >= photos.size()) return on + L.digits(this, photos.size() + t(" صور على الجهاز", " photos on the TV"));
+            if (have >= photos.size()) return L.digits(this, photos.size() + t(" صور على الجهاز", " photos on the TV"));
             long bytes = 0;
             for (JSONObject p : photos) bytes += p.optLong("size");
             return size(bytes);
@@ -315,9 +364,8 @@ public class GalleryActivity extends Activity {
         });
         if (photos != null) c.setOnLongClickListener(v -> { Library.deleteSection(this, id); removed(); return true; });
         if (key.equals("mine")) c.setOnLongClickListener(v -> {
-            File[] f = Library.mine(this).listFiles();
-            if (f != null) for (File x : f) x.delete();
-            removed();
+            picking = true;
+            startActivity(new Intent(this, PhotosActivity.class).putExtra("manage", true));
             return true;
         });
     }
@@ -331,14 +379,22 @@ public class GalleryActivity extends Activity {
 
     // ---------- a card ----------
 
+    private static final int REST = 0x21FFFFFF, LIGHT = 0xFAEEF3FC;
+
+    private static GradientDrawable cover(boolean focus) {
+        return new GradientDrawable(GradientDrawable.Orientation.TL_BR, focus ? new int[] {0xFF3A4E7A, 0xFF1C2B4F} : new int[] {0x8C16285A, 0xB30C1A40});
+    }
+
     private interface Status { String text(); }
 
     private final class Card extends GlassCard {
         final FrameLayout picture;
         final TextView info;
+        final ImageView mark;   // the tick on the background that is showing now
         Status status;
         String key;
         boolean busy;
+        private View wash;   // the cover of a card that has no photo of its own
 
         Card(LinearLayout grid, String name, final String thumb) {
             super(GalleryActivity.this, GalleryActivity.this.px(30));
@@ -346,7 +402,9 @@ public class GalleryActivity extends Activity {
             setFocusable(true);
             setClickable(true);
             setPadding(px(12), px(12), px(12), px(16));
-            SettingsLook.card(this, false);
+            photo = false;
+            solid = true;   // one flat sheet of glass: no rim, no sheen, nothing that reads as a frame
+            tintColor = REST;
             picture = new FrameLayout(GalleryActivity.this);
             picture.setBackgroundColor(0x1FFFFFFF);
             picture.setOutlineProvider(new ViewOutlineProvider() {
@@ -354,6 +412,12 @@ public class GalleryActivity extends Activity {
             });
             picture.setClipToOutline(true);
             addView(picture, new LayoutParams(px(398), px(224)));
+            mark = new ImageView(GalleryActivity.this);
+            mark.setImageResource(R.drawable.ic_tick);
+            mark.setVisibility(View.GONE);
+            FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(px(50), px(50), Gravity.BOTTOM | Gravity.END);
+            ml.setMargins(px(14), px(14), px(14), px(14));
+            picture.addView(mark, ml);
             final TextView title = text(name, 26, 0xFFFFFFFF, Fonts.medium(GalleryActivity.this));
             title.setSingleLine(true);
             title.setPadding(px(10), px(14), px(10), 0);
@@ -363,9 +427,13 @@ public class GalleryActivity extends Activity {
             info.setPadding(px(10), px(5), px(10), 0);
             addView(info, new LayoutParams(px(398), -2));
             setOnFocusChangeListener((v, f) -> {
-                SettingsLook.card(this, f);
-                title.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
-                info.setTextColor(f ? SettingsLook.INK_SUB : 0x9EFFFFFF);
+                // two glasses that never run into each other: a faint frost at rest; light under the remote, with what it holds turned dark
+                tintColor = f ? LIGHT : REST;
+                invalidate();
+                lift(f);   // the lit card is nearly solid, so its soft shadow stays underneath
+                title.setTextColor(f ? 0xFF14213D : 0xFFFFFFFF);
+                info.setTextColor(f ? 0xFF3F4D6B : 0x9EFFFFFF);
+                if (wash != null) wash.setBackground(cover(f));
                 animate().scaleX(f ? 1.05f : 1f).scaleY(f ? 1.05f : 1f).setDuration(250).start();
             });
             LinearLayout row = grid.getChildCount() == 0 ? null : (LinearLayout) grid.getChildAt(grid.getChildCount() - 1);
@@ -410,8 +478,8 @@ public class GalleryActivity extends Activity {
                 File[] f = what.equals("mine") ? Library.mine(GalleryActivity.this).listFiles() : null;
                 if (f != null && f.length > 0) picture.addView(photo(f[f.length - 1].getPath(), false), new FrameLayout.LayoutParams(-1, -1));
                 else {
-                    View wash = new View(GalleryActivity.this);
-                    wash.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {0xFF8A6D3B, 0xFF3D4F7C, 0xFF16264D}));
+                    wash = new View(GalleryActivity.this);
+                    wash.setBackground(cover(false));
                     picture.addView(wash, new FrameLayout.LayoutParams(-1, -1));
                 }
                 badge(what.equals("mine") ? R.drawable.ic_phone : R.drawable.ic_add_photo);
@@ -421,11 +489,10 @@ public class GalleryActivity extends Activity {
         /** a round dark glass badge in the middle of the cover */
         private void badge(int icon) {
             View shade = new View(GalleryActivity.this);
-            shade.setBackgroundColor(0x40000000);
+            shade.setBackgroundColor(0x14000000);
             picture.addView(shade, new FrameLayout.LayoutParams(-1, -1));
             FrameLayout round = new FrameLayout(GalleryActivity.this);
-            GradientDrawable bg = Glass.fill(0xB3101626, px(48));
-            bg.setStroke(Math.max(1, px(2)), 0x80FFFFFF);
+            GradientDrawable bg = Glass.fill(0x59FFFFFF, px(48));
             round.setBackground(bg);
             ImageView i = new ImageView(GalleryActivity.this);
             i.setImageResource(icon);
@@ -479,7 +546,14 @@ public class GalleryActivity extends Activity {
         }
     }
 
-    private void refresh() { for (Card c : cards) if (!c.busy && c.status != null) c.info.setText(c.status.text()); }
+    private void refresh() {
+        String on = Backdrop.chosen(this);
+        for (Card c : cards) {
+            c.mark.setVisibility(c.key != null && c.key.equals(on) ? View.VISIBLE : View.GONE);
+            c.mark.bringToFront();
+            if (!c.busy && c.status != null) c.info.setText(c.status.text());
+        }
+    }
 
     // ---------- doing things ----------
 

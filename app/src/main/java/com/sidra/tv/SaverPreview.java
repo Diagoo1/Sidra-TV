@@ -21,6 +21,7 @@ public class SaverPreview extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         view = new SaverView(this);
+        view.quiet = getIntent().getBooleanExtra("quiet", false);
         String source = getIntent().getStringExtra("source");
         if (source != null) view.scene(source, getIntent().getStringExtra("mix"), getIntent().getBooleanExtra("radio", false));
         setContentView(view);

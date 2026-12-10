@@ -52,7 +52,7 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 - **macOS / Linux:** `sh scripts/install.sh <the-TV-address>` (needs `adb` and `curl`).
 
 ### After installing
-- **Updates:** Settings, Developer, **Update**. It checks the latest release here, downloads it and installs it over the old one with no conflict, and your settings stay.
+- **Updates:** Settings, **Updates**. It checks the latest release here, downloads it and installs it over the old one with no conflict, and your settings stay.
 - **Put it back as it was:** TV setup, **Undo**. Apps you turned off come back, animations return to normal and the arrows service is switched off. To remove the app, use Android's own Uninstall.
 - **Arrows inside other apps:** the phone page (control centre, phone button) drives Sidra's own screens by itself; inside other apps it needs the **Sidra** accessibility service, which TV setup switches on. The same service makes the remote's app buttons (Netflix, YouTube…) keep working once the maker's launcher is off; teach it any button in Settings, **Remote buttons**.
 
@@ -60,6 +60,10 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 
 | | |
 |---|---|
+| <img src="docs/screenshots/mushaf.jpg" alt="The Mushaf" width="100%"> | <img src="docs/screenshots/mushaf-index.jpg" alt="Mushaf index" width="100%"> |
+| **The Mushaf**: the Madinah pages as they are, turned like a book, with recitation | **Index**: surahs and juz, then the book opens where you chose |
+| <img src="docs/screenshots/mushaf-tafsir.jpg" alt="Tafsir" width="100%"> | <img src="docs/screenshots/settings.jpg" alt="settings" width="100%"> |
+| **Tafsir**: beside the page, Al-Muyassar or Al-Mukhtasar | **Settings**: everything from the remote |
 | <img src="docs/screenshots/screensaver.jpg" alt="Screensaver" width="100%"> | <img src="docs/screenshots/control.jpg" alt="Control centre" width="100%"> |
 | **Screensaver**: a big clock, a verse, the next prayer and the next occasion | **Control centre**: Wi-Fi name, sound, calm sleep, screensaver and more |
 | <img src="docs/screenshots/gallery.jpg" alt="Backgrounds gallery" width="100%"> | <img src="docs/screenshots/relax.jpg" alt="Relaxing scenes" width="100%"> |
@@ -67,34 +71,37 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 | <img src="docs/screenshots/mixer.jpg" alt="Sound mixer" width="100%"> | <img src="docs/screenshots/sleep.jpg" alt="Calm sleep" width="100%"> |
 | **Sound mixer**: rain, thunder, waves, streams and more, up to five at once | **Calm sleep**: a timer that lowers the sound and dims the screen |
 
-## What's new
-- **Backgrounds gallery** in three tabs: photos, live wallpapers and relaxing scenes. Photos are downloaded only when you pick them.
-- **Your own photos:** send them from your phone, or pick them from the TV or a USB stick.
-- **Random mix**, changing every 1, 5, 15, 30 or 60 minutes.
-- **Live wallpaper:** a fireplace.
-- **Relaxing scenes** with their own sound, your mix, Quran radio, a reciter, nature sounds or silence.
-- **Sound mixer** and **calm sleep**.
-- **Weather** with icons and a week's forecast.
-- A tidier **control centre** that shows the Wi-Fi network's name, simpler profile icons and a centred screensaver.
+## What's new in 0.9.5
+- **The Mushaf** inside the launcher: pages laid out as the Madinah Mushaf, turning like a book, an index of surahs and juz, six paper themes and a bookmark.
+- **Ayah-by-ayah recitation** by six reciters, with repeat for memorising.
+- **Tafsir** beside the page: Al-Muyassar or Al-Mukhtasar.
+- **A notice when a new version is out**, on the home screen and in the control centre (from this version on).
+- **Limits per profile:** choose what a child may open, what asks for the PIN and what they never see.
+- **Backup:** save your settings and bring them back, or move them to another TV.
+- **App search** with a keyboard made for the remote, Arabic included.
+- **Scenes:** one press for sleep, Quran, cinema or guests.
+- **Your own backgrounds:** sets you pick photo by photo, and your own video as a live wallpaper.
+- **Settings** put in order, with related things side by side.
 
 ## What you get
 
 | | |
 |---|---|
+| 📖 **The Mushaf** | Reading, index, ayah-by-ayah recitation and tafsir, all with the remote. |
 | 🕌 **Prayer & adhkar** | Times for your city, the Madinah adhan, a reminder before it, iqama. Morning and evening adhkar, and light salawat and tasbeeh reminders that stay out of the way while media plays. |
 | 🖼️ **Backgrounds** | Photo library, live wallpaper, your own photos, random mix. |
 | 🎧 **Relax and sleep** | Scenes, a sound mixer and a sleep timer. |
 | 🌙 **Screensaver** | Starts after a time you choose, with nature, Quran or radio sound, and ends by itself. |
 | ⛅ **Weather** | Now and the week ahead. |
 | 📱 **Phone remote** | A page on your home network with a pairing code: arrows, OK, back, home, and sending photos. |
-| 🔄 **In-app updates** | Settings, Developer, Update. |
+| 🔄 **In-app updates** | Settings, Updates. |
 | 🧰 **TV setup** | Permissions, default home, arrows service, faster animations and turning unwanted apps off (reversible), all from the TV. |
 | 🧒 **Profiles and locks** | Profiles, parental control, locked and hidden apps. |
 | 🕐 **Clock and language** | 12 / 24-hour clock, Arabic and English. |
 
 > **Permissions you may be asked for:** *location*, only so Android lets Sidra show your Wi-Fi network's name; *photos*, only when you open the page that adds photos from the TV. Both are optional.
 
-<p align="center"><img src="docs/screenshots/apps.jpg" alt="All apps" width="420"> <img src="docs/screenshots/dev.jpg" alt="Developer card" width="420"></p>
+<p align="center"><img src="docs/screenshots/dev.jpg" alt="Developer card" width="420"></p>
 
 ## Build
 ```

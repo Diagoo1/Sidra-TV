@@ -32,6 +32,29 @@ import java.util.concurrent.Executors;
  */
 public class MainActivity extends Activity {
     private static final int W = 1280, H = 720;
+    /** small, medium, large: how many apps in the dock and their size, then the same for the rows under it */
+    private static final int[][] SIZES = {
+        //  dock: count, width, height, shelf  |  rows: per row, width, height, gap  |  dock gap
+        {6, 170, 96, 132, 7, 146, 82, 24, 26},
+        {5, 203, 114, 150, 6, 170, 96, 28, 28},
+        {4, 240, 135, 171, 5, 208, 117, 32, 32},
+    };
+    private int perRow = 6;
+
+    private void tidy() {
+        if (DeviceStatus.openTvCleaner(this)) return;
+        DeviceStatus.clean(this);
+        Toast.makeText(this, L.ar(this) ? "تم التنظيف" : "Cleaned", Toast.LENGTH_SHORT).show();
+        pollStatus();
+    }
+
+    private int[] sizes() {
+        String s = Prefs.get(this, "tiles", "m");
+        return SIZES[s.equals("s") ? 0 : s.equals("l") ? 2 : 1];
+    }
+    private final java.util.List<AppTile> gridTiles = new java.util.ArrayList<>();
+    private LinearLayout recentBox;
+    private String builtRecent = "";
 
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -44,7 +67,7 @@ public class MainActivity extends Activity {
     private CardsRow cards;
     private FrameLayout page;
     private LinearLayout content;
-    private ScrollView scroll;
+    private GlideScroll scroll;
     private WeatherIcon wxIcon;
     private TextView wxTemp, wxDetail;
     private TextView greeting, weatherLine, sunLine, time, period, date, banner, dockLabel, cpuV, ramV, diskV;
@@ -75,6 +98,7 @@ public class MainActivity extends Activity {
         ar = L.ar(this);
         builtLang = L.lang(this);
         builtRev = Prefs.rev(this);
+        Glass.paint(this);
 
         FrameLayout root = new FrameLayout(this);
         rootView = root;
@@ -99,7 +123,7 @@ public class MainActivity extends Activity {
         };
         veil.setAlpha(0f);
         root.addView(veil, new FrameLayout.LayoutParams(-1, -1));
-        scroll = new ScrollView(this);
+        scroll = new GlideScroll(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         content = new LinearLayout(this);
@@ -117,10 +141,10 @@ public class MainActivity extends Activity {
         cards = new CardsRow(this, backdrop);
         buildPage();
         buildApps();
-        if (Prefs.on(this, "quick")) {
+        if (show("quick")) {
             control = new ControlLayer(this, backdrop, new ControlLayer.Host() {
                 @Override public void blockContent(boolean block) { if (nowBar != null) nowBar.hold(block); scroll.setDescendantFocusability(block ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_AFTER_DESCENDANTS); scroll.animate().alpha(block ? 0f : 1f).setDuration(220).start(); }
-                @Override public void clean() { DeviceStatus.clean(MainActivity.this); Toast.makeText(MainActivity.this, ar ? "تم التنظيف" : "Cleaned", Toast.LENGTH_SHORT).show(); pollStatus(); }
+                @Override public void clean() { tidy(); }
                 @Override public void profileChanged() { recreate(); }
             });
             root.addView(control, new FrameLayout.LayoutParams(-1, -1));
@@ -173,38 +197,49 @@ public class MainActivity extends Activity {
         return v;
     }
 
+    /** what is on the home: the person's choices, or for guests only the time, the date and the weather */
+    private boolean show(String key) {
+        if (!Scenes.guests(this)) return Prefs.on(this, key);
+        return key.equals("quick") || key.equals("greeting") || key.equals("clock") || key.equals("date") || key.equals("weather");
+    }
+
     private void buildPage() {
         content.removeAllViews();
         page = new FrameLayout(this);
         page.setClipChildren(false);
 
-        if (Prefs.on(this, "banner")) {
+        if (show("banner")) {
             banner = text(13, 0xFF1B1710, Fonts.medium(this));
             banner.setGravity(Gravity.CENTER);
-            banner.setBackgroundColor(0xCCD9B25F);
+            banner.setBackgroundColor(Glass.tone(0xCC));
             banner.setVisibility(View.GONE);
             place(page, banner, 0, 0, W, 26);
         } else banner = null;
 
-        // right-hand column, read from the top: a small greeting, the clock (the biggest thing on the screen), the date,
-        // and under them the weather in a glass capsule as wide as the device card below it
-        float colX = 960, colW = 270;
-        if (Prefs.on(this, "greeting")) {
+        // right-hand column, read from the top: the greeting, the clock (the biggest thing on the screen), the date, the weather
+        // card and the device card. All five share the cards' edges (995, 249 wide), and the words sit centred over them
+        float colX = 995, colW = 249;
+        if (show("greeting")) {
             LinearLayout g = new LinearLayout(this);
             g.setLayoutDirection(L.dir(this));
-            g.setGravity(Gravity.CENTER_VERTICAL);
-            greeting = text(15, Glass.GOLD, Fonts.medium(this));
+            g.setGravity(Gravity.CENTER);
+            greeting = text(18, Glass.GOLD, Fonts.medium(this));
+            greeting.setIncludeFontPadding(true);   // room under the line for the tails of ق ي ر
+            greeting.setSingleLine(true);
+            greeting.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            greeting.setMaxWidth(px(218));
             lift(greeting);
             g.addView(greeting);
-            wifi = icon(R.drawable.ic_wifi, 14, Glass.GOLD);
-            ((LinearLayout.LayoutParams) wifi.getLayoutParams()).setMarginStart(px(8));
+            wifi = icon(R.drawable.ic_wifi, 16, Glass.GOLD);
+            ((LinearLayout.LayoutParams) wifi.getLayoutParams()).setMarginStart(px(9));
+            wifi.setTranslationY(px(1.5f));   // Arabic sits low in its line: the sign comes down to meet it
             g.addView(wifi);
-            place(page, g, colX, 22, colW, 22);
+            place(page, g, colX, 16, colW, 34);
         }
-        if (Prefs.on(this, "clock")) {
+        if (show("clock")) {
             LinearLayout row = new LinearLayout(this);
             row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            row.setGravity((ar ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM);
+            row.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
             row.setClipChildren(false);
             time = text(84, 0xFFFFFFFF, Fonts.bold(this));
             time.setShadowLayer(px(14), 0, px(3), 0x8C000000);
@@ -213,69 +248,79 @@ public class MainActivity extends Activity {
             period.setPadding(ar ? 0 : px(8), 0, ar ? px(8) : 0, px(14));
             if (ar) { row.addView(period); row.addView(time); }
             else { row.addView(time); row.addView(period); }
-            place(page, row, colX - 20, 39, colW + 20, 108);
+            place(page, row, colX - 10, 36, colW + 20, 108);
         }
-        if (Prefs.on(this, "date")) {
-            date = text(13, Glass.TEXT, Fonts.medium(this));
-            date.setGravity(Gravity.START);
+        if (show("date")) {
+            date = text(16, Glass.TEXT, Fonts.medium(this));
+            date.setGravity(Gravity.CENTER);
+            date.setSingleLine(true);
+            date.setAutoSizeTextTypeUniformWithConfiguration(px(11), px(16), 1, android.util.TypedValue.COMPLEX_UNIT_PX);   // a long month name shrinks instead of being cut
             lift(date);
-            place(page, date, colX - 40, 150, colW + 40, -1);
+            place(page, date, colX, 140, colW, 30);
         }
         wxIcon = null;
         wxTemp = null;
         wxDetail = null;
         weatherLine = null;
         sunLine = null;
-        if (Prefs.on(this, "weather") && Weather.pictures(this)) {
-            // straight on the photo like the clock above it, lined up on the same edge: the words, the temperature, the picture
-            LinearLayout wx = new LinearLayout(this);
-            wx.setLayoutDirection(L.dir(this));
-            wx.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        if (show("weather") && Weather.pictures(this)) {
+            // a glass card like the device card under it: same edges, same corners, same glass
+            final GlassCard wx = glass(18);
+            wx.setGravity(Gravity.CENTER_VERTICAL);
+            wx.setPadding(px(14), px(4), px(10), px(4));
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
-            weatherLine = text(12, Glass.TEXT, Fonts.medium(this));
+            // two lines, with air around them; the sun's times are on the weather page
+            weatherLine = text(14, Glass.TEXT, Fonts.medium(this));
             wxDetail = text(10.5f, Glass.SUB, Fonts.regular(this));
-            sunLine = text(10.5f, Glass.SUB, Fonts.regular(this));
-            for (TextView t : new TextView[] {weatherLine, wxDetail, sunLine}) {
+            for (TextView t : new TextView[] {weatherLine, wxDetail}) {
                 t.setSingleLine(true);
                 t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                t.setMaxWidth(px(190));
                 t.setGravity(Gravity.START);
-                lift(t);
-                col.addView(t, new LinearLayout.LayoutParams(-2, -2));
+                col.addView(t, new LinearLayout.LayoutParams(-1, -2));
             }
-            wx.addView(col, new LinearLayout.LayoutParams(-2, -2));
-            wxTemp = text(25, Glass.TEXT, Fonts.bold(this));
-            lift(wxTemp);
+            wx.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+            wxTemp = text(24, Glass.TEXT, Fonts.bold(this));
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-            tl.setMarginStart(px(14));
+            tl.setMarginStart(px(6));
             tl.setMarginEnd(px(4));
             wx.addView(wxTemp, tl);
             wxIcon = new WeatherIcon(this);
-            wx.addView(wxIcon, new LinearLayout.LayoutParams(px(46), px(46)));
-            place(page, wx, colX - 40, 176, colW + 40, 66);
-        } else if (Prefs.on(this, "weather")) {
+            wx.addView(wxIcon, new LinearLayout.LayoutParams(px(40), px(40)));
+            opensWeather(wx);
+            place(page, wx, 995, 178, 249, 69);
+        } else if (show("weather")) {
             weatherLine = text(12, Glass.SUB, Fonts.regular(this));
             weatherLine.setGravity(Gravity.START);
             lift(weatherLine);
-            place(page, weatherLine, colX - 40, 192, colW + 40, -1);
+            weatherLine.setGravity(Gravity.CENTER_HORIZONTAL);
+            place(page, weatherLine, colX, 188, colW, -1);
             sunLine = text(12, Glass.SUB, Fonts.regular(this));
             sunLine.setGravity(Gravity.START);
             lift(sunLine);
+            sunLine.setGravity(Gravity.CENTER_HORIZONTAL);
             place(page, sunLine, colX, 214, colW, -1);
         }
 
         // cards
-        boolean p = Prefs.on(this, "prayer"), v = Prefs.on(this, "verse"), a = Prefs.on(this, "adhkar");
+        boolean p = show("prayer"), v = show("verse"), a = show("adhkar");
         // the two top cards are one size and one line; the adhkar card spans both under them
         boolean both = v && p;
         float cw = both ? 366 : 747;
-        if (v) place(page, cards.verseBox, 48, 85, cw, 150);
-        if (p) place(page, cards.prayerBox, v ? 429 : 48, 85, cw, 150);
-        if (a) place(page, cards.dhikrBox, 48, 251, 747, 166);
+        // the person's order: the adhkar above or under the pair, and the pair either way round
+        int order = 0;
+        try { order = Integer.parseInt(Prefs.get(this, "cards_order", "0")); } catch (NumberFormatException ignored) { }
+        boolean dhikrFirst = a && (order & 2) != 0, swap = both && (order & 1) != 0;
+        float pairY = dhikrFirst ? 267 : 85;
+        if (v) {
+            place(page, cards.verseBox, swap ? 429 : 48, pairY, cw, 150);
+            opensMushaf(cards.verseBox);
+        }
+        if (p) place(page, cards.prayerBox, v && !swap ? 429 : 48, pairY, cw, 150);
+        if (a) place(page, cards.dhikrBox, 48, dhikrFirst ? 85 : 251, 747, 166);
 
         // device status
-        if (Prefs.on(this, "device")) {
+        if (show("device")) {
             GlassCard card = glass(18);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(px(14), px(12), px(14), px(12));
@@ -287,14 +332,12 @@ public class MainActivity extends Activity {
             TextView clean = text(14, 0xFF1B1710, Fonts.medium(this));
             clean.setText(ar ? "تنظيف" : "Clean");
             clean.setGravity(Gravity.CENTER);
-            clean.setBackground(Glass.fill(0xFFD9CDA8, px(10)));
+            clean.setBackground(Glass.fill(Glass.SOFT, px(10)));
             clean.setFocusable(true);
             clean.setClickable(true);
-            clean.setOnFocusChangeListener((x, f) -> clean.setBackground(Glass.fill(f ? 0xFFFFFFFF : 0xFFD9CDA8, px(10))));
+            clean.setOnFocusChangeListener((x, f) -> clean.setBackground(Glass.fill(f ? 0xFFFFFFFF : Glass.SOFT, px(10))));
             clean.setOnClickListener(x -> {
-                DeviceStatus.clean(this);
-                Toast.makeText(this, ar ? "تم التنظيف" : "Cleaned", Toast.LENGTH_SHORT).show();
-                pollStatus();
+                tidy();
             });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, px(34));
             cl.topMargin = px(10);
@@ -303,17 +346,18 @@ public class MainActivity extends Activity {
         }
 
         // dock
-        if (Prefs.on(this, "dock")) {
+        if (show("dock")) {
             dockLabel = text(15, Glass.TEXT, Fonts.medium(this));
             dockLabel.setGravity(Gravity.CENTER_HORIZONTAL);
             dockLabel.setAlpha(0f);
-            place(page, dockLabel, 85, 480, 1110, -1);
+            float shelfH = sizes()[3], shelfY = 660 - shelfH;
+            place(page, dockLabel, 85, shelfY - 25, 1110, -1);
             GlassCard shelf = glass(26);
             shelf.setGravity(Gravity.CENTER);
             shelf.setClipChildren(false);
             shelf.setClipToPadding(false);
             dock = shelf;
-            place(page, dock, 85, 505, 1110, 148);
+            place(page, dock, 85, shelfY, 1110, shelfH);
         } else dock = null;
 
         content.addView(page, new LinearLayout.LayoutParams(-1, px(H)));
@@ -354,16 +398,27 @@ public class MainActivity extends Activity {
     }
 
     private void buildApps() {
+        if (Scenes.guests(this)) { gridTiles.clear(); allLabel = null; recentBox = null; return; }   // no apps while guests are here
         List<AppRepo.App> apps = AppRepo.load(this, false);
-        int tw = px(203), th = px(114), gap = px(16);
+        int[] size = sizes();
+        perRow = size[4];
+        int tw = px(size[1]), th = px(size[2]), gap = px(size[8]);
         if (dock != null) {
             dock.removeAllViews();
-            List<AppRepo.App> fav = AppRepo.favourites(this, apps, 5);
+            List<AppRepo.App> fav = AppRepo.favourites(this, apps, size[0]);
+            if (fav.size() > size[0]) fav = fav.subList(0, size[0]);   // bigger tiles, fewer places; the rest are kept for later
+            // the shelf is only as wide as what stands on it, with the same room at both ends, in the middle of the screen
+            int n0 = fav.size();
+            FrameLayout.LayoutParams shelf = (FrameLayout.LayoutParams) dock.getLayoutParams();
+            shelf.width = n0 * tw + Math.max(0, n0 - 1) * gap + 2 * px(22);
+            shelf.leftMargin = (px(W) - shelf.width) / 2;
+            dock.setLayoutParams(shelf);
+            dock.setVisibility(n0 == 0 ? View.GONE : View.VISIBLE);
             for (int i = 0; i < fav.size(); i++) {
                 final AppTile t = tile(fav.get(i), tw, th, i == fav.size() - 1 ? 0 : gap);
                 t.setOnFocusChangeListener((v, f) -> {
                     t.focused(f);
-                    if (f) scroll.smoothScrollTo(0, 0);
+                    if (f) scroll.glide(0);
                     if (f && dockLabel != null) {
                         dockLabel.setText(t.app.label);
                         final View tv = t; dock.post(() -> dockLabel.setTranslationX(tv.getLeft() + tv.getWidth() / 2f - dock.getWidth() / 2f));
@@ -375,11 +430,39 @@ public class MainActivity extends Activity {
         }
         TextView all = text(16, Glass.SUB, Fonts.medium(this));
         all.setText(ar ? "كل التطبيقات" : "All apps");
-        all.setPadding(px(52), px(10), px(52), px(10));
-        all.setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
-        allLabel = all;
-        content.addView(all, new LinearLayout.LayoutParams(-1, -2));
-        int perRow = 6, tw2 = px(170), th2 = px(96);
+        LinearLayout head = new LinearLayout(this);
+        head.setLayoutDirection(L.dir(this));
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(px(52), px(6), px(52), px(6));
+        head.addView(all, new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView find = text(14, Glass.TEXT, Fonts.medium(this));
+        find.setText(ar ? "بحث" : "Search");
+        find.setCompoundDrawablePadding(px(8));
+        find.setGravity(Gravity.CENTER_VERTICAL);
+        find.setPadding(px(18), px(7), px(20), px(8));
+        final android.graphics.drawable.Drawable glassIcon = getDrawable(R.drawable.ic_search).mutate();
+        glassIcon.setBounds(0, 0, px(18), px(18));
+        find.setCompoundDrawablesRelative(glassIcon, null, null, null);
+        find.setFocusable(true);
+        find.setClickable(true);
+        final java.util.function.Consumer<Boolean> paint = f -> {
+            find.setBackground(Glass.fill(f ? 0xFFFFFFFF : 0x24FFFFFF, px(20)));
+            find.setTextColor(f ? 0xFF1B1710 : Glass.TEXT);
+            glassIcon.setTint(f ? 0xFF1B1710 : Glass.TEXT);
+        };
+        paint.accept(false);
+        find.setOnFocusChangeListener((v, f) -> { paint.accept(f); if (f) scroll.glide(allLabel.getTop() - px(36)); });
+        find.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
+        head.addView(find);
+        allLabel = head;
+        recentBox = new LinearLayout(this);
+        recentBox.setOrientation(LinearLayout.VERTICAL);
+        recentBox.setClipChildren(false);
+        content.addView(recentBox, new LinearLayout.LayoutParams(-1, -2));
+        fillRecent(apps);
+        content.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        gridTiles.clear();
+        int tw2 = px(size[5]), th2 = px(size[6]);
         LinearLayout row = null;
         int n = 0;
         for (AppRepo.App a : apps) {
@@ -391,11 +474,39 @@ public class MainActivity extends Activity {
                 row.setPadding(px(52), px(14), px(52), px(26));
                 content.addView(row, new LinearLayout.LayoutParams(-1, -2));
             }
-            final AppTile gt = tile(a, tw2, th2, px(28));
-            if (n < perRow) gt.setOnFocusChangeListener((v, f) -> { gt.focused(f); if (f) scroll.smoothScrollTo(0, allLabel.getTop() - px(36)); });   // coming down from the dock opens the whole page at once
+            final AppTile gt = tile(a, tw2, th2, px(size[7]));
+            gridTiles.add(gt);
+            if (n < perRow) gt.setOnFocusChangeListener((v, f) -> { gt.focused(f); if (f) scroll.glide(allLabel.getTop() - px(36)); });   // coming down from the dock opens the whole page at once
             row.addView(gt);
             n++;
         }
+    }
+
+    /** one row of what was opened last, above all the apps; gone when it is switched off or there is nothing yet */
+    private void fillRecent(java.util.List<AppRepo.App> apps) {
+        if (recentBox == null) return;
+        recentBox.removeAllViews();
+        builtRecent = android.text.TextUtils.join(",", Prefs.recent(this));
+        if (!Prefs.on(this, "recent")) return;
+        java.util.List<AppRepo.App> found = new java.util.ArrayList<>();
+        for (String pkg : Prefs.recent(this)) for (AppRepo.App a : apps) if (a.pkg.equals(pkg) && found.size() < perRow) found.add(a);
+        if (found.isEmpty()) return;
+        TextView label = text(18, Glass.SUB, Fonts.medium(this));
+        label.setText(ar ? "المستخدمة مؤخراً" : "Recently used");
+        label.setGravity(Gravity.START);
+        label.setPadding(px(52), px(10), px(52), 0);
+        recentBox.addView(label, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout row = new LinearLayout(this);
+        row.setLayoutDirection(L.dir(this));
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        row.setPadding(px(52), px(14), px(52), px(22));
+        for (AppRepo.App a : found) {
+            final AppTile t = tile(a, px(sizes()[5]), px(sizes()[6]), px(sizes()[7]));
+            t.setOnFocusChangeListener((v, f) -> { t.focused(f); if (f) scroll.glide(recentBox.getTop() - px(24)); });
+            row.addView(t);
+        }
+        recentBox.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private AppTile tile(final AppRepo.App a, int w, int h, int endMargin) {
@@ -405,8 +516,9 @@ public class MainActivity extends Activity {
         lp.setMarginEnd(endMargin);
         t.setLayoutParams(lp);
         t.setOnClickListener(v -> {
-            Runnable go = () -> { try { startActivity(a.pkg.equals(getPackageName()) ? new Intent(this, SettingsActivity.class) : a.launch()); } catch (RuntimeException ignored) { } };
-            if (Guard.isLocked(this, a.pkg)) Guard.ask(this, go); else go.run();
+            // the settings ask for the PIN themselves
+            if (a.pkg.equals(getPackageName())) startActivity(new Intent(this, SettingsActivity.class));
+            else Guard.open(this, a.pkg, a.launch());
         });
         t.setLongClickable(true);
         t.setOnLongClickListener(v -> { appMenu(a); return true; });
@@ -440,7 +552,14 @@ public class MainActivity extends Activity {
     }
 
     private void appMenu(final AppRepo.App app) {
-        final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        final View from = getCurrentFocus();
+        // a locked app, or a profile that may not rearrange things: the PIN comes before the menu
+        if (Guard.hasPin(this) && (!Guard.mayEdit(this, Prefs.profile(this)) || Guard.isLocked(this, app.pkg))) Guard.ask(this, () -> showMenu(app, from, true));
+        else showMenu(app, from, false);
+    }
+
+    /** the glass sheet both the menu and the details use: the app's picture and name on top */
+    private LinearLayout sheet(AppRepo.App app, android.app.Dialog dlg, float width) {
         FrameLayout shade = new FrameLayout(this);
         shade.setLayoutDirection(L.dir(this));
         shade.setBackgroundColor(0x99000000);
@@ -472,45 +591,135 @@ public class MainActivity extends Activity {
         rl.topMargin = px(12);
         head.addView(rule, rl);
         box.addView(head);
+        shade.addView(box, new FrameLayout.LayoutParams(px(width), -2, Gravity.CENTER));
+        dlg.setContentView(shade);
+        return box;
+    }
 
+    /** @param trusted the PIN was already typed to get here */
+    private void showMenu(final AppRepo.App app, final View from, final boolean trusted) {
+        final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        final LinearLayout box = sheet(app, dlg, 330);
         List<AppRepo.App> all = AppRepo.load(this, false);
         final List<String> favs = new java.util.ArrayList<>();
-        for (AppRepo.App a : AppRepo.favourites(this, all, 5)) favs.add(a.pkg);
-        final int at = favs.indexOf(app.pkg);
+        final int places = sizes()[0];
+        for (AppRepo.App a : AppRepo.favourites(this, all, places)) favs.add(a.pkg);
+        final boolean inDock = from != null && dock != null && from.getParent() == dock;
         final boolean user = isUserApp(app.pkg);
-        View first = null;
-        if (at < 0) {
-            if (favs.size() < 5) first = menuRow(box, dlg, R.drawable.ic_plus, ar ? "إضافة إلى الدوك" : "Add to the dock", () -> { favs.add(app.pkg); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
-            else first = menuRow(box, dlg, R.drawable.ic_plus, ar ? "استبدال آخر تطبيق في الدوك" : "Replace the last dock app", () -> { favs.set(4, app.pkg); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
-        } else {
-            first = menuRow(box, dlg, R.drawable.ic_remove, ar ? "إزالة من الدوك" : "Remove from the dock", () -> { favs.remove(app.pkg); Prefs.setFavourites(this, favs); refreshHome(null); });
-            if (at > 0) menuRow(box, dlg, ar ? R.drawable.ic_arrow_r : R.drawable.ic_arrow_l, ar ? "تحريك لليمين" : "Move earlier", () -> { java.util.Collections.swap(favs, at, at - 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
-            if (at < favs.size() - 1) menuRow(box, dlg, ar ? R.drawable.ic_arrow_l : R.drawable.ic_arrow_r, ar ? "تحريك لليسار" : "Move later", () -> { java.util.Collections.swap(favs, at, at + 1); Prefs.setFavourites(this, favs); refreshHome(app.pkg); });
-        }
-        if (Guard.hasPin(this)) {
-            final boolean lk = Guard.isLocked(this, app.pkg);
-            menuRow(box, dlg, R.drawable.ic_lock, lk ? (ar ? "فتح القفل" : "Unlock this app") : (ar ? "قفل التطبيق بالرمز" : "Lock with the PIN"), () -> {
-                if (lk) Guard.ask(this, () -> Guard.setLocked(this, app.pkg, false)); else Guard.setLocked(this, app.pkg, true);
+        View first = from instanceof AppTile && (gridTiles.contains(from) || inDock) ? menuRow(box, dlg, R.drawable.ic_shuffle, ar ? "نقل" : "Move", () -> startMove((AppTile) from)) : null;
+        View dockRow;
+        if (favs.subList(0, Math.min(places, favs.size())).contains(app.pkg)) dockRow = menuRow(box, dlg, R.drawable.ic_remove, ar ? "إزالة من الدوك" : "Remove from the dock", () -> { favs.remove(app.pkg); Prefs.setFavourites(this, favs); refreshHome(inDock ? null : app.pkg); });
+        else dockRow = menuRow(box, dlg, R.drawable.ic_plus, favs.size() < places ? (ar ? "إضافة إلى الدوك" : "Add to the dock") : (ar ? "استبدال آخر تطبيق في الدوك" : "Replace the last dock app"), () -> {
+            favs.remove(app.pkg);   // it may be waiting past the last place
+            if (favs.size() < places) favs.add(app.pkg); else favs.set(places - 1, app.pkg);
+            Prefs.setFavourites(this, favs);
+            refreshHome(app.pkg);
+        });
+        if (first == null) first = dockRow;
+        if (!app.pkg.equals(getPackageName())) {
+            final boolean lk = Guard.hasPin(this) && Guard.locked(this).contains(app.pkg);
+            menuRow(box, dlg, R.drawable.ic_lock, lk ? (ar ? "فتح القفل" : "Unlock") : (ar ? "قفل بالرمز" : "Lock with a PIN"), () -> {
+                Runnable lock = () -> { Guard.setLocked(this, app.pkg, !lk); Toast.makeText(this, lk ? (ar ? "فُتح القفل" : "Unlocked") : (ar ? "صار يطلب الرمز" : "It now asks for the PIN"), Toast.LENGTH_SHORT).show(); };
+                if (!Guard.hasPin(this)) Guard.create(this, pin -> { Guard.setPin(this, pin); lock.run(); });
+                else if (lk && !trusted) Guard.ask(this, lock);
+                else lock.run();
             });
         }
-        menuRow(box, dlg, R.drawable.ic_h_hide, ar ? "إخفاء من القائمة" : "Hide from the list", () -> {
+        menuRow(box, dlg, R.drawable.ic_h_info2, ar ? "معلومات التطبيق" : "App details", () -> showInfo(app, trusted));
+        menuRow(box, dlg, R.drawable.ic_h_hide, ar ? "إخفاء من القائمة" : "Hide from the list", () -> guarded(trusted, () -> {
             java.util.Set<String> h = Prefs.hidden(this);
             h.add(app.pkg);
             Prefs.setHidden(this, h);
             favs.remove(app.pkg);
             Prefs.setFavourites(this, favs);
             refreshHome(null);
-        });
-        menuRow(box, dlg, R.drawable.ic_h_info2, ar ? "تفاصيل التطبيق" : "App info", () -> {
-            try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + app.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
-        });
-        if (user) menuRow(box, dlg, R.drawable.ic_bin, ar ? "إلغاء التثبيت" : "Uninstall", () -> {
+        }));
+        if (user && !app.pkg.equals(getPackageName())) menuRow(box, dlg, R.drawable.ic_bin, ar ? "إلغاء التثبيت" : "Uninstall", () -> guarded(trusted, () -> {
             try { startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + app.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
-        });
-        shade.addView(box, new FrameLayout.LayoutParams(px(330), -2, Gravity.CENTER));
-        dlg.setContentView(shade);
+        }));
         dlg.show();
-        if (first != null) first.requestFocus();
+        first.requestFocus();
+    }
+
+    private void guarded(boolean trusted, Runnable r) { if (trusted) r.run(); else Guard.ask(this, r); }
+
+    private void showInfo(final AppRepo.App app, final boolean trusted) {
+        final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        final LinearLayout box = sheet(app, dlg, 420);
+        try {
+            android.content.pm.PackageInfo p = getPackageManager().getPackageInfo(app.pkg, 0);
+            android.content.pm.ApplicationInfo ai = p.applicationInfo;
+            long bytes = new java.io.File(ai.sourceDir).length();
+            if (ai.splitSourceDirs != null) for (String s : ai.splitSourceDirs) bytes += new java.io.File(s).length();
+            java.text.DateFormat day = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, new java.util.Locale(ar ? "ar" : "en"));
+            infoRow(box, ar ? "الإصدار" : "Version", String.valueOf(p.versionName));
+            infoRow(box, ar ? "حجم التطبيق" : "App size", L.digits(this, String.valueOf(Math.max(1, Math.round(bytes / 1048576f)))) + (ar ? " م.ب" : " MB"));
+            infoRow(box, ar ? "تاريخ التثبيت" : "Installed", day.format(new java.util.Date(p.firstInstallTime)));
+            infoRow(box, ar ? "آخر تحديث" : "Updated", day.format(new java.util.Date(p.lastUpdateTime)));
+            infoRow(box, ar ? "النوع" : "Kind", (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 ? (ar ? "من التلفزيون" : "Came with the TV") : (ar ? "أضفته أنت" : "Added by you"));
+            infoRow(box, ar ? "المعرّف" : "Package", app.pkg);
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        View first = menuRow(box, dlg, R.drawable.ic_h_gear2, ar ? "الأذونات والتخزين" : "Permissions and storage", () -> guarded(trusted, () -> {
+            try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + app.pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
+        }));
+        dlg.show();
+        first.requestFocus();
+    }
+
+    private void infoRow(LinearLayout into, String name, String value) {
+        LinearLayout r = new LinearLayout(this);
+        r.setLayoutDirection(L.dir(this));
+        r.setPadding(px(16), px(5), px(16), px(5));
+        TextView n = text(13, Glass.SUB, Fonts.regular(this));
+        n.setText(name);
+        r.addView(n);
+        TextView v = text(13, Glass.TEXT, Fonts.medium(this));
+        v.setText(value);
+        v.setGravity(Gravity.END);
+        v.setSingleLine(true);
+        v.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(0, -2, 1f);
+        vl.setMarginStart(px(16));
+        r.addView(v, vl);
+        into.addView(r, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    // ---------- carrying an app to a new place ----------
+
+    private Mover mover;
+    private TextView moveHint;
+
+    private void startMove(final AppTile held) {
+        final boolean inDock = dock != null && held.getParent() == dock;
+        final List<AppTile> tiles = new java.util.ArrayList<>();
+        if (inDock) for (int i = 0; i < dock.getChildCount(); i++) tiles.add((AppTile) dock.getChildAt(i));
+        else tiles.addAll(gridTiles);
+        if (!tiles.contains(held)) return;
+        held.requestFocus();
+        content.setClipChildren(false);
+        if (dockLabel != null) dockLabel.setAlpha(0f);
+        moveHint = text(15, 0xFF1B1710, Fonts.medium(this));
+        moveHint.setText(ar ? "حرّك بالأسهم  ·  OK للتثبيت  ·  رجوع للإلغاء" : "Arrows move  ·  OK sets it down  ·  Back cancels");
+        moveHint.setPadding(px(22), px(9), px(22), px(10));
+        moveHint.setBackground(Glass.fill(0xF2FFFFFF, px(22)));
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        at.bottomMargin = px(18);
+        rootView.addView(moveHint, at);
+        mover = new Mover(content, tiles, held, inDock ? 0 : perRow, ar, order -> {
+            mover = null;
+            rootView.removeView(moveHint);
+            if (order == null) { held.requestFocus(); return; }
+            if (inDock) {   // those that do not fit at this size stay saved after the ones on screen
+                java.util.List<String> whole = new java.util.ArrayList<>(order);
+                for (String p : Prefs.favourites(this)) if (!whole.contains(p)) whole.add(p);
+                Prefs.setFavourites(this, whole);
+            } else Prefs.put(this, "order", android.text.TextUtils.join(",", order));
+            refreshHome(null);
+            content.post(() -> {
+                if (inDock) { View v = findTile(dock, held.app.pkg); if (v != null) v.requestFocus(); }
+                else for (AppTile t : gridTiles) if (t.app.pkg.equals(held.app.pkg)) t.requestFocus();
+            });
+        }, slot -> scroll.glide(inDock ? 0 : slot.centerY() - scroll.getHeight() / 2));
     }
 
     private boolean isUserApp(String pkg) {
@@ -566,11 +775,46 @@ public class MainActivity extends Activity {
         if (date != null) date.setText(Dates.gregorian(this, now) + (ar ? " – " : " – ") + Dates.hijri(this, now));
         if (greeting != null) {
             boolean fri = Modes.friday(this), ram = Modes.ramadan(this);
-            if (fri && ram) greeting.setText(ar ? "جمعة رمضانية مباركة" : "Blessed Ramadan Friday");
-            else if (fri) greeting.setText(ar ? "جمعة مباركة" : "Blessed Friday");
-            else if (ram) greeting.setText(ar ? "رمضان كريم" : "Ramadan Kareem");
-            else greeting.setText(Dates.morning(now) ? R.string.good_morning : R.string.good_evening);
+            String hello;
+            if (fri && ram) hello = ar ? "جمعة رمضانية مباركة" : "Blessed Ramadan Friday";
+            else if (fri) hello = ar ? "جمعة مباركة" : "Blessed Friday";
+            else if (ram) hello = ar ? "رمضان كريم" : "Ramadan Kareem";
+            else hello = getString(Dates.morning(now) ? R.string.good_morning : R.string.good_evening);
+            greeting.setText(Scenes.guests(this) ? hello : Prefs.greet(this, hello));
         }
+    }
+
+    /** pressing the verse opens the Mushaf where the reading stopped; it takes the remote the way the weather does */
+    private void opensMushaf(final GlassCard v) {
+        v.setFocusable(true);
+        v.setClickable(true);
+        final android.graphics.drawable.Drawable rim = Glass.frame(px(18), px(5));
+        v.setOnFocusChangeListener((x, f) -> {
+            v.setForeground(f ? rim : null);
+            v.lift(f);
+            cards.mushafFocus(f);
+            v.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(160).start();
+        });
+        v.setOnClickListener(x -> startActivity(new Intent(this, MushafActivity.class)));
+    }
+
+    /** pressing the weather opens its own page; focused, it rises a little inside a glass frame */
+    private void opensWeather(final GlassCard v) {
+        v.setFocusable(true);
+        v.setClickable(true);
+        final android.graphics.drawable.Drawable rim = Glass.frame(px(18), px(5));
+        v.setOnFocusChangeListener((x, f) -> {
+            v.setForeground(f ? rim : null);
+            v.lift(f);
+            v.animate().scaleX(f ? 1.05f : 1f).scaleY(f ? 1.05f : 1f).setDuration(160).start();
+        });
+        v.setOnClickListener(x -> startActivity(new Intent(this, WeatherActivity.class)));
+        // above the weather there is only the corner button, far to the other side: take the remote there
+        v.setOnKeyListener((x, key, e) -> {
+            if (key != android.view.KeyEvent.KEYCODE_DPAD_UP || control == null) return false;
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) control.focusPill();
+            return true;
+        });
     }
 
     /** weather, the sun line and the iqama banner: worked out and fetched off the main thread, drawn on it */
@@ -658,6 +902,14 @@ public class MainActivity extends Activity {
         super.onStart();
         if (builtRev != Prefs.rev(this) || !builtLang.equals(L.lang(this))) { recreate(); return; }
         active = true;
+        if (control != null) control.badge();
+        Updater.peek(this, () -> { if (control != null) control.badge(); });
+        if (!builtRecent.equals(android.text.TextUtils.join(",", Prefs.recent(this)))) {
+            View had = getCurrentFocus();
+            String pkg = had instanceof AppTile && recentBox != null && had.getParent() != null && had.getParent().getParent() == recentBox ? ((AppTile) had).app.pkg : null;
+            fillRecent(AppRepo.load(this, false));
+            if (pkg != null) { View again = findTile(recentBox, pkg); if (again != null) again.post(again::requestFocus); }
+        }
         registerReceiver(tick, new IntentFilter(Intent.ACTION_TIME_TICK));
         if (nowBar != null) nowBar.refresh();
         if (Prefs.get(this, "phone", "0").equals("1") && !PhoneService.running) PhoneService.start(this);
@@ -670,6 +922,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        if (mover != null) mover.finish(false);
         if (active) {
             active = false;
             main.removeCallbacks(poll);
@@ -704,6 +957,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         armIdle();
+        if (cards != null) cards.mushafPlace();
         if (getCurrentFocus() == null) {
             View first = dock != null && dock.getChildCount() > 0 ? dock.getChildAt(0) : null;
             if (first != null) first.requestFocus();
@@ -713,13 +967,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {   // Home pressed on the home: back to the top
         super.onNewIntent(i);
-        scroll.smoothScrollTo(0, 0);
+        if (mover != null) mover.finish(false);
+        scroll.glide(0);
         if (dock != null && dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
     }
 
     /** the remote's Menu button does what holding OK does: the options of whatever is focused */
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        if (mover != null) { mover.key(e); return true; }
+        if (e.getKeyCode() == KeyEvent.KEYCODE_SEARCH) {
+            if (e.getAction() == KeyEvent.ACTION_UP) startActivity(new Intent(this, SearchActivity.class));
+            return true;
+        }
         if (e.getKeyCode() == KeyEvent.KEYCODE_MENU && (control == null || !control.isOpen())) {
             View v = getCurrentFocus();
             if (v != null && v.isLongClickable()) {

@@ -151,6 +151,7 @@ final class WeatherIcon extends View {
         c.translate(dx, dy);
         c.scale(scale, scale, 50, 58);
         shape.reset();
+        shape.setFillType(Path.FillType.WINDING);   // cutting the moon leaves even-odd behind, which punches holes where the circles overlap
         shape.addCircle(34, 60, 16, Path.Direction.CW);
         shape.addCircle(52, 49, 21, Path.Direction.CW);
         shape.addCircle(70, 61, 15, Path.Direction.CW);

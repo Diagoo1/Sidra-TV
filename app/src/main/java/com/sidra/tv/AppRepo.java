@@ -38,6 +38,7 @@ final class AppRepo {
 
     static List<App> load(Context c, boolean withHidden) {
         Set<String> hide = withHidden ? new HashSet<>() : Prefs.hidden(c);
+        if (!withHidden) hide.addAll(Guard.blocked(c));
         PackageManager pm = c.getPackageManager();
         List<ResolveInfo> all = new ArrayList<>();
         for (String cat : new String[] {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
@@ -51,7 +52,9 @@ final class AppRepo {
             out.add(new App(pkg, ri.activityInfo.name, String.valueOf(ri.loadLabel(pm))));
         }
         final Collator col = Collator.getInstance(new Locale(L.lang(c)));
-        out.sort(Comparator.comparing(a -> a.label, col));
+        // the order the person arranged comes first; whatever they never moved follows by name
+        final List<String> mine = java.util.Arrays.asList(Prefs.get(c, "order", "").split(","));
+        out.sort(Comparator.<App>comparingInt(a -> { int i = mine.indexOf(a.pkg); return i < 0 ? Integer.MAX_VALUE : i; }).thenComparing(a -> a.label, col));
         return out;
     }
 

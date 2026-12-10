@@ -27,6 +27,9 @@ final class Buttons {
         {"TCL", "651", "com.tcl.browser"},
     };
 
+    /** a button can open the Mushaf too */
+    static final String MUSHAF = "sidra:mushaf";
+
     private static android.content.SharedPreferences saved(Context c) { return c.getSharedPreferences("sidra_buttons", Context.MODE_PRIVATE); }
 
     /** scan code → app. An empty app means the person told Sidra to leave that button alone */
@@ -66,14 +69,16 @@ final class Buttons {
 
     static boolean canOpen(Context c, String pkg) {
         if (Sources.CHOICE.equals(pkg)) return Sources.available(c);
+        if (MUSHAF.equals(pkg)) return true;
         return pkg != null && !pkg.isEmpty() && start(c, pkg) != null;
     }
 
     static void open(Context c, String pkg) {
         if (Sources.CHOICE.equals(pkg)) { Sources.open(c); return; }
+        if (MUSHAF.equals(pkg)) { c.startActivity(new Intent(c, MushafActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }
         Intent i = start(c, pkg);
         if (i == null) return;
-        try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
+        Guard.open(c, pkg, i);
     }
 
     /** every app with an icon, for choosing what a button opens: package → name */
@@ -82,6 +87,7 @@ final class Buttons {
         List<ResolveInfo> found = new ArrayList<>(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0));
         found.addAll(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0));
         Map<String, String> m = new LinkedHashMap<>();
+        m.put(MUSHAF, L.ar(c) ? "المصحف الشريف" : "The Mushaf");
         m.put(Sources.CHOICE, L.ar(c) ? "قائمة المصادر (HDMI)" : "Sources list (HDMI)");
         for (ResolveInfo r : found) {
             String p = r.activityInfo.packageName;

@@ -1,6 +1,5 @@
 package com.sidra.tv;
 
-import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -50,6 +49,8 @@ final class ControlLayer extends FrameLayout {
     private final FrameLayout pickerBox;
     private final FrameLayout playerBox;   // the player, in its own space beside the panel
     private final GlassCard pill;
+    /** the little gold "1" on the corner button while a newer version is waiting */
+    private final TextView mark;
     private final ImageView pillFace;
     private TextView volumeValue;
     private View volumeFill;
@@ -100,6 +101,20 @@ final class ControlLayer extends FrameLayout {
         if (ar) pl.leftMargin = px(42); else pl.leftMargin = px(W - 42 - 62);
         addView(pill, pl);
         paintFace(pillFace, Prefs.profile(c));
+        mark = txt(15, 0xFF1A1405, Fonts.bold(c));
+        mark.setText(L.digits(c, "1"));
+        mark.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable gold = new android.graphics.drawable.GradientDrawable();
+        gold.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        gold.setColor(Glass.GOLD);
+        gold.setStroke(px(2), 0xCCFFFFFF);
+        mark.setBackground(gold);
+        mark.setElevation(px(40));
+        LayoutParams ml = new LayoutParams(px(26), px(26));
+        ml.topMargin = px(26);
+        ml.leftMargin = pl.leftMargin + (ar ? px(42) : -px(6));
+        addView(mark, ml);
+        badge();
     }
 
     private android.content.SharedPreferences meta() { return getContext().getSharedPreferences("sidra_meta", Context.MODE_PRIVATE); }
@@ -185,7 +200,15 @@ final class ControlLayer extends FrameLayout {
     }
 
     /** the pill steps aside when the home is scrolled down to the apps, so it never sits on top of anything */
-    void pillShown(boolean shown) { if (!isOpen()) pill.animate().alpha(shown ? 1f : 0f).setDuration(150).start(); }
+    void pillShown(boolean shown) {
+        if (isOpen()) return;
+        pill.animate().alpha(shown ? 1f : 0f).setDuration(150).start();
+        mark.animate().alpha(shown ? 1f : 0f).setDuration(150).start();
+    }
+
+    void focusPill() { pill.requestFocus(); }
+
+    void badge() { mark.setVisibility(Updater.waiting(getContext()) != null ? VISIBLE : GONE); }
 
     /** a lifted tile and its shadow reach past its box: nothing in the panel may crop them */
     private static void unclip(View v) {
@@ -220,6 +243,7 @@ final class ControlLayer extends FrameLayout {
         playerBox.removeAllViews();
         pickerBox.setVisibility(GONE);
         pill.setAlpha(1f);
+        mark.setAlpha(1f);
         host.blockContent(false);
         pill.requestFocus();
     }
@@ -259,6 +283,7 @@ final class ControlLayer extends FrameLayout {
             if (kind == BIG) {
                 card.setOrientation(LinearLayout.VERTICAL);
                 card.setGravity(Gravity.CENTER);
+                ico.setPadding(px(17), px(17), px(17), px(17));   // the symbol stays inside its circle
                 card.addView(ico, new LinearLayout.LayoutParams(px(84), px(84)));
                 LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
                 tl.topMargin = px(16);
@@ -346,10 +371,6 @@ final class ControlLayer extends FrameLayout {
         } catch (RuntimeException e) { return false; }
     }
 
-    private boolean quiet() {
-        try { return ((NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE)).getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL; } catch (RuntimeException e) { return false; }
-    }
-
     // ---------- the control centre ----------
 
     /** a dark glass with a little of the photo's own colour: one colour for the whole panel, whatever happens to be behind each button */
@@ -381,6 +402,7 @@ final class ControlLayer extends FrameLayout {
         playerBox.setVisibility(VISIBLE);
         unclip(panelBox);
         pill.setAlpha(0f);
+        mark.setAlpha(0f);
         host.blockContent(true);
 
         LinearLayout col = new LinearLayout(c);
@@ -390,21 +412,20 @@ final class ControlLayer extends FrameLayout {
         col.setClipToPadding(false);
         panelBox.addView(col, new LayoutParams(-1, -2));
 
-        // head: the time, the settings circle and the profile's face
+        // head: the time and the profile's face
         LinearLayout head = row(col, 12);
         head.setPadding(px(6), 0, px(6), 0);
         TextView time = txt(34, 0xFFFFFFFF, Fonts.bold(c));
         time.setText(Dates.clockShort(c));
         head.addView(time, new LinearLayout.LayoutParams(0, px(60), 1f));
         time.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(new T(R.drawable.ic_tune, ar ? "الإعدادات" : "Settings", null, 0, ROUND, 58, 58, () -> { close(); Guard.ask(c, () -> c.startActivity(new Intent(c, SettingsActivity.class))); }).card);
-        gap(head, 14);
         head.addView(new T(Prefs.FACES[Prefs.profile(c) % Prefs.FACES.length], Prefs.profiles(c).get(Prefs.profile(c)), null, 0, ROUND, 58, 58, this::openPicker).card);
 
-        // 240 + 14 + 240: the big power tile is as tall as the two cells beside it (113 + 14 + 113)
+        // 240 + 14 + 240: the big Mushaf tile is as tall as the two cells beside it (113 + 14 + 113)
         LinearLayout r1 = row(col, 14);
-        T sleep = new T(R.drawable.ic_power, ar ? "نوم" : "Sleep", null, 0, BIG, 240, 240, () -> { close(); launch(new Intent(c, SaverPreview.class)); });
-        r1.addView(sleep.card);
+        T mushaf = new T(R.drawable.ic_book, ar ? "المصحف" : "Mushaf", null, 0, BIG, 240, 240,
+                () -> { close(); c.startActivity(new Intent(c, MushafActivity.class)); });
+        r1.addView(mushaf.card);
         gap(r1, 14);
         LinearLayout side = new LinearLayout(c);
         side.setOrientation(LinearLayout.VERTICAL);
@@ -416,8 +437,16 @@ final class ControlLayer extends FrameLayout {
         T wifi = new T(R.drawable.ic_wifi, ar ? "واي فاي" : "Wi-Fi", net != null ? net : on ? (ar ? "متصل" : "Connected") : (ar ? "غير متصل" : "Not connected"), 0xFF0A84FF, PILL, 240, 113, () -> launch(new Intent(Settings.ACTION_WIFI_SETTINGS)));
         wifi.setOn(on);
         side.addView(wifi.card);
-        T dnd = new T(R.drawable.ic_moon, ar ? "عدم الإزعاج" : "Do Not Disturb", quiet() ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), 0xFF5E5CE6, PILL, 240, 113, () -> launch(new Intent("android.settings.ZEN_MODE_SETTINGS")));
-        dnd.setOn(quiet());
+        // our own quiet: the TV's settings have no such page on these sets. Off, one hour, two hours, off
+        final T[] hush = new T[1];
+        hush[0] = new T(R.drawable.ic_moon, ar ? "عدم الإزعاج" : "Do Not Disturb", hushText(), 0xFF5E5CE6, PILL, 240, 113, () -> {
+            int now = Scenes.hush(c);
+            Scenes.setHush(c, now == 0 ? 1 : now == 1 ? 2 : 0);
+            hush[0].setSub(hushText());
+            hush[0].setOn(Scenes.hush(c) != 0);
+        });
+        T dnd = hush[0];
+        dnd.setOn(Scenes.hush(c) != 0);
         ((LinearLayout.LayoutParams) dnd.card.getLayoutParams()).topMargin = px(14);
         side.addView(dnd.card);
 
@@ -428,11 +457,14 @@ final class ControlLayer extends FrameLayout {
 
         LinearLayout r3 = row(col, 14);
         r3.setGravity(Gravity.CENTER);
+        r3.addView(new T(R.drawable.ic_power, ar ? "نوم" : "Sleep", null, 0, ROUND, 113, 113, () -> { close(); RemoteAccess.sleepOrAsk(c); }).card);
+        gap(r3, 14);
         r3.addView(new T(R.drawable.ic_bin, ar ? "تنظيف" : "Free memory", null, 0, ROUND, 113, 113, () -> host.clean()).card);
         gap(r3, 14);
-        r3.addView(new T(R.drawable.ic_access, ar ? "تسهيلات الوصول" : "Accessibility", null, 0, ROUND, 113, 113, () -> launch(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))).card);
-        gap(r3, 14);
-        r3.addView(new T(R.drawable.ic_cast, ar ? "البث" : "Cast", null, 0, ROUND, 113, 113, () -> launch(new Intent("android.settings.CAST_SETTINGS"))).card);
+        // the one cog. Sidra's settings say what a press opens; holding it always brings Sidra's own, so they can't be locked out
+        T cog = new T(R.drawable.ic_gear, ar ? "الإعدادات" : "Settings", null, 0, ROUND, 113, 113, () -> { close(); DeviceStatus.openSettings(c); });
+        cog.card.setOnLongClickListener(v -> { close(); c.startActivity(new Intent(c, SettingsActivity.class)); return true; });
+        r3.addView(cog.card);
         gap(r3, 14);
         r3.addView(new T(R.drawable.ic_input, ar ? "المصادر" : "Sources", null, 0, ROUND, 113, 113, () -> { close(); Sources.open(getContext()); }).card);
 
@@ -442,17 +474,34 @@ final class ControlLayer extends FrameLayout {
         LinearLayout r5 = row(col, 14);
         r5.addView(new T(R.drawable.ic_image, ar ? "شاشة التوقف" : "Screensaver", ar ? "ابدأ" : "Start", 0, PILL, 240, 113, () -> { close(); launch(new Intent(c, SaverPreview.class)); }).card);
         gap(r5, 14);
-        r5.addView(new T(R.drawable.ic_gear, ar ? "الإعدادات" : "Settings", ar ? "كل الإعدادات" : "All settings", 0, PILL, 240, 113, () -> { close(); Guard.ask(c, () -> c.startActivity(new Intent(c, SettingsActivity.class))); }).card);
+        // the scenes, lit while one is on
+        T scenes = new T(R.drawable.av_star, ar ? "المشاهد" : "Scenes", Scenes.guests(c) ? (ar ? "الضيوف" : "Guests") : Scenes.cinema(c) ? (ar ? "السينما" : "Cinema") : (ar ? "بضغطة واحدة" : "One press"), Glass.GOLD, PILL, 240, 113, this::openScenes);
+        scenes.setOn(Scenes.guests(c) || Scenes.cinema(c));
+        r5.addView(scenes.card);
 
         LinearLayout r6 = row(col, 0);
         r6.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        r6.addView(new T(R.drawable.ic_search, ar ? "بحث" : "Search", null, 0, ROUND, 113, 113, () -> { close(); launch(new Intent(Intent.ACTION_ASSIST)); }).card);
+        r6.addView(new T(R.drawable.ic_search, ar ? "بحث" : "Search", null, 0, ROUND, 113, 113, () -> { close(); launch(new Intent(c, SearchActivity.class)); }).card);
         gap(r6, 14);
         r6.addView(new T(R.drawable.ic_phone, ar ? "الهاتف" : "Phone", null, 0, ROUND, 113, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "phone").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }).card);
+
+
+        final String newer = Updater.waiting(c);
+        if (newer != null) {
+            gap(r6, 14);
+            T up = new T(R.drawable.ic_refresh, ar ? "تحديث جديد" : "New update", L.digits(c, newer.replace("v", "")), Glass.GOLD, PILL, 240, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "updates").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); });
+            up.setOn(true);
+            r6.addView(up.card);
+        }
 
         // Android 11 refuses focus to a view that has not been laid out yet, which left the panel deaf to the remote
         if (!wifi.card.requestFocus()) wifi.card.post(wifi.card::requestFocus);
         wifi.card.post(() -> { if (panelBox.getVisibility() == VISIBLE && !panelBox.hasFocus()) wifi.card.requestFocus(); });
+    }
+
+    private String hushText() {
+        int h = Scenes.hush(getContext());
+        return h == 0 ? (ar ? "متوقف" : "Off") : h == 1 ? (ar ? "لمدة ساعة" : "For an hour") : (ar ? "لمدة ساعتين" : "For two hours");
     }
 
     private View volumeTile() {
@@ -516,6 +565,58 @@ final class ControlLayer extends FrameLayout {
         volumeValue.setText(String.valueOf(Math.round(100f * cur / max)));
     }
 
+    // ---------- the scenes ----------
+
+    private void openScenes() {
+        final Context c = getContext();
+        panelBox.setVisibility(GONE);
+        playerBox.setVisibility(GONE);
+        playerBox.removeAllViews();
+        pickerBox.removeAllViews();
+        pickerBox.setVisibility(VISIBLE);
+        unclip(pickerBox);
+        dim.setVisibility(VISIBLE);
+        host.blockContent(true);
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setLayoutDirection(L.dir(c));
+        col.setClipChildren(false);
+        pickerBox.addView(col, new LayoutParams(-1, -2));
+        TextView head = txt(30, 0xFFFFFFFF, Fonts.bold(c));
+        head.setText(ar ? "المشاهد" : "Scenes");
+        head.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+        hl.bottomMargin = px(22);
+        col.addView(head, hl);
+
+        T sleep = scene(col, R.drawable.ic_moon, ar ? "النوم" : "Sleep", ar ? "صوت هادئ وشاشة تعتم ثم تقف" : "A quiet sound while the screen fades", false,
+            () -> { close(); Scenes.sleep(c); });
+        scene(col, R.drawable.ic_book, ar ? "القرآن" : "Quran", ar ? "قارئك المختار مع خلفية هادئة" : "Your reciter over a calm picture", false,
+            () -> { close(); Scenes.quran(c); });
+        final boolean film = Scenes.cinema(c);
+        scene(col, R.drawable.ic_movie, ar ? "السينما" : "Cinema", film ? (ar ? "مفعّل · اضغط لإيقافه" : "On · press to end") : L.digits(c, ar ? "تسكت تنبيهات الأذكار 3 ساعات" : "No dhikr pop-ups for 3 hours"), film, () -> {
+            Scenes.setCinema(c, !film);
+            android.widget.Toast.makeText(c, film ? (ar ? "رجعت تنبيهات الأذكار" : "Dhikr reminders are back") : (ar ? "وضع السينما: لا تنبيهات أذكار" : "Cinema: no dhikr reminders"), android.widget.Toast.LENGTH_LONG).show();
+            close();
+        });
+        final boolean guests = Scenes.guests(c);
+        scene(col, R.drawable.ic_h_person2, ar ? "الضيوف" : "Guests", guests ? (ar ? "مفعّل · اضغط لإيقافه" : "On · press to end") : (ar ? "تختفي التطبيقات والبطاقات" : "Apps and cards are put away"), guests, () -> {
+            Runnable flip = () -> { Scenes.setGuests(c, !guests); host.profileChanged(); };
+            if (guests && Guard.hasPin(c)) Guard.ask(c, flip); else flip.run();   // a guest cannot bring everything back without the PIN
+        });
+        if (!sleep.card.requestFocus()) sleep.card.post(sleep.card::requestFocus);
+    }
+
+    private T scene(LinearLayout col, int icon, String name, String about, boolean on, Runnable action) {
+        T t = new T(icon, name, about, Glass.GOLD, PILL, 440, 113, action);
+        t.setOn(on);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.card.getLayoutParams();
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.bottomMargin = px(16);
+        col.addView(t.card);
+        return t;
+    }
+
     // ---------- the profiles ----------
 
     private void openPicker() {
@@ -551,8 +652,7 @@ final class ControlLayer extends FrameLayout {
             final int idx = i;
             View item = profile(add ? null : names.get(i), i, !add && i == cur, add);
             item.setOnClickListener(v -> {
-                if (add) Prefs.addProfile(c); else Prefs.setProfile(c, idx);
-                host.profileChanged();
+                if (add) Guard.addProfile(c, host::profileChanged); else Guard.switchProfile(c, idx, host::profileChanged);
             });
             LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(px(190), -2);
             if (i % 2 == 1) il.setMarginStart(px(40));
@@ -596,14 +696,8 @@ final class ControlLayer extends FrameLayout {
         box.addView(col, new LayoutParams(-1, -2));
         if (selected) {
             ImageView ck = new ImageView(c);
-            ck.setImageResource(R.drawable.ic_check);
-            ck.setColorFilter(0xFF1D2434);
-            ck.setPadding(px(8), px(8), px(8), px(8));
-            GradientDrawable gb = new GradientDrawable();
-            gb.setShape(GradientDrawable.OVAL);
-            gb.setColor(0xFFFFFFFF);
-            ck.setBackground(gb);
-            LayoutParams cl = new LayoutParams(px(40), px(40), Gravity.TOP | Gravity.END);
+            ck.setImageResource(R.drawable.ic_tick);
+            LayoutParams cl = new LayoutParams(px(46), px(46), Gravity.TOP | Gravity.END);
             cl.setMarginEnd(px(14));
             cl.topMargin = px(2);
             box.addView(ck, cl);

@@ -69,7 +69,7 @@ public class PrayerBanner extends Service {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xF01A1C24);
         bg.setCornerRadius(40 * u);
-        bg.setStroke(Math.max(1, Math.round(2 * u)), 0x66D9B25F);
+        bg.setStroke(Math.max(1, Math.round(2 * u)), Glass.tone(0x66));
         box.setBackground(bg);
         box.setClipToOutline(true);
         box.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);

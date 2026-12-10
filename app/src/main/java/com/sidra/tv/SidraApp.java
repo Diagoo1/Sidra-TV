@@ -33,10 +33,11 @@ public final class SidraApp extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        Glass.paint(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity a) { top = new WeakReference<>(a); }
             @Override public void onActivityPaused(Activity a) { if (top.get() == a) top = new WeakReference<>(null); }
-            @Override public void onActivityCreated(Activity a, Bundle b) { }
+            @Override public void onActivityCreated(Activity a, Bundle b) { Glass.paint(a); }
             @Override public void onActivityStarted(Activity a) { }
             @Override public void onActivityStopped(Activity a) { }
             @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }

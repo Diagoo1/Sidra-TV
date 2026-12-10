@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- choosing photos already on the TV or on a USB stick as backgrounds; asked when the person opens that page -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
@@ -32,6 +33,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
+        android:requestLegacyExternalStorage="true"
         android:name=".SidraApp"
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
@@ -89,7 +91,12 @@
         </receiver>
 
         <receiver android:name=".Updater$InstallResult" android:exported="false" />
+        <activity android:name=".MushafActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".WeatherActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".GateActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".SearchActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".SetupActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".SetActivity" android:exported="false" android:screenOrientation="landscape" android:windowSoftInputMode="stateHidden|adjustPan" />
         <activity android:name=".GalleryActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".MixerActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".PhotosActivity" android:exported="false" android:screenOrientation="landscape" />

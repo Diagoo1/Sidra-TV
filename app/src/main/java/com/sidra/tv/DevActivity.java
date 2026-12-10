@@ -25,13 +25,16 @@ public class DevActivity extends Activity {
     static final String MAIL = "tarek.sadek44@gmail.com";
     static final String SITE = "https://diagoo1.github.io/Sidra-TV/";
     static final String PAYPAL = "https://paypal.me/Diagoo1";
+    static final String WHATSAPP = "966533721123", WHATSAPP_SHOWN = "+966 53 372 1123";
 
-    private static final int GOLD = 0xFFD9B25F, GOLD2 = 0xFFF0D79A;
+    private final int GOLD = Glass.GOLD, GOLD2 = Glass.LIGHT;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private ImageView heart;
     private Backdrop bd;
     private TextView status;
+    private FrameLayout page;
+    private View mainCard, waLayer, waOpener;
     private boolean ar, running;
     private float u;
     private final Runnable beat = new Runnable() {
@@ -90,8 +93,8 @@ public class DevActivity extends Activity {
         badge.setPadding(px(26), px(8), px(26), px(8));
         GradientDrawable bgd = new GradientDrawable();
         bgd.setCornerRadius(px(40));
-        bgd.setColor(0x22D9B25F);
-        bgd.setStroke(Math.max(1, px(2)), 0x99D9B25F);
+        bgd.setColor(Glass.tone(0x22));
+        bgd.setStroke(Math.max(1, px(2)), Glass.tone(0x99));
         badge.setBackground(bgd);
         card.addView(badge, new LinearLayout.LayoutParams(-2, -2));
 
@@ -134,18 +137,18 @@ public class DevActivity extends Activity {
         // the name, once, in the language of the app
         TextView name = tv(64, 0xFFFFFFFF, Fonts.bold(this));
         name.setText(ar ? "طارق صادق" : "Tarek Sadek");
-        name.setShadowLayer(px(14), 0, 0, 0x88D9B25F);
+        name.setShadowLayer(px(14), 0, 0, Glass.tone(0x88));
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
         nl.topMargin = px(6);
         card.addView(name, nl);
 
         View rule = new View(this);
-        rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0x00D9B25F, GOLD, 0x00D9B25F}));
+        rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {Glass.tone(0x00), GOLD, Glass.tone(0x00)}));
         LinearLayout.LayoutParams rl2 = new LinearLayout.LayoutParams(px(420), Math.max(2, px(2)));
         rl2.topMargin = px(20);
         card.addView(rule, rl2);
 
-        // the three round links
+        // the round links
         LinearLayout icons = new LinearLayout(this);
         icons.setGravity(Gravity.CENTER);
         icons.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -155,6 +158,7 @@ public class DevActivity extends Activity {
             open(m);
         });
         icon(icons, R.drawable.ic_globe, ar ? "موقع سِدرة" : "Website", () -> open(new Intent(Intent.ACTION_VIEW, Uri.parse(SITE))));
+        icon(icons, R.drawable.ic_whatsapp, ar ? "واتساب" : "WhatsApp", this::whatsapp);
         LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-2, -2);
         il.topMargin = px(22);
         card.addView(icons, il);
@@ -166,9 +170,9 @@ public class DevActivity extends Activity {
         sup.setPadding(px(30), 0, px(30), 0);
         sup.setFocusable(true);
         sup.setClickable(true);
-        final GradientDrawable ug = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0x30D9B25F, 0x18D9B25F});
+        final GradientDrawable ug = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {Glass.tone(0x30), Glass.tone(0x18)});
         ug.setCornerRadius(px(40));
-        ug.setStroke(Math.max(1, px(2)), 0x66D9B25F);
+        ug.setStroke(Math.max(1, px(2)), Glass.tone(0x66));
         sup.setBackground(ug);
         final ImageView ui = new ImageView(this);
         ui.setImageResource(R.drawable.ic_heart);
@@ -183,7 +187,7 @@ public class DevActivity extends Activity {
         status.setText("paypal.me/Diagoo1");
         sup.addView(status);
         sup.setOnFocusChangeListener((x, f) -> {
-            ug.setColors(f ? new int[] {GOLD2, GOLD} : new int[] {0x30D9B25F, 0x18D9B25F});
+            ug.setColors(f ? new int[] {GOLD2, GOLD} : new int[] {Glass.tone(0x30), Glass.tone(0x18)});
             ut.setTextColor(f ? 0xFF1A1405 : 0xFFFFFFFF);
             status.setTextColor(f ? 0xFF4A3A14 : 0xB3FFFFFF);
             sup.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(200).start();
@@ -194,6 +198,8 @@ public class DevActivity extends Activity {
         card.addView(sup, ulp);
 
         root.addView(card, new FrameLayout.LayoutParams(px(860), -2, Gravity.CENTER));
+        page = root;
+        mainCard = card;
         setContentView(root);
         mail.requestFocus();
     }
@@ -206,7 +212,7 @@ public class DevActivity extends Activity {
                 android.graphics.Rect b = getBounds();
                 p.setStyle(android.graphics.Paint.Style.STROKE);
                 p.setStrokeWidth(width);
-                p.setShader(new android.graphics.LinearGradient(0, 0, b.width(), b.height(), new int[] {0xE6F0D79A, 0x40D9B25F, 0xB3D9B25F}, null, android.graphics.Shader.TileMode.CLAMP));
+                p.setShader(new android.graphics.LinearGradient(0, 0, b.width(), b.height(), new int[] {(Glass.LIGHT & 0xE6FFFFFF), Glass.tone(0x40), Glass.tone(0xB3)}, null, android.graphics.Shader.TileMode.CLAMP));
                 float h = width / 2f;
                 c.drawRoundRect(b.left + h, b.top + h, b.right - h, b.bottom - h, radius - h, radius - h, p);
             }
@@ -214,6 +220,98 @@ public class DevActivity extends Activity {
             @Override public void setColorFilter(android.graphics.ColorFilter f) { p.setColorFilter(f); }
             @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
         };
+    }
+
+    /** opens the chat where WhatsApp is installed; most TVs have none, so there the number is shown to message from the phone */
+    private void whatsapp() {
+        for (String pkg : new String[] {"com.whatsapp", "com.whatsapp.w4b"}) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + WHATSAPP)).setPackage(pkg));
+                return;
+            } catch (RuntimeException ignored) { }
+        }
+        showCode();
+    }
+
+    /** the code to scan, on its own glass card that rises over the developer's card; OK or Back puts it away */
+    private void showCode() {
+        waOpener = getCurrentFocus();
+        FrameLayout layer = new FrameLayout(this);
+        SettingsLook.background(this, layer);   // the same blurred photo every page of the app sits on
+
+        // two shades of glass: the card, and a lighter plate inside it for the code
+        GlassCard card = new GlassCard(this, px(60));
+        SettingsLook.card(card, false);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(px(50), px(40), px(50), px(36));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER);
+        head.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_whatsapp);
+        head.addView(logo, new LinearLayout.LayoutParams(px(46), px(46)));
+        TextView title = tv(38, 0xFFFFFFFF, Fonts.bold(this));
+        title.setText(ar ? "راسلني على واتساب" : "Message me on WhatsApp");
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-2, -2);
+        hl.setMarginStart(px(18));
+        head.addView(title, hl);
+        card.addView(head, new LinearLayout.LayoutParams(-2, -2));
+
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackground(Glass.fill(0x3DFFFFFF, px(66)));
+        frame.setPadding(px(16), px(16), px(16), px(16));
+        frame.addView(new QrView(this), new FrameLayout.LayoutParams(px(440), px(440)));
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
+        fl.topMargin = px(32);
+        card.addView(frame, fl);
+
+        TextView how = tv(26, 0xB3FFFFFF, Fonts.regular(this));
+        how.setText(ar ? "امسح الكود بكاميرا الموبايل" : "Scan the code with your phone's camera");
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
+        wl.topMargin = px(26);
+        card.addView(how, wl);
+
+        TextView number = tv(40, 0xFFFFFFFF, Fonts.bold(this));
+        number.setText(WHATSAPP_SHOWN);
+        number.setTextDirection(View.TEXT_DIRECTION_LTR);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
+        nl.topMargin = px(12);
+        card.addView(number, nl);
+
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setOnClickListener(v -> hideCode());
+        layer.addView(card, new FrameLayout.LayoutParams(px(640), -2, Gravity.CENTER));
+        page.addView(layer, new FrameLayout.LayoutParams(-1, -1));
+        waLayer = layer;
+        ((android.view.ViewGroup) mainCard).setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        card.requestFocus();
+
+        layer.setAlpha(0f);
+        layer.animate().alpha(1f).setDuration(220).start();
+        card.setTranslationY(px(90));
+        card.setScaleX(0.9f);
+        card.setScaleY(0.9f);
+        card.animate().translationY(0).scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start();
+        mainCard.animate().alpha(0f).setDuration(220).start();
+    }
+
+    private void hideCode() {
+        final View layer = waLayer;
+        if (layer == null) return;
+        waLayer = null;
+        ((android.view.ViewGroup) mainCard).setDescendantFocusability(android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        if (waOpener != null) waOpener.requestFocus();
+        mainCard.animate().alpha(1f).setDuration(220).start();
+        layer.animate().alpha(0f).setDuration(180).withEndAction(() -> page.removeView(layer)).start();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (waLayer != null) hideCode();
+        else super.onBackPressed();
     }
 
     private void open(Intent i) { try { startActivity(i); } catch (RuntimeException e) { if (status != null) status.setText(ar ? "لا يوجد تطبيق لفتحه" : "No app to open it"); } }
@@ -229,7 +327,7 @@ public class DevActivity extends Activity {
         final GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(0x1FFFFFFF);
-        g.setStroke(Math.max(1, px(2)), 0x66D9B25F);
+        g.setStroke(Math.max(1, px(2)), Glass.tone(0x66));
         disc.setBackground(g);
         final ImageView iv = new ImageView(this);
         iv.setImageResource(res);

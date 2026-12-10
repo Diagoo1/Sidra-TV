@@ -34,13 +34,17 @@ final class L {
 
     static int dir(Context c) { return ar(c) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR; }
 
-    /** 0-9 as ٠-٩ in Arabic, as they are in English */
+    /** the person may keep the Arabic interface and still read 123 */
+    static boolean western(Context c) { return "en".equals(Prefs.get(c, "digits", "")); }
+
+    /** 0-9 as ٠-٩ in Arabic; as 123 in English, or when the person chose those */
     static String digits(Context c, String s) {
-        if (!ar(c)) return s;
+        boolean arabic = ar(c) && !western(c);
         StringBuilder b = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); i++) {
             char ch = s.charAt(i);
-            b.append(ch >= '0' && ch <= '9' ? (char) ('٠' + (ch - '0')) : ch);
+            if (arabic) b.append(ch >= '0' && ch <= '9' ? (char) ('٠' + (ch - '0')) : ch);
+            else b.append(ch >= '٠' && ch <= '٩' ? (char) ('0' + (ch - '٠')) : ch == '٪' ? '%' : ch == '٫' ? '.' : ch);
         }
         return b.toString();
     }

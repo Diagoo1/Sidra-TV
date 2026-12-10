@@ -67,7 +67,7 @@ public class DhikrBanner extends Service {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xF5121318);
         bg.setCornerRadius(46 * u);
-        bg.setStroke(Math.max(1, Math.round(1.5f * u)), 0x59D9B25F);
+        bg.setStroke(Math.max(1, Math.round(1.5f * u)), Glass.tone(0x59));
         box.setBackground(bg);
         box.setElevation(10 * u);
 

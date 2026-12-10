@@ -50,7 +50,7 @@ public class SleepActivity extends Activity {
         root = new FrameLayout(this);
         root.setLayoutDirection(L.dir(this));
         setContentView(root);
-        showSetup();
+        if (getIntent().getBooleanExtra("now", false)) begin(); else showSetup();   // the sleep scene starts at once
     }
 
     private static int number(String s) { try { return Integer.parseInt(s); } catch (NumberFormatException e) { return 30; } }
@@ -143,7 +143,7 @@ public class SleepActivity extends Activity {
         focusable(off, () -> {
             if (!shutDown() && RemoteAccess.live == null) {   // switching the TV off needs the accessibility switch
                 android.widget.Toast.makeText(this, ar ? "فعّل «سِدرة» من تسهيلات الوصول أولاً" : "First switch Sidra on under Accessibility", android.widget.Toast.LENGTH_LONG).show();
-                try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (RuntimeException ignored) { }
+                RemoteAccess.openSettings(this);
             }
             Prefs.put(this, "sleep_off", shutDown() ? "0" : "1");
             paintOff.run();

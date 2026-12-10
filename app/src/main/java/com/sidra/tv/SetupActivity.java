@@ -76,7 +76,7 @@ public class SetupActivity extends Activity {
         card.setPadding(px(48), px(40), px(48), px(32));
         GradientDrawable rim = new GradientDrawable();
         rim.setCornerRadius(px(48));
-        rim.setStroke(Math.max(1, px(2)), 0x80D9B25F);
+        rim.setStroke(Math.max(1, px(2)), Glass.tone(0x80));
         card.setForeground(rim);
         box = card;
         root.addView(card, new FrameLayout.LayoutParams(px(1000), -2, Gravity.CENTER));
@@ -212,7 +212,7 @@ public class SetupActivity extends Activity {
 
                 mk(4, t("تسريع الحركات", "Faster animations"), 0);
                 for (String k : new String[] {"window_animation_scale", "transition_animation_scale", "animator_duration_scale"}) a.shell("settings put global " + k + " 0.5");
-                mk(4, t("الحركات أسرع (٠٫٥×)", "Animations faster (0.5x)"), 1);
+                mk(4, L.digits(this, t("الحركات أسرع (٠٫٥×)", "Animations faster (0.5x)")), 1);
                 say(t("انتهى الإعداد. الآن نراجع التطبيقات المثبتة…", "Setup done. Now let's go through the installed apps…"));
                 ui.postDelayed(() -> { if (!isFinishing() && !isDestroyed()) appsPage(); }, 3000);
             } catch (java.io.IOException e) {
@@ -442,7 +442,7 @@ public class SetupActivity extends Activity {
             name.setTextColor(f ? 0xFF1D1D1F : 0xFFFFFFFF);
             pkg.setTextColor(f ? 0x991D1D1F : 0x80FFFFFF);
             chip.setText(a.choice == KEEP ? t("سيبه", "Keep") : a.choice == OFF ? t("عطّله", "Turn off") : t("امسحه", "Remove"));
-            tag.setColor(a.choice == KEEP ? (f ? 0x14000000 : 0x1FFFFFFF) : a.choice == OFF ? 0xFFD9B25F : 0xFFE5484D);
+            tag.setColor(a.choice == KEEP ? (f ? 0x14000000 : 0x1FFFFFFF) : a.choice == OFF ? Glass.GOLD : 0xFFE5484D);
             chip.setTextColor(a.choice == KEEP ? (f ? 0xFF1D1D1F : 0xFFFFFFFF) : a.choice == OFF ? 0xFF1A1405 : 0xFFFFFFFF);
         };
         r.setOnFocusChangeListener((v, f) -> paint.run());
@@ -568,11 +568,11 @@ public class SetupActivity extends Activity {
         r.setTypeface(Fonts.bold(this));
         final GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(px(38));
-        g.setColor(primary ? 0xFFD9B25F : 0x24FFFFFF);
+        g.setColor(primary ? Glass.GOLD : 0x24FFFFFF);
         r.setBackground(g);
         r.setTextColor(primary ? 0xFF1A1405 : 0xFFFFFFFF);
         r.setOnFocusChangeListener((v, f) -> {
-            g.setColor(f ? 0xFFFFFFFF : primary ? 0xFFD9B25F : 0x24FFFFFF);
+            g.setColor(f ? 0xFFFFFFFF : primary ? Glass.GOLD : 0x24FFFFFF);
             r.setTextColor(f ? 0xFF1A1405 : primary ? 0xFF1A1405 : 0xFFFFFFFF);
             r.animate().scaleX(f ? 1.05f : 1f).scaleY(f ? 1.05f : 1f).setDuration(200).start();
         });

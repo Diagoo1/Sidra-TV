@@ -48,6 +48,24 @@ public class RemoteAccess extends AccessibilityService {
         return s != null && android.os.Build.VERSION.SDK_INT >= 28 && s.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
     }
 
+    /** switches the screen off; if Sidra's service is not on yet, says so and opens the page where it is switched on */
+    static void sleepOrAsk(android.content.Context c) {
+        if (sleep()) return;
+        boolean ar = L.ar(c);
+        android.widget.Toast.makeText(c, ar ? "مرة واحدة فقط: فعّل «سِدرة» من تسهيلات الوصول" : "Once only: switch Sidra on under Accessibility", android.widget.Toast.LENGTH_LONG).show();
+        openSettings(c);
+    }
+
+    /** the accessibility page. Some TVs (TCL) answer the usual request with an empty stub, so their own name for it comes first */
+    static void openSettings(android.content.Context c) {
+        for (String action : new String[] {"android.settings.ACCESSIBILITY_TV_OEM_LINK", android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS}) {
+            try {
+                c.startActivity(new android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            } catch (RuntimeException ignored) { }
+        }
+    }
+
     /** true if it was handled */
     static boolean press(String k) {
         RemoteAccess s = live;

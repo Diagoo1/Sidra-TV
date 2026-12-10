@@ -44,6 +44,28 @@ final class Updater {
         return false;
     }
 
+    private static android.content.SharedPreferences meta(Context c) { return c.getSharedPreferences("sidra_meta", Context.MODE_PRIVATE); }
+
+    /** the newer version seen at the last look ("v0.9.6"), or null; no network, safe to call anywhere */
+    static String waiting(Context c) {
+        String tag = meta(c).getString("update_tag", "");
+        return !tag.isEmpty() && newer(tag, BuildConfig.VERSION_NAME) ? tag : null;
+    }
+
+    /** a quiet look, at most every six hours, only to put the little mark on the buttons; nothing is downloaded */
+    static void peek(final Context ctx, final Runnable seen) {
+        final Context c = ctx.getApplicationContext();
+        long since = System.currentTimeMillis() - meta(c).getLong("update_at", 0);
+        if (since >= 0 && since < 6 * 3_600_000L) return;
+        new Thread(() -> {
+            try {
+                String tag = new JSONObject(new String(read(open(API)), "UTF-8")).optString("tag_name", "");
+                meta(c).edit().putString("update_tag", tag).putLong("update_at", System.currentTimeMillis()).apply();
+                MAIN.post(seen);
+            } catch (Exception ignored) { }   // offline: try again next time
+        }, "sidra-peek").start();
+    }
+
     /** check and, if there is something newer, install it. Runs off the main thread; the listener is called on the main one. */
     static void run(final Context ctx, final boolean ar, final Listener l) {
         final Context c = ctx.getApplicationContext();
@@ -54,15 +76,16 @@ final class Updater {
                 String body = new String(read(open(API)), "UTF-8");
                 JSONObject rel = new JSONObject(body);
                 String tag = rel.optString("tag_name", "");
+                meta(c).edit().putString("update_tag", tag).putLong("update_at", System.currentTimeMillis()).apply();
                 if (tag.isEmpty() || !newer(tag, BuildConfig.VERSION_NAME)) {
                     post(l, "none", ar ? "أنت على أحدث إصدار " + BuildConfig.VERSION_NAME : "You have the latest version " + BuildConfig.VERSION_NAME);
                     return;
                 }
-                String url = null;
+                String url = null, digest = "";
                 JSONArray assets = rel.optJSONArray("assets");
                 if (assets != null) for (int i = 0; i < assets.length(); i++) {
                     JSONObject a = assets.getJSONObject(i);
-                    if (a.optString("name").endsWith(".apk")) { url = a.optString("browser_download_url"); break; }
+                    if (a.optString("name").endsWith(".apk")) { url = a.optString("browser_download_url"); digest = a.optString("digest", ""); break; }
                 }
                 if (url == null) { post(l, "error", ar ? "لا يوجد ملف تثبيت في الإصدار" : "The release has no APK"); return; }
                 if (Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls()) {
@@ -75,8 +98,11 @@ final class Updater {
                 long total = h.getContentLengthLong();
                 PackageInstaller pi = c.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                int id = pi.createSession(sp);
+                int id;
+                sp.setAppPackageName(c.getPackageName());   // the system refuses any file that is not Sidra
+                id = pi.createSession(sp);
                 PackageInstaller.Session s = pi.openSession(id);
+                java.security.MessageDigest sum = java.security.MessageDigest.getInstance("SHA-256");
                 long done = 0;
                 int lastPct = -1;
                 try (InputStream in = h.getInputStream(); OutputStream out = s.openWrite("sidra.apk", 0, total > 0 ? total : -1)) {
@@ -84,6 +110,7 @@ final class Updater {
                     int n;
                     while ((n = in.read(buf)) > 0) {
                         out.write(buf, 0, n);
+                        sum.update(buf, 0, n);
                         done += n;
                         if (total > 0) {
                             int pct = (int) (done * 100 / total);
@@ -91,6 +118,16 @@ final class Updater {
                         }
                     }
                     s.fsync(out);
+                }
+                // GitHub publishes each file's fingerprint; a download that does not match it is thrown away
+                if (digest.startsWith("sha256:")) {
+                    StringBuilder hex = new StringBuilder();
+                    for (byte x : sum.digest()) hex.append(String.format("%02x", x));
+                    if (!digest.substring(7).equalsIgnoreCase(hex.toString())) {
+                        s.abandon();
+                        post(l, "error", ar ? "الملف الذي نزل غير سليم. أعد المحاولة" : "The download is damaged. Try again");
+                        return;
+                    }
                 }
                 post(l, "installing", ar ? "جارٍ التثبيت…" : "Installing…");
                 Intent cb = new Intent(c, InstallResult.class);

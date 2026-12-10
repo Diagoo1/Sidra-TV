@@ -2,10 +2,8 @@ package com.sidra.tv;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.ContentUris;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.ImageDecoder;
 import android.graphics.Outline;
@@ -13,9 +11,11 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.MediaStore;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 import android.util.Size;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -40,15 +40,25 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Photos that are already on the TV or on a USB stick, to use as backgrounds. The person marks the ones they want; each is copied,
- * no larger than the screen needs, next to the photos sent from the phone ("My photos"), so it stays when the stick is taken out.
+ * Photos that are already on the TV or on a USB stick, to use as backgrounds. The person browses to a folder (first the place: the
+ * TV's memory or a stick), marks the photos they want or the whole folder; each is copied, no larger than the screen needs, next to the photos sent from the phone ("My photos"), so it
+ * stays when the stick is taken out. Opened with "manage", it shows "My photos" instead, to remove the ones no longer wanted.
  */
 public class PhotosActivity extends Activity {
-    private static final int SHOW = 80, KEEP = 100, ASK = 3;
+    private static final int KEEP = 100, ASK = 3;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService work = Executors.newFixedThreadPool(2);
     private final Set<Uri> picked = new LinkedHashSet<>();
-    private boolean ar, copying;
+    private boolean ar, copying, manage;
+    private boolean video;   // choosing one video for the live wallpaper, instead of photos
+    /** the folder on screen; null is the list of places (the TV's memory, each stick) */
+    private File dir;
+    private final List<Place> places = new ArrayList<>();
+    private final List<Place> folders = new ArrayList<>();
+    private List<Uri> here = new ArrayList<>();
+    private volatile int shownNo;
+    private TextView where;
+    private TextView all;
     private float u;
     private LinearLayout page;
     private TextView add;
@@ -75,6 +85,8 @@ public class PhotosActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         ar = L.ar(this);
+        manage = getIntent().getBooleanExtra("manage", false);
+        video = getIntent().getBooleanExtra("video", false);
         u = getResources().getDisplayMetrics().widthPixels / 1920f;
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(L.dir(this));
@@ -82,7 +94,7 @@ public class PhotosActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView title = text(t("صور من الجهاز", "Photos on this TV"), 52, 0xFFFFFFFF, Fonts.bold(this));
+        TextView title = text(video ? t("فيديو من الجهاز", "A video on this TV") : manage ? t("صوري", "My photos") : t("صور من الجهاز", "Photos on this TV"), 52, 0xFFFFFFFF, Fonts.bold(this));
         title.setPadding(0, px(46), 0, px(22));
         column.addView(title);
         add = text("", 28, 0xFFFFFFFF, Fonts.medium(this));
@@ -90,8 +102,30 @@ public class PhotosActivity extends Activity {
         add.setFocusable(true);
         add.setClickable(true);
         add.setOnFocusChangeListener((v, f) -> paintAdd());
-        add.setOnClickListener(v -> copy());
-        column.addView(add, new LinearLayout.LayoutParams(-2, -2));
+        add.setOnClickListener(v -> { if (manage) remove(); else copy(); });
+        all = text("", 28, 0xFFFFFFFF, Fonts.medium(this));
+        all.setPadding(px(34), px(13), px(34), px(15));
+        all.setFocusable(true);
+        all.setClickable(true);
+        all.setOnFocusChangeListener((v, f) -> paintAdd());
+        all.setOnClickListener(v -> {
+            if (picked.containsAll(here)) picked.removeAll(here); else picked.addAll(here);
+            grid(null);
+            all.postDelayed(all::requestFocus, 160);   // the new tiles ask for the focus first
+            paintAdd();
+        });
+        LinearLayout bar = new LinearLayout(this);
+        bar.setLayoutDirection(L.dir(this));
+        bar.addView(add);
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, -2);
+        gap.setMarginStart(px(18));
+        bar.addView(all, gap);
+        column.addView(bar, new LinearLayout.LayoutParams(-2, -2));
+        where = text("", 24, 0xC7FFFFFF, Fonts.medium(this));
+        where.setSingleLine(true);
+        where.setEllipsize(android.text.TextUtils.TruncateAt.START);
+        where.setPadding(px(80), px(18), px(80), 0);
+        if (!manage) column.addView(where, new LinearLayout.LayoutParams(-2, -2));
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setVerticalFadingEdgeEnabled(true);
@@ -105,19 +139,21 @@ public class PhotosActivity extends Activity {
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         paintAdd();
-        if (allowed()) list();
+        if (video) ((View) add.getParent()).setVisibility(View.GONE);   // one press on a video is the whole choice
+        if (manage) mine();
+        else if (allowed()) browse(null, null);
         else requestPermissions(new String[] {permission()}, ASK);
     }
 
-    private static String permission() { return Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE; }
+    private String permission() { return Build.VERSION.SDK_INT >= 33 ? (video ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_MEDIA_IMAGES) : Manifest.permission.READ_EXTERNAL_STORAGE; }
 
     private boolean allowed() { return checkSelfPermission(permission()) == PackageManager.PERMISSION_GRANTED; }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         if (code != ASK) return;
-        if (allowed()) list();
-        else message(t("لم يُسمح بقراءة الصور. اسمح لسِدرة من إعدادات التطبيقات", "Sidra is not allowed to read photos. Allow it in the app settings"));
+        if (allowed()) browse(null, null);
+        else message(t("لم يُسمح بقراءة الملفات. اسمح لسِدرة من إعدادات التطبيقات", "Sidra is not allowed to read the files. Allow it in the app settings"));
     }
 
     private void message(String s) {
@@ -127,104 +163,312 @@ public class PhotosActivity extends Activity {
         page.addView(v, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** the newest photos from the TV's own memory and from any stick that is plugged in */
-    private void list() {
-        message(t("جارٍ البحث عن الصور…", "Looking for photos…"));
-        final Context app = getApplicationContext();
+    /** a place or a folder, with how many photos sit directly in it */
+    private static final class Place {
+        final File at;
+        final String name;
+        final int photos, inside;
+        Place(File at, String name, int photos, int inside) { this.at = at; this.name = name; this.photos = photos; this.inside = inside; }
+    }
+
+    private static boolean isPhoto(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp") || n.endsWith(".heic");
+    }
+
+    private boolean wanted(String name) {
+        if (!video) return isPhoto(name);
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        return n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".webm") || n.endsWith(".mov") || n.endsWith(".m4v");
+    }
+
+    private Place look(File at, String name) {
+        int photos = 0, inside = 0;
+        File[] all = at.listFiles();
+        if (all != null) for (File f : all) {
+            if (f.getName().startsWith(".")) continue;
+            if (f.isDirectory()) inside++; else if (wanted(f.getName())) photos++;
+        }
+        return new Place(at, name, photos, inside);
+    }
+
+    /** the TV's own memory, then every stick or card that is plugged in */
+    private List<Place> volumes() {
+        List<Place> out = new ArrayList<>();
+        out.add(look(Environment.getExternalStorageDirectory(), t("ذاكرة التلفزيون", "TV memory")));
+        StorageManager sm = getSystemService(StorageManager.class);
+        if (sm != null) for (StorageVolume v : sm.getStorageVolumes()) {
+            if (v.isPrimary() || !Environment.MEDIA_MOUNTED.equals(v.getState())) continue;
+            File root = Build.VERSION.SDK_INT >= 30 ? v.getDirectory() : v.getUuid() == null ? null : new File("/storage/" + v.getUuid());
+            if (root != null) out.add(look(root, t("فلاشة · ", "USB · ") + v.getDescription(this)));
+        }
+        return out;
+    }
+
+    /** shows a folder (or, for null, the places); the focus lands on "from" when coming back out of it */
+    private void browse(final File to, final File from) {
+        final int mine = ++shownNo;
+        message(t("لحظة…", "One moment…"));
         work.execute(() -> {
-            final List<Uri> found = new ArrayList<>();
-            List<String> volumes = new ArrayList<>();
-            if (Build.VERSION.SDK_INT >= 29) volumes.addAll(MediaStore.getExternalVolumeNames(app));
-            else volumes.add("external");
-            for (String volume : volumes) {
-                Uri base = MediaStore.Images.Media.getContentUri(volume);
-                try (Cursor c = app.getContentResolver().query(base, new String[] {MediaStore.Images.Media._ID}, null, null, MediaStore.Images.Media.DATE_MODIFIED + " DESC")) {
-                    while (c != null && c.moveToNext() && found.size() < SHOW) found.add(ContentUris.withAppendedId(base, c.getLong(0)));
-                } catch (RuntimeException ignored) { }   // a stick pulled out while reading
+            final List<Place> sub = new ArrayList<>();
+            final List<File> photos = new ArrayList<>();
+            if (to == null) sub.addAll(volumes());
+            else {
+                File[] all = to.listFiles();
+                if (all != null) for (File f : all) {
+                    String n = f.getName();
+                    if (n.startsWith(".") || (n.equals("Android") && isRoot(to))) continue;
+                    if (f.isDirectory()) sub.add(look(f, n)); else if (wanted(n)) photos.add(f);
+                }
+                // folders with photos first, then by name
+                sub.sort((x, y) -> rank(x) != rank(y) ? rank(x) - rank(y) : x.name.compareToIgnoreCase(y.name));
+                photos.sort((x, y) -> Long.compare(y.lastModified(), x.lastModified()));
             }
-            main.post(() -> { if (!isDestroyed()) show(found); });
+            main.post(() -> {
+                if (isDestroyed() || mine != shownNo) return;
+                dir = to;
+                if (to == null) { places.clear(); places.addAll(sub); }
+                folders.clear();
+                folders.addAll(sub);
+                here = new ArrayList<>();
+                for (int i = 0; i < photos.size() && i < KEEP; i++) here.add(Uri.fromFile(photos.get(i)));
+                grid(from);
+                paintWhere(photos.size());
+                paintAdd();
+            });
         });
     }
 
-    private void show(List<Uri> found) {
-        if (found.isEmpty()) {
-            message(t("لا توجد صور على التلفزيون. انقل الصور إليه أو وصّل فلاشة", "No photos on this TV. Copy some to it or plug in a USB stick"));
-            return;
+    private static int rank(Place p) { return p.photos > 0 ? 0 : p.inside > 0 ? 1 : 2; }
+
+    private boolean isRoot(File f) { for (Place p : places) if (p.at.equals(f)) return true; return false; }
+
+    private void paintWhere(int total) {
+        if (dir == null) { where.setText(t("اختر المكان", "Choose where to look")); return; }
+        String path = dir.getPath();
+        for (Place p : places) if (path.startsWith(p.at.getPath())) { path = p.name + path.substring(p.at.getPath().length()).replace("/", ar ? "  \u200F/  " : "  /  "); break; }
+        String count = video ? t(total + " فيديو", total + " videos") : total > KEEP ? t("أحدث " + KEEP + " من " + total + " صورة", "newest " + KEEP + " of " + total) : t(total + " صورة", total + " photos");
+        where.setText(L.digits(this, total == 0 ? path : path + (ar ? "\u200F" : "") + "   •   " + count));
+    }
+
+    /** "My photos", newest first */
+    private void mine() {
+        File[] have = Library.mine(this).listFiles();
+        here = new ArrayList<>();
+        if (have != null) {
+            java.util.Arrays.sort(have, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+            for (File f : have) here.add(Uri.fromFile(f));
         }
+        if (here.isEmpty()) message(t("لا توجد صور في «صوري»", "My photos is empty"));
+        else grid(null);
+        paintAdd();
+    }
+
+    private LinearLayout line() {
+        LinearLayout row = new LinearLayout(this);
+        row.setLayoutDirection(L.dir(this));
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        row.setPadding(0, px(14), 0, px(10));
+        page.addView(row);
+        return row;
+    }
+
+    private void put(LinearLayout row, View v, int height) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(422), px(height));
+        lp.setMarginStart(px(12));
+        lp.setMarginEnd(px(12));
+        row.addView(v, lp);
+    }
+
+    /** the folders first, then the photos */
+    private void grid(File focus) {
         page.removeAllViews();
+        View first = null, wanted = null;
         LinearLayout row = null;
-        View first = null;
-        for (Uri uri : found) {
-            if (row == null || row.getChildCount() == 4) {
-                row = new LinearLayout(this);
-                row.setLayoutDirection(L.dir(this));
-                row.setClipChildren(false);
-                row.setClipToPadding(false);
-                row.setPadding(0, px(14), 0, px(10));
-                page.addView(row);
-            }
+        if (!manage) for (final Place p : folders) {
+            if (row == null || row.getChildCount() == 4) row = line();
+            View card = folder(p);
+            put(row, card, 120);
+            if (first == null) first = card;
+            if (p.at.equals(focus)) wanted = card;
+        }
+        row = null;
+        for (Uri uri : here) {
+            if (row == null || row.getChildCount() == 4) row = line();
             View tile = tile(uri);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(422), px(238));
-            lp.setMarginStart(px(12));
-            lp.setMarginEnd(px(12));
-            row.addView(tile, lp);
+            put(row, tile, 238);
             if (first == null) first = tile;
         }
-        if (first != null) first.requestFocus();
+        if (folders.isEmpty() && here.isEmpty() && !manage) {
+            TextView none = text(video ? t("لا يوجد فيديو في هذا المجلد. اضغط رجوع", "No videos in this folder. Press Back") : t("لا توجد صور في هذا المجلد. اضغط رجوع", "No photos in this folder. Press Back"), 28, Glass.TEXT, Fonts.medium(this));
+            none.setPadding(0, px(80), 0, 0);
+            page.addView(none, new LinearLayout.LayoutParams(-1, -2));
+        }
+        if (dir == null && !manage && folders.size() == 1) {
+            TextView hint = text(t("وصّل فلاشة لتظهر هنا", "Plug in a USB stick and it appears here"), 24, 0x9EFFFFFF, Fonts.regular(this));
+            hint.setPadding(0, px(60), 0, 0);
+            page.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+        }
+        final View go = wanted != null ? wanted : first;
+        if (go != null) go.postDelayed(go::requestFocus, 80);   // after it is laid out: before that, focus is refused
+    }
+
+    private View folder(final Place p) {
+        final LinearLayout card = new LinearLayout(this);
+        card.setLayoutDirection(L.dir(this));
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(px(26), 0, px(22), 0);
+        card.setFocusable(true);
+        card.setClickable(true);
+        final ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_folder);
+        card.addView(icon, new LinearLayout.LayoutParams(px(58), px(58)));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        final TextView name = text(p.name, 27, 0xFFFFFFFF, Fonts.medium(this));
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setGravity(Gravity.START);
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);   // an English name sits with the Arabic ones
+        words.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        String about = p.photos > 0 ? (video ? t(p.photos + " فيديو", p.photos + " videos") : t(p.photos + " صورة", p.photos + " photos")) : p.inside > 0 ? t(p.inside + " مجلد", p.inside + " folders") : t("فارغ", "Empty");
+        final TextView count = text(L.digits(this, about), 20, 0x9EFFFFFF, Fonts.regular(this));
+        count.setGravity(Gravity.START);
+        count.setPadding(0, px(6), 0, 0);
+        words.addView(count, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, -2, 1f);
+        wl.setMarginStart(px(22));
+        card.addView(words, wl);
+        final java.util.function.Consumer<Boolean> paint = f -> {
+            card.setBackground(Glass.fill(f ? 0xFFFFFFFF : SettingsLook.GLASS, px(26)));
+            icon.setColorFilter(f ? SettingsLook.INK : p.photos > 0 ? Glass.GOLD : 0xB3FFFFFF);
+            name.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+            count.setTextColor(f ? SettingsLook.INK_SUB : 0x9EFFFFFF);
+        };
+        paint.accept(false);
+        card.setOnFocusChangeListener((v, f) -> {
+            paint.accept(f);
+            card.animate().scaleX(f ? 1.05f : 1f).scaleY(f ? 1.05f : 1f).setDuration(200).start();
+        });
+        card.setOnClickListener(v -> browse(p.at, null));
+        return card;
+    }
+
+    /** Back climbs out one folder at a time */
+    @Override
+    public void onBackPressed() {
+        if (manage || dir == null || copying) super.onBackPressed();
+        else browse(isRoot(dir) ? null : dir.getParentFile(), dir);
     }
 
     private View tile(final Uri uri) {
         final FrameLayout tile = new FrameLayout(this);
         tile.setFocusable(true);
         tile.setClickable(true);
-        tile.setBackgroundColor(0x24FFFFFF);
-        tile.setOutlineProvider(new ViewOutlineProvider() {
+        final FrameLayout inside = new FrameLayout(this);
+        inside.setBackgroundColor(0x24FFFFFF);
+        inside.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(22)); }
         });
-        tile.setClipToOutline(true);
+        inside.setClipToOutline(true);
+        tile.setPadding(px(9), px(9), px(9), px(9));
+        tile.addView(inside, new FrameLayout.LayoutParams(-1, -1));
         final ImageView picture = new ImageView(this);
         picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        tile.addView(picture, new FrameLayout.LayoutParams(-1, -1));
+        inside.addView(picture, new FrameLayout.LayoutParams(-1, -1));
         final ImageView check = new ImageView(this);
-        check.setImageResource(R.drawable.ic_check);
-        check.setColorFilter(SettingsLook.INK);
-        check.setPadding(px(9), px(9), px(9), px(9));
-        GradientDrawable round = new GradientDrawable();
-        round.setShape(GradientDrawable.OVAL);
-        round.setColor(0xFFFFFFFF);
-        check.setBackground(round);
-        check.setVisibility(View.GONE);
-        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(px(52), px(52), Gravity.TOP | Gravity.END);
-        at.setMargins(px(14), px(14), px(14), px(14));
-        tile.addView(check, at);
+        check.setImageResource(R.drawable.ic_tick);
+        // a marked photo carries the tick; the one under the remote is held in glass
+        final Runnable look = () -> {
+            check.setVisibility(picked.contains(uri) ? View.VISIBLE : View.GONE);
+            tile.setBackground(tile.isFocused() ? Glass.hug(px(30)) : null);
+        };
+        look.run();
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(px(46), px(46), Gravity.BOTTOM | Gravity.END);
+        at.setMargins(px(12), px(12), px(12), px(12));
+        inside.addView(check, at);
         tile.setOnFocusChangeListener((v, f) -> {
-            GradientDrawable ring = new GradientDrawable();
-            ring.setCornerRadius(px(22));
-            ring.setStroke(px(7), 0xFFFFFFFF);
-            tile.setForeground(f ? ring : null);
+            look.run();
             tile.animate().scaleX(f ? 1.05f : 1f).scaleY(f ? 1.05f : 1f).setDuration(200).start();
         });
+        if (video && uri.getPath() != null) {   // the file's name along the bottom: stills can look alike
+            TextView name = text(new File(uri.getPath()).getName(), 20, 0xFFFFFFFF, Fonts.medium(this));
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            name.setPadding(px(14), px(8), px(14), px(10));
+            name.setBackgroundColor(0x80081430);
+            inside.addView(name, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        }
         tile.setOnClickListener(v -> {
+            if (video) { useVideo(new File(uri.getPath())); return; }
             if (!picked.remove(uri)) picked.add(uri);
-            check.setVisibility(picked.contains(uri) ? View.VISIBLE : View.GONE);
+            look.run();
             paintAdd();
         });
         final Context app = getApplicationContext();
+        final int mine = shownNo;
         work.execute(() -> {
+            if (mine != shownNo) return;   // the person has already moved to another folder
             try {
-                final Bitmap small = Build.VERSION.SDK_INT >= 29 ? app.getContentResolver().loadThumbnail(uri, new Size(422, 238), null) : decode(app, uri, 422);
+                final Bitmap small = video ? MyVideo.frame(new File(uri.getPath()), 422) : Build.VERSION.SDK_INT >= 29 && !"file".equals(uri.getScheme()) ? app.getContentResolver().loadThumbnail(uri, new Size(422, 238), null) : decode(app, uri, 422);
                 main.post(() -> picture.setImageBitmap(small));
             } catch (IOException | RuntimeException | OutOfMemoryError ignored) { }
         });
         return tile;
     }
 
+    /** keeps a copy of the video and puts it behind the home */
+    private void useVideo(final File from) {
+        if (copying) return;
+        if (from.length() > MyVideo.MOST || from.length() > getFilesDir().getUsableSpace() - (200L << 20)) {
+            Toast.makeText(this, L.digits(this, t("الفيديو كبير على مساحة التلفزيون (الحد 300 ميجا)", "The video is too big for the TV (300 MB at most)")), Toast.LENGTH_LONG).show();
+            return;
+        }
+        copying = true;
+        where.setText(t("جارٍ تجهيز الفيديو…", "Getting the video ready…"));
+        final Context app = getApplicationContext();
+        work.execute(() -> {
+            boolean ok = true;
+            try { MyVideo.keep(app, from); } catch (IOException e) { ok = false; }
+            final boolean done = ok;
+            main.post(() -> {
+                copying = false;
+                if (done) {
+                    Prefs.put(this, "bg_source", "video");
+                    Prefs.put(this, "bg_stamp", String.valueOf(System.currentTimeMillis()));
+                    Prefs.bump(this);
+                }
+                Toast.makeText(app, done ? t("الفيديو صار خلفية الشاشة", "The video is now the background") : t("التلفزيون لا يستطيع تشغيل هذا الفيديو", "The TV cannot play this video"), Toast.LENGTH_LONG).show();
+                if (done) finish();
+            });
+        });
+    }
+
     private void paintAdd() {
         boolean f = add.isFocused();
-        add.setText(copying ? t("جارٍ الإضافة…", "Adding…") : picked.isEmpty() ? t("اختر الصور بزر OK", "Mark photos with OK")
-            : L.digits(this, t("إضافة إلى صوري (" + picked.size() + ")", "Add to my photos (" + picked.size() + ")")));
-        add.setBackground(Glass.fill(f ? 0xFFFFFFFF : picked.isEmpty() ? SettingsLook.GLASS : 0x59D9C39A, px(40)));
+        String n = String.valueOf(picked.size());
+        add.setText(L.digits(this, copying ? t("جارٍ الإضافة…", "Adding…") : picked.isEmpty() ? t("اختر الصور بزر OK", "Mark photos with OK")
+            : manage ? t("حذف المحدد (" + n + ")", "Delete marked (" + n + ")") : t("إضافة إلى صوري (" + n + ")", "Add to my photos (" + n + ")")));
+        add.setBackground(Glass.fill(f ? 0xFFFFFFFF : picked.isEmpty() ? SettingsLook.GLASS : manage ? 0x99C0453A : 0x5CFFFFFF, px(40)));
         add.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+        boolean a = all.isFocused();
+        all.setVisibility(here.isEmpty() ? View.GONE : View.VISIBLE);
+        all.setText(!here.isEmpty() && picked.containsAll(here) ? t("إلغاء التحديد", "Unmark all") : t("تحديد الكل", "Mark all"));
+        all.setBackground(Glass.fill(a ? 0xFFFFFFFF : SettingsLook.GLASS, px(40)));
+        all.setTextColor(a ? SettingsLook.INK : 0xFFFFFFFF);
+    }
+
+    private void remove() {
+        if (picked.isEmpty()) return;
+        for (Uri uri : picked) if ("file".equals(uri.getScheme()) && uri.getPath() != null) new File(uri.getPath()).delete();
+        int n = picked.size();
+        picked.clear();
+        Prefs.put(this, "bg_stamp", String.valueOf(System.currentTimeMillis()));
+        Prefs.bump(this);
+        Toast.makeText(this, L.digits(this, t("حُذفت " + n + " صورة", n + " photos removed")), Toast.LENGTH_SHORT).show();
+        mine();
+        add.requestFocus();
     }
 
     /** a picture no wider than about the screen, turned the right way up */

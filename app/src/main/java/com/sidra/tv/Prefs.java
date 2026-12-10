@@ -23,7 +23,32 @@ final class Prefs {
         {"device", "حالة الجهاز والتنظيف", "Device status and clean", true},
         {"banner", "شريط الإقامة", "Iqama banner", true},
         {"dock", "الدوك (التطبيقات المفضلة)", "Dock (favourite apps)", true},
+        {"recent", "المستخدمة مؤخراً", "Recently used", true},
     };
+
+    /** ready-made homes: which parts each one shows. Choosing one only switches parts, each can still be changed after */
+    static final String[][] LAYOUTS = {
+        {"quick", "greeting", "weather", "clock", "date", "prayer", "verse", "adhkar", "device", "banner", "dock", "recent"},
+        {"quick", "greeting", "clock", "date", "prayer", "verse", "adhkar", "banner", "dock"},
+        {"quick", "greeting", "weather", "clock", "date", "dock"},
+    };
+
+    /** the ready-made home that is on screen now, or -1 when the person has made their own mix */
+    static int layout(Context c) {
+        for (int i = 0; i < LAYOUTS.length; i++) {
+            java.util.List<String> want = java.util.Arrays.asList(LAYOUTS[i]);
+            boolean same = true;
+            for (Object[] p : PARTS) same &= on(c, (String) p[0]) == want.contains((String) p[0]);
+            if (same) return i;
+        }
+        return -1;
+    }
+
+    static void useLayout(Context c, int i) {
+        java.util.List<String> want = java.util.Arrays.asList(LAYOUTS[i]);
+        for (Object[] p : PARTS) set(c, (String) p[0], want.contains((String) p[0]));
+        bump(c);
+    }
 
     private static SharedPreferences meta(Context c) { return c.getSharedPreferences("sidra_meta", Context.MODE_PRIVATE); }
 
@@ -50,6 +75,46 @@ final class Prefs {
         p.add((L.ar(c) ? "ملف " : "Profile ") + L.digits(c, String.valueOf(p.size() + 1)));
         meta(c).edit().putString("names", android.text.TextUtils.join("\n", p)).putInt("cur", p.size() - 1).apply();
     }
+
+    static void renameProfile(Context c, int i, String name) {
+        java.util.List<String> p = profiles(c);
+        name = name.replace('\n', ' ').trim();
+        if (name.isEmpty() || i < 0 || i >= p.size()) return;
+        p.set(i, name.length() > 24 ? name.substring(0, 24) : name);
+        meta(c).edit().putString("names", android.text.TextUtils.join("\n", p)).apply();
+        rebuild(c);
+    }
+
+    /** removes a profile (never the first, the manager's); the ones after it move up with their own choices and limits */
+    static void deleteProfile(Context c, int i) {
+        java.util.List<String> p = profiles(c);
+        if (i <= 0 || i >= p.size()) return;
+        int cur = profile(c);
+        for (int j = i; j < p.size() - 1; j++) copyAll(c.getSharedPreferences("sidra_p" + (j + 1), Context.MODE_PRIVATE), c.getSharedPreferences("sidra_p" + j, Context.MODE_PRIVATE));
+        c.getSharedPreferences("sidra_p" + (p.size() - 1), Context.MODE_PRIVATE).edit().clear().commit();
+        Guard.dropProfile(c, i, p.size());
+        p.remove(i);
+        meta(c).edit().putString("names", android.text.TextUtils.join("\n", p)).putInt("cur", cur == i ? 0 : cur > i ? cur - 1 : cur).commit();
+        rebuild(c);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void copyAll(SharedPreferences from, SharedPreferences to) {
+        SharedPreferences.Editor e = to.edit().clear();
+        for (java.util.Map.Entry<String, ?> x : from.getAll().entrySet()) {
+            Object v = x.getValue();
+            if (v instanceof Boolean) e.putBoolean(x.getKey(), (Boolean) v);
+            else if (v instanceof Integer) e.putInt(x.getKey(), (Integer) v);
+            else if (v instanceof Long) e.putLong(x.getKey(), (Long) v);
+            else if (v instanceof Float) e.putFloat(x.getKey(), (Float) v);
+            else if (v instanceof java.util.Set) e.putStringSet(x.getKey(), (java.util.Set<String>) v);
+            else e.putString(x.getKey(), (String) v);
+        }
+        e.commit();
+    }
+
+    /** tells the home to rebuild even when the counter that came back from a copy happens to match */
+    static void rebuild(Context c) { sp(c).edit().putInt("rev", (int) (System.currentTimeMillis() / 1000)).apply(); }
 
     /** the profiles' pictures: plain white symbols, the same family as the rest of the app's icons */
     static final int[] FACES = {R.drawable.ic_person, R.drawable.av_smile, R.drawable.av_face, R.drawable.ic_heart, R.drawable.av_star, R.drawable.ic_moon,
@@ -81,6 +146,28 @@ final class Prefs {
 
     static void setHidden(Context c, java.util.Set<String> pkgs) {
         sp(c).edit().putString("hidden", android.text.TextUtils.join(",", pkgs)).apply();
+    }
+
+    /** the apps this profile opened through Sidra, the latest first */
+    static List<String> recent(Context c) {
+        List<String> out = new ArrayList<>();
+        for (String s : sp(c).getString("recent", "").split(",")) if (!s.isEmpty()) out.add(s);
+        return out;
+    }
+
+    static void used(Context c, String pkg) {
+        List<String> r = recent(c);
+        r.remove(pkg);
+        r.add(0, pkg);
+        sp(c).edit().putString("recent", android.text.TextUtils.join(",", r.subList(0, Math.min(8, r.size())))).apply();
+    }
+
+    /** "صباح الخير يا طارق" / "Good morning, Tarek": the name is kept once per language; if one is missing the other is used */
+    static String greet(Context c, String hello) {
+        boolean ar = L.ar(c);
+        String name = get(c, ar ? "name_ar" : "name_en", "").trim();
+        if (name.isEmpty()) name = get(c, ar ? "name_en" : "name_ar", "").trim();
+        return name.isEmpty() ? hello : hello + (ar ? " يا " : ", ") + name;
     }
 
     /** a counter the settings bumps when something changed, so the home knows to rebuild */

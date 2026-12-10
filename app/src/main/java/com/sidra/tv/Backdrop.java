@@ -28,6 +28,7 @@ final class Backdrop extends FrameLayout {
     private String forced;   // a source for this screen only (a relax scene), instead of the person's choice
     private LiveView live;
     boolean allowLive;   // only the screens that really show the picture play the video
+    boolean drift;   // the screen saver: the photo comes closer very slowly, then goes back
     private final Random rnd = new Random();
     private boolean front;   // true: b is on top
     private boolean running, loading;
@@ -63,7 +64,7 @@ final class Backdrop extends FrameLayout {
 
     // ---------- where the pictures come from ----------
 
-    /** "builtin", "mix", "mine", "cat:<section>" or "live:<id>" */
+    /** "builtin", "mix", "mine", "set:<id>", "cat:<section>" or "live:<id>" */
     static String chosen(Context c) { return Prefs.get(c, "bg_source", "builtin"); }
 
     void use(String source) { forced = source; if (running) { stop(); start(); } }
@@ -79,6 +80,16 @@ final class Backdrop extends FrameLayout {
         Context c = getContext();
         if (want.startsWith("cat:")) {
             for (java.io.File f : Library.downloaded(c, want.substring(4))) files.add(f.getPath());
+        } else if (want.equals("video")) {   // the person's own video, over a still taken from it
+            if (MyVideo.there(c)) {
+                if (MyVideo.still(c).length() > 0) files.add(MyVideo.still(c).getPath());
+                if (allowLive) {
+                    live = new LiveView(c, MyVideo.file(c), this::dropLive);
+                    addView(live, new LayoutParams(-1, -1));
+                }
+            }
+        } else if (want.startsWith("set:")) {   // photos the person picked one by one
+            for (java.io.File f : PhotoSets.files(c, want.substring(4))) files.add(f.getPath());
         } else if (want.equals("mine")) {
             addMine(c);
         } else if (want.equals("mix")) {   // a bit of everything: the app's own, every download and the person's photos
@@ -95,6 +106,7 @@ final class Backdrop extends FrameLayout {
                 }
             }
         }
+        java.util.Collections.sort(files);
         if (files.isEmpty()) addBuiltin(c);   // nothing there (deleted, or never downloaded): never a black screen
     }
 
@@ -119,6 +131,8 @@ final class Backdrop extends FrameLayout {
         running = true;
         load();
         if (live != null) live.play(true);
+        ImageView shown = front ? b : a;
+        if (shown.getDrawable() != null) drift(shown);   // coming back to a photo that is already there
         main.post(next);
     }
 
@@ -126,13 +140,39 @@ final class Backdrop extends FrameLayout {
         running = false;
         main.removeCallbacks(next);
         if (live != null) live.play(false);
+        main.removeCallbacks(zoom);
     }
+
+    /** a slow zoom on one photo (40 seconds in, 40 out). Only the picture's size on screen changes, nothing is decoded again */
+    private void drift(ImageView v) {
+        main.removeCallbacks(zoom);
+        v.setScaleX(1f);
+        v.setScaleY(1f);
+        if (!drift || !running || "off".equals(Prefs.get(getContext(), "saver_zoom", "on"))) return;
+        zoomed = v;
+        zoomFrom = android.os.SystemClock.uptimeMillis();
+        main.post(zoom);
+    }
+
+    private ImageView zoomed;
+    private long zoomFrom;
+    /** twenty small steps a second: at this speed the eye sees one smooth move, and the TV draws a third as often */
+    private final Runnable zoom = new Runnable() {
+        @Override public void run() {
+            double turn = (android.os.SystemClock.uptimeMillis() - zoomFrom) / 40_000.0 * Math.PI;
+            float s = 1f + 0.14f * (float) ((1 - Math.cos(turn)) / 2);
+            zoomed.setScaleX(s);
+            zoomed.setScaleY(s);
+            main.postDelayed(this, 50);
+        }
+    };
 
     private void show() {
         if (loading || files.isEmpty() || files.size() == 1 && last == 0) return;   // one picture only: it is already there
         loading = true;
         int pick;
-        do { pick = rnd.nextInt(files.size()); } while (files.size() > 1 && pick == last);
+        if ("list".equals(Prefs.get(getContext(), "bg_order", "random"))) pick = (last + 1) % files.size();
+        else do { pick = rnd.nextInt(files.size()); } while (files.size() > 1 && pick == last);
         last = pick;
         final String file = files.get(pick);
         final Context c = getContext().getApplicationContext();
@@ -145,6 +185,10 @@ final class Backdrop extends FrameLayout {
                 if (bm == null || !isAttachedToWindow()) { last = -1; return; }
                 final ImageView in = front ? a : b, out = front ? b : a;
                 in.setImageBitmap(bm);
+                in.setScaleX(1f);
+                in.setScaleY(1f);
+                front = !front;
+                drift(in);   // the photo going out stays where it was while it fades
                 blurOld = blurNew != null ? blurNew : soft;
                 blurNew = soft;
                 blurMix = 0f;
@@ -154,7 +198,6 @@ final class Backdrop extends FrameLayout {
                 va.start();
                 in.animate().alpha(1f).setDuration(1400).start();
                 out.animate().alpha(0f).setDuration(1400).withEndAction(() -> out.setImageDrawable(null)).start();
-                front = !front;
             });
         }, "backdrop").start();
     }

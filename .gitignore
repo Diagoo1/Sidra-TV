@@ -6,3 +6,6 @@ local.properties
 *.png.tmp
 /s*.png
 /r*.png
+
+# Quran page data and fonts from QUL: their licence is not confirmed yet, so they stay off the public repository
+app/src/main/assets/mushaf/

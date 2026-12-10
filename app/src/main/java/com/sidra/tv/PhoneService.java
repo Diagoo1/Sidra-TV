@@ -150,6 +150,8 @@ public final class PhoneService extends Service {
             if (!tokens.contains(a.get("t"))) { send(out, "application/json", "{\"ok\":false,\"auth\":true}".getBytes()); return; }
             String body = "{\"ok\":true}";
             switch (path) {
+                case "/api/backup": backup(out); return;
+                case "/api/restore": if (!p[0].equals("POST") || !receive(in, length)) body = "{\"ok\":false}"; break;
                 case "/api/photo": if (!p[0].equals("POST") || !photo(in, length)) body = "{\"ok\":false}"; break;
                 case "/api/key": key(a.get("k")); break;
                 case "/api/vol": vol(a.get("d")); break;
@@ -172,6 +174,34 @@ public final class PhoneService extends Service {
             if (c != '\r') sb.append((char) c);
         }
         return c < 0 && sb.length() == 0 ? null : sb.toString();
+    }
+
+    private void backup(OutputStream out) throws IOException {
+        ByteArrayOutputStream zip = new ByteArrayOutputStream();
+        Backup.write(this, zip);
+        out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=\"Sidra-backup.zip\"\r\nContent-Length: " + zip.size() + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes());
+        zip.writeTo(out);
+        out.flush();
+    }
+
+    /** a copy sent from the phone is only kept; it is applied on the TV, by whoever may open the settings there */
+    private synchronized boolean receive(InputStream in, int length) throws IOException {
+        if (length <= 0 || length > 80 << 20) return false;
+        File to = Backup.fromPhone(this), part = new File(to.getPath() + ".part");
+        try {
+            try (FileOutputStream f = new FileOutputStream(part)) {
+                byte[] b = new byte[16384];
+                int left = length, n;
+                while (left > 0 && (n = in.read(b, 0, Math.min(b.length, left))) > 0) { f.write(b, 0, n); left -= n; }
+                if (left > 0) return false;
+            }
+            Backup.check(part);
+            return part.renameTo(to);
+        } catch (IOException e) {
+            return false;
+        } finally {
+            part.delete();
+        }
     }
 
     /** a picture sent from the phone (already shrunk there) joins "my photos" */
@@ -213,7 +243,7 @@ public final class PhoneService extends Service {
 
     private void launch(String pkg) {
         if (pkg == null) return;
-        for (AppRepo.App a : AppRepo.load(this, false)) if (a.pkg.equals(pkg)) { try { startActivity(a.launch().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { } return; }
+        for (AppRepo.App a : AppRepo.load(this, false)) if (a.pkg.equals(pkg)) { new android.os.Handler(getMainLooper()).post(() -> Guard.open(this, a.pkg, a.launch())); return; }
     }
 
     private void radio(String i) {

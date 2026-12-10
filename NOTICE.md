@@ -13,3 +13,10 @@
 
 ## Dhikr reminders
 `dhikr_salat.mp3` and `dhikr_tasbeeh.mp3` (the short salawat and tasbeeh sounds) and the developer card photo were supplied by the app owner.
+
+## The Mushaf
+
+- Page font: DigitalKhatt New Madina, (c) 2020-2024 Amine Anane, (c) 2024 Tarteel Inc., SIL Open Font License 1.1 (`app/src/main/assets/fonts/DigitalKhatt-OFL.txt`).
+- Quran text and page layout: Quranic Universal Library, https://qul.tarteel.ai (licence not yet confirmed; these files are not in this repository).
+- Recitation: AlQuran Cloud CDN, https://alquran.cloud, offered for personal and educational use; cached on the television, not stored in this repository.
+- Tafsir Al-Muyassar and Al-Mukhtasar: fetched on request from https://quranenc.com, shown unchanged with publisher and version number. Not stored in this repository.

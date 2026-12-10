@@ -1,7 +1,9 @@
 package com.sidra.tv;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -18,7 +20,9 @@ import java.util.Set;
 
 /**
  * Parental control: one 4-digit PIN for the whole box (not per profile, so a child's profile cannot change it), a list of apps that ask for it
- * before opening, and the settings, which ask for it too. The PIN is kept as a salted hash. It guards what is opened from this launcher only.
+ * before opening, and the settings, which ask for it too. The first profile is the manager's; each other profile can be given its own limits.
+ * Every way of opening an app (the home, search, the phone, the remote's buttons) goes through here. The PIN is kept as a salted hash.
+ * It guards what is opened through Sidra only.
  */
 final class Guard {
     private Guard() { }
@@ -54,7 +58,93 @@ final class Guard {
         return out;
     }
 
-    static boolean isLocked(Context c, String pkg) { return hasPin(c) && locked(c).contains(pkg); }
+    static boolean isLocked(Context c, String pkg) { return hasPin(c) && (locked(c).contains(pkg) || appState(c, Prefs.profile(c), pkg) == ASK_PIN); }
+
+    // ---------- what each profile may do ----------
+
+    static final int FREE = 0, ASK_PIN = 1, GONE = 2;
+
+    private static Set<String> csv(Context c, String key) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String s : sp(c).getString(key, "").split(",")) if (!s.isEmpty()) out.add(s);
+        return out;
+    }
+
+    /** one app for one profile: free, behind the PIN, or not there at all */
+    static int appState(Context c, int profile, String pkg) {
+        if (profile == 0) return FREE;
+        if (csv(c, "p" + profile + "_block").contains(pkg)) return GONE;
+        return csv(c, "p" + profile + "_lock").contains(pkg) ? ASK_PIN : FREE;
+    }
+
+    static void setAppState(Context c, int profile, String pkg, int state) {
+        Set<String> lock = csv(c, "p" + profile + "_lock"), block = csv(c, "p" + profile + "_block");
+        lock.remove(pkg);
+        block.remove(pkg);
+        if (state == ASK_PIN) lock.add(pkg);
+        if (state == GONE) block.add(pkg);
+        sp(c).edit().putString("p" + profile + "_lock", android.text.TextUtils.join(",", lock)).putString("p" + profile + "_block", android.text.TextUtils.join(",", block)).apply();
+    }
+
+    static int limitedApps(Context c, int profile) { return csv(c, "p" + profile + "_lock").size() + csv(c, "p" + profile + "_block").size(); }
+
+    /** the apps this profile does not see at all */
+    static Set<String> blocked(Context c) { int p = Prefs.profile(c); return hasPin(c) && p > 0 ? csv(c, "p" + p + "_block") : new LinkedHashSet<>(); }
+
+    static boolean settingsOpen(Context c, int profile) { return profile > 0 && sp(c).getBoolean("p" + profile + "_settings", false); }
+    static void setSettingsOpen(Context c, int profile, boolean v) { sp(c).edit().putBoolean("p" + profile + "_settings", v).apply(); }
+    static boolean mayEdit(Context c, int profile) { return profile == 0 || sp(c).getBoolean("p" + profile + "_edit", true); }
+    static void setMayEdit(Context c, int profile, boolean v) { sp(c).edit().putBoolean("p" + profile + "_edit", v).apply(); }
+    static boolean entryLocked(Context c, int profile) { return profile == 0 || sp(c).getBoolean("p" + profile + "_enter", false); }
+    static void setEntryLocked(Context c, int profile, boolean v) { sp(c).edit().putBoolean("p" + profile + "_enter", v).apply(); }
+
+    static boolean settingsNeedPin(Context c) { return hasPin(c) && !settingsOpen(c, Prefs.profile(c)); }
+
+    /** a profile with any limit on it: leaving it needs the PIN, or the limit would be one tap from gone */
+    private static boolean limited(Context c, int profile) { return profile > 0 && (!mayEdit(c, profile) || limitedApps(c, profile) > 0); }
+
+    /** switches profile, asking for the PIN first when the one being left or the one being entered calls for it */
+    static void switchProfile(Context c, int to, Runnable done) {
+        int now = Prefs.profile(c);
+        Runnable go = () -> { Prefs.setProfile(c, to); done.run(); };
+        if (to != now && (entryLocked(c, to) || limited(c, now))) ask(c, go); else go.run();
+    }
+
+    static void addProfile(Context c, Runnable done) {
+        Runnable go = () -> { Prefs.addProfile(c); done.run(); };
+        if (limited(c, Prefs.profile(c))) ask(c, go); else go.run();
+    }
+
+    /** a profile was removed: the limits of those after it move up one place with them */
+    static void dropProfile(Context c, int gone, int count) {
+        SharedPreferences.Editor e = sp(c).edit();
+        for (int j = gone; j < count; j++) {
+            for (String k : new String[] {"_lock", "_block"}) {
+                String v = j + 1 < count ? sp(c).getString("p" + (j + 1) + k, null) : null;
+                if (v == null) e.remove("p" + j + k); else e.putString("p" + j + k, v);
+            }
+            for (String k : new String[] {"_settings", "_edit", "_enter"}) {
+                if (j + 1 < count && sp(c).contains("p" + (j + 1) + k)) e.putBoolean("p" + j + k, sp(c).getBoolean("p" + (j + 1) + k, false));
+                else e.remove("p" + j + k);
+            }
+        }
+        e.commit();
+    }
+
+    // ---------- opening ----------
+
+    /** opens an app from anywhere (a screen, the phone, a button of the remote), asking for the PIN where it is due */
+    static void open(Context c, String pkg, Intent app) {
+        if (blocked(c).contains(pkg)) {
+            android.widget.Toast.makeText(c, L.ar(c) ? "هذا التطبيق غير متاح لهذا الملف" : "This profile cannot open that app", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Runnable go = () -> { Prefs.used(c, pkg); try { c.startActivity(app); } catch (RuntimeException ignored) { } };
+        if (!isLocked(c, pkg)) go.run();
+        else if (c instanceof Activity) ask(c, go);
+        else try { c.startActivity(new Intent(c, GateActivity.class).putExtra("pkg", pkg).putExtra("app", app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
+    }
 
     static void setLocked(Context c, String pkg, boolean on) {
         Set<String> s = locked(c);
@@ -63,21 +153,21 @@ final class Guard {
     }
 
     /** runs ok at once when there is no PIN, else after the right one is typed */
-    static void ask(final Context c, final Runnable ok) {
-        if (!hasPin(c)) { ok.run(); return; }
+    static Dialog ask(final Context c, final Runnable ok) {
+        if (!hasPin(c)) { ok.run(); return null; }
         final boolean ar = L.ar(c);
         long until = sp(c).getLong("until", 0);
         if (System.currentTimeMillis() < until) {
             android.widget.Toast.makeText(c, ar ? "محاولات كثيرة. انتظر قليلاً" : "Too many tries. Wait a moment", android.widget.Toast.LENGTH_SHORT).show();
-            return;
+            return null;
         }
-        pad(c, ar ? "أدخل الرمز" : "Enter the PIN", null, null, ok);
+        return pad(c, ar ? "أدخل الرمز" : "Enter the PIN", null, null, ok);
     }
 
     /** asks for a new PIN twice; calls back with it, or does nothing if it was cancelled */
     static void create(final Context c, final Result res) {
         final boolean ar = L.ar(c);
-        pad(c, ar ? "اختر رمزاً من ٤ أرقام" : "Choose a 4-digit PIN", null, first -> pad(c, ar ? "أعد إدخال الرمز" : "Enter it again", first, res, null), null);
+        pad(c, ar ? L.digits(c, "اختر رمزاً من ٤ أرقام") : "Choose a 4-digit PIN", null, first -> pad(c, ar ? "أعد إدخال الرمز" : "Enter it again", first, res, null), null);
     }
 
     private static int fails = 0;
@@ -86,7 +176,7 @@ final class Guard {
      * the keypad. With confirm = null and verify = ok it checks the PIN against the stored one; with a confirm string it asks for the same
      * PIN again; with neither it hands the typed digits to res.
      */
-    private static void pad(final Context c, String title, final String confirm, final Result res, final Runnable verifyOk) {
+    private static Dialog pad(final Context c, String title, final String confirm, final Result res, final Runnable verifyOk) {
         final boolean ar = L.ar(c);
         final float u = c.getResources().getDisplayMetrics().widthPixels / 1920f;
         final Dialog dlg = new Dialog(c, android.R.style.Theme_Translucent_NoTitleBar);
@@ -102,7 +192,7 @@ final class Guard {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xF51A1C24);
         bg.setCornerRadius(48 * u);
-        bg.setStroke(Math.max(1, Math.round(2 * u)), 0x66D9B25F);
+        bg.setStroke(Math.max(1, Math.round(2 * u)), Glass.tone(0x66));
         box.setBackground(bg);
 
         final TextView head = tv(c, 36 * u, Glass.TEXT, Fonts.bold(c));
@@ -173,6 +263,7 @@ final class Guard {
         dlg.setContentView(box);
         dlg.show();
         if (w != null) { w.setLayout(Math.round(580 * u), WindowManager.LayoutParams.WRAP_CONTENT); w.setGravity(Gravity.CENTER); }
+        return dlg;
     }
 
     private static GradientDrawable btn(float u, boolean focus) {

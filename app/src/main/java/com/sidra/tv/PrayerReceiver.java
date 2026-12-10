@@ -11,7 +11,7 @@ public class PrayerReceiver extends BroadcastReceiver {
         if (!PrayerAlarm.enabled(c)) { PrayerAlarm.schedule(c); return; }
         if ("com.sidra.tv.PRAYER".equals(i.getAction())) {
             long at = i.getLongExtra("at", 0);
-            if (at != 0 && Math.abs(System.currentTimeMillis() - at) < 3 * 60_000L) {   // not a late echo, e.g. after the box was off
+            if (at != 0 && Math.abs(System.currentTimeMillis() - at) < 3 * 60_000L && Scenes.hush(c) == 0) {   // not a late echo, e.g. after the box was off
                 try { c.startForegroundService(new Intent(c, PrayerBanner.class).putExtra("prayer", i.getIntExtra("prayer", 0))); } catch (RuntimeException ignored) { }
             }
         }
