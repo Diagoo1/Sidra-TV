@@ -225,31 +225,33 @@ public class MainActivity extends Activity {
         weatherLine = null;
         sunLine = null;
         if (Prefs.on(this, "weather") && Weather.pictures(this)) {
-            // read in order: the words, then the temperature, then the coloured picture
-            GlassCard wx = glass(20);
-            wx.setOrientation(LinearLayout.HORIZONTAL);
-            wx.setGravity(Gravity.CENTER_VERTICAL);
-            wx.setPadding(px(14), px(3), px(14), px(3));
+            // straight on the photo like the clock above it, lined up on the same edge: the words, the temperature, the picture
+            LinearLayout wx = new LinearLayout(this);
+            wx.setLayoutDirection(L.dir(this));
+            wx.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
-            weatherLine = text(11.5f, Glass.TEXT, Fonts.medium(this));
-            wxDetail = text(10, Glass.SUB, Fonts.regular(this));
-            sunLine = text(10, Glass.SUB, Fonts.regular(this));
+            weatherLine = text(12, Glass.TEXT, Fonts.medium(this));
+            wxDetail = text(10.5f, Glass.SUB, Fonts.regular(this));
+            sunLine = text(10.5f, Glass.SUB, Fonts.regular(this));
             for (TextView t : new TextView[] {weatherLine, wxDetail, sunLine}) {
                 t.setSingleLine(true);
                 t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                t.setMaxWidth(px(190));
                 t.setGravity(Gravity.START);
-                col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+                lift(t);
+                col.addView(t, new LinearLayout.LayoutParams(-2, -2));
             }
-            wx.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+            wx.addView(col, new LinearLayout.LayoutParams(-2, -2));
             wxTemp = text(25, Glass.TEXT, Fonts.bold(this));
+            lift(wxTemp);
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-            tl.setMarginStart(px(8));
+            tl.setMarginStart(px(14));
             tl.setMarginEnd(px(4));
             wx.addView(wxTemp, tl);
             wxIcon = new WeatherIcon(this);
-            wx.addView(wxIcon, new LinearLayout.LayoutParams(px(44), px(44)));
-            place(page, wx, 995, 177, 249, 78);
+            wx.addView(wxIcon, new LinearLayout.LayoutParams(px(46), px(46)));
+            place(page, wx, colX - 40, 176, colW + 40, 66);
         } else if (Prefs.on(this, "weather")) {
             weatherLine = text(12, Glass.SUB, Fonts.regular(this));
             weatherLine.setGravity(Gravity.START);
@@ -553,7 +555,13 @@ public class MainActivity extends Activity {
 
     private void paintTime() {
         Calendar now = Calendar.getInstance();
-        if (time != null) { String[] t = Dates.clock(this, now); time.setText(t[0]); period.setText(t[1]); }
+        if (time != null) { String[] t = Dates.clock(this, now); 
+            android.text.SpannableString clock = new android.text.SpannableString(t[0]);
+            int colon = t[0].indexOf(':');   // the two dots in the same gold as AM/PM
+            if (colon >= 0) clock.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), colon, colon + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            time.setText(clock);
+            period.setText(t[1]);
+        }
         if (date != null) date.setText(Dates.gregorian(this, now) + (ar ? " – " : " – ") + Dates.hijri(this, now));
         if (greeting != null) {
             boolean fri = Modes.friday(this), ram = Modes.ramadan(this);

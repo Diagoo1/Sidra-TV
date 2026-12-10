@@ -221,6 +221,8 @@ final class SaverView extends FrameLayout {
         int cut = t[0].length();
         ts.setSpan(new android.text.style.RelativeSizeSpan(0.2f), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         ts.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int colon = t[0].indexOf(':');
+        if (colon >= 0) ts.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), colon, colon + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         time.setText(ts);
         String g = Dates.gregorian(getContext(), now);
         hijri.setText(g.substring(0, g.indexOf(ar ? '،' : ',')) + (ar ? "، " : ", ") + Dates.hijri(getContext(), now));
