@@ -93,13 +93,13 @@ final class ControlLayer extends FrameLayout {
         pill = new GlassCard(c, px(31));
         pill.source = backdrop;
         pill.tintColor = 0x401A1C24;   // light glass, like the cards: the photo shows through
-        pill.setForeground(glassRing(px(7), false));
+        pill.setForeground(glassRing(px(6), false));
         pill.setGravity(Gravity.CENTER);
         pillFace = new ImageView(c);
-        pill.addView(pillFace, new LinearLayout.LayoutParams(px(46), px(46)));
+        pill.addView(pillFace, new LinearLayout.LayoutParams(px(50), px(50)));
         pill.setFocusable(true);
         pill.setClickable(true);
-        pill.setOnFocusChangeListener((v, f) -> { pill.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(200).start(); pill.setForeground(f ? ringOutside(6, 10) : glassRing(px(7), false)); });
+        pill.setOnFocusChangeListener((v, f) -> { pill.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(200).start(); pill.setForeground(glassRing(px(6), f)); });   // one band of glass between the picture and the rim
         pill.setOnClickListener(v -> openPanel());
         LayoutParams pl = new LayoutParams(px(62), px(62));
         pl.topMargin = px(32);
@@ -124,25 +124,21 @@ final class ControlLayer extends FrameLayout {
     /** the focus frame: a glass band around the picture, never on top of it */
     private android.graphics.drawable.Drawable ringOutside(float out, float band) { return new android.graphics.drawable.InsetDrawable(glassRing(px(band), true), -px(out)); }
 
-    /** a see-through ring with a lit edge, bright where the light falls (top-left) and again bottom-right */
-    private static android.graphics.drawable.Drawable glassRing(final float band, final boolean strong) {
+    /** one see-through ring: an even band of frosted white with a single fine edge that catches the light */
+    private static android.graphics.drawable.Drawable glassRing(final float band, final boolean lit) {
         return new android.graphics.drawable.Drawable() {
             private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG),
-                edge = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG), lip = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                edge = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
             @Override protected void onBoundsChange(android.graphics.Rect r) {
                 fill.setStyle(android.graphics.Paint.Style.STROKE);
                 fill.setStrokeWidth(band);
                 fill.setShader(new android.graphics.LinearGradient(r.left, r.top, r.right, r.bottom,
-                    strong ? new int[] {0x99FFFFFF, 0x40FFFFFF, 0x66FFFFFF} : new int[] {0x4DFFFFFF, 0x12FFFFFF, 0x26FFFFFF}, null, android.graphics.Shader.TileMode.CLAMP));
+                    lit ? new int[] {0x8CFFFFFF, 0x4DFFFFFF, 0x73FFFFFF} : new int[] {0x59FFFFFF, 0x26FFFFFF, 0x40FFFFFF}, null, android.graphics.Shader.TileMode.CLAMP));
                 edge.setStyle(android.graphics.Paint.Style.STROKE);
-                edge.setStrokeWidth(Math.max(1.5f, band * 0.24f));
+                edge.setStrokeWidth(Math.max(1.5f, band * 0.18f));
                 edge.setShader(new android.graphics.LinearGradient(r.left, r.top, r.right, r.bottom,
-                    strong ? new int[] {0xFFFFFFFF, 0x66FFFFFF, 0x40FFFFFF, 0xE6FFFFFF} : new int[] {0xA6FFFFFF, 0x26FFFFFF, 0x14FFFFFF, 0x66FFFFFF},
-                    new float[] {0f, 0.35f, 0.65f, 1f}, android.graphics.Shader.TileMode.CLAMP));
-                lip.setStyle(android.graphics.Paint.Style.STROKE);
-                lip.setStrokeWidth(1f);
-                lip.setColor(strong ? 0x66FFFFFF : 0x26FFFFFF);
+                    lit ? new int[] {0xF2FFFFFF, 0x73FFFFFF, 0xCCFFFFFF} : new int[] {0x99FFFFFF, 0x33FFFFFF, 0x66FFFFFF}, null, android.graphics.Shader.TileMode.CLAMP));
             }
 
             @Override public void draw(android.graphics.Canvas c) {
@@ -150,7 +146,6 @@ final class ControlLayer extends FrameLayout {
                 float x = r.exactCenterX(), y = r.exactCenterY(), out = Math.min(r.width(), r.height()) / 2f;
                 c.drawCircle(x, y, out - band / 2f, fill);
                 c.drawCircle(x, y, out - edge.getStrokeWidth() / 2f, edge);
-                c.drawCircle(x, y, out - band, lip);
             }
 
             @Override public void setAlpha(int a) { }
