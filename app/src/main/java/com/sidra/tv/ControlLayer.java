@@ -92,13 +92,14 @@ final class ControlLayer extends FrameLayout {
         // the status pill: the profile's face, in glass, at the corner the control centre opens from
         pill = new GlassCard(c, px(31));
         pill.source = backdrop;
-        pill.tintColor = 0xAD1A1C24;
+        pill.tintColor = 0x401A1C24;   // light glass, like the cards: the photo shows through
+        pill.setForeground(glassRing(px(7), false));
         pill.setGravity(Gravity.CENTER);
         pillFace = new ImageView(c);
         pill.addView(pillFace, new LinearLayout.LayoutParams(px(46), px(46)));
         pill.setFocusable(true);
         pill.setClickable(true);
-        pill.setOnFocusChangeListener((v, f) -> { pill.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(200).start(); pill.setForeground(f ? ringOutside() : null); });
+        pill.setOnFocusChangeListener((v, f) -> { pill.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(200).start(); pill.setForeground(f ? ringOutside(6, 10) : glassRing(px(7), false)); });
         pill.setOnClickListener(v -> openPanel());
         LayoutParams pl = new LayoutParams(px(62), px(62));
         pl.topMargin = px(32);
@@ -120,15 +121,42 @@ final class ControlLayer extends FrameLayout {
         return lp;
     }
 
-    /** the focus ring sits around the picture with a small gap, never on top of it */
-    private android.graphics.drawable.Drawable ringOutside() { return new android.graphics.drawable.InsetDrawable(ringBg(), -px(8)); }
+    /** the focus frame: a glass band around the picture, never on top of it */
+    private android.graphics.drawable.Drawable ringOutside(float out, float band) { return new android.graphics.drawable.InsetDrawable(glassRing(px(band), true), -px(out)); }
 
-    private GradientDrawable ringBg() {
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(0x00000000);
-        g.setStroke(Math.max(2, px(4)), 0xFFFFFFFF);
-        return g;
+    /** a see-through ring with a lit edge, bright where the light falls (top-left) and again bottom-right */
+    private static android.graphics.drawable.Drawable glassRing(final float band, final boolean strong) {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG),
+                edge = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG), lip = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+            @Override protected void onBoundsChange(android.graphics.Rect r) {
+                fill.setStyle(android.graphics.Paint.Style.STROKE);
+                fill.setStrokeWidth(band);
+                fill.setShader(new android.graphics.LinearGradient(r.left, r.top, r.right, r.bottom,
+                    strong ? new int[] {0x99FFFFFF, 0x40FFFFFF, 0x66FFFFFF} : new int[] {0x4DFFFFFF, 0x12FFFFFF, 0x26FFFFFF}, null, android.graphics.Shader.TileMode.CLAMP));
+                edge.setStyle(android.graphics.Paint.Style.STROKE);
+                edge.setStrokeWidth(Math.max(1.5f, band * 0.24f));
+                edge.setShader(new android.graphics.LinearGradient(r.left, r.top, r.right, r.bottom,
+                    strong ? new int[] {0xFFFFFFFF, 0x66FFFFFF, 0x40FFFFFF, 0xE6FFFFFF} : new int[] {0xA6FFFFFF, 0x26FFFFFF, 0x14FFFFFF, 0x66FFFFFF},
+                    new float[] {0f, 0.35f, 0.65f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+                lip.setStyle(android.graphics.Paint.Style.STROKE);
+                lip.setStrokeWidth(1f);
+                lip.setColor(strong ? 0x66FFFFFF : 0x26FFFFFF);
+            }
+
+            @Override public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect r = getBounds();
+                float x = r.exactCenterX(), y = r.exactCenterY(), out = Math.min(r.width(), r.height()) / 2f;
+                c.drawCircle(x, y, out - band / 2f, fill);
+                c.drawCircle(x, y, out - edge.getStrokeWidth() / 2f, edge);
+                c.drawCircle(x, y, out - band, lip);
+            }
+
+            @Override public void setAlpha(int a) { }
+            @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
     }
 
     private Bitmap face(int index) {
@@ -368,7 +396,7 @@ final class ControlLayer extends FrameLayout {
         av.setFocusable(true);
         av.setClickable(true);
         av.setOnFocusChangeListener((v, f) -> {
-            av.setForeground(f ? ringOutside() : null);
+            av.setForeground(f ? ringOutside(9, 8) : null);
             av.animate().scaleX(f ? 1.18f : 1f).scaleY(f ? 1.18f : 1f).setDuration(220).start();
         });
         av.setOnClickListener(v -> openPicker());
@@ -598,7 +626,7 @@ final class ControlLayer extends FrameLayout {
             box.addView(ck, cl);
         }
         box.setOnFocusChangeListener((v, f) -> {
-            faceBox.setForeground(f ? ringOutside() : null);
+            faceBox.setForeground(f ? ringOutside(13, 11) : null);
             faceBox.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(240).start();
             n.setTextColor(f ? 0xFFFFFFFF : 0xD9FFFFFF);
         });

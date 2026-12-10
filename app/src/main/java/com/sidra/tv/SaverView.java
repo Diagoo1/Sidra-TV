@@ -28,6 +28,7 @@ final class SaverView extends FrameLayout {
     private float u;
     private boolean ar;
     private Backdrop backdrop;
+    private WeatherIcon wIcon;
     private TextView hijri, greg, wTemp, wCity, time, period, vTitle, vText, vRef;
     private TextView pLabel, pTitle, pSub, rLabel, rBig, rSub, oLabel, oBig, oSub, tzLine;
     private Content.Verse[] verses;
@@ -86,8 +87,16 @@ final class SaverView extends FrameLayout {
         float right = 1230;   // the right edge of the content, in grid units
         hijri = tv(26, Glass.TEXT, Fonts.medium(getContext())); put(root, hijri, 700, 26, right - 700, true);
         greg = tv(13, Glass.SUB, Fonts.regular(getContext())); put(root, greg, 700, 66, right - 700, true);
-        wTemp = tv(24, Glass.TEXT, Fonts.medium(getContext())); put(root, wTemp, 43, 26, 400, false);
-        wCity = tv(13, Glass.SUB, Fonts.regular(getContext())); put(root, wCity, 43, 66, 400, false);
+        // the weather in the top corner: the coloured picture, and beside it the temperature and the city
+        float textX = 43;
+        if (Weather.pictures(getContext())) {
+            wIcon = new WeatherIcon(getContext());
+            wIcon.setVisibility(View.INVISIBLE);
+            placeRaw(root, wIcon, ar ? 36 : W - 36 - 72, 22, 72, 72);
+            textX = 118;
+        }
+        wTemp = tv(24, Glass.TEXT, Fonts.medium(getContext())); put(root, wTemp, textX, 26, 400, false);
+        wCity = tv(13, Glass.SUB, Fonts.regular(getContext())); put(root, wCity, textX, 66, 400, false);
 
         LinearLayout row = new LinearLayout(getContext());
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -241,6 +250,10 @@ final class SaverView extends FrameLayout {
             final Occasions.Next occ = Occasions.next(getContext(), today, true);
             main.post(() -> {
                 if (w != null) {
+                    if (wIcon != null) {
+                        wIcon.set(w.code, w.night, Weather.motion(getContext()));
+                        wIcon.setVisibility(View.VISIBLE);
+                    }
                     wTemp.setText(L.digits(getContext(), w.temp + "°  ") + Weather.describe(getContext(), w.code));
                     wCity.setText((Place.name(getContext()) + "  ·  ") + L.digits(getContext(), w.hi + "° / " + w.lo + "°"));
                 }

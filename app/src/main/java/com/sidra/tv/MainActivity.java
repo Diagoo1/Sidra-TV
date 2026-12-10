@@ -141,6 +141,9 @@ public class MainActivity extends Activity {
         into.addView(v, lp);
     }
 
+    /** a soft shadow, so words laid straight on the photo stay readable over a bright sky */
+    private void lift(TextView t) { t.setShadowLayer(px(5), 0, px(1.5f), 0x99000000); }
+
     private TextView text(float size, int color, android.graphics.Typeface face) {
         TextView t = new TextView(this);
         t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * u);
@@ -181,18 +184,40 @@ public class MainActivity extends Activity {
             place(page, banner, 0, 0, W, 26);
         } else banner = null;
 
-        // right-hand column: greeting with the connection, weather, sun, clock, date
+        // right-hand column, read from the top: a small greeting, the clock (the biggest thing on the screen), the date,
+        // and under them the weather in a glass capsule as wide as the device card below it
         float colX = 960, colW = 270;
         if (Prefs.on(this, "greeting")) {
             LinearLayout g = new LinearLayout(this);
             g.setLayoutDirection(L.dir(this));
             g.setGravity(Gravity.CENTER_VERTICAL);
-            greeting = text(18, Glass.GOLD, Fonts.medium(this));
+            greeting = text(15, Glass.GOLD, Fonts.medium(this));
+            lift(greeting);
             g.addView(greeting);
-            wifi = icon(R.drawable.ic_wifi, 17, Glass.GOLD);
+            wifi = icon(R.drawable.ic_wifi, 14, Glass.GOLD);
             ((LinearLayout.LayoutParams) wifi.getLayoutParams()).setMarginStart(px(8));
             g.addView(wifi);
-            place(page, g, colX, 38, colW, 26);
+            place(page, g, colX, 22, colW, 22);
+        }
+        if (Prefs.on(this, "clock")) {
+            LinearLayout row = new LinearLayout(this);
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            row.setGravity((ar ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM);
+            row.setClipChildren(false);
+            time = text(84, 0xFFFFFFFF, Fonts.bold(this));
+            time.setShadowLayer(px(14), 0, px(3), 0x8C000000);
+            period = text(18, Glass.GOLD, Fonts.medium(this));
+            lift(period);
+            period.setPadding(ar ? 0 : px(8), 0, ar ? px(8) : 0, px(14));
+            if (ar) { row.addView(period); row.addView(time); }
+            else { row.addView(time); row.addView(period); }
+            place(page, row, colX - 20, 39, colW + 20, 108);
+        }
+        if (Prefs.on(this, "date")) {
+            date = text(13, Glass.TEXT, Fonts.medium(this));
+            date.setGravity(Gravity.START);
+            lift(date);
+            place(page, date, colX - 40, 150, colW + 40, -1);
         }
         wxIcon = null;
         wxTemp = null;
@@ -200,54 +225,40 @@ public class MainActivity extends Activity {
         weatherLine = null;
         sunLine = null;
         if (Prefs.on(this, "weather") && Weather.pictures(this)) {
-            // read in order: first the words, lined up under the greeting, then the temperature large, then the coloured picture
-            LinearLayout wx = new LinearLayout(this);
-            wx.setLayoutDirection(L.dir(this));
-            wx.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            // read in order: the words, then the temperature, then the coloured picture
+            GlassCard wx = glass(20);
+            wx.setOrientation(LinearLayout.HORIZONTAL);
+            wx.setGravity(Gravity.CENTER_VERTICAL);
+            wx.setPadding(px(14), px(3), px(14), px(3));
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
-            weatherLine = text(12, Glass.TEXT, Fonts.medium(this));
-            wxDetail = text(11, Glass.SUB, Fonts.regular(this));
-            sunLine = text(11, Glass.SUB, Fonts.regular(this));
+            weatherLine = text(11.5f, Glass.TEXT, Fonts.medium(this));
+            wxDetail = text(10, Glass.SUB, Fonts.regular(this));
+            sunLine = text(10, Glass.SUB, Fonts.regular(this));
             for (TextView t : new TextView[] {weatherLine, wxDetail, sunLine}) {
                 t.setSingleLine(true);
                 t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                t.setMaxWidth(px(180));
                 t.setGravity(Gravity.START);
                 col.addView(t, new LinearLayout.LayoutParams(-1, -2));
             }
-            wx.addView(col, new LinearLayout.LayoutParams(px(150), -2));
-            wxTemp = text(30, Glass.TEXT, Fonts.bold(this));
+            wx.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+            wxTemp = text(25, Glass.TEXT, Fonts.bold(this));
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-            tl.setMarginStart(px(14));
+            tl.setMarginStart(px(8));
             tl.setMarginEnd(px(4));
             wx.addView(wxTemp, tl);
             wxIcon = new WeatherIcon(this);
-            wx.addView(wxIcon, new LinearLayout.LayoutParams(px(54), px(54)));
-            place(page, wx, colX - 40, 69, colW + 40, 62);
+            wx.addView(wxIcon, new LinearLayout.LayoutParams(px(44), px(44)));
+            place(page, wx, 995, 177, 249, 78);
         } else if (Prefs.on(this, "weather")) {
             weatherLine = text(12, Glass.SUB, Fonts.regular(this));
             weatherLine.setGravity(Gravity.START);
-            place(page, weatherLine, colX - 40, 72, colW + 40, -1);
+            lift(weatherLine);
+            place(page, weatherLine, colX - 40, 192, colW + 40, -1);
             sunLine = text(12, Glass.SUB, Fonts.regular(this));
             sunLine.setGravity(Gravity.START);
-            place(page, sunLine, colX, 94, colW, -1);
-        }
-        if (Prefs.on(this, "clock")) {
-            LinearLayout row = new LinearLayout(this);
-            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            row.setGravity(Gravity.END | Gravity.BOTTOM);
-            time = text(58, Glass.TEXT, Fonts.bold(this));
-            period = text(16, Glass.GOLD, Fonts.regular(this));
-            period.setPadding(px(6), 0, 0, px(8));
-            row.addView(period);
-            row.addView(time);
-            place(page, row, colX - 20, 130, colW + 20, 75);
-        }
-        if (Prefs.on(this, "date")) {
-            date = text(13, Glass.SUB, Fonts.regular(this));
-            date.setGravity(Gravity.START);
-            place(page, date, colX - 40, 218, colW + 40, -1);
+            lift(sunLine);
+            place(page, sunLine, colX, 214, colW, -1);
         }
 
         // cards
@@ -582,8 +593,8 @@ public class MainActivity extends Activity {
                     if (w != null) {
                         wxIcon.set(w.code, w.night, Weather.motion(this));
                         wxTemp.setText(L.digits(this, w.temp + "°"));
-                        weatherLine.setText(Weather.describe(this, w.code) + " · " + Place.name(this));
-                        wxDetail.setText(L.digits(this, (ar ? "العظمى " : "High ") + w.hi + "°" + (ar ? "  الصغرى " : "  Low ") + w.lo + "°"));
+                        weatherLine.setText(Weather.describe(this, w.code));
+                        wxDetail.setText(Place.name(this) + "  " + L.digits(this, "↑" + w.hi + "°  ↓" + w.lo + "°"));
                     }
                 } else if (weatherLine != null && w != null) weatherLine.setText(Weather.sky(this, w.code) + (ar ? " في " + Place.name(this) + "، " : " in " + Place.name(this) + ", ") + L.digits(this, w.temp + "°"));
                 if (sunLine != null) sunLine.setText(sunTxt);
