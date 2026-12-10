@@ -237,12 +237,16 @@ html[dir=rtl] #shot-next .viewer-arrow,html[dir=ltr] #shot-prev .viewer-arrow{ro
  .alternate-apk .btn{justify-content:center;width:100%}
 }
 
-.download-token{width:min(100%,390px);grid-template-columns:minmax(0,1fr);justify-items:center;gap:12px;padding:15px 10px;margin-inline:auto;background:linear-gradient(160deg,#183848,#0b202d);border-color:#9ddbd252}
-.download-token .code-frame{width:100%;text-align:center}
-#install .download-token p{margin:0 0 10px}
-.download-token code{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,6px);width:100%;max-width:310px;margin-inline:auto;letter-spacing:0;font-size:clamp(17px,4vw,30px)}
-.download-token code span{display:grid;place-items:center;aspect-ratio:.85;border:1px solid #9ddbd253;border-radius:8px;background:#0b202d;color:#eafcf7}
-.download-token .copy{grid-column:1;min-height:44px;padding-inline:18px}
+
+.download-token{width:fit-content;max-width:100%;grid-template-columns:minmax(0,1fr) auto;align-items:end;justify-items:stretch;gap:12px;padding:10px 12px;margin-inline:0;background:#102b39;border-color:#9ddbd252}
+.download-token .code-frame{min-width:0;text-align:start}
+#install .download-token p{margin:0 0 6px}
+.download-token code{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:clamp(118px,45vw,224px);max-width:100%;letter-spacing:0;font-size:clamp(14px,4vw,23px)}
+.download-token code span{display:grid;place-items:center;height:34px;border:1px solid #9ddbd245;border-radius:6px;background:#0b202d;color:#eafcf7}
+.download-token .copy{grid-column:2;min-height:36px;width:9ch;box-sizing:content-box;padding:0 8px;white-space:nowrap}
+.download-token .copy[data-copied]{color:#baf3d8;border-color:#85dabc}
+#copy-status:not(:empty){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:350px){.download-token{gap:6px;padding-inline:7px}.download-token .copy{padding-inline:4px}}
 </style>
 </head>
 <body>
@@ -393,10 +397,32 @@ for(const tab of methodTabs){
   });
 }
 const downloaderCopy=document.getElementById('copy-downloader');
+let copyReset;
 downloaderCopy.addEventListener('click',async()=>{
   const status=document.getElementById('copy-status');
-  try{await navigator.clipboard.writeText('2675484');status.textContent=h.lang==='ar'?'تم نسخ الكود':'Code copied';}
-  catch{status.textContent=h.lang==='ar'?'انسخ الكود يدويًا: 2675484':'Copy manually: 2675484';}
+  const ar=h.lang==='ar';
+  clearTimeout(copyReset);
+  try{
+    await navigator.clipboard.writeText('2675484');
+    downloaderCopy.setAttribute('data-copied','');
+    downloaderCopy.querySelector('[data-l="ar"]').textContent='تم النسخ';
+    downloaderCopy.querySelector('[data-l="en"]').textContent='Copied';
+    status.textContent=ar?'تم نسخ الكود':'Code copied';
+    copyReset=setTimeout(()=>{
+      downloaderCopy.removeAttribute('data-copied');
+      downloaderCopy.querySelector('[data-l="ar"]').textContent='نسخ الكود';
+      downloaderCopy.querySelector('[data-l="en"]').textContent='Copy code';
+      status.textContent='';
+    },1800);
+  }catch{
+    const digits=document.querySelector('.download-token code');
+    const range=document.createRange();
+    range.selectNodeContents(digits);
+    const selection=window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    status.textContent=ar?'الكود محدد للنسخ يدويًا':'Code selected for manual copying';
+  }
 });
 
 const topLink=document.getElementById('to-top'), progress=document.getElementById('progress');
