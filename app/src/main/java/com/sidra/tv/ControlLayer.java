@@ -47,6 +47,7 @@ final class ControlLayer extends FrameLayout {
     private final View dim;
     private final FrameLayout panelBox;
     private final FrameLayout pickerBox;
+    private final FrameLayout playerBox;   // the player, in its own space beside the panel
     private final GlassCard pill;
     private final ImageView pillFace;
     private TextView volumeValue;
@@ -80,6 +81,10 @@ final class ControlLayer extends FrameLayout {
         panelBox = new FrameLayout(c);
         panelBox.setVisibility(GONE);
         addView(panelBox, edge(542, 32, 42));
+        playerBox = new FrameLayout(c);
+        playerBox.setVisibility(GONE);
+        playerBox.setClipChildren(false);
+        addView(playerBox, edge(460, 104, 600));
         pickerBox = new FrameLayout(c);
         pickerBox.setVisibility(GONE);
         addView(pickerBox, edge(420, 120, 70));
@@ -171,6 +176,8 @@ final class ControlLayer extends FrameLayout {
     void close() {
         dim.setVisibility(GONE);
         panelBox.setVisibility(GONE);
+        playerBox.setVisibility(GONE);
+        playerBox.removeAllViews();
         pickerBox.setVisibility(GONE);
         pill.setAlpha(1f);
         host.blockContent(false);
@@ -318,6 +325,9 @@ final class ControlLayer extends FrameLayout {
         pickerBox.setVisibility(GONE);
         dim.setVisibility(VISIBLE);
         panelBox.setVisibility(VISIBLE);
+        playerBox.removeAllViews();
+        playerBox.addView(new NowPlaying(c, backdrop, true), new LayoutParams(-1, -2));
+        playerBox.setVisibility(VISIBLE);
         unclip(panelBox);
         pill.setAlpha(0f);
         host.blockContent(true);
@@ -413,8 +423,6 @@ final class ControlLayer extends FrameLayout {
         r6.addView(new T(R.drawable.ic_search, ar ? "بحث" : "Search", null, 0, ROUND, 113, 113, () -> { close(); launch(new Intent(Intent.ACTION_ASSIST)); }).card);
         gap(r6, 14);
         r6.addView(new T(R.drawable.ic_phone, ar ? "الهاتف" : "Phone", null, 0, ROUND, 113, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "phone").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }).card);
-        gap(r6, 14);
-        r6.addView(new NowPlaying(c, backdrop, true), new LinearLayout.LayoutParams(px(240), px(113)));
 
         wifi.card.requestFocus();
     }
@@ -502,6 +510,8 @@ final class ControlLayer extends FrameLayout {
     private void openPicker() {
         final Context c = getContext();
         panelBox.setVisibility(GONE);
+        playerBox.setVisibility(GONE);
+        playerBox.removeAllViews();
         pickerBox.removeAllViews();
         pickerBox.setVisibility(VISIBLE);
         unclip(pickerBox);

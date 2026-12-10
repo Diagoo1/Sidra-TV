@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
         // the player for the radio or the recitation, top centre; it shows itself only while something plays
         nowBar = new NowPlaying(this, backdrop, false);
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        cl.topMargin = px(14);
+        cl.topMargin = px(11);
         root.addView(nowBar, cl);
         setContentView(root);
     }

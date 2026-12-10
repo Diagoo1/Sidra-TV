@@ -28,6 +28,10 @@ class GlassCard extends LinearLayout {
     int tintColor = 0x4D1A1C24;
     /** false: no photo under the tint (the control centre's tiles) */
     boolean photo = true;
+    /** the person's choice in settings: frosted (the photo under the glass is blurred) or clear (it shows through as it is) */
+    private boolean frosted = true;
+
+    static boolean blurOn(Context c) { return !"0".equals(Prefs.get(c, "glass_blur", "1")); }
     /** the bright focused tile: flat, no sheen, no rim */
     boolean solid = false;
     private final Paint sheenA = new Paint(), sheenB = new Paint(), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -63,7 +67,7 @@ class GlassCard extends LinearLayout {
     }
 
     @Override
-    protected void onAttachedToWindow() { super.onAttachedToWindow(); if (source != null) source.watch(this); }
+    protected void onAttachedToWindow() { super.onAttachedToWindow(); frosted = blurOn(getContext()); if (source != null) source.watch(this); }
 
     @Override
     protected void onDetachedFromWindow() { if (source != null) source.unwatch(this); super.onDetachedFromWindow(); }
@@ -76,8 +80,8 @@ class GlassCard extends LinearLayout {
         clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
         int save = cv.save();
         cv.clipPath(clip);
-        if (source != null && photo && !solid) {
-            getLocationOnScreen(at);
+        if (source != null && photo && !solid) getLocationOnScreen(at);
+        if (source != null && photo && !solid && frosted) {
             int sw = getResources().getDisplayMetrics().widthPixels, sh = getResources().getDisplayMetrics().heightPixels;
             paintBlur(cv, source.blurOld, 255, at[0], at[1], w, h, sw, sh);
             paintBlur(cv, source.blurNew, Math.round(255 * source.blurMix), at[0], at[1], w, h, sw, sh);

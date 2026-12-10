@@ -16,7 +16,7 @@ import android.widget.TextView;
 
 /**
  * The player for the radio or the recitation: moving bars, what is playing, pause/resume and stop. It shows itself only while
- * something is playing or paused. Wide on the home header; compact (title above the buttons) in the control centre.
+ * something is playing or paused. A wide bar on the home header; a card of its own beside the control centre.
  */
 final class NowPlaying extends GlassCard {
     private final float u;
@@ -28,11 +28,11 @@ final class NowPlaying extends GlassCard {
 
     private final BroadcastReceiver changed = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { refresh(); } };
 
-    NowPlaying(Context c, Backdrop backdrop, boolean compact) {
-        super(c, c.getResources().getDisplayMetrics().widthPixels / 1920f * (compact ? 40 : 36));
+    NowPlaying(Context c, Backdrop backdrop, boolean card) {
+        super(c, c.getResources().getDisplayMetrics().widthPixels / 1920f * (card ? 48 : 48));
         u = c.getResources().getDisplayMetrics().widthPixels / 1920f;
         source = backdrop;
-        tintColor = 0x991A1C24;
+        tintColor = 0x731A1C24;
         setLayoutDirection(L.dir(c));
         setGravity(Gravity.CENTER);
         setClipChildren(false);
@@ -40,59 +40,55 @@ final class NowPlaying extends GlassCard {
 
         bars = new SoundBars(c);
         title = new TextView(c);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, (compact ? 18 : 23) * u);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, (card ? 27 : 25) * u);
         title.setTextColor(Glass.TEXT);
         title.setTypeface(Fonts.medium(c));
-        title.setSingleLine(true);
+        title.setMaxLines(card ? 2 : 1);   // beside the control centre a long station name takes a second line
         title.setEllipsize(TextUtils.TruncateAt.END);
-        title.setIncludeFontPadding(false);
-        if (compact) {   // little room in the control centre: a long station name scrolls by
-            title.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-            title.setMarqueeRepeatLimit(-1);
-            title.setSelected(true);
-        }
 
+        int size = card ? 84 : 60;
         playIcon = new ImageView(c);
-        playButton = button(playIcon, compact ? 48 : 52, () -> QuranPlayer.toggle(getContext()));
+        playButton = button(playIcon, size, () -> QuranPlayer.toggle(getContext()));
         ImageView stopIcon = new ImageView(c);
         stopIcon.setImageResource(R.drawable.ic_np_stop);
-        View stopButton = button(stopIcon, compact ? 48 : 52, () -> QuranPlayer.stop(getContext()));
+        View stopButton = button(stopIcon, size, () -> QuranPlayer.stop(getContext()));
 
-        if (compact) {
+        if (card) {   // beside the control centre: the name on top, two large buttons under it
             setOrientation(VERTICAL);
-            setPadding(px(18), px(10), px(18), px(10));
+            setPadding(px(36), px(30), px(36), px(34));
             LinearLayout top = new LinearLayout(c);
             top.setGravity(Gravity.CENTER);
             top.setLayoutDirection(L.dir(c));
-            top.addView(bars, new LayoutParams(px(26), px(20)));
+            top.addView(bars, new LayoutParams(px(36), px(30)));
             LayoutParams tl = new LayoutParams(-2, -2);
-            tl.setMarginStart(px(10));
-            title.setMaxWidth(px(160));
+            tl.setMarginStart(px(18));
+            title.setMaxWidth(px(320));
             top.addView(title, tl);
             addView(top, new LayoutParams(-1, -2));
             LinearLayout keys = new LinearLayout(c);
             keys.setGravity(Gravity.CENTER);
             keys.setLayoutDirection(L.dir(c));
             keys.setClipChildren(false);
-            keys.addView(playButton, new LayoutParams(px(48), px(48)));
-            LayoutParams sl = new LayoutParams(px(48), px(48));
-            sl.setMarginStart(px(28));
+            keys.setClipToPadding(false);
+            keys.addView(playButton, new LayoutParams(px(size), px(size)));
+            LayoutParams sl = new LayoutParams(px(size), px(size));
+            sl.setMarginStart(px(48));
             keys.addView(stopButton, sl);
             LayoutParams kl = new LayoutParams(-1, -2);
-            kl.topMargin = px(9);
+            kl.topMargin = px(28);
             addView(keys, kl);
-        } else {
+        } else {   // the home header
             setOrientation(HORIZONTAL);
-            setPadding(px(24), px(10), px(12), px(10));
-            setPaddingRelative(px(24), px(10), px(12), px(10));
-            addView(bars, new LayoutParams(px(32), px(26)));
+            setPaddingRelative(px(36), px(18), px(20), px(18));
+            addView(bars, new LayoutParams(px(36), px(30)));
             LayoutParams tl = new LayoutParams(-2, -2);
-            tl.setMargins(px(18), 0, px(18), 0);
-            title.setMaxWidth(px(520));
+            tl.setMarginStart(px(22));
+            tl.setMarginEnd(px(34));
+            title.setMaxWidth(px(460));
             addView(title, tl);
-            addView(playButton, new LayoutParams(px(52), px(52)));
-            LayoutParams sl = new LayoutParams(px(52), px(52));
-            sl.setMarginStart(px(14));
+            addView(playButton, new LayoutParams(px(size), px(size)));
+            LayoutParams sl = new LayoutParams(px(size), px(size));
+            sl.setMarginStart(px(24));
             addView(stopButton, sl);
         }
         refresh();
@@ -100,20 +96,24 @@ final class NowPlaying extends GlassCard {
 
     private int px(float v) { return Math.round(v * u); }
 
+    /** a round glass button with a fine rim; with the focus it turns into soft white with a dark icon and lifts off the glass */
     private View button(final ImageView icon, int size, final Runnable action) {
         FrameLayout b = new FrameLayout(getContext());
-        final GradientDrawable g = new GradientDrawable();
+        final int[] glass = {0x3DFFFFFF, 0x17FFFFFF}, lit = {0xFFFFFFFF, 0xFFE6E7EC};
+        final GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, glass);
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(0x26FFFFFF);
+        g.setStroke(Math.max(1, px(1.5f)), 0x4DFFFFFF);
         b.setBackground(g);
         b.setFocusable(true);
         b.setClickable(true);
         icon.setColorFilter(0xFFFFFFFF);
-        b.addView(icon, new FrameLayout.LayoutParams(px(size * 0.55f), px(size * 0.55f), Gravity.CENTER));
+        b.addView(icon, new FrameLayout.LayoutParams(px(size * 0.44f), px(size * 0.44f), Gravity.CENTER));
         b.setOnFocusChangeListener((v, f) -> {
-            g.setColor(f ? 0xFFF5F5F7 : 0x26FFFFFF);
+            g.setColors(f ? lit : glass);
+            g.setStroke(f ? 0 : Math.max(1, px(1.5f)), 0x4DFFFFFF);
             icon.setColorFilter(f ? 0xFF1C1C1E : 0xFFFFFFFF);
-            b.animate().scaleX(f ? 1.15f : 1f).scaleY(f ? 1.15f : 1f).setDuration(180).start();
+            b.setElevation(f ? px(12) : 0);
+            b.animate().scaleX(f ? 1.08f : 1f).scaleY(f ? 1.08f : 1f).setDuration(220).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
         });
         b.setOnClickListener(v -> action.run());
         return b;
