@@ -163,6 +163,21 @@ footer .wrap{display:block}
  #lb{width:min(1320px,90vw)}
  #to-top{width:58px;height:58px}
 }
+
+#to-top{background:#183745;color:var(--accent);border:1px solid #9ddbd280;box-shadow:0 5px 22px #081722dd}
+#to-top svg{width:29px;height:29px;stroke-width:2.2}
+#to-top:hover,#to-top:focus-visible{background:#28505e;color:#e1fff8}
+.viewer-bar button{display:inline-flex;align-items:center;gap:7px}
+.viewer-arrow{width:21px;height:21px;color:var(--accent)}
+html[dir=rtl] #shot-next .viewer-arrow,html[dir=ltr] #shot-prev .viewer-arrow{rotate:180deg}
+.signature-heart{width:23px;height:23px}
+@media(prefers-reduced-motion:no-preference){
+ #to-top:not([hidden]) svg{animation:arrow-lift 2.1s ease-in-out infinite}
+ .viewer-arrow{transition:translate .18s ease}
+ #shot-next:is(:hover,:focus-visible) .viewer-arrow,html[dir=rtl] #shot-prev:is(:hover,:focus-visible) .viewer-arrow{translate:3px 0}
+ html[dir=rtl] #shot-next:is(:hover,:focus-visible) .viewer-arrow,#shot-prev:is(:hover,:focus-visible) .viewer-arrow{translate:-3px 0}
+}
+@keyframes arrow-lift{0%,55%,100%{transform:translateY(0)}24%{transform:translateY(-5px)}}
 </style>
 </head>
 <body>
@@ -229,11 +244,11 @@ footer .wrap{display:block}
   </a>
  </div>
 </div></footer>
-<a id="to-top" href="#top" hidden aria-label="الرجوع لأعلى"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 13 6-6 6 6M12 7v11"/></svg></a>
+<a id="to-top" href="#top" hidden aria-label="الرجوع لأعلى"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></a>
 <dialog id="lb" aria-labelledby="shot-title">
  <header class="viewer-bar"><div><strong id="shot-title"></strong><small id="shot-count" dir="ltr"></small></div><button type="button" id="shot-close"><span data-l="ar">إغلاق</span><span data-l="en">Close</span></button></header>
  <img class="viewer-image" alt="">
- <div class="viewer-bar"><button type="button" id="shot-prev"><span data-l="ar">السابق</span><span data-l="en">Previous</span></button><button type="button" id="shot-next"><span data-l="ar">التالي</span><span data-l="en">Next</span></button></div>
+ <div class="viewer-bar"><button type="button" id="shot-prev"><svg class="viewer-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span data-l="ar">السابق</span><span data-l="en">Previous</span></button><button type="button" id="shot-next"><svg class="viewer-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span data-l="ar">التالي</span><span data-l="en">Next</span></button></div>
  <div class="viewer-thumbs" id="shot-thumbs"></div>
 </dialog>
 
@@ -286,6 +301,7 @@ document.getElementById('shot-prev').onclick=()=>selectShot(currentShot-1);
 document.getElementById('shot-next').onclick=()=>selectShot(currentShot+1);
 viewer.addEventListener('click',event=>{if(event.target===viewer){const rect=viewer.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)viewer.close();}});
 viewer.addEventListener('keydown',event=>{
+  if(event.key==='Backspace'||event.key==='BrowserBack'){event.preventDefault();viewer.close();return;}
   if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
   event.preventDefault();
   selectShot(currentShot+((event.key==='ArrowRight')===(h.dir==='ltr')?1:-1));
