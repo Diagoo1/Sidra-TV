@@ -46,6 +46,8 @@ public class SettingsActivity extends Activity {
     private ImageView hero;
     private FrameLayout heroCard;
     private ScrollView scroll;
+    private View updateRow;
+    private ProgressFill updateFill;
     private LinearLayout list;
 
     @Override
@@ -92,17 +94,20 @@ public class SettingsActivity extends Activity {
 
         scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
+        // the rows fade out at the edges instead of being cut, and the focused one is always kept clear of them
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(px(64));
         scroll.setClipChildren(false);
-        scroll.setClipToPadding(false);
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setLayoutDirection(L.dir(this));
         list.setClipChildren(false);
+        list.setClipToPadding(false);
+        list.setPadding(px(20), px(20), px(20), px(64));
         scroll.addView(list, new ViewGroupLP());
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(px(800), px(880));
         sl.topMargin = px(160);
         sl.leftMargin = ar ? px(W - 1040 - 800) : px(1040);
-        scroll.setPadding(px(20), px(20), px(20), px(40));
         root.addView(scroll, sl);
         setContentView(root);
         String want = getIntent().getStringExtra("page"); if (want != null) page = want;
@@ -139,6 +144,7 @@ public class SettingsActivity extends Activity {
         r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
         final TextView v = t(28, 0x9EFFFFFF, Fonts.regular(this));
         v.setText(value);
+        v.setTag("value");
         v.setSingleLine(true);
         v.setMaxWidth(px(380));
         v.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -155,7 +161,7 @@ public class SettingsActivity extends Activity {
             r.addView(acc, al);
         }
         r.setOnFocusChangeListener((x, f) -> {
-            r.setBackground(pill(f));
+            r.setBackground(back(r, f));
             n.setTextColor(f ? 0xFF1D1D1F : 0xFFFFFFFF);
             v.setTextColor(f ? 0xFF6E6E73 : 0x9EFFFFFF);
             acc.setColorFilter(f ? 0xFF6E6E73 : 0x8CFFFFFF);
@@ -171,6 +177,23 @@ public class SettingsActivity extends Activity {
         return r;
     }
 
+    /** a row's background; the update row also carries the download's green fill */
+    private android.graphics.drawable.Drawable back(View r, boolean focus) {
+        if (r != updateRow || updateFill == null) return pill(focus);
+        return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {pill(focus), updateFill});
+    }
+
+    /** moves the download along inside its row, without rebuilding the page */
+    private void showProgress(String text, float part) {
+        TextView value = updateRow.findViewWithTag("value");
+        value.setText(text);
+        if (updateFill == null) {
+            updateFill = new ProgressFill(px(36), ar);
+            updateRow.setBackground(back(updateRow, updateRow.isFocused()));
+        }
+        updateFill.to(part);
+    }
+
     private GradientDrawable pill(boolean focus) {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(px(36));
@@ -182,6 +205,8 @@ public class SettingsActivity extends Activity {
 
     private void render(String focusLabel) {
         list.removeAllViews();
+        updateRow = null;
+        updateFill = null;
         View first = null;
         if (page.equals(HOME)) {
             title.setText(ar ? "الإعدادات" : "Settings");
@@ -314,9 +339,14 @@ public class SettingsActivity extends Activity {
                 Updater.run(this, ar, (state, text) -> {
                     updateText = text;
                     if (!state.equals("checking") && !state.equals("loading")) updating = false;
-                    if (page.equals(UPDATES)) render(ck);
+                    if (!page.equals(UPDATES)) return;
+                    boolean moving = state.equals("loading") || state.equals("installing");
+                    if (moving && updateRow != null && updateRow.findViewWithTag("value") != null) showProgress(text, state.equals("installing") ? 1f : Math.max(0, Updater.percent) / 100f);
+                    else render(ck);
                 });
             });
+            updateRow = first;
+            if (updating && Updater.percent >= 0) showProgress(updateText, Updater.percent / 100f);
             row(R.drawable.ic_h_info2, ar ? "الإصدار الحالي" : "Current version", BuildConfig.VERSION_NAME, ar ? "النسخة المثبّتة على هذا الجهاز" : "The version on this device", false, false, () -> { });
             row(R.drawable.ic_download, ar ? "كل الإصدارات" : "All releases", "GitHub", ar ? "صفحة الإصدارات وما الجديد في كل منها" : "The releases page and what changed in each", true, false, () -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Diagoo1/Sidra-TV/releases"))); }

@@ -28,6 +28,9 @@ final class Updater {
 
     interface Listener { void on(String state, String text); }   // state: checking, none, found, loading, installing, error
 
+    /** how much of the download has arrived, 0..100; -1 before it starts */
+    static volatile int percent = -1;
+
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private Updater() { }
@@ -44,6 +47,7 @@ final class Updater {
     /** check and, if there is something newer, install it. Runs off the main thread; the listener is called on the main one. */
     static void run(final Context ctx, final boolean ar, final Listener l) {
         final Context c = ctx.getApplicationContext();
+        percent = -1;
         new Thread(() -> {
             try {
                 post(l, "checking", ar ? "جارٍ الفحص…" : "Checking…");
@@ -83,7 +87,7 @@ final class Updater {
                         done += n;
                         if (total > 0) {
                             int pct = (int) (done * 100 / total);
-                            if (pct != lastPct && pct % 5 == 0) { lastPct = pct; post(l, "loading", (ar ? "تنزيل " : "Downloading ") + tag + " " + pct + "%"); }
+                            if (pct != lastPct) { lastPct = pct; percent = pct; post(l, "loading", (ar ? "تنزيل " : "Downloading ") + tag + " " + pct + "%"); }
                         }
                     }
                     s.fsync(out);

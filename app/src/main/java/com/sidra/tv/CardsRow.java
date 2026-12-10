@@ -233,6 +233,7 @@ final class CardsRow {
         GlassCard g = new GlassCard(ctx, dp(18));
         g.source = b;
         g.tintColor = 0x261A1C24;
+        g.even = true;
         g.setOrientation(LinearLayout.VERTICAL);
         g.setLayoutDirection(L.dir(ctx));
         g.setPadding(dp(14), dp(10), dp(14), dp(10));

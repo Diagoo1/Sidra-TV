@@ -85,7 +85,8 @@ final class ControlLayer extends FrameLayout {
         // the status pill: the profile's face, in glass, at the corner the control centre opens from
         pill = new GlassCard(c, px(31));
         pill.source = backdrop;
-        pill.tintColor = 0x401A1C24;   // light glass, like the cards: the photo shows through
+        pill.tintColor = 0x261A1C24;   // the same glass as the home cards: the photo shows through
+        pill.even = true;
         pill.setForeground(glassRing(px(6), false));
         pill.setGravity(Gravity.CENTER);
         pillFace = new ImageView(c);
@@ -145,15 +146,11 @@ final class ControlLayer extends FrameLayout {
         };
     }
 
-    /** a round piece of the same frosted glass as the buttons beside it, with the profile's white symbol */
+    /** the profile's white symbol; the glass under it belongs to whatever holds it */
     private void paintFace(ImageView v, int index) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x73383D4B, 0x7316181F});
-        g.setShape(GradientDrawable.OVAL);
-        g.setStroke(Math.max(1, px(1.5f)), 0x66FFFFFF);
         v.setImageResource(Prefs.FACES[index % Prefs.FACES.length]);
         v.setColorFilter(0xFFFFFFFF);
         v.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        v.setBackground(g);
         // the symbol takes the middle half of the circle, whatever its size
         v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, orr, ob) -> {
             final int p = Math.round((r - l) * 0.24f);
@@ -563,14 +560,15 @@ final class ControlLayer extends FrameLayout {
         faceBox.setClipChildren(false);
         ImageView face = new ImageView(c);
         if (add) {
-            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x73383D4B, 0x7316181F});   // the same glass as the profiles
-            g.setShape(GradientDrawable.OVAL);
-            g.setStroke(Math.max(1, px(1.5f)), 0x66FFFFFF);
-            face.setBackground(g);
             face.setImageResource(R.drawable.ic_plus);
             face.setColorFilter(0xFFFFFFFF);
             face.setPadding(px(50), px(50), px(50), px(50));
         } else paintFace(face, index);
+        GlassCard round = new GlassCard(c, px(80));   // frosted glass, like the home cards
+        round.source = backdrop;
+        round.tintColor = 0x261A1C24;
+        round.even = true;
+        faceBox.addView(round, new LayoutParams(-1, -1));
         faceBox.addView(face, new LayoutParams(-1, -1));
         col.addView(faceBox, new LinearLayout.LayoutParams(px(160), px(160)));
         TextView n = txt(26, 0xD9FFFFFF, Fonts.bold(c));

@@ -160,6 +160,7 @@ public class MainActivity extends Activity {
         GlassCard g = new GlassCard(this, px(radius));
         g.source = backdrop;
         g.tintColor = 0x261A1C24;
+        g.even = true;
         g.setLayoutDirection(L.dir(this));
         return g;
     }
@@ -308,7 +309,6 @@ public class MainActivity extends Activity {
             dockLabel.setAlpha(0f);
             place(page, dockLabel, 85, 480, 1110, -1);
             GlassCard shelf = glass(26);
-            shelf.tintColor = 0x3D1A1C24;   // the dock has a level of its own: a little firmer than the cards
             shelf.setGravity(Gravity.CENTER);
             shelf.setClipChildren(false);
             shelf.setClipToPadding(false);

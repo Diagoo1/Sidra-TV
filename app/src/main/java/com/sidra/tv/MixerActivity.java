@@ -93,12 +93,15 @@ public class MixerActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setPadding(px(20), px(20), px(20), px(40));
-        scroll.setClipToPadding(false);
+        // the rows fade out at the edges instead of being cut, and the focused one is always kept clear of them
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(px(64));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setLayoutDirection(L.dir(this));
         list.setClipChildren(false);
+        list.setClipToPadding(false);
+        list.setPadding(px(20), px(20), px(20), px(64));
         scroll.setClipChildren(false);
         scroll.addView(list);
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(px(800), px(880));

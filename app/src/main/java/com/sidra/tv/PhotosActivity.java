@@ -94,6 +94,8 @@ public class PhotosActivity extends Activity {
         column.addView(add, new LinearLayout.LayoutParams(-2, -2));
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(px(50));
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(px(68), px(14), px(68), px(70));

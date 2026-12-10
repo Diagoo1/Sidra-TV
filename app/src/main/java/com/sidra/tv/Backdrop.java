@@ -34,7 +34,7 @@ final class Backdrop extends FrameLayout {
     private int last = -1;
     private final long everyMs;
 
-    /** the same photo, blurred by scaling it down hard: what the glass cards show behind their text (made once per photo, off the main thread) */
+    /** the same photo, lightly blurred by scaling it down: what the glass cards show behind their text (made once per photo, off the main thread) */
     Bitmap blurOld, blurNew;
     float blurMix = 1f;
     private final List<View> glass = new ArrayList<>();
@@ -160,16 +160,16 @@ final class Backdrop extends FrameLayout {
     }
 
     private static Bitmap blur(Bitmap src) {
-        int w = Math.max(16, src.getWidth() / 9), h = Math.max(9, src.getHeight() / 9);
+        int w = Math.max(16, src.getWidth() / 6), h = Math.max(9, src.getHeight() / 6);
         Bitmap b = Bitmap.createScaledBitmap(src, w, h, true).copy(Bitmap.Config.ARGB_8888, true);
         int[] px = new int[w * h], tmp = new int[w * h];
         b.getPixels(px, 0, w, 0, 0, w, h);
-        for (int pass = 0; pass < 2; pass++) { box(px, tmp, w, h, 2, true); box(tmp, px, w, h, 2, false); }
+        for (int pass = 0; pass < 2; pass++) { box(px, tmp, w, h, 1, true); box(tmp, px, w, h, 1, false); }
         b.setPixels(px, 0, w, 0, 0, w, h);
         return b;
     }
 
-    /** a box blur of radius r along one axis, on a small picture (about 100 x 55 points): cheap, and smooth once the picture is scaled up */
+    /** a box blur of radius r along one axis, on a small picture (about 320 x 180 points): cheap, and smooth once the picture is scaled up */
     private static void box(int[] in, int[] out, int w, int h, int r, boolean horizontal) {
         int len = horizontal ? w : h, lines = horizontal ? h : w;
         for (int l = 0; l < lines; l++) {

@@ -24,6 +24,8 @@ class GlassCard extends LinearLayout {
     private final int[] at = new int[2];
     private final float radius;
     Backdrop source;
+    /** shade the glass by how bright the whole photo is, not just this card's corner of it, so cards side by side match */
+    boolean even;
     /** APL's glass: ink rgba(26,28,36) at 40% over the blurred photo; the control centre's tiles use 72% and no photo */
     int tintColor = 0x4D1A1C24;
     /** false: no photo under the tint (the control centre's tiles) */
@@ -89,9 +91,10 @@ class GlassCard extends LinearLayout {
         int veil = tintColor;
         if (source != null && photo && !solid) {
             // a bright picture behind the glass would wash it out: add a darker veil in proportion to how bright the part under it is
-            float luma = lumaUnder(w, h);
+            int sw = getResources().getDisplayMetrics().widthPixels, sh = getResources().getDisplayMetrics().heightPixels;
+            float luma = even ? lumaUnder(0, 0, sw, sh * 2 / 3) : lumaUnder(at[0], at[1], w, h);
             float need = Math.max(0f, Math.min(1f, (luma - 0.18f) / 0.34f));
-            int a = Math.min(0xDD, (tintColor >>> 24) + Math.round(need * 0x90));
+            int a = Math.min(0xDD, (tintColor >>> 24) + Math.round(need * 0x78));
             veil = (a << 24) | (tintColor & 0xFFFFFF);
         }
         tint.setColor(veil);
@@ -103,7 +106,7 @@ class GlassCard extends LinearLayout {
     }
 
     /** the average brightness (0..1) of the blurred photo under this card, from a few sample points */
-    private float lumaUnder(int w, int h) {
+    private float lumaUnder(int left, int top, int w, int h) {
         float total = 0, weight = 0;
         for (int k = 0; k < 2; k++) {
             Bitmap b = k == 0 ? source.blurOld : source.blurNew;
@@ -114,8 +117,8 @@ class GlassCard extends LinearLayout {
             float sum = 0;
             int n = 0;
             for (int i = 0; i < 6; i++) for (int j = 0; j < 4; j++) {
-                int x = Math.min(b.getWidth() - 1, Math.max(0, Math.round((at[0] + w * (i + 0.5f) / 6f) * b.getWidth() / sw)));
-                int y = Math.min(b.getHeight() - 1, Math.max(0, Math.round((at[1] + h * (j + 0.5f) / 4f) * b.getHeight() / sh)));
+                int x = Math.min(b.getWidth() - 1, Math.max(0, Math.round((left + w * (i + 0.5f) / 6f) * b.getWidth() / sw)));
+                int y = Math.min(b.getHeight() - 1, Math.max(0, Math.round((top + h * (j + 0.5f) / 4f) * b.getHeight() / sh)));
                 int p = b.getPixel(x, y);
                 sum += (0.2126f * ((p >> 16) & 255) + 0.7152f * ((p >> 8) & 255) + 0.0722f * (p & 255)) / 255f;
                 n++;
