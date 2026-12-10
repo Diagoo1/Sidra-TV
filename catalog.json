@@ -1,0 +1,629 @@
+{
+ "version": 1,
+ "categories": [
+  {
+   "id": "desert",
+   "ar": "الصحراء",
+   "en": "Desert"
+  },
+  {
+   "id": "sea",
+   "ar": "البحر",
+   "en": "Sea"
+  },
+  {
+   "id": "mountains",
+   "ar": "الجبال",
+   "en": "Mountains"
+  },
+  {
+   "id": "forest",
+   "ar": "الغابات والشلالات",
+   "en": "Forests and falls"
+  },
+  {
+   "id": "night",
+   "ar": "سماء الليل",
+   "en": "Night sky"
+  },
+  {
+   "id": "mosque",
+   "ar": "المساجد والعمارة الإسلامية",
+   "en": "Mosques and Islamic art"
+  }
+ ],
+ "photos": [
+  {
+   "id": "desert-1",
+   "cat": "desert",
+   "file": "photos/desert-1.jpg",
+   "thumb": "thumbs/desert-1.jpg",
+   "size": 267956,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Khongoryn_Els_14.jpg"
+  },
+  {
+   "id": "desert-2",
+   "cat": "desert",
+   "file": "photos/desert-2.jpg",
+   "thumb": "thumbs/desert-2.jpg",
+   "size": 471504,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:California_Desert.jpg"
+  },
+  {
+   "id": "desert-3",
+   "cat": "desert",
+   "file": "photos/desert-3.jpg",
+   "thumb": "thumbs/desert-3.jpg",
+   "size": 639879,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Nevada_landscape._(26573804739).jpg"
+  },
+  {
+   "id": "desert-4",
+   "cat": "desert",
+   "file": "photos/desert-4.jpg",
+   "thumb": "thumbs/desert-4.jpg",
+   "size": 552736,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Rippled_gypsum_dune_under_heavy_cloud,_White_Sands_National_Park,_New_Mexico.jpg"
+  },
+  {
+   "id": "desert-5",
+   "cat": "desert",
+   "file": "photos/desert-5.jpg",
+   "thumb": "thumbs/desert-5.jpg",
+   "size": 404715,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Contrasting_Landscapes_(Unsplash).jpg"
+  },
+  {
+   "id": "sea-1",
+   "cat": "sea",
+   "file": "photos/sea-1.jpg",
+   "thumb": "thumbs/sea-1.jpg",
+   "size": 306646,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sunset_over_a_sea_in_Fl%C3%B8_(Unsplash).jpg"
+  },
+  {
+   "id": "sea-2",
+   "cat": "sea",
+   "file": "photos/sea-2.jpg",
+   "thumb": "thumbs/sea-2.jpg",
+   "size": 422749,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sunset_sky_water.jpg"
+  },
+  {
+   "id": "sea-3",
+   "cat": "sea",
+   "file": "photos/sea-3.jpg",
+   "thumb": "thumbs/sea-3.jpg",
+   "size": 478326,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sunset_reflected_in_the_sea%27s_waves_(Unsplash).jpg"
+  },
+  {
+   "id": "sea-4",
+   "cat": "sea",
+   "file": "photos/sea-4.jpg",
+   "thumb": "thumbs/sea-4.jpg",
+   "size": 306291,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Red-yellow_sun_at_sunset_(1).jpg"
+  },
+  {
+   "id": "sea-5",
+   "cat": "sea",
+   "file": "photos/sea-5.jpg",
+   "thumb": "thumbs/sea-5.jpg",
+   "size": 499454,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Windmills_on_the_horizon_(Unsplash).jpg"
+  },
+  {
+   "id": "sea-6",
+   "cat": "sea",
+   "file": "photos/sea-6.jpg",
+   "thumb": "thumbs/sea-6.jpg",
+   "size": 343635,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Desert_mountain_at_sunset_(Unsplash).jpg"
+  },
+  {
+   "id": "mountains-1",
+   "cat": "mountains",
+   "file": "photos/mountains-1.jpg",
+   "thumb": "thumbs/mountains-1.jpg",
+   "size": 416269,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Lake_Mountain_Landscape.jpg"
+  },
+  {
+   "id": "mountains-2",
+   "cat": "mountains",
+   "file": "photos/mountains-2.jpg",
+   "thumb": "thumbs/mountains-2.jpg",
+   "size": 825159,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Scenic_landscape_of_Greek_mountains_and_lake.jpg"
+  },
+  {
+   "id": "mountains-3",
+   "cat": "mountains",
+   "file": "photos/mountains-3.jpg",
+   "thumb": "thumbs/mountains-3.jpg",
+   "size": 380022,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Landscape-mountains-nature-lake_(24326735085).jpg"
+  },
+  {
+   "id": "mountains-4",
+   "cat": "mountains",
+   "file": "photos/mountains-4.jpg",
+   "thumb": "thumbs/mountains-4.jpg",
+   "size": 668062,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Mountain_lake_(Unsplash).jpg"
+  },
+  {
+   "id": "mountains-5",
+   "cat": "mountains",
+   "file": "photos/mountains-5.jpg",
+   "thumb": "thumbs/mountains-5.jpg",
+   "size": 927822,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:The_Moraine_Lake_landscape_(Unsplash).jpg"
+  },
+  {
+   "id": "mountains-6",
+   "cat": "mountains",
+   "file": "photos/mountains-6.jpg",
+   "thumb": "thumbs/mountains-6.jpg",
+   "size": 981427,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Tranquil_mountain_lake_(Unsplash).jpg"
+  },
+  {
+   "id": "forest-1",
+   "cat": "forest",
+   "file": "photos/forest-1.jpg",
+   "thumb": "thumbs/forest-1.jpg",
+   "size": 906377,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Forests_at_Athirapally_Waterfall.jpg"
+  },
+  {
+   "id": "forest-2",
+   "cat": "forest",
+   "file": "photos/forest-2.jpg",
+   "thumb": "thumbs/forest-2.jpg",
+   "size": 681237,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Waterfall_in_forest.jpg"
+  },
+  {
+   "id": "forest-3",
+   "cat": "forest",
+   "file": "photos/forest-3.jpg",
+   "thumb": "thumbs/forest-3.jpg",
+   "size": 916815,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Small_waterfall_in_a_sunny_forest_(Unsplash).jpg"
+  },
+  {
+   "id": "forest-4",
+   "cat": "forest",
+   "file": "photos/forest-4.jpg",
+   "thumb": "thumbs/forest-4.jpg",
+   "size": 660486,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Butte_Creek_Waterfall,_Oregon_(31900065663).jpg"
+  },
+  {
+   "id": "forest-5",
+   "cat": "forest",
+   "file": "photos/forest-5.jpg",
+   "thumb": "thumbs/forest-5.jpg",
+   "size": 1169271,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Blue_stream_with_a_waterfall_(Unsplash).jpg"
+  },
+  {
+   "id": "forest-6",
+   "cat": "forest",
+   "file": "photos/forest-6.jpg",
+   "thumb": "thumbs/forest-6.jpg",
+   "size": 817274,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Waterfall_under_a_forest_(Unsplash).jpg"
+  },
+  {
+   "id": "night-1",
+   "cat": "night",
+   "file": "photos/night-1.jpg",
+   "thumb": "thumbs/night-1.jpg",
+   "size": 1098875,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Blue-universe-956981.jpg"
+  },
+  {
+   "id": "night-2",
+   "cat": "night",
+   "file": "photos/night-2.jpg",
+   "thumb": "thumbs/night-2.jpg",
+   "size": 446109,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Haleakala_Summit,_Starry_Sky_(Unsplash).jpg"
+  },
+  {
+   "id": "night-3",
+   "cat": "night",
+   "file": "photos/night-3.jpg",
+   "thumb": "thumbs/night-3.jpg",
+   "size": 782810,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Starry_sky_over_the_Tatras_(Unsplash).jpg"
+  },
+  {
+   "id": "night-4",
+   "cat": "night",
+   "file": "photos/night-4.jpg",
+   "thumb": "thumbs/night-4.jpg",
+   "size": 330114,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Starry_sky_over_a_mountain_and_a_lake_(Unsplash).jpg"
+  },
+  {
+   "id": "night-5",
+   "cat": "night",
+   "file": "photos/night-5.jpg",
+   "thumb": "thumbs/night-5.jpg",
+   "size": 747306,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Stars_and_Milky_Way_over_%C3%85byfjorden_2.jpg"
+  },
+  {
+   "id": "night-6",
+   "cat": "night",
+   "file": "photos/night-6.jpg",
+   "thumb": "thumbs/night-6.jpg",
+   "size": 659344,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:MountainsWithStars.jpg"
+  },
+  {
+   "id": "night-7",
+   "cat": "night",
+   "file": "photos/night-7.jpg",
+   "thumb": "thumbs/night-7.jpg",
+   "size": 193103,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:5%5E_Illuminated_Waxing_Crescent_Moon_with_Aldebaran_at_the_lower-left._-_Flickr_-_StephenGA.jpg"
+  },
+  {
+   "id": "mosque-1",
+   "cat": "mosque",
+   "file": "photos/mosque-1.jpg",
+   "thumb": "thumbs/mosque-1.jpg",
+   "size": 1310968,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Istanbul_-_Blue_Mosque_-_2026-03-_p02.jpg"
+  },
+  {
+   "id": "mosque-2",
+   "cat": "mosque",
+   "file": "photos/mosque-2.jpg",
+   "thumb": "thumbs/mosque-2.jpg",
+   "size": 928738,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sultan_Ahmed_Mosque_Interior,_2024.jpg"
+  },
+  {
+   "id": "mosque-3",
+   "cat": "mosque",
+   "file": "photos/mosque-3.jpg",
+   "thumb": "thumbs/mosque-3.jpg",
+   "size": 690425,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Dome_of_the_Rock_(11).jpg"
+  },
+  {
+   "id": "mosque-5",
+   "cat": "mosque",
+   "file": "photos/mosque-5.jpg",
+   "thumb": "thumbs/mosque-5.jpg",
+   "size": 786597,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Patio_de_los_Arrayanes_Alhambra_Granada_Spain.jpg"
+  },
+  {
+   "id": "mosque-6",
+   "cat": "mosque",
+   "file": "photos/mosque-6.jpg",
+   "thumb": "thumbs/mosque-6.jpg",
+   "size": 917209,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Galerie_patio_de_los_arrayanes_Alhambra_Granada_Spain.jpg"
+  },
+  {
+   "id": "mosque-7",
+   "cat": "mosque",
+   "file": "photos/mosque-7.jpg",
+   "thumb": "thumbs/mosque-7.jpg",
+   "size": 558991,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Kalan_Mosque_04.jpg"
+  }
+ ],
+ "sounds": [
+  {
+   "id": "rain",
+   "ar": "مطر",
+   "en": "Rain",
+   "cat": "rain",
+   "file": "sounds/rain.ogg",
+   "size": 585522,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Rain_(1).ogg"
+  },
+  {
+   "id": "rain-window",
+   "ar": "مطر على الشباك",
+   "en": "Rain on the window",
+   "cat": "rain",
+   "file": "sounds/rain-window.ogg",
+   "size": 1208332,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg"
+  },
+  {
+   "id": "rain-veranda",
+   "ar": "مطر على الشرفة",
+   "en": "Rain on a veranda",
+   "cat": "rain",
+   "file": "sounds/rain-veranda.ogg",
+   "size": 395253,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Rain_on_a_veranda_and_t.ogg"
+  },
+  {
+   "id": "rain-thunder",
+   "ar": "مطر ورعد",
+   "en": "Rain and thunder",
+   "cat": "rain",
+   "file": "sounds/rain-thunder.ogg",
+   "size": 771989,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Rain_and_thunder_(1).ogg"
+  },
+  {
+   "id": "thunder-far",
+   "ar": "رعد بعيد",
+   "en": "Distant thunder",
+   "cat": "rain",
+   "file": "sounds/thunder-far.mp3",
+   "size": 2916588,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Light_Rain_Distant_Thunder_July_5th_2016.wav"
+  },
+  {
+   "id": "storm",
+   "ar": "عاصفة رعدية",
+   "en": "Thunderstorm",
+   "cat": "rain",
+   "file": "sounds/storm.ogg",
+   "size": 6866442,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Thunderstorm_after_hot_summer_day_17_minutes_01_of_04.ogg"
+  },
+  {
+   "id": "beach",
+   "ar": "موج على الشاطئ",
+   "en": "Waves on a beach",
+   "cat": "water",
+   "file": "sounds/beach.ogg",
+   "size": 1202713,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg"
+  },
+  {
+   "id": "sea",
+   "ar": "أمواج البحر",
+   "en": "Sea waves",
+   "cat": "water",
+   "file": "sounds/sea.ogg",
+   "size": 17407459,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Waves.ogg"
+  },
+  {
+   "id": "river",
+   "ar": "خرير النهر",
+   "en": "River",
+   "cat": "water",
+   "file": "sounds/river.mp3",
+   "size": 2306571,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:433589_jackthemurray_stream-river-water-up-close.wav"
+  },
+  {
+   "id": "creek",
+   "ar": "جدول ماء",
+   "en": "Creek",
+   "cat": "water",
+   "file": "sounds/creek.ogg",
+   "size": 13173956,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Salt_Creek_vbr.ogg"
+  },
+  {
+   "id": "water",
+   "ar": "ماء جارٍ",
+   "en": "Flowing water",
+   "cat": "water",
+   "file": "sounds/water.ogg",
+   "size": 4765503,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Water_flowing_pouring_trickling.ogg"
+  },
+  {
+   "id": "fire",
+   "ar": "نار هادئة",
+   "en": "Fire",
+   "cat": "fire",
+   "file": "sounds/fire.ogg",
+   "size": 511116,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Dry_grass_burning_in_open_fireplace.ogg"
+  },
+  {
+   "id": "birds",
+   "ar": "طيور الحديقة",
+   "en": "Garden birds",
+   "cat": "birds",
+   "file": "sounds/birds.ogg",
+   "size": 684932,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Birds_singing_in_garden.ogg"
+  },
+  {
+   "id": "dawn",
+   "ar": "عصافير الفجر",
+   "en": "Dawn birds",
+   "cat": "birds",
+   "file": "sounds/dawn.ogg",
+   "size": 10633133,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:R%C3%A9veil_des_oiseaux.ogg"
+  },
+  {
+   "id": "breeze",
+   "ar": "نسيم وطيور",
+   "en": "Breeze and birds",
+   "cat": "birds",
+   "file": "sounds/breeze.ogg",
+   "size": 422735,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg"
+  },
+  {
+   "id": "gulls",
+   "ar": "النوارس",
+   "en": "Seagulls",
+   "cat": "birds",
+   "file": "sounds/gulls.mp3",
+   "size": 595428,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3"
+  },
+  {
+   "id": "forest",
+   "ar": "مساء في الغابة",
+   "en": "Forest evening",
+   "cat": "nature",
+   "file": "sounds/forest.ogg",
+   "size": 3400889,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Waidachswald_Oberschefflenz_Abend_20250616_2005.ogg"
+  },
+  {
+   "id": "wind",
+   "ar": "الريح",
+   "en": "Wind",
+   "cat": "nature",
+   "file": "sounds/wind.ogg",
+   "size": 1112243,
+   "license": "CC0",
+   "source": "https://commons.wikimedia.org/wiki/File:Howling_wind.ogg"
+  },
+  {
+   "id": "frogs",
+   "ar": "ضفادع الليل",
+   "en": "Frogs",
+   "cat": "nature",
+   "file": "sounds/frogs.ogg",
+   "size": 316108,
+   "license": "Public domain",
+   "source": "https://commons.wikimedia.org/wiki/File:Edible_frogs,_sounds._May._The_Village_of_Krzemienica,_%C5%81%C3%B3d%C5%BA_Voivodeship,_Poland.ogg"
+  }
+ ],
+ "scenes": [
+  {
+   "id": "rainy",
+   "ar": "ليلة ممطرة",
+   "en": "Rainy night",
+   "subAr": "مطر · رعد بعيد",
+   "subEn": "Rain · distant thunder",
+   "photos": "night",
+   "mix": {
+    "rain-window": 80,
+    "thunder-far": 45
+   },
+   "radio": false
+  },
+  {
+   "id": "sea",
+   "ar": "هدوء البحر",
+   "en": "Calm sea",
+   "subAr": "أمواج · نوارس",
+   "subEn": "Waves · gulls",
+   "photos": "sea",
+   "mix": {
+    "beach": 80,
+    "gulls": 20
+   },
+   "radio": false
+  },
+  {
+   "id": "garden",
+   "ar": "حديقة الصباح",
+   "en": "Morning garden",
+   "subAr": "ماء · طيور",
+   "subEn": "Water · birds",
+   "photos": "forest",
+   "mix": {
+    "water": 45,
+    "birds": 70
+   },
+   "radio": false
+  },
+  {
+   "id": "desert",
+   "ar": "ليالي الصحراء",
+   "en": "Desert nights",
+   "subAr": "هواء الليل",
+   "subEn": "Night wind",
+   "photos": "desert",
+   "mix": {
+    "wind": 45
+   },
+   "radio": false
+  },
+  {
+   "id": "dawn",
+   "ar": "فجر الجبال",
+   "en": "Mountain dawn",
+   "subAr": "عصافير · نهر",
+   "subEn": "Birds · river",
+   "photos": "mountains",
+   "mix": {
+    "dawn": 65,
+    "river": 40
+   },
+   "radio": false
+  },
+  {
+   "id": "reflect",
+   "ar": "لحظات التدبر",
+   "en": "Reflection",
+   "subAr": "إذاعة القرآن الكريم",
+   "subEn": "Quran radio",
+   "photos": "mosque",
+   "mix": {},
+   "radio": true
+  }
+ ]
+}
