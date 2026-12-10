@@ -15,22 +15,34 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
  * «TV setup»: Sidra sets itself up from the TV, with no computer. It talks to the TV's own debugging service (AdbSelf), asks the person's OK once
- * on the TV, then grants its permissions, switches on the arrows service, makes itself the home and (optionally) speeds the TV up. Everything can be undone.
+ * on the TV, then grants its permissions, switches on the arrows service, makes itself the home and speeds the TV up. Then it goes through the installed
+ * apps and asks what to keep, turn off (reversible) or, for apps the person installed, remove.
  */
 public class SetupActivity extends Activity {
     private static final String PKG = "com.sidra.tv", SERVICE = "com.sidra.tv/com.sidra.tv.RemoteAccess";
     private static final Pattern PROTECTED = Pattern.compile("^(android|com\\.android\\..*|com\\.google\\.android\\.(gms|gsf|webview|permissioncontroller|packageinstaller|inputmethod.*|tvlauncher|tts|tv.*)|com\\.sidra\\.tv|com\\.google\\.android\\.apps\\.tv\\..*)$");
+    /** system parts that must never be offered, even though they have an icon */
+    private static final Pattern RISKY = Pattern.compile("(?i).*(factory|setting|menu|launcher|fota|inputmethod|keyboard|bluetooth|remote|tvui|tvinput|\\.tv\\.service|rmservice).*");
     private static final String LEDGER = "setup_disabled";
+    private static final int KEEP = 0, OFF = 1, REMOVE = 2;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private boolean ar, busy;
@@ -57,24 +69,17 @@ public class SetupActivity extends Activity {
         View scrim = new View(this);
         scrim.setBackgroundColor(0x59000000);
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        GlassCard card = new GlassCard(this, px(56));
+        GlassCard card = new GlassCard(this, px(48));
         card.source = bd;
-        card.tintColor = 0x78161A28;
+        card.tintColor = 0x8C161A28;
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(px(60), px(44), px(60), px(40));
+        card.setPadding(px(48), px(40), px(48), px(32));
         GradientDrawable rim = new GradientDrawable();
-        rim.setCornerRadius(px(56));
-        rim.setStroke(Math.max(2, px(3)), 0xB3D9B25F);
+        rim.setCornerRadius(px(48));
+        rim.setStroke(Math.max(1, px(2)), 0x80D9B25F);
         card.setForeground(rim);
         box = card;
-        ScrollView sv = new ScrollView(this);
-        sv.setFillViewport(true);
-        sv.setClipToPadding(false);
-        sv.addView(card, new FrameLayout.LayoutParams(-1, -2));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(1100), -1, Gravity.CENTER_HORIZONTAL);
-        lp.topMargin = px(50);
-        lp.bottomMargin = px(50);
-        root.addView(sv, lp);
+        root.addView(card, new FrameLayout.LayoutParams(px(1000), -2, Gravity.CENTER));
         setContentView(root);
         home();
     }
@@ -85,48 +90,72 @@ public class SetupActivity extends Activity {
 
     // ---------- pages ----------
     private void home() {
-        box.removeAllViews();
+        page(1000, false);
         marks.clear();
-        TextView title = tv(54, Glass.TEXT, Fonts.bold(this));
-        title.setText(t("إعداد تلفزيوني", "TV setup"));
-        box.addView(title);
-        TextView sub = tv(26, Glass.SUB, Fonts.regular(this));
-        sub.setText(t("يجهّز سِدرة من التلفزيون نفسه بلا كمبيوتر: الصلاحيات، خدمة الأسهم، الشاشة الرئيسية، وتسريع الحركات. كل شيء يمكن التراجع عنه.", "Sets Sidra up from the TV itself, no computer: permissions, the arrows service, the home screen and faster animations. Everything can be undone."));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
-        sp.topMargin = px(10);
-        box.addView(sub, sp);
+        box.addView(heading(t("إعداد تلفزيوني", "TV setup")));
+        box.addView(note(24, Glass.SUB, t("الصلاحيات وخدمة الأسهم والتسريع، وسِدرة بدل الواجهة القديمة، ثم تختار ماذا تفعل بكل تطبيق.", "Permissions, arrows, speed-up, and Sidra in place of the old home screen, then you choose what happens to each app.")), below(10));
 
         String[] steps = {t("الاتصال بتصحيح الأخطاء في التلفزيون", "Connect to the TV's debugging"), t("الصلاحيات", "Permissions"), t("خدمة الأسهم لباقي التطبيقات", "Arrows service for other apps"), t("الشاشة الرئيسية", "Home screen"), t("تسريع الحركات", "Faster animations")};
-        for (String s : steps) {
-            TextView m = tv(30, 0xB3FFFFFF, Fonts.medium(this));
-            m.setText("○   " + s);
+        for (int i = 0; i < steps.length; i++) {
+            TextView m = tv(27, 0xB3FFFFFF, Fonts.medium(this));
+            m.setText("○   " + steps[i]);
             LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
-            mp.topMargin = px(18);
+            mp.topMargin = px(i == 0 ? 28 : 16);
+            mp.setMarginStart(px(24));
             box.addView(m, mp);
             marks.add(m);
         }
-        info = tv(24, 0xFFF0D79A, Fonts.regular(this));
-        info.setText(t("قبل البدء: فعّل «تصحيح أخطاء USB» من خيارات المطوّر في إعدادات التلفزيون. سيسألك التلفزيون «السماح؟» مرة واحدة، اختر «السماح دائماً».", "Before you start: turn on USB debugging in the TV's Developer options. The TV will ask 'Allow?' once; choose Always allow."));
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
-        ip.topMargin = px(26);
-        box.addView(info, ip);
-
-        LinearLayout row = new LinearLayout(this);
-        row.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        info = note(22, 0xFFF0D79A, t("قبل البدء: فعّل «تصحيح أخطاء USB» من خيارات المطوّر، واختر «السماح دائماً» حين يسألك التلفزيون.", "Before you start: turn on USB debugging in Developer options, and choose Always allow when the TV asks."));
+        box.addView(info, below(26));
         View start = button(t("ابدأ الإعداد", "Start setup"), true, this::runSetup);
-        row.addView(start, bw());
-        row.addView(button(t("تعطيل تطبيقات", "Turn off apps"), false, this::appsPage), bw());
-        row.addView(button(t("تراجع", "Undo"), false, this::undo), bw());
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = px(30);
-        box.addView(row, rp);
+        box.addView(buttons(start, button(t("تنظيف التطبيقات", "Clean up apps"), false, this::appsPage), button(t("تراجع", "Undo"), false, this::undo)), below(22));
         start.requestFocus();
     }
 
-    private LinearLayout.LayoutParams bw() {
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, px(76), 1f);
-        l.setMargins(px(8), 0, px(8), 0);
-        return l;
+    // ---------- the pieces every page is made of ----------
+    /** empties the window and sizes it: as tall as its content, or the whole screen for a long list */
+    private void page(int width, boolean tall) {
+        box.removeAllViews();
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(width), tall ? -1 : -2, Gravity.CENTER);
+        lp.topMargin = lp.bottomMargin = px(40);
+        box.setLayoutParams(lp);
+    }
+
+    private TextView heading(String text) {
+        TextView h = tv(44, Glass.TEXT, Fonts.bold(this));
+        h.setText(text);
+        h.setGravity(Gravity.CENTER);
+        return h;
+    }
+
+    private TextView note(float size, int color, String text) {
+        TextView n = tv(size, color, Fonts.regular(this));
+        n.setText(text);
+        n.setGravity(Gravity.CENTER);
+        n.setLineSpacing(0, 1.15f);
+        return n;
+    }
+
+    private LinearLayout.LayoutParams below(float gap) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = px(gap);
+        return p;
+    }
+
+    /** equal buttons side by side, with room around each for the focused one to grow without being cut */
+    private LinearLayout buttons(View... all) {
+        LinearLayout row = new LinearLayout(this);
+        row.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(0, px(8), 0, px(8));
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        for (View b : all) {
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(260), px(72));
+            l.setMargins(px(14), 0, px(14), 0);
+            row.addView(b, l);
+        }
+        return row;
     }
 
     private void mark(int i, String text, int state) {
@@ -177,13 +206,20 @@ public class SetupActivity extends Activity {
 
                 mk(3, t("الشاشة الرئيسية", "Home screen"), 0);
                 a.shell("cmd role add-role-holder --user 0 android.app.role.HOME " + PKG);
-                boolean home = a.shell("cmd role get-role-holders --user 0 android.app.role.HOME").contains(PKG);
-                mk(3, home ? t("سِدرة هي الشاشة الرئيسية", "Sidra is the home screen") : t("لم يقبل التلفزيون الضبط: اضغط زر الرئيسية واختر سِدرة", "The TV did not accept it: press Home and choose Sidra"), home ? 1 : 2);
+                a.shell("cmd package set-home-activity " + PKG + "/.MainActivity");
+                if (!homeIsSidra(a)) mk(3, t("لم يقبل التلفزيون الضبط: اضغط زر الرئيسية واختر سِدرة", "The TV did not accept it: press Home and choose Sidra"), 2);   // the old home stays untouched
+                else {
+                    int old = turnOffOtherHomes(a);
+                    mk(3, old < 0 ? t("سِدرة هي الشاشة الرئيسية (القديمة بقيت مفعّلة للأمان)", "Sidra is the home screen (the old one was left on, to be safe)")
+                            : old == 0 ? t("سِدرة هي الشاشة الرئيسية", "Sidra is the home screen")
+                            : t("سِدرة هي الشاشة الرئيسية، وعُطّلت الواجهة القديمة", "Sidra is the home screen, and the old one is off"), 1);
+                }
 
                 mk(4, t("تسريع الحركات", "Faster animations"), 0);
                 for (String k : new String[] {"window_animation_scale", "transition_animation_scale", "animator_duration_scale"}) a.shell("settings put global " + k + " 0.5");
                 mk(4, t("الحركات أسرع (٠٫٥×)", "Animations faster (0.5x)"), 1);
-                say(t("انتهى الإعداد. سأحذف مفتاح الاتصال الآن. لا تنسَ إيقاف «تصحيح أخطاء USB» من خيارات المطوّر.", "Setup done. The connection key is being deleted now. Remember to turn USB debugging off in Developer options."));
+                say(t("انتهى الإعداد. الآن نراجع التطبيقات المثبتة…", "Setup done. Now let's go through the installed apps…"));
+                ui.postDelayed(() -> { if (!isFinishing() && !isDestroyed()) appsPage(); }, 3000);
             } catch (java.io.IOException e) {
                 say(t("انقطع الاتصال أثناء الإعداد. أعد المحاولة.", "The connection dropped during setup. Try again."));
             } finally {
@@ -192,6 +228,43 @@ public class SetupActivity extends Activity {
                 busy = false;
             }
         }, "sidra-setup").start();
+    }
+
+    private static final String HOME_QUERY = " -a android.intent.action.MAIN -c android.intent.category.HOME";
+    /** home screens that must stay: Android's last resort, the settings, setup wizards (one may own the saved Wi-Fi), CVTE boards */
+    private static final Pattern KEEP_HOME = Pattern.compile("^(android|com\\.sidra\\..*|com\\.cvte\\..*|.*(settings|setup|wraith|provision).*)$");
+
+    /** whether pressing Home opens Sidra */
+    private boolean homeIsSidra(AdbSelf a) throws IOException {
+        return a.shell("cmd package resolve-activity --brief" + HOME_QUERY).contains(PKG + "/");
+    }
+
+    /**
+     * Turns off the other home screens, so Home can only mean Sidra. Called only once Home already opens Sidra; if that stops being true,
+     * they are switched back on. Returns how many were turned off, or -1 if they had to be restored.
+     */
+    private int turnOffOtherHomes(AdbSelf a) throws IOException {
+        List<String> others = new ArrayList<>();
+        for (String l : a.shell("cmd package query-activities --brief" + HOME_QUERY).split("\n")) {
+            l = l.trim();
+            int slash = l.indexOf('/');
+            if (slash <= 0 || l.contains(" ")) continue;
+            String p = l.substring(0, slash);
+            if (!KEEP_HOME.matcher(p).matches() && !others.contains(p)) others.add(p);
+        }
+        // on some Google TVs the remote's app buttons crash without the stock launcher
+        if (a.shell("pm path com.smartdevice.global.service").contains("package:")) others.remove("com.google.android.apps.tv.launcherx");
+        List<String> off = new ArrayList<>();
+        for (String p : others) if (a.shell("pm disable-user --user 0 " + p).contains("disabled")) off.add(p);
+        if (!homeIsSidra(a)) {
+            for (String p : off) a.shell("pm enable --user 0 " + p);
+            return -1;
+        }
+        if (!off.isEmpty()) {
+            String ledger = Prefs.get(this, LEDGER, "");
+            Prefs.put(this, LEDGER, (ledger.isEmpty() ? "" : ledger + ",") + android.text.TextUtils.join(",", off));   // so Undo brings them back
+        }
+        return off.size();
     }
 
     private void undo() {
@@ -224,92 +297,219 @@ public class SetupActivity extends Activity {
         }, "sidra-undo").start();
     }
 
-    // ---------- apps to turn off ----------
+    // ---------- the installed apps: keep, turn off or remove ----------
+    private static final class App {
+        final String pkg, label, note;
+        final boolean removable;   // installed by the person, not part of the TV
+        int choice;
+        App(String pkg, String label, String note, boolean removable, int choice) { this.pkg = pkg; this.label = label; this.note = note; this.removable = removable; this.choice = choice; }
+    }
+
+    /** assets/debloat.txt: package → what it is, in the person's language */
+    private Map<String, String> recommended() {
+        Map<String, String> m = new LinkedHashMap<>();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(getAssets().open("debloat.txt"), StandardCharsets.UTF_8))) {
+            for (String l; (l = in.readLine()) != null; ) {
+                String[] p = l.split("\\|");
+                if (!l.startsWith("#") && p.length == 3) m.put(p[0].trim(), p[ar ? 1 : 2].trim());
+            }
+        } catch (IOException ignored) { }
+        return m;
+    }
+
+    /** what is installed and switched on: the ones we recommend turning off first, then the apps the person can see */
+    private List<App> installed() {
+        PackageManager pm = getPackageManager();
+        Map<String, String> known = recommended();
+        List<App> first = new ArrayList<>(), rest = new ArrayList<>();
+        for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+            String p = ai.packageName;
+            if (!ai.enabled || p.startsWith(PKG)) continue;
+            boolean system = (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+            String label = String.valueOf(pm.getApplicationLabel(ai));
+            if (label.trim().isEmpty()) label = p.substring(p.lastIndexOf('.') + 1);
+            String note = known.get(p);
+            if (note != null) { first.add(new App(p, note, p, false, OFF)); continue; }
+            if (system && (PROTECTED.matcher(p).matches() || RISKY.matcher(p).matches()
+                    || (pm.getLeanbackLaunchIntentForPackage(p) == null && pm.getLaunchIntentForPackage(p) == null))) continue;
+            rest.add(new App(p, label, p, !system, KEEP));
+        }
+        Collections.sort(rest, (x, y) -> x.removable != y.removable ? (x.removable ? -1 : 1) : x.label.compareToIgnoreCase(y.label));
+        first.addAll(rest);
+        return first;
+    }
+
     private void appsPage() {
         if (busy) return;
-        busy = true;
-        box.removeAllViews();
-        TextView title = tv(46, Glass.TEXT, Fonts.bold(this));
-        title.setText(t("تعطيل تطبيقات", "Turn off apps"));
-        box.addView(title);
-        info = tv(24, 0xFFF0D79A, Fonts.regular(this));
-        info.setText(t("جارٍ القراءة من التلفزيون… قد يظهر «السماح؟» مرة.", "Reading from the TV… it may ask 'Allow?' once."));
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
-        ip.topMargin = px(10);
-        box.addView(info, ip);
-        new Thread(() -> {
-            AdbSelf a = null;
-            List<String> pk = new ArrayList<>();
-            try {
-                a = open(t("اختر «السماح دائماً» على التلفزيون.", "Choose Always allow on the TV."));
-                if (a != null) for (String l : a.shell("pm list packages -e").split("\n")) {
-                    l = l.trim();
-                    if (l.startsWith("package:")) { String p = l.substring(8); if (!PROTECTED.matcher(p).matches()) pk.add(p); }
-                }
-            } catch (java.io.IOException ignored) {
-            } finally { if (a != null) a.close(); }
-            final boolean ok = !pk.isEmpty();
-            ui.post(() -> { busy = false; if (ok) listPage(pk); else { home(); } });
-        }, "sidra-apps").start();
-    }
+        final List<App> apps = installed();
+        page(1120, true);
+        box.addView(heading(t("التطبيقات المثبتة", "Installed apps")));
+        info = note(22, 0xFFF0D79A, t("اضغط OK على التطبيق لتغيّر قرارك. التعطيل يمكن التراجع عنه، أما المسح فنهائي.", "Press OK on an app to change your choice. Turning off can be undone; removing is permanent."));
+        box.addView(info, below(6));
 
-    private void listPage(List<String> pk) {
-        box.removeAllViews();
-        final List<String> picked = new ArrayList<>();
-        TextView title = tv(46, Glass.TEXT, Fonts.bold(this));
-        title.setText(t("اختر ما تريد تعطيله", "Pick what to turn off"));
-        box.addView(title);
-        info = tv(24, 0xFFF0D79A, Fonts.regular(this));
-        info.setText(t("التعطيل قابل للتراجع (زر «تراجع»). تجنّب ما لا تعرفه: خدمات النظام والتطبيقات الأساسية مخفية من القائمة.", "Turning off is reversible (Undo). Avoid what you do not know; system essentials are hidden from the list."));
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
-        ip.topMargin = px(8);
-        box.addView(info, ip);
-        PackageManager pm = getPackageManager();
-        for (final String p : pk) {
-            String label = p;
-            try { ApplicationInfo ai = pm.getApplicationInfo(p, 0); CharSequence c = pm.getApplicationLabel(ai); if (c != null && !c.toString().equals(p)) label = c + "  ·  " + p; } catch (PackageManager.NameNotFoundException ignored) { }
-            final TextView r = pill(label);
-            r.setOnClickListener(v -> {
-                if (picked.contains(p)) { picked.remove(p); r.setText(r.getText().toString().replace("☑", "☐")); }
-                else { picked.add(p); r.setText(r.getText().toString().replace("☐", "☑")); }
-            });
-            r.setText("☐   " + label);
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, px(64));
-            rp.topMargin = px(8);
-            box.addView(r, rp);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(px(24), px(8), px(24), px(48));
+        list.setClipToPadding(false);
+        View firstRow = null;
+        int section = -1;
+        for (final App a : apps) {
+            int now = a.choice == OFF ? 0 : a.removable ? 1 : 2;   // choices only change after the list is built
+            if (now != section) {
+                section = now;
+                TextView h = tv(24, 0xFFF0D79A, Fonts.bold(this));
+                h.setText(section == 0 ? t("ننصح بتعطيلها", "Safe to turn off") : section == 1 ? t("تطبيقات نزّلتها أنت", "Apps you installed") : t("تطبيقات جاءت مع التلفزيون", "Apps that came with the TV"));
+                LinearLayout.LayoutParams hp = below(22);
+                hp.setMarginStart(px(12));
+                list.addView(h, hp);
+            }
+            View r = appRow(a);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, px(92));
+            rp.topMargin = px(10);
+            list.addView(r, rp);
+            if (firstRow == null) firstRow = r;
         }
-        LinearLayout row = new LinearLayout(this);
-        row.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        row.addView(button(t("تعطيل المحدد", "Turn off selected"), true, () -> disable(picked)), bw());
-        row.addView(button(t("رجوع", "Back"), false, this::home), bw());
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = px(24);
-        box.addView(row, rp);
+        ScrollView sc = new ScrollView(this);
+        sc.setVerticalScrollBarEnabled(false);
+        sc.setVerticalFadingEdgeEnabled(true);
+        sc.setFadingEdgeLength(px(56));
+        sc.addView(list, new FrameLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        sp.topMargin = px(10);
+        box.addView(sc, sp);
+        box.addView(buttons(button(t("نفّذ اختياراتي", "Apply my choices"), true, () -> confirm(apps)), button(t("رجوع", "Back"), false, this::home)), below(10));
+        if (firstRow != null) firstRow.requestFocus();
     }
 
-    private void disable(final List<String> picked) {
-        if (busy || picked.isEmpty()) return;
+    /** one app: its icon, its name over its package, and what will happen to it */
+    private View appRow(final App a) {
+        final LinearLayout r = new LinearLayout(this);
+        r.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(px(22), 0, px(20), 0);
+        r.setFocusable(true);
+        r.setClickable(true);
+        ImageView icon = new ImageView(this);
+        try { icon.setImageDrawable(getPackageManager().getApplicationIcon(a.pkg)); } catch (PackageManager.NameNotFoundException ignored) { }
+        r.addView(icon, new LinearLayout.LayoutParams(px(56), px(56)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        final TextView name = tv(27, 0xFFFFFFFF, Fonts.bold(this)), pkg = tv(18, 0x99FFFFFF, Fonts.regular(this));
+        name.setText(a.label);
+        pkg.setText(a.note);
+        for (TextView x : new TextView[] {name, pkg}) { x.setSingleLine(true); x.setEllipsize(android.text.TextUtils.TruncateAt.END); }
+        col.addView(name, new LinearLayout.LayoutParams(-2, -2));   // as wide as its text, so an English name still sits beside its icon
+        col.addView(pkg, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
+        cp.setMarginStart(px(22));
+        cp.setMarginEnd(px(22));
+        r.addView(col, cp);
+        final TextView chip = tv(23, 0xFFFFFFFF, Fonts.bold(this));
+        chip.setGravity(Gravity.CENTER);
+        r.addView(chip, new LinearLayout.LayoutParams(px(150), px(52)));
+        final GradientDrawable back = new GradientDrawable(), tag = new GradientDrawable();
+        back.setCornerRadius(px(28));
+        tag.setCornerRadius(px(26));
+        r.setBackground(back);
+        chip.setBackground(tag);
+        final Runnable paint = () -> {
+            boolean f = r.isFocused();
+            back.setColor(f ? 0xFFFFFFFF : 0x17FFFFFF);
+            name.setTextColor(f ? 0xFF1D1D1F : 0xFFFFFFFF);
+            pkg.setTextColor(f ? 0x991D1D1F : 0x80FFFFFF);
+            chip.setText(a.choice == KEEP ? t("سيبه", "Keep") : a.choice == OFF ? t("عطّله", "Turn off") : t("امسحه", "Remove"));
+            tag.setColor(a.choice == KEEP ? (f ? 0x14000000 : 0x1FFFFFFF) : a.choice == OFF ? 0xFFD9B25F : 0xFFE5484D);
+            chip.setTextColor(a.choice == KEEP ? (f ? 0xFF1D1D1F : 0xFFFFFFFF) : a.choice == OFF ? 0xFF1A1405 : 0xFFFFFFFF);
+        };
+        r.setOnFocusChangeListener((v, f) -> paint.run());
+        r.setOnClickListener(v -> {
+            a.choice = (a.choice + 1) % (a.removable ? 3 : 2);
+            paint.run();
+        });
+        paint.run();
+        return r;
+    }
+
+    /** says what is about to happen before anything does */
+    private void confirm(final List<App> apps) {
+        int off = 0, removed = 0;
+        StringBuilder gone = new StringBuilder();
+        for (App a : apps) {
+            if (a.choice == OFF) off++;
+            if (a.choice == REMOVE) { removed++; gone.append(gone.length() > 0 ? "، " : "").append(a.label); }
+        }
+        if (off + removed == 0) { info.setText(t("لم تختر شيئاً: كل التطبيقات باقية.", "Nothing chosen: every app stays.")); return; }
+        page(780, false);
+        box.addView(heading(t("نبدأ؟", "Go ahead?")));
+        LinearLayout tiles = new LinearLayout(this);
+        tiles.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        tiles.setGravity(Gravity.CENTER);
+        if (off > 0) tiles.addView(tile(off, t("للتعطيل", "to turn off"), t("يمكن التراجع", "can be undone"), 0xFFF0D79A), tileSize());
+        if (removed > 0) tiles.addView(tile(removed, t("للمسح", "to remove"), t("نهائي مع بياناته", "for good, with data"), 0xFFFF7A7F), tileSize());
+        box.addView(tiles, below(24));
+        info = note(22, 0xFFFF9A9E, removed > 0 ? t("سيُمسح: ", "Removing: ") + gone : "");
+        box.addView(info, below(removed > 0 ? 18 : 0));
+        View no = button(t("رجوع", "Back"), false, this::appsPage);
+        box.addView(buttons(button(t("نعم، نفّذ", "Yes, do it"), true, () -> apply(apps)), no), below(22));
+        no.requestFocus();
+    }
+
+    private LinearLayout.LayoutParams tileSize() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(px(260), -2);
+        p.setMargins(px(14), 0, px(14), 0);
+        return p;
+    }
+
+    private View tile(int count, String what, String how, int color) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(0, px(18), 0, px(20));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(px(30));
+        g.setColor(0x17FFFFFF);
+        c.setBackground(g);
+        TextView n = tv(64, color, Fonts.bold(this));
+        n.setText(L.digits(this, String.valueOf(count)));
+        n.setGravity(Gravity.CENTER);
+        c.addView(n);
+        c.addView(note(26, 0xFFFFFFFF, what), below(4));
+        c.addView(note(19, 0x99FFFFFF, how), below(6));
+        return c;
+    }
+
+    private void apply(final List<App> apps) {
+        if (busy) return;
         busy = true;
-        info.setText(t("جارٍ التعطيل…", "Turning off…"));
+        info.setText(t("جارٍ التنفيذ…", "Working…"));
         new Thread(() -> {
             AdbSelf a = null;
             try {
                 a = open(t("اختر «السماح دائماً» على التلفزيون.", "Choose Always allow on the TV."));
                 if (a == null) return;
                 StringBuilder ledger = new StringBuilder(Prefs.get(this, LEDGER, ""));
-                int n = 0;
-                for (String p : picked) if (a.shell("pm disable-user --user 0 " + p).contains("disabled")) { ledger.append(ledger.length() > 0 ? "," : "").append(p); n++; }
-                Prefs.put(this, LEDGER, ledger.toString());
-                final int done = n;
-                say(t("عُطّل " + done + " تطبيق. «تراجع» في الصفحة الأولى يعيدها.", done + " apps turned off. Undo on the first page brings them back."));
-            } catch (java.io.IOException e) {
-                say(t("انقطع الاتصال.", "The connection dropped."));
+                int off = 0, removed = 0, failed = 0;
+                for (App x : apps) {
+                    if (x.choice == OFF) {
+                        if (a.shell("pm disable-user --user 0 " + x.pkg).contains("disabled")) {
+                            ledger.append(ledger.length() > 0 ? "," : "").append(x.pkg);
+                            Prefs.put(this, LEDGER, ledger.toString());   // saved at once, so Undo works even if the connection drops
+                            off++;
+                        } else failed++;
+                    } else if (x.choice == REMOVE && x.removable) {
+                        if (a.shell("pm uninstall --user 0 " + x.pkg).contains("Success")) removed++; else failed++;
+                    }
+                }
+                final String done = t("تم: عُطّل " + off + "، ومُسح " + removed + (failed > 0 ? "، ولم يقبل التلفزيون " + failed : "") + ". لا تنسَ إيقاف «تصحيح أخطاء USB».",
+                        "Done: " + off + " turned off, " + removed + " removed" + (failed > 0 ? ", " + failed + " refused" : "") + ". Remember to turn USB debugging off.");
+                ui.post(() -> { home(); info.setText(done); });
+            } catch (IOException e) {
+                say(t("انقطع الاتصال. أعد المحاولة.", "The connection dropped. Try again."));
             } finally {
                 if (a != null) a.close();
                 AdbSelf.forgetKey(this);
                 busy = false;
             }
-        }, "sidra-disable").start();
+        }, "sidra-apps").start();
     }
 
     // ---------- bits ----------

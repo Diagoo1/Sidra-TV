@@ -1,0 +1,37 @@
+# Apps that are safe to turn off. Used by «TV setup» in the app and by scripts/install.ps1 and install.sh.
+# Format:  package | Arabic | English
+#
+# Chosen from the TV lists of cleanyourtv (https://github.com/Gathin23/cleanyourtv), MIT License, Copyright (c) 2026 Gathin.
+# Its rules hold here too: turn off, never uninstall; never touch Android's core, the TV inputs, the settings,
+# the keyboard, Play Store/Services, factory menus or the firmware updater. Streaming, casting and voice are the owner's choice.
+
+# ads and data collection
+com.google.android.feedback | إرسال الملاحظات لجوجل | Google feedback
+com.google.android.tv.bugreportsender | إرسال تقارير الأعطال | Bug report sender
+com.android.tv.feedbackconsent | طلب الموافقة على الملاحظات | Feedback consent
+com.android.adservices.api | خدمة الإعلانات | Ad services
+com.android.ondevicepersonalization.services | تخصيص الإعلانات | Ad personalisation
+com.android.federatedcompute.services | تحليل بيانات الاستخدام | Usage learning
+com.google.android.apps.turbo | تقارير صحة الجهاز | Device health reports
+tv.anoki.acr.anokiacroptin | التعرّف على ما تشاهده | Watches what you watch (ACR)
+
+# promotions and suggestions
+com.google.android.tvrecommendations | صفوف الاقتراحات | Recommendation rows
+android.autoinstalls.config.rplus.device | تثبيت تطبيقات دعائية تلقائياً | Installs partner apps by itself
+com.zeasn.services.general | خدمات إعلانات الشركة | Maker's ad services
+cn.zeasn.overseas.tv.hikeen.orion | محتوى دعائي من الشركة | Maker's promoted content
+com.zeasn.deviceportal.asdprovider.hikeen | بوابة الشركة | Maker's portal
+
+# the maker's extras
+com.hikeen.cleanmaster | منظّف وهمي | "Cleaner" app
+com.hikeen.hotelmenu | قائمة الفنادق | Hotel menu
+com.hikeen.hkhotelmenu | قائمة الفنادق | Hotel menu
+com.realtek.retailmode | وضع العرض في المحلات | Shop demo mode
+
+# background services a TV does not need
+com.android.printspooler | خدمة الطباعة | Printing
+com.android.bips | خدمة الطباعة | Print service
+com.android.wallpaper.livepicker | خلفيات النظام المتحركة | System live wallpapers
+com.android.dreams.basic | شاشة توقف النظام | System screensaver
+com.android.dreams.phototable | شاشة توقف الصور | Photo screensaver
+com.google.android.syncadapters.calendar | مزامنة التقويم | Calendar sync
