@@ -200,29 +200,30 @@ public class MainActivity extends Activity {
         weatherLine = null;
         sunLine = null;
         if (Prefs.on(this, "weather") && Weather.pictures(this)) {
-            // a coloured picture, the temperature large, and beside them the sky and the day's high, low and sunset
+            // read in order: first the words, lined up under the greeting, then the temperature large, then the coloured picture
             LinearLayout wx = new LinearLayout(this);
             wx.setLayoutDirection(L.dir(this));
             wx.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-            wxIcon = new WeatherIcon(this);
-            wx.addView(wxIcon, new LinearLayout.LayoutParams(px(54), px(54)));
-            wxTemp = text(30, Glass.TEXT, Fonts.bold(this));
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-            tl.setMarginStart(px(6));
-            tl.setMarginEnd(px(10));
-            wx.addView(wxTemp, tl);
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             weatherLine = text(12, Glass.TEXT, Fonts.medium(this));
-            weatherLine.setSingleLine(true);
             wxDetail = text(11, Glass.SUB, Fonts.regular(this));
-            wxDetail.setSingleLine(true);
             sunLine = text(11, Glass.SUB, Fonts.regular(this));
-            sunLine.setSingleLine(true);
-            col.addView(weatherLine);
-            col.addView(wxDetail);
-            col.addView(sunLine);
-            wx.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+            for (TextView t : new TextView[] {weatherLine, wxDetail, sunLine}) {
+                t.setSingleLine(true);
+                t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                t.setMaxWidth(px(180));
+                t.setGravity(Gravity.START);
+                col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+            }
+            wx.addView(col, new LinearLayout.LayoutParams(px(150), -2));
+            wxTemp = text(30, Glass.TEXT, Fonts.bold(this));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+            tl.setMarginStart(px(14));
+            tl.setMarginEnd(px(4));
+            wx.addView(wxTemp, tl);
+            wxIcon = new WeatherIcon(this);
+            wx.addView(wxIcon, new LinearLayout.LayoutParams(px(54), px(54)));
             place(page, wx, colX - 40, 69, colW + 40, 62);
         } else if (Prefs.on(this, "weather")) {
             weatherLine = text(12, Glass.SUB, Fonts.regular(this));
