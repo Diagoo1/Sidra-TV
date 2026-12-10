@@ -32,7 +32,7 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 
 ### ① The TV alone
 1. **Turn on debugging:** Settings, Device preferences, About, press OK on **Build** seven times, then Developer options, turn on **USB debugging**.
-2. **Install the app.** Put the **Downloader** app on the TV, open it and type this link, then Go and Install (allow Downloader to install apps if it asks):
+2. **Install the app.** Put the **Downloader** app on the TV, open it and type the code **`2675484`** (or the link below), then Go and Install (allow Downloader to install apps if it asks):
    `https://github.com/Diagoo1/Sidra-TV/releases/latest/download/Sidra.apk`
 3. **Open Sidra, then Settings, then «TV setup»** and press **Start setup**. The TV asks «Allow USB debugging?»: choose **Always allow**. Sidra then grants its own permissions, switches on the arrows service, makes itself the home screen and speeds the animations up. The key it used is deleted when it finishes.
 4. When you are done, turn USB debugging off.
