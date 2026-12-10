@@ -22,7 +22,7 @@ import java.util.concurrent.Executors;
 /**
  * Prayer times, a verse and the adhkar: glass cards of plain Views in this process, no page, no script.
  * Rules: nothing is redrawn unless its text changed; the work runs on one background thread and only the drawing is posted to the main one;
- * the only motion is a fade (alpha) which the GPU does without a new layout. The Quran is set in the KFGQPC Uthmanic Hafs font, the rest in Cairo.
+ * the only motion is the words changing (alpha and a small slide), which the GPU does without a new layout. The Quran is set in the KFGQPC Uthmanic Hafs font, the rest in Cairo.
  */
 final class CardsRow {
     private static final String[] PRAYER_AR = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
@@ -68,8 +68,18 @@ final class CardsRow {
         if (mode.equals("weather") && haveWeek) return;   // nothing to turn
         if (!mode.equals("both") || !haveWeek) { rotateDhikr(); return; }
         weatherTurn = !weatherTurn;
-        if (weatherTurn) fade(dhikrBox, this::showPane);
-        else { rotateDhikr(); main.postDelayed(this::showPane, 360); }   // swap while the card is faded out
+        if (weatherTurn) Motion.words(this::showWeatherTurn, dhikrPane);
+        else { rotateDhikr(); Motion.words(this::showDhikrTurn, weatherPane); }
+    }
+
+    // one pane leaves, then the other rises into the same card
+    private void showWeatherTurn() { showPane(); dhikrPane.setAlpha(1f); dhikrPane.setTranslationY(0); }
+
+    private void showDhikrTurn() {
+        showPane();
+        weatherPane.setAlpha(1f);
+        weatherPane.setTranslationY(0);
+        Motion.words(() -> { }, dhikrPane);
     }
 
     private void showPane() {
@@ -359,14 +369,14 @@ final class CardsRow {
     private void rotateVerse() {
         if (verses == null || verses.length == 0) return;
         final Content.Verse v = verses[vi++ % verses.length];
-        fade(verseBox, () -> {
+        Motion.words(() -> {
             android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
             sb.append("﴿").setSpan(new FontSpan(Fonts.regular(ctx)), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             sb.append(v.text);
             sb.append("﴾").setSpan(new FontSpan(Fonts.regular(ctx)), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             verseText.setText(sb);
             verseRef.setText(v.surah + " · " + L.digits(ctx, String.valueOf(v.ayah)));
-        });
+        }, verseText, verseRef);
     }
 
     private void rotateDhikr() {
@@ -384,7 +394,7 @@ final class CardsRow {
         final Content.Dhikr p = pick;
         final int pos = (di - 1) % Math.max(1, dots.count);
         final boolean ar = L.ar(ctx);
-        fade(dhikrBox, () -> {
+        Motion.words(() -> {
             dhikrTitle.setText(ar ? (morning ? "أذكار الصباح" : "أذكار المساء") : (morning ? "Morning adhkar" : "Evening adhkar"));
             dhikrIcon.setImageResource(morning ? R.drawable.ic_sun : R.drawable.ic_moon);
             dhikrWhen.setText(morning ? (ar ? "حتى الضحى" : "until Duha") : (ar ? "حتى الفجر" : "until Fajr"));
@@ -393,12 +403,7 @@ final class CardsRow {
             dhikrRef.setText(p.source);
             dhikrCount.setText(p.count > 1 ? (ar ? L.digits(ctx, p.count + " مرات") : p.count + " times") : (ar ? "مرة واحدة" : "Once"));
             dots.setIndex(pos);
-        });
-    }
-
-    private void fade(final View box, final Runnable swap) {
-        if (box.getAlpha() < 0.1f || box.getWindowToken() == null) { swap.run(); box.setAlpha(1f); return; }
-        box.animate().alpha(0f).setDuration(350).withEndAction(() -> { swap.run(); box.animate().alpha(1f).setDuration(450).start(); }).start();
+        }, dhikrText, dhikrRef, dhikrCount);
     }
 
     private void scheduleRotations() {

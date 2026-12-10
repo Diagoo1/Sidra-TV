@@ -51,14 +51,9 @@ final class Prefs {
         meta(c).edit().putString("names", android.text.TextUtils.join("\n", p)).putInt("cur", p.size() - 1).apply();
     }
 
-    /** profile colours (APL's own), shown pastel behind the 3D face */
-    static final int[] AVATAR = {0xFF0A84FF, 0xFF30D158, 0xFFFF9F0A, 0xFFBF5AF2, 0xFFFF375F, 0xFF64D2FF, 0xFF5E5CE6, 0xFFFFD60A};
-    static final String[] FACES = {"man-blonde-hair-medium-light", "woman-red-hair-light", "fox", "man-beard-medium-light", "woman-with-headscarf-medium", "bear", "panda", "lion", "cat-face", "robot", "unicorn", "koala"};
-
-    static int pastel(int c) {
-        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-        return 0xFF000000 | Math.round(r + (255 - r) * 0.55f) << 16 | Math.round(g + (255 - g) * 0.55f) << 8 | Math.round(b + (255 - b) * 0.55f);
-    }
+    /** the profiles' pictures: plain white symbols, the same family as the rest of the app's icons */
+    static final int[] FACES = {R.drawable.ic_person, R.drawable.av_smile, R.drawable.av_face, R.drawable.ic_heart, R.drawable.av_star, R.drawable.ic_moon,
+        R.drawable.ic_sun, R.drawable.ic_book, R.drawable.av_home, R.drawable.av_cup, R.drawable.av_paw, R.drawable.av_bolt};
 
     static boolean on(Context c, String key) {
         boolean def = true;

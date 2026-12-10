@@ -3,10 +3,21 @@
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android gives the name of the Wi-Fi network only to apps allowed to know the location; asked once, from the control centre -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- choosing photos already on the TV or on a USB stick as backgrounds; asked when the person opens that page -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
@@ -81,6 +92,7 @@
         <activity android:name=".SetupActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".GalleryActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".MixerActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".PhotosActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".SleepActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".DevActivity" android:exported="false" android:screenOrientation="landscape" />
 

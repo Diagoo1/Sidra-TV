@@ -23,13 +23,15 @@ import java.util.concurrent.Executors;
 /** The screensaver: photos, the clock, a verse, the next prayer, Ramadan and the next occasion. Views only; the clock ticks once a minute, the verse every minute. */
 final class SaverView extends FrameLayout {
     private static final int W = 1280;
+    private static final int CLOCK_SIZE = 210, VERSE_W = 760;
+    private FrameLayout clockBox;   // exactly as tall as the digits, so the space around them is what the eye sees
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private float u;
     private boolean ar;
     private Backdrop backdrop;
     private WeatherIcon wIcon;
-    private TextView hijri, greg, wTemp, wCity, time, period, vTitle, vText, vRef;
+    private TextView hijri, greg, wTemp, wCity, time, vTitle, vText, vRef;
     private TextView pLabel, pTitle, pSub, rLabel, rBig, rSub, oLabel, oBig, oSub, tzLine;
     private Content.Verse[] verses;
     private int vi;
@@ -101,33 +103,44 @@ final class SaverView extends FrameLayout {
         wTemp = tv(24, Glass.TEXT, Fonts.medium(getContext())); put(root, wTemp, textX, 26, 400, false);
         wCity = tv(13, Glass.SUB, Fonts.regular(getContext())); put(root, wCity, textX, 66, 400, false);
 
-        LinearLayout row = new LinearLayout(getContext());
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        row.setGravity(Gravity.END | Gravity.TOP);
-        period = tv(36, Glass.GOLD, Fonts.bold(getContext()));
-        time = tv(215, Glass.TEXT, Fonts.bold(getContext()));
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2, Gravity.TOP);
-        pl.topMargin = px(40);
-        pl.setMarginEnd(px(8));
-        row.addView(time);
-        placeRaw(root, row, 380, 127, 850, 300);
-        tzLine = tv(12, Glass.SUB, Fonts.regular(getContext()));
+        // the middle of the screen: the clock, the city's time and the verse, one under the other on the same centre line
+        LinearLayout middle = new LinearLayout(getContext());
+        middle.setOrientation(LinearLayout.VERTICAL);
+        middle.setGravity(Gravity.CENTER);
+        middle.setClipChildren(false);
+        clockBox = new FrameLayout(getContext());
+        clockBox.setClipChildren(false);
+        time = tv(CLOCK_SIZE, Glass.TEXT, Fonts.bold(getContext()));
+        time.setGravity(Gravity.CENTER_HORIZONTAL);
+        time.setSingleLine(true);
+        clockBox.addView(time, new FrameLayout.LayoutParams(-1, -2));
+        middle.addView(clockBox, new LinearLayout.LayoutParams(-1, px(CLOCK_SIZE * 0.6f)));
+        tzLine = tv(14, 0xE6FFFFFF, Fonts.medium(getContext()));
         tzLine.setText(ar ? "بتوقيت " + Place.name(getContext()) : Place.name(getContext()) + " time");
-        put(root, tzLine, 840, 448, 390, true);
+        tzLine.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        tl.topMargin = px(24);
+        middle.addView(tzLine, tl);
 
         LinearLayout vc = new LinearLayout(getContext());
         vc.setOrientation(LinearLayout.VERTICAL);
         vc.setLayoutDirection(L.dir(getContext()));
-        vc.setBackground(Glass.panel(px(10)));
-        vc.setPadding(px(18), px(12), px(18), px(12));
+        vc.setBackground(Glass.panel(px(14)));
+        vc.setPadding(px(24), px(12), px(24), px(12));
         vTitle = tv(12, Glass.GOLD, Fonts.medium(getContext()));
         vText = tv(20, Glass.TEXT, Fonts.quran(getContext()));
         vText.setPadding(0, px(8), 0, px(6));
         vText.setLineSpacing(0, 1.3f);
         vRef = tv(12, Glass.GOLD, Fonts.regular(getContext()));
         vTitle.setText(ar ? "آية كريمة" : "Verse");
-        vc.addView(vTitle); vc.addView(vText); vc.addView(vRef);
-        placeRaw(root, vc, 43, 282, 614, -1);   // as tall as the verse needs
+        for (TextView t : new TextView[] {vTitle, vText, vRef}) {
+            t.setGravity(Gravity.CENTER_HORIZONTAL);
+            vc.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        }
+        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(px(VERSE_W), -2);   // as tall as the verse needs
+        vl.topMargin = px(24);
+        middle.addView(vc, vl);
+        placeRaw(root, middle, 0, 104, W, 466);   // between the top corners and the line above the bottom row
 
         View line = new View(getContext());
         line.setBackgroundColor(0x33FFFFFF);
@@ -228,23 +241,46 @@ final class SaverView extends FrameLayout {
         sb.append("﴿").setSpan(new FontSpan(Fonts.regular(getContext())), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.append(v.text);
         sb.append("﴾").setSpan(new FontSpan(Fonts.regular(getContext())), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        vText.setText(sb);
-        vRef.setText(v.surah + " · " + L.digits(getContext(), String.valueOf(v.ayah)));
+        Motion.words(() -> {
+            vText.setText(sb);
+            vRef.setText(v.surah + " · " + L.digits(getContext(), String.valueOf(v.ayah)));
+        }, vText, vRef);
     }
 
     private void paintClock() {
         Calendar now = Calendar.getInstance();
         String[] t = Dates.clock(getContext(), now);
-        android.text.SpannableString ts = new android.text.SpannableString((t[0] + " " + t[1]).trim());
-        int cut = t[0].length();
-        ts.setSpan(new android.text.style.RelativeSizeSpan(0.2f), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        ts.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        int colon = t[0].indexOf(':');
-        if (colon >= 0) ts.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), colon, colon + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        android.text.SpannableString ts = clockText(t[0], t[1]);
         time.setText(ts);
+        trimClock();
         String g = Dates.gregorian(getContext(), now);
         hijri.setText(g.substring(0, g.indexOf(ar ? '،' : ',')) + (ar ? "، " : ", ") + Dates.hijri(getContext(), now));
         greg.setText(Dates.gregorian(getContext(), now) + L.digits(getContext(), " " + now.get(Calendar.YEAR)));
+    }
+
+    /** the digits large and the am/pm letter small, with the colon and the letter in gold */
+    private static android.text.SpannableString clockText(String digits, String period) {
+        android.text.SpannableString ts = new android.text.SpannableString((digits + " " + period).trim());
+        int cut = digits.length();
+        ts.setSpan(new android.text.style.RelativeSizeSpan(0.2f), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ts.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), cut, ts.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int colon = digits.indexOf(':');
+        if (colon >= 0) ts.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), colon, colon + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return ts;
+    }
+
+    /** the font leaves a lot of empty room above and below its digits: shift the text so the box holds the digits and nothing else */
+    private void trimClock() {
+        android.graphics.Rect digit = new android.graphics.Rect();
+        String eight = L.digits(getContext(), "8");
+        time.getPaint().getTextBounds(eight, 0, eight.length(), digit);
+        android.graphics.Paint.FontMetricsInt fm = time.getPaint().getFontMetricsInt();
+        FrameLayout.LayoutParams in = new FrameLayout.LayoutParams(-1, fm.descent - fm.ascent + px(8));
+        in.topMargin = fm.ascent - digit.top;   // from the top of the text to the top of a digit, taken away
+        time.setLayoutParams(in);
+        ViewGroup.LayoutParams box = clockBox.getLayoutParams();
+        box.height = digit.height();
+        clockBox.setLayoutParams(box);
     }
 
     /** weather, prayer, Ramadan and the occasion: all worked out on the background thread */

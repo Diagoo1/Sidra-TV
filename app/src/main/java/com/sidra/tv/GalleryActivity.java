@@ -44,8 +44,11 @@ public class GalleryActivity extends Activity {
     private final List<Card> cards = new ArrayList<>();
     private boolean ar;
     private float u;
-    private LinearLayout page;
-    private TextView note;
+    private LinearLayout page, tabs;
+    private ScrollView scroll;
+    private JSONObject data;
+    private int tab;   // 0: backgrounds, 1: live wallpapers, 2: relax scenes
+    private boolean offline, picking;
     private String shown = "";   // the list the page was built from
 
     @Override
@@ -73,130 +76,211 @@ public class GalleryActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(L.dir(this));
         SettingsLook.background(this, root);
-        ScrollView scroll = new ScrollView(this);
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        TextView title = text(t("الخلفيات والراحة", "Backgrounds and relax"), 52, 0xFFFFFFFF, Fonts.bold(this));
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, px(46), 0, px(22));
+        column.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        tabs = chips(new String[] {"0", "1", "2"}, new String[] {t("الخلفيات", "Backgrounds"), t("خلفيات لايف", "Live wallpapers"), t("أجواء الراحة", "Relax")}, () -> String.valueOf(tab), v -> {
+            tab = Integer.parseInt(v);
+            fill();
+            scroll.scrollTo(0, 0);
+        }, 28);
+        tabs.setGravity(Gravity.CENTER);
+        tabs.setPadding(0, 0, 0, px(14));
+        column.addView(tabs, new LinearLayout.LayoutParams(-1, -2));
+        scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(px(40));
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(0, px(56), 0, px(80));
+        page.setPadding(0, 0, 0, px(80));
         page.setClipChildren(false);
         scroll.addView(page);
-        root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        column.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        root.addView(column, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
 
         final Context app = getApplicationContext();
         if (Library.cached(this) != null) build(Library.cached(this));
-        else { note = text(t("جارٍ تحميل المكتبة…", "Loading the library…"), 30, Glass.TEXT, Fonts.medium(this)); note.setPadding(px(80), 0, px(80), 0); page.addView(note); }
+        else page.addView(message(t("جارٍ تحميل المكتبة…", "Loading the library…")));
         work.execute(() -> {
             final JSONObject cat = Library.refresh(app);
             main.post(() -> {
                 if (isDestroyed()) return;
                 if (cat != null && !cat.toString().equals(shown)) build(cat);   // the library has something new
-                else if (cat == null && note != null) { note.setText(t("تعذّر الوصول للمكتبة. تأكد من الإنترنت", "Cannot reach the library. Check the internet")); build(new JSONObject()); }
+                else if (cat == null && data == null) { offline = true; build(new JSONObject()); }
             });
         });
     }
 
     // ---------- the page ----------
 
-    private void build(final JSONObject cat) {
+    private void build(JSONObject cat) {
+        data = cat;
         shown = cat.toString();
+        fill();
+        main.post(() -> { if (!cards.isEmpty() && getCurrentFocus() == null) cards.get(0).requestFocus(); });
+    }
+
+    private void fill() {
+        if (data == null) return;
         page.removeAllViews();
         cards.clear();
-        TextView title = text(t("الخلفيات والراحة", "Backgrounds and relax"), 44, 0xFFFFFFFF, Fonts.bold(this));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, 52 * u);
-        title.setGravity(Gravity.CENTER);
-        page.addView(title, new LinearLayout.LayoutParams(-1, -2));
-
-        List<JSONObject> scenes = Library.list(cat, "scenes");
-        if (!scenes.isEmpty()) {
-            LinearLayout row = row(t("أجواء الراحة", "Relax"), t("صورة وصوت بملء الشاشة", "Photos and sound, full screen"));
-            page.addView(soundChoice(), page.getChildCount() - 1);   // between the heading and the scenes
-            for (final JSONObject s : scenes) {
-                Card c = new Card(row, Library.name(this, s), cover(cat, s.optString("photos")));
-                c.status = () -> s.optString(ar ? "subAr" : "subEn");
-                c.setOnClickListener(v -> openScene(cat, s, c));
-            }
-        }
-
-        LinearLayout row = row(t("خلفية الشاشة الرئيسية", "Home background"), t("اضغط OK للاختيار", "OK to choose"));
-        source(row, t("ميكس عشوائي", "Random mix"), "mix", null, t("من كل الصور على الجهاز", "From every photo on the TV"));
-        source(row, t("صور سِدرة", "Sidra's photos"), "builtin", null, t("المضمّنة في البرنامج", "Inside the app"));
-        source(row, t("صوري", "My photos"), "mine", null, null);
-
-        List<JSONObject> lives = Library.list(cat, "live");
-        if (!lives.isEmpty()) {
-            LinearLayout live = row(t("خلفيات لايف", "Live wallpapers"), t("فيديو هادئ يتحرك، بدون صوت", "A quiet moving picture, no sound"));
-            for (final JSONObject l : lives) {
-                final String key = "live:" + l.optString("id");
-                Card c = new Card(live, Library.name(this, l), l.optString("thumb"));
-                c.key = key;
-                c.status = () -> Library.has(this, l.optString("file")) ? (key.equals(Backdrop.chosen(this)) ? t("✓ مختارة", "✓ Chosen") : t("على الجهاز", "On the TV"))
-                    : size(l.optLong("size"));
-                c.setOnClickListener(v -> {
-                    List<String> need = new ArrayList<>();
-                    need.add(l.optString("thumb"));
-                    need.add(l.optString("file"));
-                    download(c, need, () -> choose(key));
-                });
-                c.setOnLongClickListener(v -> { Library.file(this, l.optString("file")).delete(); removed(); return true; });
-            }
-        }
-
-        for (JSONObject g : Library.list(cat, "groups")) {
-            LinearLayout sec = row(Library.name(this, g), null);
-            for (final JSONObject s : Library.list(cat, "categories")) {
-                if (!s.optString("group").equals(g.optString("id"))) continue;
-                List<JSONObject> photos = Library.photosOf(cat, s.optString("id"));
-                if (photos.isEmpty()) continue;
-                source(sec, Library.name(this, s), "cat:" + s.optString("id"), photos, null);
-            }
-        }
+        if (offline) page.addView(message(t("تعذّر الوصول للمكتبة. تأكد من الإنترنت", "Cannot reach the library. Check the internet")));
+        if (tab == 0) backgrounds(data); else if (tab == 1) liveWallpapers(data); else relax(data);
         refresh();
-        main.post(() -> { if (!cards.isEmpty() && getCurrentFocus() == null) cards.get(0).requestFocus(); });
+    }
+
+    private void backgrounds(JSONObject cat) {
+        LinearLayout every = chips(new String[] {"1", "5", "15", "30", "60"},
+            ar ? new String[] {"دقيقة", "٥ دقائق", "١٥ دقيقة", "٣٠ دقيقة", "ساعة"} : new String[] {"1 min", "5 min", "15 min", "30 min", "1 hour"},
+            () -> Backdrop.minutes(this), v -> { Prefs.put(this, "bg_every", v); Prefs.bump(this); }, 22);
+        heading(t("خلفية الشاشة الرئيسية", "Home background"), null, t("تتغير كل", "Changes every"), every);
+        LinearLayout top = grid();
+        source(top, t("ميكس عشوائي", "Random mix"), "mix", null, t("من كل الصور على الجهاز", "From every photo on the TV"));
+        source(top, t("صور سِدرة", "Sidra's photos"), "builtin", null, t("المضمّنة في البرنامج", "Inside the app"));
+        source(top, t("صوري", "My photos"), "mine", null, null);
+        Card more = new Card(top, t("إضافة صور", "Add photos"), null);
+        more.art("add");
+        more.status = () -> t("من التلفزيون أو فلاشة", "From the TV or a USB stick");
+        more.setOnClickListener(v -> { picking = true; startActivity(new Intent(this, PhotosActivity.class)); });
+
+        List<JSONObject> sections = new ArrayList<>();
+        for (JSONObject g : Library.list(cat, "groups"))
+            for (JSONObject s : Library.list(cat, "categories"))
+                if (s.optString("group").equals(g.optString("id")) && !Library.photosOf(cat, s.optString("id")).isEmpty()) sections.add(s);
+        if (sections.isEmpty()) return;
+        heading(t("مكتبة الصور", "Photo library"), t("اضغط OK للتحميل · ضغطة مطوّلة للحذف", "OK to download and choose · hold to remove"), null, null);
+        LinearLayout library = grid();
+        for (JSONObject s : sections) source(library, Library.name(this, s), "cat:" + s.optString("id"), Library.photosOf(cat, s.optString("id")), null);
+    }
+
+    /** every moving wallpaper the library has; new ones show up here by themselves */
+    private void liveWallpapers(JSONObject cat) {
+        heading(t("خلفيات لايف", "Live wallpapers"), t("فيديو هادئ يتحرك خلف الشاشة، بدون صوت", "A quiet moving picture, no sound"), null, null);
+        LinearLayout grid = grid();
+        for (JSONObject l : Library.list(cat, "live")) live(grid, l);
+    }
+
+    private void relax(final JSONObject cat) {
+        heading(t("أجواء الراحة", "Relax"), t("صورة وصوت بملء الشاشة", "Photos and sound, full screen"), null, null);
+        page.addView(soundChoice());
+        LinearLayout grid = grid();
+        for (final JSONObject s : Library.list(cat, "scenes")) {
+            Card c = new Card(grid, Library.name(this, s), cover(cat, s.optString("photos")));
+            c.status = () -> s.optString(ar ? "subAr" : "subEn");
+            c.setOnClickListener(v -> openScene(cat, s, c));
+        }
+    }
+
+    private void live(LinearLayout grid, final JSONObject l) {
+        final String key = "live:" + l.optString("id");
+        Card c = new Card(grid, Library.name(this, l), l.optString("thumb"));
+        c.key = key;
+        c.status = () -> Library.has(this, l.optString("file")) ? (key.equals(Backdrop.chosen(this)) ? t("✓ مختارة", "✓ Chosen") : t("على الجهاز", "On the TV"))
+            : size(l.optLong("size"));
+        c.setOnClickListener(v -> {
+            List<String> need = new ArrayList<>();
+            need.add(l.optString("thumb"));
+            need.add(l.optString("file"));
+            download(c, need, () -> choose(key));
+        });
+        c.setOnLongClickListener(v -> { Library.file(this, l.optString("file")).delete(); removed(); return true; });
+    }
+
+    private View message(String s) {
+        TextView v = text(s, 28, Glass.TEXT, Fonts.medium(this));
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(px(80), px(30), px(80), px(10));
+        return v;
+    }
+
+    /** a section's name, with what to know about it, and sometimes a choice at the other end of the line */
+    private void heading(String name, String sub, String label, View choice) {
+        LinearLayout head = new LinearLayout(this);
+        head.setLayoutDirection(L.dir(this));
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(px(80), px(22), px(80), px(8));
+        head.setClipChildren(false);
+        head.addView(text(name, 32, 0xFFFFFFFF, Fonts.bold(this)));
+        if (sub != null) {
+            TextView s = text(sub, 21, 0x9EFFFFFF, Fonts.regular(this));
+            s.setPadding(px(18), 0, px(18), 0);
+            head.addView(s);
+        }
+        head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        if (choice != null) {
+            TextView l = text(label, 22, 0x9EFFFFFF, Fonts.medium(this));
+            l.setPadding(px(16), 0, px(16), 0);
+            head.addView(l);
+            head.addView(choice);
+        }
+        page.addView(head);
+    }
+
+    /** cards in rows of four; a short last row starts where the others start */
+    private LinearLayout grid() {
+        LinearLayout g = new LinearLayout(this);
+        g.setOrientation(LinearLayout.VERTICAL);
+        g.setPadding(px(68), 0, px(68), 0);
+        g.setClipChildren(false);
+        g.setClipToPadding(false);
+        page.addView(g, new LinearLayout.LayoutParams(-1, -2));
+        return g;
+    }
+
+    private interface Pick { void pick(String value); }
+
+    /** a row of pill buttons, one of them on */
+    private LinearLayout chips(final String[] values, final String[] names, final java.util.function.Supplier<String> now, final Pick pick, float size) {
+        LinearLayout line = new LinearLayout(this);
+        line.setLayoutDirection(L.dir(this));
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setClipChildren(false);
+        final TextView[] chips = new TextView[values.length];
+        final Runnable paint = () -> {
+            String on = now.get();
+            for (int i = 0; i < values.length; i++) {
+                boolean f = chips[i].isFocused(), is = values[i].equals(on);
+                chips[i].setBackground(Glass.fill(f ? 0xFFFFFFFF : is ? 0x59D9C39A : SettingsLook.GLASS, px(40)));
+                chips[i].setTextColor(f ? SettingsLook.INK : is ? 0xFFF8EBCB : 0xFFFFFFFF);
+            }
+        };
+        for (int i = 0; i < values.length; i++) {
+            final String value = values[i];
+            TextView c = text(names[i], size, 0xFFFFFFFF, Fonts.medium(this));
+            c.setPadding(px(size), px(size * 0.45f), px(size), px(size * 0.55f));
+            c.setFocusable(true);
+            c.setClickable(true);
+            c.setOnFocusChangeListener((v, f) -> paint.run());
+            c.setOnClickListener(v -> { pick.pick(value); paint.run(); });
+            chips[i] = c;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMarginStart(px(6));
+            lp.setMarginEnd(px(6));
+            line.addView(c, lp);
+        }
+        paint.run();
+        return line;
     }
 
     /** what plays with a scene: its own sound, or any of the app's sounds over its photos */
     private View soundChoice() {
-        LinearLayout line = new LinearLayout(this);
-        line.setLayoutDirection(L.dir(this));
-        line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(px(80), px(20), px(80), 0);
-        line.setClipChildren(false);
-        TextView label = text(t("الصوت", "Sound"), 24, 0x9EFFFFFF, Fonts.medium(this));
-        label.setPadding(0, 0, 0, 0);
-        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -2);
-        ll.setMarginEnd(px(20));
-        line.addView(label, ll);
         final String[] modes = {"scene", SaverSound.MIX, SaverSound.RADIO, SaverSound.RECITER, SaverSound.NATURE, SaverSound.OFF};
-        final TextView[] chips = new TextView[modes.length];
-        final Runnable paint = () -> {
-            String now = Prefs.get(this, "scene_sound", "scene");
-            for (int i = 0; i < modes.length; i++) {
-                boolean f = chips[i].isFocused(), on = modes[i].equals(now);
-                chips[i].setBackground(Glass.fill(f ? 0xFFFFFFFF : on ? 0x59D9C39A : SettingsLook.GLASS, px(30)));
-                chips[i].setTextColor(f ? SettingsLook.INK : on ? 0xFFF8EBCB : 0xFFFFFFFF);
-                chips[i].setText((on ? "✓ " : "") + (i == 0 ? t("صوت المشهد", "The scene's own") : SaverSound.modeName(this, modes[i])));
-            }
-        };
-        for (int i = 0; i < modes.length; i++) {
-            final String m = modes[i];
-            TextView c = text("", 22, 0xFFFFFFFF, Fonts.medium(this));
-            c.setPadding(px(24), px(11), px(24), px(13));
-            c.setFocusable(true);
-            c.setClickable(true);
-            c.setOnFocusChangeListener((v, f) -> paint.run());
-            c.setOnClickListener(v -> {
-                Prefs.put(this, "scene_sound", m);
-                paint.run();
-                if (m.equals(SaverSound.MIX) && MixPlayer.saved(this).isEmpty()) startActivity(new Intent(this, MixerActivity.class));   // nothing mixed yet
-                else if (m.equals(SaverSound.RECITER) && Prefs.get(this, "reciter_server", "").isEmpty()) startActivity(new Intent(this, SettingsActivity.class).putExtra("page", "quran"));
-            });
-            chips[i] = c;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.setMarginEnd(px(12));
-            line.addView(c, lp);
-        }
-        paint.run();
+        String[] names = new String[modes.length];
+        for (int i = 0; i < modes.length; i++) names[i] = i == 0 ? t("صوت المشهد", "The scene's own") : SaverSound.modeName(this, modes[i]);
+        LinearLayout line = chips(modes, names, () -> Prefs.get(this, "scene_sound", "scene"), m -> {
+            Prefs.put(this, "scene_sound", m);
+            if (m.equals(SaverSound.MIX) && MixPlayer.saved(this).isEmpty()) startActivity(new Intent(this, MixerActivity.class));   // nothing mixed yet
+            else if (m.equals(SaverSound.RECITER) && Prefs.get(this, "reciter_server", "").isEmpty()) startActivity(new Intent(this, SettingsActivity.class).putExtra("page", "quran"));
+        }, 22);
+        TextView label = text(t("الصوت", "Sound"), 22, 0x9EFFFFFF, Fonts.medium(this));
+        label.setPadding(px(10), 0, px(10), 0);
+        line.addView(label, 0);
+        line.setPadding(px(70), px(6), px(70), px(8));
         return line;
     }
 
@@ -209,7 +293,7 @@ public class GalleryActivity extends Activity {
             if (key.equals("mine")) {
                 File[] f = Library.mine(this).listFiles();
                 int n = f == null ? 0 : f.length;
-                return on + (n == 0 ? t("أضفها من الهاتف", "Add them from your phone") : L.digits(this, n + t(" صورة", " photos")));
+                return on + (n == 0 ? t("أرسلها من الهاتف", "Send them from your phone") : L.digits(this, n + t(" صورة", " photos")));
             }
             if (photos == null) return on + sub;
             int have = Library.downloaded(this, id).size();
@@ -245,33 +329,6 @@ public class GalleryActivity extends Activity {
         return p.isEmpty() ? null : p.get(0).optString("thumb");
     }
 
-    private LinearLayout row(String name, String sub) {
-        LinearLayout head = new LinearLayout(this);
-        head.setLayoutDirection(L.dir(this));
-        head.setGravity(Gravity.BOTTOM);
-        head.setPadding(px(80), px(30), px(80), 0);
-        head.addView(text(name, 32, 0xFFFFFFFF, Fonts.bold(this)));
-        if (sub != null) {
-            TextView s = text(sub, 22, 0x9EFFFFFF, Fonts.regular(this));
-            s.setPadding(px(18), 0, px(18), px(3));
-            head.addView(s);
-        }
-        page.addView(head);
-        HorizontalScrollView h = new HorizontalScrollView(this);
-        h.setHorizontalScrollBarEnabled(false);
-        h.setClipChildren(false);
-        h.setClipToPadding(false);
-        h.setPadding(px(70), px(22), px(70), px(18));
-        h.setLayoutDirection(L.dir(this));
-        LinearLayout row = new LinearLayout(this);
-        row.setLayoutDirection(L.dir(this));
-        row.setClipChildren(false);
-        h.addView(row);
-        page.addView(h);
-        if (ar) h.post(() -> h.scrollTo(row.getWidth(), 0));   // an Arabic row begins at its right end
-        return row;
-    }
-
     // ---------- a card ----------
 
     private interface Status { String text(); }
@@ -283,7 +340,7 @@ public class GalleryActivity extends Activity {
         String key;
         boolean busy;
 
-        Card(LinearLayout row, String name, final String thumb) {
+        Card(LinearLayout grid, String name, final String thumb) {
             super(GalleryActivity.this, GalleryActivity.this.px(30));
             setOrientation(VERTICAL);
             setFocusable(true);
@@ -296,24 +353,33 @@ public class GalleryActivity extends Activity {
                 @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(20)); }
             });
             picture.setClipToOutline(true);
-            addView(picture, new LayoutParams(px(340), px(192)));
+            addView(picture, new LayoutParams(px(398), px(224)));
             final TextView title = text(name, 26, 0xFFFFFFFF, Fonts.medium(GalleryActivity.this));
             title.setSingleLine(true);
             title.setPadding(px(10), px(14), px(10), 0);
-            addView(title, new LayoutParams(px(340), -2));
+            addView(title, new LayoutParams(px(398), -2));
             info = text("", 20, 0x9EFFFFFF, Fonts.regular(GalleryActivity.this));
             info.setSingleLine(true);
             info.setPadding(px(10), px(5), px(10), 0);
-            addView(info, new LayoutParams(px(340), -2));
+            addView(info, new LayoutParams(px(398), -2));
             setOnFocusChangeListener((v, f) -> {
                 SettingsLook.card(this, f);
                 title.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
                 info.setTextColor(f ? SettingsLook.INK_SUB : 0x9EFFFFFF);
-                animate().scaleX(f ? 1.06f : 1f).scaleY(f ? 1.06f : 1f).setDuration(250).start();
+                animate().scaleX(f ? 1.05f : 1f).scaleY(f ? 1.05f : 1f).setDuration(250).start();
             });
+            LinearLayout row = grid.getChildCount() == 0 ? null : (LinearLayout) grid.getChildAt(grid.getChildCount() - 1);
+            if (row == null || row.getChildCount() == 4) {
+                row = new LinearLayout(GalleryActivity.this);
+                row.setLayoutDirection(L.dir(GalleryActivity.this));
+                row.setClipChildren(false);
+                row.setClipToPadding(false);
+                row.setPadding(0, px(14), 0, px(10));
+                grid.addView(row);
+            }
             LayoutParams at = new LayoutParams(-2, -2);
-            at.setMarginStart(px(10));
-            at.setMarginEnd(px(10));
+            at.setMarginStart(px(12));
+            at.setMarginEnd(px(12));
             row.addView(this, at);
             cards.add(this);
             if (thumb != null && !thumb.isEmpty()) load(thumb);
@@ -341,14 +407,14 @@ public class GalleryActivity extends Activity {
                 picture.addView(still(1), new FrameLayout.LayoutParams(-1, -1));
                 badge(R.drawable.ic_photo_stack);
             } else {
-                File[] f = Library.mine(GalleryActivity.this).listFiles();
+                File[] f = what.equals("mine") ? Library.mine(GalleryActivity.this).listFiles() : null;
                 if (f != null && f.length > 0) picture.addView(photo(f[f.length - 1].getPath(), false), new FrameLayout.LayoutParams(-1, -1));
                 else {
                     View wash = new View(GalleryActivity.this);
                     wash.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {0xFF8A6D3B, 0xFF3D4F7C, 0xFF16264D}));
                     picture.addView(wash, new FrameLayout.LayoutParams(-1, -1));
                 }
-                badge(R.drawable.ic_add_photo);
+                badge(what.equals("mine") ? R.drawable.ic_phone : R.drawable.ic_add_photo);
             }
         }
 
@@ -476,6 +542,10 @@ public class GalleryActivity extends Activity {
         });
     }
 
-    @Override protected void onResume() { super.onResume(); refresh(); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (picking) { picking = false; fill(); }   // new photos: "My photos" has a new cover
+        else refresh();
+    }
     @Override protected void onDestroy() { thumbs.shutdownNow(); work.shutdown(); super.onDestroy(); }
 }

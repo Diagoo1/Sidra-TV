@@ -36,6 +36,7 @@ final class ControlLayer extends FrameLayout {
 
     private static final int W = 1920;
     private static final int INK = 0xFF1C1C1E, INK_SUB = 0xFF6E6E73, WHITE_FOCUS = 0xFFF5F5F7;
+    private int tile = 0xC0242731;   // every button of the panel, the same: see openPanel
     private static final int TILE = 0x331A1C24;   // the picture shows through: blurred, under a light tint
 
     private final float u;
@@ -144,21 +145,36 @@ final class ControlLayer extends FrameLayout {
         };
     }
 
-    private Bitmap face(int index) {
-        String f = Prefs.FACES[index % Prefs.FACES.length];
-        try (InputStream in = getContext().getAssets().open("avatars/" + f + ".png")) { return BitmapFactory.decodeStream(in); } catch (Exception e) { return null; }
-    }
-
-    /** a round badge: pastel of the profile colour with its 3D face (APL's recipe) */
+    /** a round piece of the same frosted glass as the buttons beside it, with the profile's white symbol */
     private void paintFace(ImageView v, int index) {
-        GradientDrawable g = new GradientDrawable();
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x73383D4B, 0x7316181F});
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(Prefs.pastel(Prefs.AVATAR[index % Prefs.AVATAR.length]));
-        Bitmap b = face(index);
-        v.setImageBitmap(b);
-        v.setPadding(px(3), px(7), px(3), px(2));
+        g.setStroke(Math.max(1, px(1.5f)), 0x66FFFFFF);
+        v.setImageResource(Prefs.FACES[index % Prefs.FACES.length]);
+        v.setColorFilter(0xFFFFFFFF);
         v.setScaleType(ImageView.ScaleType.FIT_CENTER);
         v.setBackground(g);
+        // the symbol takes the middle half of the circle, whatever its size
+        v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, orr, ob) -> {
+            final int p = Math.round((r - l) * 0.24f);
+            if (x.getPaddingLeft() != p) x.post(() -> x.setPadding(p, p, p, p));
+        });
+    }
+
+    /** the name of the network the TV is on, or null. Android tells it only with the location permission: asked once, never again if refused */
+    private String wifiName() {
+        Context c = getContext();
+        if (c.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            if (c instanceof android.app.Activity && !meta().getBoolean("asked_wifi_name", false)) {
+                meta().edit().putBoolean("asked_wifi_name", true).apply();
+                ((android.app.Activity) c).requestPermissions(new String[] {android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, 7);
+            }
+            return null;
+        }
+        android.net.wifi.WifiManager w = c.getApplicationContext().getSystemService(android.net.wifi.WifiManager.class);
+        String name = w == null || w.getConnectionInfo() == null ? null : w.getConnectionInfo().getSSID();
+        if (name == null || name.isEmpty() || name.contains("unknown ssid")) return null;   // a cable, or the TV's location is switched off
+        return name.length() > 1 && name.startsWith("\"") && name.endsWith("\"") ? name.substring(1, name.length() - 1) : name;
     }
 
     private TextView txt(float size, int color, android.graphics.Typeface face) {
@@ -205,6 +221,7 @@ final class ControlLayer extends FrameLayout {
         final ImageView ico;
         final TextView title, sub;
         final boolean round;
+        private boolean big;
         int tint;
         boolean on;
         boolean focused;
@@ -215,9 +232,9 @@ final class ControlLayer extends FrameLayout {
             this.tint = tint;
             float radius = kind == BIG ? 44 : h / 2f;
             card = new GlassCard(c, px(radius));
-            card.photo = true;
-            card.source = backdrop;
-            card.tintColor = TILE;
+            card.photo = false;
+            card.tintColor = tile;
+            big = kind == BIG;
             card.setLayoutDirection(L.dir(c));
             card.setFocusable(true);
             card.setClickable(true);
@@ -237,7 +254,7 @@ final class ControlLayer extends FrameLayout {
                 card.addView(title, tl);
             } else if (kind == ROUND) {
                 card.setGravity(Gravity.CENTER);
-                card.addView(ico, new LinearLayout.LayoutParams(px(50), px(50)));
+                card.addView(ico, new LinearLayout.LayoutParams(px(h * 0.44f), px(h * 0.44f)));
             } else {
                 card.setGravity(Gravity.CENTER_VERTICAL);
                 card.setPadding(px(16), 0, px(16), 0);
@@ -248,8 +265,9 @@ final class ControlLayer extends FrameLayout {
                 card.addView(ico, il);
                 LinearLayout col = new LinearLayout(c);
                 col.setOrientation(LinearLayout.VERTICAL);
-                title.setGravity(Gravity.START);
-                sub.setGravity(Gravity.START);
+                // both lines start from the same side, also when one of them is in English (a network's name)
+                title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                sub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
                 title.setMaxLines(1);
                 if (ar) { title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 21 * u); sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 17 * u); }
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -272,13 +290,13 @@ final class ControlLayer extends FrameLayout {
         void look() {
             int ink = focused ? INK : 0xFFFFFFFF;
             card.solid = focused || (round && on);
-            card.tintColor = focused ? WHITE_FOCUS : (round && on ? tint : TILE);
+            card.tintColor = focused ? WHITE_FOCUS : (round && on ? tint : tile);
             title.setTextColor(ink);
             sub.setTextColor(focused ? INK_SUB : 0x9EFFFFFF);
             ico.setColorFilter(round && on && focused ? tint : ink);
             if (!round) {
                 int bg = on ? tint : (focused ? 0x12000000 : 0x1FFFFFFF);
-                ico.setBackground(Glass.fill(bg, px(24)));
+                ico.setBackground(Glass.fill(bg, px(big ? 42 : 24)));   // always a circle
                 if (on) ico.setColorFilter(0xFFFFFFFF);
             }
             float s = focused ? (round ? 1.1f : 1.06f) : 1f;
@@ -323,8 +341,26 @@ final class ControlLayer extends FrameLayout {
 
     // ---------- the control centre ----------
 
+    /** a dark glass with a little of the photo's own colour: one colour for the whole panel, whatever happens to be behind each button */
+    private int panelColour() {
+        android.graphics.Bitmap b = backdrop == null ? null : backdrop.blurNew;
+        int r = 0, g = 0, bl = 0, n = 0;
+        if (b != null) for (int x = 0; x < 8; x++) for (int y = 0; y < 6; y++) {
+            int p = b.getPixel((2 * x + 1) * b.getWidth() / 16, (2 * y + 1) * b.getHeight() / 12);
+            r += (p >> 16) & 255; g += (p >> 8) & 255; bl += p & 255; n++;
+        }
+        if (n == 0) return 0xC0242731;
+        // mostly charcoal, so white words stay clear on any photo
+        r = Math.round(r / (float) n * 0.28f + 30 * 0.72f);
+        g = Math.round(g / (float) n * 0.28f + 33 * 0.72f);
+        bl = Math.round(bl / (float) n * 0.28f + 42 * 0.72f);
+        return 0xC0000000 | r << 16 | g << 8 | bl;
+    }
+
+
     void openPanel() {
         final Context c = getContext();
+        tile = panelColour();
         panelBox.removeAllViews();
         pickerBox.setVisibility(GONE);
         dim.setVisibility(VISIBLE);
@@ -350,33 +386,9 @@ final class ControlLayer extends FrameLayout {
         time.setText(Dates.clockShort(c));
         head.addView(time, new LinearLayout.LayoutParams(0, px(60), 1f));
         time.setGravity(Gravity.CENTER_VERTICAL);
-        final GlassCard tune = new GlassCard(c, px(29));
-        tune.photo = true;
-        tune.source = backdrop;
-        tune.tintColor = 0x4D788092;
-        tune.setGravity(Gravity.CENTER);
-        final ImageView ti = new ImageView(c);
-        ti.setImageResource(R.drawable.ic_tune);
-        ti.setColorFilter(0xFFFFFFFF);
-        tune.addView(ti, new LinearLayout.LayoutParams(px(30), px(30)));
-        tune.setFocusable(true);
-        tune.setClickable(true);
-        tune.setOnFocusChangeListener((v, f) -> { tune.solid = f; tune.tintColor = f ? WHITE_FOCUS : 0x4D788092; ti.setColorFilter(f ? INK : 0xFFFFFFFF); tune.animate().scaleX(f ? 1.1f : 1f).scaleY(f ? 1.1f : 1f).setDuration(200).start(); tune.invalidate(); });
-        tune.setOnClickListener(v -> { close(); Guard.ask(c, () -> c.startActivity(new Intent(c, SettingsActivity.class))); });
-        head.addView(tune, new LinearLayout.LayoutParams(px(58), px(58)));
+        head.addView(new T(R.drawable.ic_tune, ar ? "الإعدادات" : "Settings", null, 0, ROUND, 58, 58, () -> { close(); Guard.ask(c, () -> c.startActivity(new Intent(c, SettingsActivity.class))); }).card);
         gap(head, 14);
-        final ImageView avatar = new ImageView(c);
-        paintFace(avatar, Prefs.profile(c));
-        final FrameLayout av = new FrameLayout(c);
-        av.addView(avatar, new LayoutParams(-1, -1));
-        av.setFocusable(true);
-        av.setClickable(true);
-        av.setOnFocusChangeListener((v, f) -> {
-            av.setForeground(f ? ringOutside(9, 8) : null);
-            av.animate().scaleX(f ? 1.18f : 1f).scaleY(f ? 1.18f : 1f).setDuration(220).start();
-        });
-        av.setOnClickListener(v -> openPicker());
-        head.addView(av, new LinearLayout.LayoutParams(px(58), px(58)));
+        head.addView(new T(Prefs.FACES[Prefs.profile(c) % Prefs.FACES.length], Prefs.profiles(c).get(Prefs.profile(c)), null, 0, ROUND, 58, 58, this::openPicker).card);
 
         // 240 + 14 + 240: the big power tile is as tall as the two cells beside it (113 + 14 + 113)
         LinearLayout r1 = row(col, 14);
@@ -389,7 +401,8 @@ final class ControlLayer extends FrameLayout {
         side.setGravity(Gravity.CENTER_VERTICAL);
         r1.addView(side, new LinearLayout.LayoutParams(px(240), px(240)));
         final boolean on = online();
-        T wifi = new T(R.drawable.ic_wifi, "Wi-Fi", on ? (ar ? "متصل" : "Connected") : (ar ? "غير متصل" : "Not connected"), 0xFF0A84FF, PILL, 240, 113, () -> launch(new Intent(Settings.ACTION_WIFI_SETTINGS)));
+        final String net = on ? wifiName() : null;
+        T wifi = new T(R.drawable.ic_wifi, ar ? "واي فاي" : "Wi-Fi", net != null ? net : on ? (ar ? "متصل" : "Connected") : (ar ? "غير متصل" : "Not connected"), 0xFF0A84FF, PILL, 240, 113, () -> launch(new Intent(Settings.ACTION_WIFI_SETTINGS)));
         wifi.setOn(on);
         side.addView(wifi.card);
         T dnd = new T(R.drawable.ic_moon, ar ? "عدم الإزعاج" : "Do Not Disturb", quiet() ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), 0xFF5E5CE6, PILL, 240, 113, () -> launch(new Intent("android.settings.ZEN_MODE_SETTINGS")));
@@ -432,9 +445,8 @@ final class ControlLayer extends FrameLayout {
     private View volumeTile() {
         final Context c = getContext();
         final GlassCard t = new GlassCard(c, px(56.5f));
-        t.photo = true;
-        t.source = backdrop;
-        t.tintColor = TILE;
+        t.photo = false;
+        t.tintColor = tile;
         t.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setPadding(px(24), 0, px(26), 0);
@@ -460,7 +472,7 @@ final class ControlLayer extends FrameLayout {
         volumeTrack.post(this::paintVolume);
         t.setOnFocusChangeListener((v, f) -> {
             t.solid = f;
-            t.tintColor = f ? WHITE_FOCUS : TILE;
+            t.tintColor = f ? WHITE_FOCUS : tile;
             ic.setColorFilter(f ? INK : 0xFFFFFFFF);
             volumeValue.setTextColor(f ? INK : 0xFFFFFFFF);
             volumeTrack.setBackground(Glass.fill(f ? 0x1F000000 : 0x33FFFFFF, px(8)));
@@ -551,10 +563,9 @@ final class ControlLayer extends FrameLayout {
         faceBox.setClipChildren(false);
         ImageView face = new ImageView(c);
         if (add) {
-            face.setBackground(Glass.fill(0x59768092, px(80)));
-            GradientDrawable g = new GradientDrawable();
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x73383D4B, 0x7316181F});   // the same glass as the profiles
             g.setShape(GradientDrawable.OVAL);
-            g.setColor(0x59768092);
+            g.setStroke(Math.max(1, px(1.5f)), 0x66FFFFFF);
             face.setBackground(g);
             face.setImageResource(R.drawable.ic_plus);
             face.setColorFilter(0xFFFFFFFF);
@@ -566,17 +577,17 @@ final class ControlLayer extends FrameLayout {
         n.setText(add ? (ar ? "إضافة" : "Add") : name);
         n.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
-        nl.topMargin = px(12);
+        nl.topMargin = px(24);   // clear of the focus ring around the picture
         col.addView(n, nl);
         box.addView(col, new LayoutParams(-1, -2));
         if (selected) {
             ImageView ck = new ImageView(c);
             ck.setImageResource(R.drawable.ic_check);
-            ck.setColorFilter(0xFFFFFFFF);
+            ck.setColorFilter(0xFF1D2434);
             ck.setPadding(px(8), px(8), px(8), px(8));
             GradientDrawable gb = new GradientDrawable();
             gb.setShape(GradientDrawable.OVAL);
-            gb.setColor(0xFF30D158);
+            gb.setColor(0xFFFFFFFF);
             ck.setBackground(gb);
             LayoutParams cl = new LayoutParams(px(40), px(40), Gravity.TOP | Gravity.END);
             cl.setMarginEnd(px(14));

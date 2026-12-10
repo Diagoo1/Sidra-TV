@@ -43,7 +43,7 @@ final class Backdrop extends FrameLayout {
     private void repaintGlass() { for (View v : glass) v.invalidate(); }
 
     private final Runnable next = new Runnable() {
-        @Override public void run() { show(); if (running) main.postDelayed(this, everyMs); }
+        @Override public void run() { show(); if (running) main.postDelayed(this, period()); }
     };
 
     Backdrop(Context c, long everyMs) {
@@ -51,6 +51,14 @@ final class Backdrop extends FrameLayout {
         this.everyMs = everyMs;
         a = new ImageView(c); b = new ImageView(c);
         for (ImageView v : new ImageView[] {a, b}) { v.setScaleType(ImageView.ScaleType.CENTER_CROP); v.setAlpha(0f); addView(v, new LayoutParams(-1, -1)); }
+    }
+
+    /** how many minutes each photo stays on the home and the screensaver, as the person chose; other screens keep their own pace */
+    static String minutes(Context c) { return Prefs.get(c, "bg_every", "5"); }
+
+    private long period() {
+        if (!allowLive) return everyMs;
+        try { return Math.max(1, Integer.parseInt(minutes(getContext()))) * 60_000L; } catch (NumberFormatException e) { return everyMs; }
     }
 
     // ---------- where the pictures come from ----------

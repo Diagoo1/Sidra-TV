@@ -34,11 +34,16 @@ final class Content {
             for (int i = 0; i < out.length; i++) {
                 JSONObject o = a.getJSONObject(i);
                 Verse v = new Verse();
-                v.text = o.getString("t"); v.surah = o.getString("s"); v.ayah = o.getInt("a");
+                v.text = o.getString("t"); v.surah = plain(o.getString("s")); v.ayah = o.getInt("a");
                 out[i] = v;
             }
             return out;
         } catch (IOException | org.json.JSONException e) { return new Verse[0]; }
+    }
+
+    /** a surah's name without its vowel marks: the names carry marks of the Quran's script that the interface font cannot draw */
+    private static String plain(String name) {
+        return java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC).replaceAll("[\u064B-\u065F\u0670\u06D6-\u06ED]", "");
     }
 
     static Dhikr[] adhkar(Context c) {
