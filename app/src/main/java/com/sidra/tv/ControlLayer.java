@@ -53,14 +53,6 @@ final class ControlLayer extends FrameLayout {
     private TextView volumeValue;
     private View volumeFill;
     private FrameLayout volumeTrack;
-    private T sleepTimer;
-    private final Runnable sleepNow = new Runnable() {
-        @Override public void run() {
-            meta().edit().putLong("sleepAt", 0).apply();
-            getContext().startActivity(new Intent(getContext(), SaverPreview.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        }
-    };
-
     ControlLayer(Context c, Backdrop backdrop, Host host) {
         super(c);
         this.host = host;
@@ -106,8 +98,6 @@ final class ControlLayer extends FrameLayout {
         if (ar) pl.leftMargin = px(42); else pl.leftMargin = px(W - 42 - 62);
         addView(pill, pl);
         paintFace(pillFace, Prefs.profile(c));
-        long at = meta().getLong("sleepAt", 0);
-        if (at > System.currentTimeMillis()) handler.postDelayed(sleepNow, at - System.currentTimeMillis());
     }
 
     private android.content.SharedPreferences meta() { return getContext().getSharedPreferences("sidra_meta", Context.MODE_PRIVATE); }
@@ -331,15 +321,6 @@ final class ControlLayer extends FrameLayout {
         try { return ((NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE)).getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL; } catch (RuntimeException e) { return false; }
     }
 
-    private static final int[] TIMER_MIN = {0, 15, 30, 60, 90};
-
-    private String timerSub() {
-        long at = meta().getLong("sleepAt", 0), left = at - System.currentTimeMillis();
-        if (left <= 0) return ar ? "غير مضبوط" : "Not set";
-        long m = Math.max(1, Math.round(left / 60000.0));
-        return L.digits(getContext(), m + (ar ? " د" : " min"));
-    }
-
     // ---------- the control centre ----------
 
     void openPanel() {
@@ -419,9 +400,7 @@ final class ControlLayer extends FrameLayout {
         LinearLayout r2 = row(col, 14);
         r2.addView(new T(R.drawable.ic_volume, ar ? "الصوت" : "Audio", ar ? "سماعات التلفزيون" : "TV Speakers", 0, PILL, 240, 113, () -> launch(new Intent(Settings.ACTION_SOUND_SETTINGS))).card);
         gap(r2, 14);
-        sleepTimer = new T(R.drawable.ic_timer, ar ? "مؤقت النوم" : "Sleep Timer", timerSub(), 0xFFFF9F0A, PILL, 240, 113, this::cycleTimer);
-        sleepTimer.setOn(meta().getLong("sleepAt", 0) > System.currentTimeMillis());
-        r2.addView(sleepTimer.card);
+        r2.addView(new T(R.drawable.ic_timer, ar ? "النوم الهادئ" : "Calm sleep", ar ? "مؤقت وتعتيم" : "Timer and dimming", 0, PILL, 240, 113, () -> { close(); c.startActivity(new Intent(c, SleepActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }).card);
 
         LinearLayout r3 = row(col, 14);
         r3.setGravity(Gravity.CENTER);
@@ -448,22 +427,6 @@ final class ControlLayer extends FrameLayout {
         r6.addView(new T(R.drawable.ic_phone, ar ? "الهاتف" : "Phone", null, 0, ROUND, 113, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "phone").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }).card);
 
         wifi.card.requestFocus();
-    }
-
-    private void cycleTimer() {
-        long at = meta().getLong("sleepAt", 0), left = at - System.currentTimeMillis();
-        int cur = 0;
-        if (left > 0) { long m = Math.round(left / 60000.0); for (int i = 1; i < TIMER_MIN.length; i++) if (m <= TIMER_MIN[i]) { cur = i; break; } if (cur == 0) cur = TIMER_MIN.length - 1; }
-        int next = (cur + 1) % TIMER_MIN.length;
-        handler.removeCallbacks(sleepNow);
-        if (TIMER_MIN[next] == 0) meta().edit().putLong("sleepAt", 0).apply();
-        else {
-            long when = System.currentTimeMillis() + TIMER_MIN[next] * 60000L;
-            meta().edit().putLong("sleepAt", when).apply();
-            handler.postDelayed(sleepNow, TIMER_MIN[next] * 60000L);
-        }
-        sleepTimer.setSub(timerSub());
-        sleepTimer.setOn(TIMER_MIN[next] != 0);
     }
 
     private View volumeTile() {

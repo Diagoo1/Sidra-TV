@@ -11,6 +11,13 @@ final class Streamer {
 
     private MediaPlayer mp;
     private boolean ready, held;   // held: paused by the person, also while the stream is still loading
+    private float vol = 1f;   // kept from one stream to the next
+
+    /** this player's own loudness, 0..1; the TV's volume is not touched */
+    void volume(float v) {
+        vol = v;
+        if (mp != null) try { mp.setVolume(v, v); } catch (RuntimeException ignored) { }
+    }
 
     void pause() {
         held = true;
@@ -32,6 +39,7 @@ final class Streamer {
             mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             mp.setDataSource(url);
+            mp.setVolume(vol, vol);
             mp.setOnPreparedListener(p -> { ready = true; if (!held) p.start(); });
             mp.setOnCompletionListener(p -> { release(); done.end(false); });
             mp.setOnErrorListener((p, w, e) -> { release(); done.end(true); return true; });
@@ -58,6 +66,7 @@ final class Streamer {
             mp = MediaPlayer.create(c, res, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(), 0);
             if (mp == null) return;
             mp.setLooping(true);
+            mp.setVolume(vol, vol);
             mp.start();
         } catch (RuntimeException e) { release(); }
     }

@@ -29,9 +29,14 @@ final class SaverSound {
 
     /** starts the chosen sound; returns the line to show on the screensaver, or null for silence */
     String start(final Context c) {
-        final boolean ar = L.ar(c);
+        if (SleepActivity.slept) return null;   // someone fell asleep: stay quiet
         if (QuranPlayer.playing != 0) return QuranPlayer.label(c);   // already playing from settings: leave it
-        String m = mode(c);
+        return play(c, mode(c));
+    }
+
+    /** plays one of the choices by name */
+    String play(final Context c, String m) {
+        final boolean ar = L.ar(c);
         on = true;
         switch (m) {
             case NATURE: {
@@ -62,6 +67,8 @@ final class SaverSound {
         if (!on || surah > 114) return;
         s.play(Reciters.url(server, surah), failed -> { if (!failed) chain(c, server, surah + 1); });
     }
+
+    void volume(float v) { s.volume(v); }
 
     void stop() { on = false; s.stop(); }
 }

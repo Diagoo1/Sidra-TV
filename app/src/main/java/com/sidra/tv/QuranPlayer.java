@@ -18,6 +18,11 @@ public class QuranPlayer extends Service {
     private String radioUrl;
 
     private final Streamer s = new Streamer();
+    private static volatile QuranPlayer live;
+
+    static void volume(float v) { QuranPlayer p = live; if (p != null) p.s.volume(v); }
+
+    @Override public void onCreate() { super.onCreate(); live = this; }
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -69,5 +74,5 @@ public class QuranPlayer extends Service {
     }
 
     @Override
-    public void onDestroy() { playing = 0; paused = false; station = ""; s.stop(); announce(this); super.onDestroy(); }
+    public void onDestroy() { live = null; playing = 0; paused = false; station = ""; s.stop(); announce(this); super.onDestroy(); }
 }
