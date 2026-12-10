@@ -60,10 +60,7 @@ public class SettingsActivity extends Activity {
         ar = L.ar(this);
         root = new FrameLayout(this);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        final Backdrop bd = new Backdrop(this, 10 * 60_000L);
-        bd.setAlpha(0f);
-        root.addView(bd, new FrameLayout.LayoutParams(1, 1));
-        root.addView(new BlurBg(this, bd), new FrameLayout.LayoutParams(-1, -1));
+        SettingsLook.background(this, root);
 
         title = t(52, 0xFFFFFFFF, Fonts.bold(this));
         title.setGravity(Gravity.CENTER);
@@ -110,25 +107,6 @@ public class SettingsActivity extends Activity {
         setContentView(root);
         String want = getIntent().getStringExtra("page"); if (want != null) page = want;
         render(null);
-    }
-
-    /** the photo, blurred (APL's frosted look), under a blue wash */
-    private static final class BlurBg extends View {
-        private final Backdrop bd;
-        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG), wash = new android.graphics.Paint();
-        private final android.graphics.Rect dst = new android.graphics.Rect();
-        BlurBg(Context c, Backdrop bd) { super(c); this.bd = bd; setWillNotDraw(false); bd.watch(this); }
-        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); bd.start(); }
-        @Override protected void onDetachedFromWindow() { bd.stop(); bd.unwatch(this); super.onDetachedFromWindow(); }
-        @Override protected void onDraw(android.graphics.Canvas cv) {
-            int w = getWidth(), h = getHeight();
-            dst.set(0, 0, w, h);
-            cv.drawColor(0xFF0A1A42);
-            if (bd.blurOld != null) { p.setAlpha(255); cv.drawBitmap(bd.blurOld, null, dst, p); }
-            if (bd.blurNew != null) { p.setAlpha(Math.round(255 * bd.blurMix)); cv.drawBitmap(bd.blurNew, null, dst, p); }
-            wash.setShader(new android.graphics.LinearGradient(0, 0, w * 0.45f, h, 0x9E2454A8, 0xD10A1A42, android.graphics.Shader.TileMode.CLAMP));
-            cv.drawRect(0, 0, w, h, wash);
-        }
     }
 
     private static final class ViewGroupLP extends FrameLayout.LayoutParams { ViewGroupLP() { super(-1, -2); } }
@@ -219,6 +197,8 @@ public class SettingsActivity extends Activity {
                 render(bl);
             });
             row(R.drawable.ic_sun, ar ? "الطقس" : "Weather", cardName(Weather.thirdCard(this)), ar ? "أيقونات الطقس المتحركة وطقس الأسبوع في البطاقة الثالثة" : "Animated weather pictures and the week ahead in the third card", true, false, () -> go(WEATHER));
+            row(R.drawable.ic_h_photos, ar ? "الخلفيات والراحة" : "Backgrounds and relax", "", ar ? "صور وخلفيات لايف تحمّلها حسب رغبتك، وصورك الخاصة، وأجواء راحة بصوتها" : "Photos and live wallpapers to download, your own photos, and relaxing scenes", true, false, () -> startActivity(new Intent(this, GalleryActivity.class)));
+            row(R.drawable.ic_bell, ar ? "مازج الأصوات" : "Sound mixer", "", ar ? "اخلط المطر والبحر والطيور والنار على ذوقك" : "Blend rain, sea, birds and fire the way you like", true, false, () -> startActivity(new Intent(this, MixerActivity.class)));
             row(R.drawable.ic_moon, ar ? "النوم الهادئ" : "Calm sleep", "", ar ? "صوت هادئ يخفت وشاشة تعتم تدريجياً حتى تنام" : "A quiet sound that fades and a screen that darkens while you fall asleep", true, false, () -> startActivity(new Intent(this, SleepActivity.class)));
             row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", Place.name(this), ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
             row(R.drawable.ic_moon, ar ? "أذكار منبّهة" : "Dhikr Reminders", DhikrAlarm.enabled(this) ? (ar ? "كل " + L.digits(this, String.valueOf(DhikrAlarm.every(this))) + " د" : "every " + DhikrAlarm.every(this) + " min") : (ar ? "متوقفة" : "Off"), ar ? "تسبيح وتهليل وصلاة على النبي في إشعار خفيف أعلى الشاشة" : "A light notch with a dhikr or blessings on the Prophet", true, false, () -> go(DHIKR));
@@ -444,7 +424,7 @@ public class SettingsActivity extends Activity {
             });
             final String sl = ar ? "الصوت" : "Sound";
             row(R.drawable.ic_bell, sl, SaverSound.modeName(this, SaverSound.mode(this)), ar ? "ما يُسمع أثناء شاشة التوقف: أصوات الطبيعة أو إذاعة القرآن أو تلاوة قارئ. يتوقف عند انتهائها" : "What plays under the screen saver: nature sounds, a Quran radio or a reciter. It stops when the saver does", true, false, () -> {
-                final String[] ms = {SaverSound.OFF, SaverSound.NATURE, SaverSound.RADIO, SaverSound.RECITER};
+                final String[] ms = {SaverSound.OFF, SaverSound.NATURE, SaverSound.MIX, SaverSound.RADIO, SaverSound.RECITER};
                 String[] nm = new String[ms.length];
                 int cu = 0;
                 for (int i = 0; i < ms.length; i++) { nm[i] = SaverSound.modeName(this, ms[i]); if (ms[i].equals(SaverSound.mode(this))) cu = i; }

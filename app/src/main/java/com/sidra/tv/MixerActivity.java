@@ -1,0 +1,233 @@
+package com.sidra.tv;
+
+import android.app.Activity;
+import android.content.Context;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * The sound mixer: every sound of the library with its own level. OK downloads a sound or switches it on and off, left and right
+ * change how loud it is, and what you hear is saved as your mix for the screensaver and calm sleep.
+ */
+public class MixerActivity extends Activity {
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService bg = Executors.newSingleThreadExecutor();
+    private final MixPlayer player = new MixPlayer();
+    private Map<String, Integer> mix;
+    private boolean ar;
+    private float u;
+    private LinearLayout list;
+    private TextView hint;
+
+    @Override
+    protected void attachBaseContext(Context base) { super.attachBaseContext(L.wrap(base)); }
+
+    private int px(float v) { return Math.round(v * u); }
+
+    private TextView text(String s, float size, int color, android.graphics.Typeface face) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextColor(color);
+        t.setTypeface(face);
+        t.setIncludeFontPadding(false);
+        return t;
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        ar = L.ar(this);
+        u = getResources().getDisplayMetrics().widthPixels / 1920f;
+        mix = MixPlayer.saved(this);
+
+        FrameLayout root = new FrameLayout(this);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        SettingsLook.background(this, root);
+
+        TextView title = text(ar ? "مازج الأصوات" : "Sound mixer", 52, 0xFFFFFFFF, Fonts.bold(this));
+        title.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, -2);
+        tl.topMargin = px(62);
+        root.addView(title, tl);
+
+        LinearLayout heroCol = new LinearLayout(this);
+        heroCol.setOrientation(LinearLayout.VERTICAL);
+        heroCol.setGravity(Gravity.CENTER_HORIZONTAL);
+        FrameLayout heroCard = new FrameLayout(this);
+        heroCard.setBackground(Glass.fill(0x40FFFFFF, px(120)));
+        ImageView hero = new ImageView(this);
+        hero.setImageResource(R.drawable.ic_bell);
+        hero.setColorFilter(0xE6FFFFFF);
+        heroCard.addView(hero, new FrameLayout.LayoutParams(px(300), px(300), Gravity.CENTER));
+        heroCol.addView(heroCard, new LinearLayout.LayoutParams(px(560), px(560)));
+        hint = text(ar ? "اضغط OK لتشغيل الصوت أو إيقافه، ويمين ويسار لضبط قوته. حتى خمسة أصوات معاً" : "OK switches a sound on or off, left and right set its level. Up to five at once", 25, 0xC7FFFFFF, Fonts.medium(this));
+        hint.setGravity(Gravity.CENTER);
+        hint.setLineSpacing(0, 1.3f);
+        LinearLayout.LayoutParams hint_at = new LinearLayout.LayoutParams(px(560), -2);
+        hint_at.topMargin = px(44);
+        heroCol.addView(hint, hint_at);
+        FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(px(600), -2);
+        hl.topMargin = px(230);
+        hl.leftMargin = px((ar ? 1920 - 200 - 600 : 200) + 20);
+        root.addView(heroCol, hl);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setPadding(px(20), px(20), px(20), px(40));
+        scroll.setClipToPadding(false);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setLayoutDirection(L.dir(this));
+        list.setClipChildren(false);
+        scroll.setClipChildren(false);
+        scroll.addView(list);
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(px(800), px(880));
+        sl.topMargin = px(160);
+        sl.leftMargin = px(ar ? 1920 - 1040 - 800 : 1040);
+        root.addView(scroll, sl);
+        setContentView(root);
+
+        final Context app = getApplicationContext();
+        if (Library.cached(this) != null) rows(Library.cached(this));
+        else list.addView(text(ar ? "جارٍ تحميل قائمة الأصوات…" : "Loading the list of sounds…", 28, Glass.TEXT, Fonts.medium(this)));
+        bg.execute(() -> {
+            final JSONObject cat = Library.refresh(app);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                if (cat == null) hint.setText(ar ? "تعذّر الوصول للمكتبة. تأكد من الإنترنت" : "Cannot reach the library. Check the internet");
+                else if (list.getChildCount() <= 1) rows(cat);
+            });
+        });
+    }
+
+    private void rows(JSONObject cat) {
+        list.removeAllViews();
+        List<JSONObject> sounds = Library.list(cat, "sounds");
+        for (JSONObject s : sounds) list.addView(new Row(s));
+        player.play(this, mix);
+        if (list.getChildCount() > 0) list.getChildAt(0).requestFocus();
+    }
+
+    private final class Row extends LinearLayout {
+        private final JSONObject sound;
+        private final String id;
+        private final TextView name, value;
+        private final View fill, rest;
+        private boolean loading;
+
+        Row(JSONObject s) {
+            super(MixerActivity.this);
+            sound = s;
+            id = s.optString("id");
+            setLayoutDirection(L.dir(MixerActivity.this));
+            setGravity(Gravity.CENTER_VERTICAL);
+            setPadding(px(34), 0, px(30), 0);
+            setFocusable(true);
+            setClickable(true);
+            name = text(Library.name(MixerActivity.this, s), 28, 0xFFFFFFFF, Fonts.medium(MixerActivity.this));
+            name.setSingleLine(true);
+            addView(name, new LayoutParams(px(260), -2));
+            LinearLayout track = new LinearLayout(MixerActivity.this);
+            track.setLayoutDirection(L.dir(MixerActivity.this));
+            track.setBackground(Glass.fill(0x33808890, px(8)));
+            fill = new View(MixerActivity.this);
+            fill.setBackground(Glass.fill(0xFFD9C39A, px(8)));
+            rest = new View(MixerActivity.this);
+            track.addView(fill, new LayoutParams(0, -1, 0f));
+            track.addView(rest, new LayoutParams(0, -1, 100f));
+            addView(track, new LayoutParams(0, px(14), 1f));
+            value = text("", 24, 0xFFD9C39A, Fonts.medium(MixerActivity.this));
+            value.setGravity(Gravity.END);
+            addView(value, new LayoutParams(px(150), -2));
+            LayoutParams lp = new LayoutParams(-1, px(72));
+            lp.bottomMargin = px(11);
+            setLayoutParams(lp);
+            setOnClickListener(v -> toggle());
+            setOnFocusChangeListener((v, f) -> {
+                animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(250).start();
+                paint();
+            });
+            paint();
+        }
+
+        private boolean here() { return Library.has(MixerActivity.this, sound.optString("file")); }
+
+        private void paint() {
+            boolean f = isFocused();
+            setBackground(SettingsLook.pill(f, px(36)));
+            name.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+            value.setTextColor(f ? SettingsLook.INK_SUB : 0x9EFFFFFF);
+            int level = mix.containsKey(id) && here() ? mix.get(id) : 0;
+            ((LayoutParams) fill.getLayoutParams()).weight = level;
+            ((LayoutParams) rest.getLayoutParams()).weight = 100 - level;
+            fill.requestLayout();
+            if (loading) value.setText(ar ? "جارٍ التحميل…" : "Downloading…");
+            else if (!here()) value.setText(L.digits(MixerActivity.this, "⤓ " + Math.max(1, Math.round(sound.optInt("size") / 1048576f)) + (ar ? " م.ب" : " MB")));
+            else value.setText(level == 0 ? (ar ? "متوقف" : "Off") : L.digits(MixerActivity.this, level + (ar ? "٪" : "%")));
+        }
+
+        private void toggle() {
+            if (loading) return;
+            if (here()) { level(mix.containsKey(id) ? 0 : 50); return; }
+            loading = true;
+            paint();
+            final Context app = getApplicationContext();
+            bg.execute(() -> {
+                boolean ok;
+                try { Library.get(app, sound.optString("file")); ok = true; } catch (IOException e) { ok = false; }
+                final boolean done = ok;
+                main.post(() -> {
+                    if (isDestroyed()) return;
+                    loading = false;
+                    if (done) level(50);
+                    else { Toast.makeText(app, ar ? "تعذّر التحميل" : "Download failed", Toast.LENGTH_SHORT).show(); paint(); }
+                });
+            });
+        }
+
+        private void level(int v) {
+            if (!player.set(id, Library.file(MixerActivity.this, sound.optString("file")), v)) {
+                Toast.makeText(MixerActivity.this, ar ? "خمسة أصوات تكفي. أوقف واحداً أولاً" : "Five sounds is the most. Switch one off first", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (v <= 0) mix.remove(id); else mix.put(id, v);
+            MixPlayer.save(MixerActivity.this, mix);
+            paint();
+        }
+
+        @Override
+        public boolean onKeyDown(int key, KeyEvent e) {
+            if ((key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) && here()) {
+                boolean up = key == (ar ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
+                int now = mix.containsKey(id) ? mix.get(id) : 0;
+                level(Math.max(0, Math.min(100, now + (up ? 10 : -10))));
+                return true;
+            }
+            return super.onKeyDown(key, e);
+        }
+    }
+
+    @Override protected void onStart() { super.onStart(); QuranPlayer.stop(this); if (list.getChildCount() > 1) player.play(this, mix); }
+    @Override protected void onStop() { player.stop(); super.onStop(); }
+    @Override protected void onDestroy() { bg.shutdown(); super.onDestroy(); }
+}

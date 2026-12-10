@@ -17,6 +17,12 @@ public class RemoteAccess extends AccessibilityService {
     @Override public void onInterrupt() { }
     @Override public boolean onUnbind(android.content.Intent i) { live = null; return super.onUnbind(i); }
 
+    /** puts the TV to sleep, the same as its power button; false when the service is off */
+    static boolean sleep() {
+        RemoteAccess s = live;
+        return s != null && android.os.Build.VERSION.SDK_INT >= 28 && s.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
+    }
+
     /** true if it was handled */
     static boolean press(String k) {
         RemoteAccess s = live;

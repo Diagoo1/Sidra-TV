@@ -81,6 +81,7 @@ public class MainActivity extends Activity {
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.setBackgroundColor(0xFF0B0A07);
         backdrop = new Backdrop(this, 5 * 60_000L);
+        backdrop.allowLive = true;
         root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(this);
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x66000000, 0x33000000, 0x4D000000, 0xCC000000}));

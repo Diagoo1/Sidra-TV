@@ -12,6 +12,7 @@ input{font-size:30px;text-align:center;width:180px;letter-spacing:8px;background
 <div class="pad"><span></span><button onclick="k('up')">▲</button><span></span><button onclick="k('left')">◀</button><button class="ok" onclick="k('ok')">OK</button><button onclick="k('right')">▶</button><span></span><button onclick="k('down')">▼</button><span></span></div>
 <div class="row"><button onclick="k('back')">رجوع</button><button onclick="k('home')">الرئيسية</button><button onclick="k('menu')">☰</button></div>
 <div class="row"><button onclick="v('down')">🔉 −</button><button onclick="v('mute')">🔇</button><button onclick="v('up')">🔊 +</button></div>
+<div class="row tabs"><button onclick="document.getElementById('pics').click()">🖼 أضف صورك للتلفزيون</button><input type="file" id="pics" accept="image/*" multiple style="display:none" onchange="sendPics(this)"></div><div id="sent"></div>
 <div class="row tabs"><button onclick="show('apps')">التطبيقات</button><button onclick="show('radio')">الراديو</button></div>
 <div class="list" id="list"></div></div>
 <script>
@@ -21,5 +22,6 @@ function ready(){document.getElementById('pair').style.display='none';document.g
 function pairNow(){fetch('/api/pair?code='+document.getElementById('code').value).then(function(r){return r.json()}).then(function(j){if(j.ok){T=j.token;localStorage.setItem('sidra_t',T);ready()}else document.getElementById('msg').textContent=j.wait?'حاول بعد دقيقة':'الرمز غير صحيح'})}
 function k(x){api('/api/key?k='+x);if(navigator.vibrate)navigator.vibrate(12)}function v(x){api('/api/vol?d='+x)}
 function show(w){var l=document.getElementById('list');l.style.display='flex';l.innerHTML='';api(w=='apps'?'/api/apps':'/api/stations',function(j){j.items.forEach(function(i){var b=document.createElement('button');b.textContent=i.n;b.onclick=function(){api(w=='apps'?'/api/launch?pkg='+i.p:'/api/radio?i='+i.i)};l.appendChild(b)});if(w!='apps'){var s=document.createElement('button');s.textContent='■ إيقاف';s.onclick=function(){api('/api/stop')};l.appendChild(s)}})}
+async function sendPics(inp){var s=document.getElementById('sent'),files=[].slice.call(inp.files),ok=0;for(var n=0;n<files.length;n++){s.textContent='جارٍ الإرسال '+(n+1)+' / '+files.length;try{var im=await createImageBitmap(files[n]),f=Math.min(1,1920/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*f);c.height=Math.round(im.height*f);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var blob=await new Promise(function(r){c.toBlob(r,'image/jpeg',.85)});var j=await(await fetch('/api/photo?t='+T,{method:'POST',body:blob})).json();if(j.auth){need();return}if(j.ok)ok++}catch(e){}}s.textContent='تم إرسال '+ok+' من '+files.length+'. اخترها من «الخلفيات والراحة» ← «صوري»';inp.value=''}
 if(T){ready();api('/api/key?k=none',null)}else need();
 </script></body></html>

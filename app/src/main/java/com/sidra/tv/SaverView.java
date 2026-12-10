@@ -38,6 +38,8 @@ final class SaverView extends FrameLayout {
     private android.widget.LinearLayout soundRow;
     private SoundBars soundBars;
     private String ownSound;
+    private java.util.Map<String, Integer> sceneMix;
+    private boolean sceneRadio;
     private final BroadcastReceiver nowTick = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { paintSound(); } };
     private final SaverSound sound = new SaverSound();
 
@@ -59,6 +61,7 @@ final class SaverView extends FrameLayout {
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.setBackgroundColor(0xFF000000);
         backdrop = new Backdrop(ctx, 3 * 60_000L);
+        backdrop.allowLive = true;
         root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(getContext());
         scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x55000000, 0x00000000, 0x33000000, 0xE6000000}));
@@ -177,12 +180,27 @@ final class SaverView extends FrameLayout {
         soundBars.setMoving(!(QuranPlayer.active() && QuranPlayer.paused));
     }
 
+    /** shows a relax scene: its own photos and sound instead of the person's choices. Call before start() */
+    void scene(String source, String mix, boolean radio) {
+        backdrop.use(source);
+        sceneMix = MixPlayer.parse(mix);
+        sceneRadio = radio;
+    }
+
     void start() {
         running = true;
         getContext().registerReceiver(nowTick, new IntentFilter("com.sidra.tv.NOW"), Context.RECEIVER_NOT_EXPORTED);
         getContext().registerReceiver(tick, new IntentFilter(Intent.ACTION_TIME_TICK));
         backdrop.start();
-        String playing = sound.start(getContext().getApplicationContext());
+        Context app = getContext().getApplicationContext();
+        String playing;
+        if (sceneMix == null) playing = sound.start(app);
+        else {
+            QuranPlayer.stop(app);
+            String own = Prefs.get(app, "scene_sound", "scene");   // "scene", or one of the app's sounds over these photos
+            if (!own.equals("scene")) playing = sound.play(app, own);
+            else playing = sceneRadio ? sound.play(app, SaverSound.RADIO) : sound.blend(app, sceneMix);
+        }
         ownSound = QuranPlayer.active() ? null : playing;
         paintSound();
         paintClock();

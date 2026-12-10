@@ -1,0 +1,481 @@
+package com.sidra.tv;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewOutlineProvider;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Backgrounds and relaxing scenes. A scene is a set of photos with its sound, shown full screen. Below them are the choices for the
+ * home's background: a random mix of everything, the app's own photos, the person's own, live wallpapers, and the library's sections.
+ * A section is downloaded the first time it is chosen; holding OK on it removes it from the TV.
+ */
+public class GalleryActivity extends Activity {
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService thumbs = Executors.newFixedThreadPool(2), work = Executors.newSingleThreadExecutor();
+    private final List<Card> cards = new ArrayList<>();
+    private boolean ar;
+    private float u;
+    private LinearLayout page;
+    private TextView note;
+    private String shown = "";   // the list the page was built from
+
+    @Override
+    protected void attachBaseContext(Context base) { super.attachBaseContext(L.wrap(base)); }
+
+    private int px(float v) { return Math.round(v * u); }
+
+    private String t(String a, String e) { return ar ? a : e; }
+
+    private TextView text(String s, float size, int color, android.graphics.Typeface face) {
+        TextView v = new TextView(this);
+        v.setText(s);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        v.setTextColor(color);
+        v.setTypeface(face);
+        v.setIncludeFontPadding(false);
+        return v;
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        ar = L.ar(this);
+        u = getResources().getDisplayMetrics().widthPixels / 1920f;
+        FrameLayout root = new FrameLayout(this);
+        root.setLayoutDirection(L.dir(this));
+        SettingsLook.background(this, root);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(0, px(56), 0, px(80));
+        page.setClipChildren(false);
+        scroll.addView(page);
+        root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+
+        final Context app = getApplicationContext();
+        if (Library.cached(this) != null) build(Library.cached(this));
+        else { note = text(t("جارٍ تحميل المكتبة…", "Loading the library…"), 30, Glass.TEXT, Fonts.medium(this)); note.setPadding(px(80), 0, px(80), 0); page.addView(note); }
+        work.execute(() -> {
+            final JSONObject cat = Library.refresh(app);
+            main.post(() -> {
+                if (isDestroyed()) return;
+                if (cat != null && !cat.toString().equals(shown)) build(cat);   // the library has something new
+                else if (cat == null && note != null) { note.setText(t("تعذّر الوصول للمكتبة. تأكد من الإنترنت", "Cannot reach the library. Check the internet")); build(new JSONObject()); }
+            });
+        });
+    }
+
+    // ---------- the page ----------
+
+    private void build(final JSONObject cat) {
+        shown = cat.toString();
+        page.removeAllViews();
+        cards.clear();
+        TextView title = text(t("الخلفيات والراحة", "Backgrounds and relax"), 44, 0xFFFFFFFF, Fonts.bold(this));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, 52 * u);
+        title.setGravity(Gravity.CENTER);
+        page.addView(title, new LinearLayout.LayoutParams(-1, -2));
+
+        List<JSONObject> scenes = Library.list(cat, "scenes");
+        if (!scenes.isEmpty()) {
+            LinearLayout row = row(t("أجواء الراحة", "Relax"), t("صورة وصوت بملء الشاشة", "Photos and sound, full screen"));
+            page.addView(soundChoice(), page.getChildCount() - 1);   // between the heading and the scenes
+            for (final JSONObject s : scenes) {
+                Card c = new Card(row, Library.name(this, s), cover(cat, s.optString("photos")));
+                c.status = () -> s.optString(ar ? "subAr" : "subEn");
+                c.setOnClickListener(v -> openScene(cat, s, c));
+            }
+        }
+
+        LinearLayout row = row(t("خلفية الشاشة الرئيسية", "Home background"), t("اضغط OK للاختيار", "OK to choose"));
+        source(row, t("ميكس عشوائي", "Random mix"), "mix", null, t("من كل الصور على الجهاز", "From every photo on the TV"));
+        source(row, t("صور سِدرة", "Sidra's photos"), "builtin", null, t("المضمّنة في البرنامج", "Inside the app"));
+        source(row, t("صوري", "My photos"), "mine", null, null);
+
+        List<JSONObject> lives = Library.list(cat, "live");
+        if (!lives.isEmpty()) {
+            LinearLayout live = row(t("خلفيات لايف", "Live wallpapers"), t("فيديو هادئ يتحرك، بدون صوت", "A quiet moving picture, no sound"));
+            for (final JSONObject l : lives) {
+                final String key = "live:" + l.optString("id");
+                Card c = new Card(live, Library.name(this, l), l.optString("thumb"));
+                c.key = key;
+                c.status = () -> Library.has(this, l.optString("file")) ? (key.equals(Backdrop.chosen(this)) ? t("✓ مختارة", "✓ Chosen") : t("على الجهاز", "On the TV"))
+                    : size(l.optLong("size"));
+                c.setOnClickListener(v -> {
+                    List<String> need = new ArrayList<>();
+                    need.add(l.optString("thumb"));
+                    need.add(l.optString("file"));
+                    download(c, need, () -> choose(key));
+                });
+                c.setOnLongClickListener(v -> { Library.file(this, l.optString("file")).delete(); removed(); return true; });
+            }
+        }
+
+        for (JSONObject g : Library.list(cat, "groups")) {
+            LinearLayout sec = row(Library.name(this, g), null);
+            for (final JSONObject s : Library.list(cat, "categories")) {
+                if (!s.optString("group").equals(g.optString("id"))) continue;
+                List<JSONObject> photos = Library.photosOf(cat, s.optString("id"));
+                if (photos.isEmpty()) continue;
+                source(sec, Library.name(this, s), "cat:" + s.optString("id"), photos, null);
+            }
+        }
+        refresh();
+        main.post(() -> { if (!cards.isEmpty() && getCurrentFocus() == null) cards.get(0).requestFocus(); });
+    }
+
+    /** what plays with a scene: its own sound, or any of the app's sounds over its photos */
+    private View soundChoice() {
+        LinearLayout line = new LinearLayout(this);
+        line.setLayoutDirection(L.dir(this));
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(px(80), px(20), px(80), 0);
+        line.setClipChildren(false);
+        TextView label = text(t("الصوت", "Sound"), 24, 0x9EFFFFFF, Fonts.medium(this));
+        label.setPadding(0, 0, 0, 0);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -2);
+        ll.setMarginEnd(px(20));
+        line.addView(label, ll);
+        final String[] modes = {"scene", SaverSound.MIX, SaverSound.RADIO, SaverSound.RECITER, SaverSound.NATURE, SaverSound.OFF};
+        final TextView[] chips = new TextView[modes.length];
+        final Runnable paint = () -> {
+            String now = Prefs.get(this, "scene_sound", "scene");
+            for (int i = 0; i < modes.length; i++) {
+                boolean f = chips[i].isFocused(), on = modes[i].equals(now);
+                chips[i].setBackground(Glass.fill(f ? 0xFFFFFFFF : on ? 0x59D9C39A : SettingsLook.GLASS, px(30)));
+                chips[i].setTextColor(f ? SettingsLook.INK : on ? 0xFFF8EBCB : 0xFFFFFFFF);
+                chips[i].setText((on ? "✓ " : "") + (i == 0 ? t("صوت المشهد", "The scene's own") : SaverSound.modeName(this, modes[i])));
+            }
+        };
+        for (int i = 0; i < modes.length; i++) {
+            final String m = modes[i];
+            TextView c = text("", 22, 0xFFFFFFFF, Fonts.medium(this));
+            c.setPadding(px(24), px(11), px(24), px(13));
+            c.setFocusable(true);
+            c.setClickable(true);
+            c.setOnFocusChangeListener((v, f) -> paint.run());
+            c.setOnClickListener(v -> {
+                Prefs.put(this, "scene_sound", m);
+                paint.run();
+                if (m.equals(SaverSound.MIX) && MixPlayer.saved(this).isEmpty()) startActivity(new Intent(this, MixerActivity.class));   // nothing mixed yet
+                else if (m.equals(SaverSound.RECITER) && Prefs.get(this, "reciter_server", "").isEmpty()) startActivity(new Intent(this, SettingsActivity.class).putExtra("page", "quran"));
+            });
+            chips[i] = c;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMarginEnd(px(12));
+            line.addView(c, lp);
+        }
+        paint.run();
+        return line;
+    }
+
+    private void source(LinearLayout row, String name, final String key, final List<JSONObject> photos, final String sub) {
+        final String id = key.startsWith("cat:") ? key.substring(4) : null;
+        final Card c = new Card(row, name, photos == null ? null : photos.get(0).optString("thumb"));
+        c.key = key;
+        c.status = () -> {
+            String on = key.equals(Backdrop.chosen(this)) ? "✓ " : "";
+            if (key.equals("mine")) {
+                File[] f = Library.mine(this).listFiles();
+                int n = f == null ? 0 : f.length;
+                return on + (n == 0 ? t("أضفها من الهاتف", "Add them from your phone") : L.digits(this, n + t(" صورة", " photos")));
+            }
+            if (photos == null) return on + sub;
+            int have = Library.downloaded(this, id).size();
+            if (have >= photos.size()) return on + L.digits(this, photos.size() + t(" صور على الجهاز", " photos on the TV"));
+            long bytes = 0;
+            for (JSONObject p : photos) bytes += p.optLong("size");
+            return size(bytes);
+        };
+        if (photos == null) c.art(key);
+        c.setOnClickListener(v -> {
+            if (key.equals("mine")) {
+                File[] f = Library.mine(this).listFiles();
+                if (f == null || f.length == 0) { startActivity(new Intent(this, SettingsActivity.class).putExtra("page", "phone")); return; }
+            }
+            if (photos == null) { choose(key); return; }
+            List<String> need = new ArrayList<>();
+            for (JSONObject p : photos) need.add(p.optString("file"));
+            download(c, need, () -> choose(key));
+        });
+        if (photos != null) c.setOnLongClickListener(v -> { Library.deleteSection(this, id); removed(); return true; });
+        if (key.equals("mine")) c.setOnLongClickListener(v -> {
+            File[] f = Library.mine(this).listFiles();
+            if (f != null) for (File x : f) x.delete();
+            removed();
+            return true;
+        });
+    }
+
+    private String size(long bytes) { return L.digits(this, "⤓ " + Math.max(1, Math.round(bytes / 1048576f)) + t(" م.ب", " MB")); }
+
+    private static String cover(JSONObject cat, String category) {
+        List<JSONObject> p = Library.photosOf(cat, category);
+        return p.isEmpty() ? null : p.get(0).optString("thumb");
+    }
+
+    private LinearLayout row(String name, String sub) {
+        LinearLayout head = new LinearLayout(this);
+        head.setLayoutDirection(L.dir(this));
+        head.setGravity(Gravity.BOTTOM);
+        head.setPadding(px(80), px(30), px(80), 0);
+        head.addView(text(name, 32, 0xFFFFFFFF, Fonts.bold(this)));
+        if (sub != null) {
+            TextView s = text(sub, 22, 0x9EFFFFFF, Fonts.regular(this));
+            s.setPadding(px(18), 0, px(18), px(3));
+            head.addView(s);
+        }
+        page.addView(head);
+        HorizontalScrollView h = new HorizontalScrollView(this);
+        h.setHorizontalScrollBarEnabled(false);
+        h.setClipChildren(false);
+        h.setClipToPadding(false);
+        h.setPadding(px(70), px(22), px(70), px(18));
+        h.setLayoutDirection(L.dir(this));
+        LinearLayout row = new LinearLayout(this);
+        row.setLayoutDirection(L.dir(this));
+        row.setClipChildren(false);
+        h.addView(row);
+        page.addView(h);
+        if (ar) h.post(() -> h.scrollTo(row.getWidth(), 0));   // an Arabic row begins at its right end
+        return row;
+    }
+
+    // ---------- a card ----------
+
+    private interface Status { String text(); }
+
+    private final class Card extends GlassCard {
+        final FrameLayout picture;
+        final TextView info;
+        Status status;
+        String key;
+        boolean busy;
+
+        Card(LinearLayout row, String name, final String thumb) {
+            super(GalleryActivity.this, GalleryActivity.this.px(30));
+            setOrientation(VERTICAL);
+            setFocusable(true);
+            setClickable(true);
+            setPadding(px(12), px(12), px(12), px(16));
+            SettingsLook.card(this, false);
+            picture = new FrameLayout(GalleryActivity.this);
+            picture.setBackgroundColor(0x1FFFFFFF);
+            picture.setOutlineProvider(new ViewOutlineProvider() {
+                @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(20)); }
+            });
+            picture.setClipToOutline(true);
+            addView(picture, new LayoutParams(px(340), px(192)));
+            final TextView title = text(name, 26, 0xFFFFFFFF, Fonts.medium(GalleryActivity.this));
+            title.setSingleLine(true);
+            title.setPadding(px(10), px(14), px(10), 0);
+            addView(title, new LayoutParams(px(340), -2));
+            info = text("", 20, 0x9EFFFFFF, Fonts.regular(GalleryActivity.this));
+            info.setSingleLine(true);
+            info.setPadding(px(10), px(5), px(10), 0);
+            addView(info, new LayoutParams(px(340), -2));
+            setOnFocusChangeListener((v, f) -> {
+                SettingsLook.card(this, f);
+                title.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+                info.setTextColor(f ? SettingsLook.INK_SUB : 0x9EFFFFFF);
+                animate().scaleX(f ? 1.06f : 1f).scaleY(f ? 1.06f : 1f).setDuration(250).start();
+            });
+            LayoutParams at = new LayoutParams(-2, -2);
+            at.setMarginStart(px(10));
+            at.setMarginEnd(px(10));
+            row.addView(this, at);
+            cards.add(this);
+            if (thumb != null && !thumb.isEmpty()) load(thumb);
+        }
+
+        /** the cover of a choice that is not one section: real photos, with a round badge saying what it does */
+        void art(String what) {
+            if (what.equals("mix")) {   // four photos in one: a bit of everything
+                LinearLayout grid = new LinearLayout(GalleryActivity.this);
+                grid.setOrientation(VERTICAL);
+                for (int y = 0; y < 2; y++) {
+                    LinearLayout line = new LinearLayout(GalleryActivity.this);
+                    for (int x = 0; x < 2; x++) {
+                        LayoutParams cell = new LayoutParams(0, -1, 1f);
+                        if (x == 1) cell.setMarginStart(px(3));
+                        line.addView(still(3 + (y * 2 + x) * 4), cell);
+                    }
+                    LayoutParams lp = new LayoutParams(-1, 0, 1f);
+                    if (y == 1) lp.topMargin = px(3);
+                    grid.addView(line, lp);
+                }
+                picture.addView(grid, new FrameLayout.LayoutParams(-1, -1));
+                badge(R.drawable.ic_shuffle);
+            } else if (what.equals("builtin")) {
+                picture.addView(still(1), new FrameLayout.LayoutParams(-1, -1));
+                badge(R.drawable.ic_photo_stack);
+            } else {
+                File[] f = Library.mine(GalleryActivity.this).listFiles();
+                if (f != null && f.length > 0) picture.addView(photo(f[f.length - 1].getPath(), false), new FrameLayout.LayoutParams(-1, -1));
+                else {
+                    View wash = new View(GalleryActivity.this);
+                    wash.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {0xFF8A6D3B, 0xFF3D4F7C, 0xFF16264D}));
+                    picture.addView(wash, new FrameLayout.LayoutParams(-1, -1));
+                }
+                badge(R.drawable.ic_add_photo);
+            }
+        }
+
+        /** a round dark glass badge in the middle of the cover */
+        private void badge(int icon) {
+            View shade = new View(GalleryActivity.this);
+            shade.setBackgroundColor(0x40000000);
+            picture.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout round = new FrameLayout(GalleryActivity.this);
+            GradientDrawable bg = Glass.fill(0xB3101626, px(48));
+            bg.setStroke(Math.max(1, px(2)), 0x80FFFFFF);
+            round.setBackground(bg);
+            ImageView i = new ImageView(GalleryActivity.this);
+            i.setImageResource(icon);
+            round.addView(i, new FrameLayout.LayoutParams(px(48), px(48), Gravity.CENTER));
+            picture.addView(round, new FrameLayout.LayoutParams(px(96), px(96), Gravity.CENTER));
+        }
+
+        /** one of the photos that come inside the app */
+        private ImageView still(int n) {
+            try {
+                List<String> names = new ArrayList<>();
+                String[] all = getAssets().list("backgrounds");
+                if (all != null) for (String s : all) if (s.endsWith(".jpg")) names.add(s);
+                if (!names.isEmpty()) return photo(names.get(n % names.size()), true);
+            } catch (IOException ignored) { }
+            return new ImageView(GalleryActivity.this);
+        }
+
+        /** a small copy of a photo, decoded off the main thread */
+        private ImageView photo(final String name, final boolean asset) {
+            final ImageView v = new ImageView(GalleryActivity.this);
+            v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            final Context app = getApplicationContext();
+            thumbs.execute(() -> {
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inPreferredConfig = Bitmap.Config.RGB_565;
+                o.inSampleSize = 4;
+                try (InputStream in = asset ? app.getAssets().open("backgrounds/" + name) : new FileInputStream(name)) {
+                    final Bitmap bm = BitmapFactory.decodeStream(in, null, o);
+                    main.post(() -> v.setImageBitmap(bm));
+                } catch (IOException ignored) { }
+            });
+            return v;
+        }
+
+        private void load(final String rel) {
+            final Context app = getApplicationContext();
+            thumbs.execute(() -> {
+                try {
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inPreferredConfig = Bitmap.Config.RGB_565;
+                    final Bitmap bm = BitmapFactory.decodeFile(Library.get(app, rel).getPath(), o);
+                    if (bm != null) main.post(() -> {
+                        ImageView v = new ImageView(GalleryActivity.this);
+                        v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        v.setImageBitmap(bm);
+                        picture.addView(v, 0, new FrameLayout.LayoutParams(-1, -1));
+                    });
+                } catch (IOException ignored) { }
+            });
+        }
+    }
+
+    private void refresh() { for (Card c : cards) if (!c.busy && c.status != null) c.info.setText(c.status.text()); }
+
+    // ---------- doing things ----------
+
+    private void download(final Card card, final List<String> files, final Runnable then) {
+        if (card.busy) return;
+        boolean all = true;
+        for (String f : files) all &= Library.has(this, f);
+        if (all) { then.run(); return; }
+        card.busy = true;
+        card.info.setText(t("جارٍ التحميل…", "Downloading…"));
+        final Context app = getApplicationContext();
+        work.execute(() -> {
+            boolean ok = true;
+            for (int i = 0; i < files.size() && ok; i++) {
+                final int n = i + 1;
+                main.post(() -> card.info.setText(L.digits(this, t("جارٍ التحميل ", "Downloading ") + n + " / " + files.size())));
+                try { Library.get(app, files.get(i)); } catch (IOException e) { ok = false; }
+            }
+            final boolean done = ok;
+            main.post(() -> {
+                card.busy = false;
+                if (isDestroyed()) return;
+                if (done) then.run();
+                else { Toast.makeText(app, t("تعذّر التحميل. تأكد من الإنترنت", "Download failed. Check the internet"), Toast.LENGTH_LONG).show(); refresh(); }
+            });
+        });
+    }
+
+    private void choose(String key) {
+        Prefs.put(this, "bg_source", key);
+        stamp();
+        Toast.makeText(this, t("تم تغيير الخلفية", "Background changed"), Toast.LENGTH_SHORT).show();
+        refresh();
+    }
+
+    private void removed() {
+        stamp();
+        Toast.makeText(this, t("تم الحذف من الجهاز", "Removed from the TV"), Toast.LENGTH_SHORT).show();
+        refresh();
+    }
+
+    private void stamp() { Prefs.put(this, "bg_stamp", String.valueOf(System.currentTimeMillis())); Prefs.bump(this); }
+
+    private void openScene(JSONObject cat, final JSONObject scene, Card card) {
+        final List<String> need = new ArrayList<>();
+        final String section = scene.optString("photos");
+        for (JSONObject p : Library.photosOf(cat, section)) need.add(p.optString("file"));
+        final JSONObject mix = scene.optJSONObject("mix");
+        if (mix != null) for (java.util.Iterator<String> i = mix.keys(); i.hasNext(); ) {
+            JSONObject s = Library.byId(cat, "sounds", i.next());
+            if (s != null) need.add(s.optString("file"));
+        }
+        if (!"scene".equals(Prefs.get(this, "scene_sound", "scene"))) {   // the person's own sound: the scene's files are not needed
+            need.removeIf(f -> f.startsWith("sounds/"));
+        }
+        download(card, need, () -> {
+            refresh();
+            startActivity(new Intent(this, SaverPreview.class).putExtra("source", "cat:" + section)
+                .putExtra("mix", mix == null ? "{}" : mix.toString()).putExtra("radio", scene.optBoolean("radio")));
+        });
+    }
+
+    @Override protected void onResume() { super.onResume(); refresh(); }
+    @Override protected void onDestroy() { thumbs.shutdownNow(); work.shutdown(); super.onDestroy(); }
+}

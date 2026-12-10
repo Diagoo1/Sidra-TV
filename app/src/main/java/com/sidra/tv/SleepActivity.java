@@ -2,7 +2,6 @@ package com.sidra.tv;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -73,25 +72,24 @@ public class SleepActivity extends Activity {
 
     private boolean option(String key) { return !"0".equals(Prefs.get(this, key, "1")); }
 
+    private boolean shutDown() { return "1".equals(Prefs.get(this, "sleep_off", "0")); }
+
     private String soundMode() { return Prefs.get(this, "sleep_sound", SaverSound.NATURE); }
 
     // ---------- choosing ----------
 
     private void showSetup() {
         root.removeAllViews();
-        root.addView(new NightSky(this), new FrameLayout.LayoutParams(-1, -1));
+        SettingsLook.background(this, root);
 
-        LinearLayout card = new LinearLayout(this);
+        GlassCard card = new GlassCard(this, px(40));
+        SettingsLook.card(card, false);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setLayoutDirection(L.dir(this));
         card.setPadding(px(60), px(26), px(60), px(30));
         card.setClipChildren(false);
         card.setClipToPadding(false);
-        GradientDrawable bg = Glass.fill(0xF2121927, px(40));
-        bg.setStroke(Math.max(1, px(1.5f)), 0x33FFFFFF);
-        card.setBackground(bg);
-
         ImageView moon = new ImageView(this);
         moon.setImageResource(R.drawable.ic_moon);
         moon.setColorFilter(0xFFD9C39A);
@@ -121,7 +119,7 @@ public class SleepActivity extends Activity {
         }
         add(card, chips, 18);
 
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, px(180));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, px(140));
         cl.topMargin = px(22);
         card.addView(new SleepCurve(this), cl);
         LinearLayout ends = new LinearLayout(this);
@@ -137,6 +135,22 @@ public class SleepActivity extends Activity {
         card.addView(check("sleep_fade", ar ? "خفض الصوت تدريجياً" : "Lower the sound gradually"), line(18));
         card.addView(check("sleep_dim", ar ? "تعتيم الشاشة تدريجياً" : "Darken the screen gradually"), line(4));
         card.addView(check("sleep_stop", ar ? "إيقاف الصوت عند انتهاء المؤقت" : "Stop the sound when time is up"), line(4));
+
+        final TextView off = text("", 26, 0xFFFFFFFF, Fonts.medium(this));
+        off.setPadding(px(20), px(9), px(20), px(11));
+        final Runnable paintOff = () -> off.setText((shutDown() ? "●   " : "○   ") + (ar ? "إطفاء التلفزيون عند انتهاء المؤقت" : "Turn the TV off when time is up"));
+        paintOff.run();
+        focusable(off, () -> {
+            if (!shutDown() && RemoteAccess.live == null) {   // switching the TV off needs the accessibility switch
+                android.widget.Toast.makeText(this, ar ? "فعّل «سِدرة» من تسهيلات الوصول أولاً" : "First switch Sidra on under Accessibility", android.widget.Toast.LENGTH_LONG).show();
+                try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (RuntimeException ignored) { }
+            }
+            Prefs.put(this, "sleep_off", shutDown() ? "0" : "1");
+            paintOff.run();
+        });
+        rowLook(off, false);
+        off.setOnFocusChangeListener((v, f) -> rowLook(off, f));
+        card.addView(off, line(0));
 
         final TextView snd = text("", 26, 0xFFFFFFFF, Fonts.medium(this));
         snd.setPadding(px(20), px(9), px(20), px(11));
@@ -188,7 +202,7 @@ public class SleepActivity extends Activity {
 
     private void rowLook(TextView t, boolean focused) {
         t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        t.setBackground(Glass.fill(focused ? 0xFFFFFFFF : 0x00000000, px(18)));
+        t.setBackground(Glass.fill(focused ? 0xFFFFFFFF : 0x00000000, px(36)));
         t.setTextColor(focused ? 0xFF1C1C1E : 0xFFFFFFFF);
     }
 
@@ -268,6 +282,7 @@ public class SleepActivity extends Activity {
         shade.animate().cancel();
         shade.setAlpha(1f);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (shutDown()) h.postDelayed(() -> { sound.stop(); QuranPlayer.stop(this); RemoteAccess.sleep(); }, 1500);
     }
 
     @Override

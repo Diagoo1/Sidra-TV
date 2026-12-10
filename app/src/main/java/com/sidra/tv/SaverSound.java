@@ -9,17 +9,19 @@ import java.util.List;
  * reciter going through the surahs. It runs only while the screensaver does. If the Quran player is already playing, it leaves it be.
  */
 final class SaverSound {
-    static final String OFF = "off", NATURE = "nature", RADIO = "radio", RECITER = "reciter";
+    static final String OFF = "off", NATURE = "nature", RADIO = "radio", RECITER = "reciter", MIX = "mix";
 
     private final Streamer s = new Streamer();
+    private final MixPlayer mixer = new MixPlayer();
     private boolean on;
 
     static String mode(Context c) { return Prefs.get(c, "saver_sound", OFF); }
-    static String next(String m) { return m.equals(OFF) ? NATURE : m.equals(NATURE) ? RADIO : m.equals(RADIO) ? RECITER : OFF; }
+    static String next(String m) { return m.equals(OFF) ? NATURE : m.equals(NATURE) ? MIX : m.equals(MIX) ? RADIO : m.equals(RADIO) ? RECITER : OFF; }
 
     static String modeName(Context c, String m) {
         boolean ar = L.ar(c);
         switch (m) {
+            case MIX: return ar ? "مزيجي من المازج" : "My mix";
             case NATURE: return ar ? "أصوات الطبيعة" : "Nature sounds";
             case RADIO: return ar ? "إذاعة القرآن" : "Quran radio";
             case RECITER: return ar ? "تلاوة قارئ" : "A reciter";
@@ -39,6 +41,9 @@ final class SaverSound {
         final boolean ar = L.ar(c);
         on = true;
         switch (m) {
+            case MIX:
+                if (mixer.play(c, MixPlayer.saved(c)) > 0) return modeName(c, MIX);
+                // nothing mixed yet: the built-in nature loop
             case NATURE: {
                 s.loopRaw(c, R.raw.mix_nature);
                 return ar ? "ميكس أصوات الطبيعة" : "Mix Nature Sounds";
@@ -68,7 +73,14 @@ final class SaverSound {
         s.play(Reciters.url(server, surah), failed -> { if (!failed) chain(c, server, surah + 1); });
     }
 
-    void volume(float v) { s.volume(v); }
+    /** a scene's own blend of sounds */
+    String blend(Context c, java.util.Map<String, Integer> mix) {
+        on = true;
+        mixer.play(c, mix);
+        return null;
+    }
 
-    void stop() { on = false; s.stop(); }
+    void volume(float v) { s.volume(v); mixer.volume(v); }
+
+    void stop() { on = false; s.stop(); mixer.stop(); }
 }

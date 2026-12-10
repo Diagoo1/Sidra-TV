@@ -7,15 +7,18 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.BitmapFactory;
 import android.media.AudioManager;
 import android.os.IBinder;
 import android.view.KeyEvent;
 
-import java.io.BufferedReader;
+import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -76,7 +79,7 @@ public final class PhoneService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel("phone", "Phone remote", NotificationManager.IMPORTANCE_MIN));
         Notification n = new Notification.Builder(this, "phone").setSmallIcon(R.drawable.ic_phone).setContentTitle("Sidra").setContentText(L.ar(this) ? "التحكم من الهاتف يعمل" : "Phone remote is on").build();
-        startForeground(41, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(41, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(41, n);
         if (!running) {
             tokens.addAll(getSharedPreferences("sidra_phone", MODE_PRIVATE).getStringSet("tokens", new HashSet<>()));
             code = String.format(java.util.Locale.US, "%04d", rnd.nextInt(10000));
@@ -107,11 +110,15 @@ public final class PhoneService extends Service {
     private void handle(Socket s) {
         try (Socket sock = s) {
             sock.setSoTimeout(5000);
-            BufferedReader in = new BufferedReader(new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
-            String line = in.readLine();
+            InputStream in = new BufferedInputStream(sock.getInputStream());
+            String line = headerLine(in);
             if (line == null) return;
             String h;
-            while ((h = in.readLine()) != null && !h.isEmpty()) { }
+            int length = 0, headers = 0;
+            while ((h = headerLine(in)) != null && !h.isEmpty()) {
+                if (++headers > 60) return;
+                if (h.regionMatches(true, 0, "Content-Length:", 0, 15)) length = Integer.parseInt(h.substring(15).trim());
+            }
             String[] p = line.split(" ");
             if (p.length < 2) return;
             String path = p[1], query = "";
@@ -143,6 +150,7 @@ public final class PhoneService extends Service {
             if (!tokens.contains(a.get("t"))) { send(out, "application/json", "{\"ok\":false,\"auth\":true}".getBytes()); return; }
             String body = "{\"ok\":true}";
             switch (path) {
+                case "/api/photo": if (!p[0].equals("POST") || !photo(in, length)) body = "{\"ok\":false}"; break;
                 case "/api/key": key(a.get("k")); break;
                 case "/api/vol": vol(a.get("d")); break;
                 case "/api/launch": launch(a.get("pkg")); break;
@@ -154,6 +162,33 @@ public final class PhoneService extends Service {
             }
             send(out, "application/json; charset=utf-8", body.getBytes(StandardCharsets.UTF_8));
         } catch (IOException | RuntimeException ignored) { }
+    }
+
+    private static String headerLine(InputStream in) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        int c;
+        while ((c = in.read()) >= 0 && c != '\n') {
+            if (sb.length() > 4096) throw new IOException("line too long");
+            if (c != '\r') sb.append((char) c);
+        }
+        return c < 0 && sb.length() == 0 ? null : sb.toString();
+    }
+
+    /** a picture sent from the phone (already shrunk there) joins "my photos" */
+    private synchronized boolean photo(InputStream in, int length) throws IOException {
+        if (length <= 0 || length > 6 << 20) return false;
+        File[] have = Library.mine(this).listFiles();
+        if (have != null && have.length >= 100) return false;
+        byte[] data = new byte[length];
+        new DataInputStream(in).readFully(data);
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(data, 0, data.length, o);
+        if (o.outWidth <= 0 || o.outWidth > 4096 || o.outHeight > 4096) return false;
+        try (FileOutputStream f = new FileOutputStream(new File(Library.mine(this), "phone_" + System.currentTimeMillis() + ".jpg"))) { f.write(data); }
+        Prefs.put(this, "bg_stamp", String.valueOf(System.currentTimeMillis()));
+        Prefs.bump(this);
+        return true;
     }
 
     private static void send(OutputStream out, String type, byte[] body) throws IOException {

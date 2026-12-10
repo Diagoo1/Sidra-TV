@@ -23,7 +23,11 @@ import java.util.Random;
 final class Backdrop extends FrameLayout {
     private final ImageView a, b;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final List<String> files = new ArrayList<>();
+    private final List<String> files = new ArrayList<>();   // "asset:<name>" for a picture inside the app, otherwise a path on the TV
+    private String loaded;   // which source the list was made from
+    private String forced;   // a source for this screen only (a relax scene), instead of the person's choice
+    private LiveView live;
+    boolean allowLive;   // only the screens that really show the picture play the video
     private final Random rnd = new Random();
     private boolean front;   // true: b is on top
     private boolean running, loading;
@@ -47,25 +51,77 @@ final class Backdrop extends FrameLayout {
         this.everyMs = everyMs;
         a = new ImageView(c); b = new ImageView(c);
         for (ImageView v : new ImageView[] {a, b}) { v.setScaleType(ImageView.ScaleType.CENTER_CROP); v.setAlpha(0f); addView(v, new LayoutParams(-1, -1)); }
+    }
+
+    // ---------- where the pictures come from ----------
+
+    /** "builtin", "mix", "mine", "cat:<section>" or "live:<id>" */
+    static String chosen(Context c) { return Prefs.get(c, "bg_source", "builtin"); }
+
+    void use(String source) { forced = source; if (running) { stop(); start(); } }
+
+    private void load() {
+        String want = forced != null ? forced : chosen(getContext());
+        String stamp = want + "#" + Prefs.get(getContext(), "bg_stamp", "0");   // the stamp moves when photos are added or removed
+        if (stamp.equals(loaded)) return;
+        loaded = stamp;
+        files.clear();
+        last = -1;
+        dropLive();
+        Context c = getContext();
+        if (want.startsWith("cat:")) {
+            for (java.io.File f : Library.downloaded(c, want.substring(4))) files.add(f.getPath());
+        } else if (want.equals("mine")) {
+            addMine(c);
+        } else if (want.equals("mix")) {   // a bit of everything: the app's own, every download and the person's photos
+            addBuiltin(c);
+            for (java.io.File f : Library.downloaded(c, null)) files.add(f.getPath());
+            addMine(c);
+        } else if (want.startsWith("live:")) {
+            org.json.JSONObject o = Library.byId(Library.cached(c), "live", want.substring(5));
+            if (o != null && Library.has(c, o.optString("file"))) {
+                if (Library.has(c, o.optString("thumb"))) files.add(Library.file(c, o.optString("thumb")).getPath());
+                if (allowLive) {
+                    live = new LiveView(c, Library.file(c, o.optString("file")), this::dropLive);
+                    addView(live, new LayoutParams(-1, -1));
+                }
+            }
+        }
+        if (files.isEmpty()) addBuiltin(c);   // nothing there (deleted, or never downloaded): never a black screen
+    }
+
+    private void addBuiltin(Context c) {
         try {
             String[] all = c.getAssets().list("backgrounds");
-            if (all != null) for (String f : all) if (f.endsWith(".jpg")) files.add(f);
+            if (all != null) for (String f : all) if (f.endsWith(".jpg")) files.add("asset:" + f);
         } catch (IOException ignored) { }
+    }
+
+    private void addMine(Context c) {
+        java.io.File[] all = Library.mine(c).listFiles();
+        if (all != null) for (java.io.File f : all) if (f.getName().endsWith(".jpg")) files.add(f.getPath());
+    }
+
+    private void dropLive() {
+        if (live != null) { live.play(false); removeView(live); live = null; }
     }
 
     void start() {
         if (running) return;
         running = true;
+        load();
+        if (live != null) live.play(true);
         main.post(next);
     }
 
     void stop() {
         running = false;
         main.removeCallbacks(next);
+        if (live != null) live.play(false);
     }
 
     private void show() {
-        if (loading || files.isEmpty()) return;
+        if (loading || files.isEmpty() || files.size() == 1 && last == 0) return;   // one picture only: it is already there
         loading = true;
         int pick;
         do { pick = rnd.nextInt(files.size()); } while (files.size() > 1 && pick == last);
@@ -78,7 +134,7 @@ final class Backdrop extends FrameLayout {
             final Bitmap soft = bm == null ? null : blur(bm);
             main.post(() -> {
                 loading = false;
-                if (bm == null || !isAttachedToWindow()) return;
+                if (bm == null || !isAttachedToWindow()) { last = -1; return; }
                 final ImageView in = front ? a : b, out = front ? b : a;
                 in.setImageBitmap(bm);
                 blurOld = blurNew != null ? blurNew : soft;
@@ -121,15 +177,19 @@ final class Backdrop extends FrameLayout {
         }
     }
 
+    private static InputStream open(Context c, String file) throws IOException {
+        return file.startsWith("asset:") ? c.getAssets().open("backgrounds/" + file.substring(6)) : new java.io.FileInputStream(file);
+    }
+
     private static Bitmap decode(Context c, String file, int target) {
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
-        try (InputStream in = c.getAssets().open("backgrounds/" + file)) { BitmapFactory.decodeStream(in, null, o); } catch (IOException e) { return null; }
+        try (InputStream in = open(c, file)) { BitmapFactory.decodeStream(in, null, o); } catch (IOException e) { return null; }
         int s = 1;
         while (o.outWidth / (s * 2) >= target) s *= 2;
         o.inJustDecodeBounds = false;
         o.inSampleSize = s;
         o.inPreferredConfig = Bitmap.Config.RGB_565;
-        try (InputStream in = c.getAssets().open("backgrounds/" + file)) { return BitmapFactory.decodeStream(in, null, o); } catch (IOException e) { return null; }
+        try (InputStream in = open(c, file)) { return BitmapFactory.decodeStream(in, null, o); } catch (IOException | OutOfMemoryError e) { return null; }
     }
 }
