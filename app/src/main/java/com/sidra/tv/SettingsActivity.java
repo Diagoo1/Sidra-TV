@@ -22,7 +22,18 @@ import java.util.List;
  * a sentence about the focused row on one side, and a list of white-when-focused pill rows on the other. Back goes up one page.
  */
 public class SettingsActivity extends Activity {
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr", PICK = "pick";
+    private String pickTitle, pickBack, pickLabel;
+    private String[] pickNames;
+    private int pickCur;
+    private java.util.function.IntConsumer pickDo;
+
+    /** a list of choices on a page of its own: OK picks one and goes back; Back goes back without changing anything */
+    private void pick(String title, String[] names, int cur, java.util.function.IntConsumer onPick) {
+        pickTitle = title; pickNames = names; pickCur = cur; pickDo = onPick; pickBack = page; pickLabel = title;
+        page = PICK;
+        render(null);
+    }
     private static final int W = 1920;
 
     private float u;
@@ -198,7 +209,7 @@ public class SettingsActivity extends Activity {
             for (Object[] p : Prefs.PARTS) if (Prefs.on(this, (String) p[0])) shown++;
             first = row(R.drawable.ic_h_layout, ar ? "الشاشة الرئيسية" : "Home Screen", L.digits(this, shown + (ar ? " من " : " of ") + Prefs.PARTS.length), ar ? "اختر البطاقات التي تظهر في الشاشة الرئيسية" : "Choose which cards appear on the home screen", true, false, () -> go(CARDS));
             final String clk = ar ? "نظام الساعة" : "Clock format";
-            row(R.drawable.ic_clock, clk, Dates.h24(this) ? (ar ? "٢٤ ساعة" : "24-hour") : (ar ? "١٢ ساعة" : "12-hour"), ar ? "يظهر في الساعة الكبيرة ومركز التحكم والمواقيت وشاشة التوقف" : "Used on the home clock, control centre, prayer times and the screen saver", false, false, () -> { Prefs.put(this, "clock24", Dates.h24(this) ? "0" : "1"); render(clk); });
+            row(R.drawable.ic_clock, clk, Dates.h24(this) ? (ar ? "٢٤ ساعة" : "24-hour") : (ar ? "١٢ ساعة" : "12-hour"), ar ? "يظهر في الساعة الكبيرة ومركز التحكم والمواقيت وشاشة التوقف" : "Used on the home clock, control centre, prayer times and the screen saver", true, false, () -> pick(clk, new String[] {ar ? "١٢ ساعة" : "12-hour", ar ? "٢٤ ساعة" : "24-hour"}, Dates.h24(this) ? 1 : 0, i -> Prefs.put(this, "clock24", i == 1 ? "1" : "0")));
             row(R.drawable.ic_h_pin2, ar ? "الموقع والصلاة" : "Location and Prayer", Place.name(this), ar ? "المدينة وطريقة حساب مواقيت الصلاة" : "City and prayer-time method", true, false, () -> go(PLACE));
             row(R.drawable.ic_moon, ar ? "أذكار منبّهة" : "Dhikr Reminders", DhikrAlarm.enabled(this) ? (ar ? "كل " + L.digits(this, String.valueOf(DhikrAlarm.every(this))) + " د" : "every " + DhikrAlarm.every(this) + " min") : (ar ? "متوقفة" : "Off"), ar ? "تسبيح وتهليل وصلاة على النبي في إشعار خفيف أعلى الشاشة" : "A light notch with a dhikr or blessings on the Prophet", true, false, () -> go(DHIKR));
             row(R.drawable.ic_bell, ar ? "تنبيه الصلاة" : "Prayer Reminder", PrayerAlarm.enabled(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار في أعلى الشاشة عند دخول وقت الصلاة" : "A banner at the top of the screen when a prayer is due", true, false, () -> go(ALERT));
@@ -279,6 +290,13 @@ public class SettingsActivity extends Activity {
                 else { android.widget.Toast.makeText(this, ar ? "اختر قارئاً أولاً" : "Choose a reciter first", android.widget.Toast.LENGTH_SHORT).show(); return; }
                 list.postDelayed(() -> render(null), 600);
             });
+        } else if (page.equals(PICK)) {
+            title.setText(pickTitle);
+            for (int i = 0; i < pickNames.length; i++) {
+                final int k = i;
+                View c = row(R.drawable.ic_check, pickNames[i], "", "", false, i == pickCur, () -> { pickDo.accept(k); page = pickBack; render(pickLabel); });
+                if (first == null || i == pickCur) first = c;
+            }
         } else if (page.equals(DHIKR)) {
             title.setText(ar ? "أذكار منبّهة" : "Dhikr Reminders");
             final String on = ar ? "مفعّل" : "On", off = ar ? "متوقف" : "Off";
@@ -297,15 +315,20 @@ public class SettingsActivity extends Activity {
                 });
             }
             final String t2 = ar ? "كل كم" : "Every";
-            row(R.drawable.ic_clock, t2, ar ? L.digits(this, DhikrAlarm.every(this) >= 60 ? (DhikrAlarm.every(this) / 60) + " ساعة" : DhikrAlarm.every(this) + " دقيقة") : (DhikrAlarm.every(this) >= 60 ? (DhikrAlarm.every(this) / 60) + " h" : DhikrAlarm.every(this) + " min"), ar ? "الفاصل بين الإشعارات" : "The gap between reminders", false, false, () -> {
-                Prefs.put(this, "dhikr_every", String.valueOf(DhikrAlarm.next(DhikrAlarm.EVERY, DhikrAlarm.every(this))));
-                DhikrAlarm.schedule(this);
-                render(t2);
+            row(R.drawable.ic_clock, t2, ar ? L.digits(this, DhikrAlarm.every(this) >= 60 ? (DhikrAlarm.every(this) / 60) + " ساعة" : DhikrAlarm.every(this) + " دقيقة") : (DhikrAlarm.every(this) >= 60 ? (DhikrAlarm.every(this) / 60) + " h" : DhikrAlarm.every(this) + " min"), ar ? "الفاصل بين الإشعارات" : "The gap between reminders", true, false, () -> {
+                final int[] ev = DhikrAlarm.EVERY;
+                String[] nm = new String[ev.length];
+                int cu = 0;
+                for (int i = 0; i < ev.length; i++) { nm[i] = ar ? L.digits(this, ev[i] >= 60 ? (ev[i] / 60) + " ساعة" : ev[i] + " دقيقة") : (ev[i] >= 60 ? (ev[i] / 60) + " h" : ev[i] + " min"); if (ev[i] == DhikrAlarm.every(this)) cu = i; }
+                pick(t2, nm, cu, i -> { Prefs.put(this, "dhikr_every", String.valueOf(ev[i])); DhikrAlarm.schedule(this); });
             });
             final String t3 = ar ? "مدة الظهور" : "Shown for";
-            row(R.drawable.ic_clock, t3, L.digits(this, DhikrAlarm.seconds(this) + (ar ? " ثوانٍ" : " s")), ar ? "كم ثانية يبقى الإشعار قبل أن يصعد" : "How long the notch stays before it goes back up", false, false, () -> {
-                Prefs.put(this, "dhikr_secs", String.valueOf(DhikrAlarm.next(DhikrAlarm.SECS, DhikrAlarm.seconds(this))));
-                render(t3);
+            row(R.drawable.ic_clock, t3, L.digits(this, DhikrAlarm.seconds(this) + (ar ? " ثوانٍ" : " s")), ar ? "كم ثانية يبقى الإشعار قبل أن يصعد" : "How long the notch stays before it goes back up", true, false, () -> {
+                final int[] sc = DhikrAlarm.SECS;
+                String[] nm = new String[sc.length];
+                int cu = 0;
+                for (int i = 0; i < sc.length; i++) { nm[i] = L.digits(this, sc[i] + (ar ? " ثوانٍ" : " s")); if (sc[i] == DhikrAlarm.seconds(this)) cu = i; }
+                pick(t3, nm, cu, i -> Prefs.put(this, "dhikr_secs", String.valueOf(sc[i])));
             });
             final String t4 = ar ? "الصوت" : "Sound";
             row(R.drawable.ic_bell, t4, DhikrAlarm.sound(this) ? on : off, ar ? "مقطع قصير مع الإشعار (صلاة على النبي أو تسبيح)" : "A short clip with the notch (blessings or tasbeeh)", false, false, () -> {
@@ -323,9 +346,8 @@ public class SettingsActivity extends Activity {
                 render(t6);
             });
             final String t7 = ar ? "عند تشغيل ميديا" : "While media plays";
-            row(R.drawable.ic_image, t7, DhikrAlarm.hideOverMedia(this) ? (ar ? "لا يظهر" : "Hidden") : (ar ? "يظهر بلا صوت" : "Shown, silent"), ar ? "لو فيديو أو صوت شغال (يوتيوب مثلاً): يظهر الإشعار بدون صوت، أو لا يظهر أبداً" : "If a video or audio is playing (YouTube, say): show the notch without sound, or not at all", false, false, () -> {
-                Prefs.put(this, "dhikr_media", DhikrAlarm.hideOverMedia(this) ? "silent" : "hide");
-                render(t7);
+            row(R.drawable.ic_image, t7, DhikrAlarm.hideOverMedia(this) ? (ar ? "لا يظهر" : "Hidden") : (ar ? "يظهر بلا صوت" : "Shown, silent"), ar ? "لو فيديو أو صوت شغال (يوتيوب مثلاً): يظهر الإشعار بدون صوت، أو لا يظهر أبداً" : "If a video or audio is playing (YouTube, say): show the notch without sound, or not at all", true, false, () -> {
+                pick(t7, new String[] {ar ? "يظهر بلا صوت" : "Shown, silent", ar ? "لا يظهر" : "Hidden"}, DhikrAlarm.hideOverMedia(this) ? 1 : 0, i -> Prefs.put(this, "dhikr_media", i == 1 ? "hide" : "silent"));
             });
             row(R.drawable.ic_check, ar ? "تجربة الآن" : "Try now", "", ar ? "يُظهر إشعاراً الآن" : "Shows one now", false, false, () -> {
                 if (!Settings.canDrawOverlays(this)) { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); return; }
@@ -353,28 +375,31 @@ public class SettingsActivity extends Activity {
                 try { startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS)); } catch (RuntimeException e) { try { startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)); } catch (RuntimeException ignored) { } }
             });
             final String af = ar ? "تبدأ بعد" : "Starts after";
-            row(R.drawable.ic_h_gear2, af, SaverSettings.label(ar, SaverSettings.afterMins(this)), ar ? "تبدأ من الشاشة الرئيسية بعد هذه المدة بلا لمس" : "Starts from the home after this long untouched", false, false, () -> {
-                SaverSettings.next(this, "saver_after", SaverSettings.AFTER, SaverSettings.afterMins(this));
-                render(af);
+            row(R.drawable.ic_h_gear2, af, SaverSettings.label(ar, SaverSettings.afterMins(this)), ar ? "تبدأ من الشاشة الرئيسية بعد هذه المدة بلا لمس" : "Starts from the home after this long untouched", true, false, () -> {
+                final int[] aa = SaverSettings.AFTER;
+                String[] nm = new String[aa.length];
+                int cu = 0;
+                for (int i = 0; i < aa.length; i++) { nm[i] = SaverSettings.label(ar, aa[i]); if (aa[i] == SaverSettings.afterMins(this)) cu = i; }
+                pick(af, nm, cu, i -> Prefs.put(this, "saver_after", String.valueOf(aa[i])));
             });
             final String rn = ar ? "تعمل لمدة" : "Runs for";
-            row(R.drawable.ic_h_gear2, rn, SaverSettings.runLabel(ar, SaverSettings.runMins(this)), ar ? "بعدها تنتهي وتُترك الشاشة للنوم العادي. «دائم» تبقى ما دامت شاشة التوقف ظاهرة" : "Then it ends and the TV is left to sleep as usual. Always keeps it on for as long as it shows", false, false, () -> {
-                SaverSettings.next(this, "saver_run", SaverSettings.RUN, SaverSettings.runMins(this));
-                render(rn);
+            row(R.drawable.ic_h_gear2, rn, SaverSettings.runLabel(ar, SaverSettings.runMins(this)), ar ? "بعدها تنتهي وتُترك الشاشة للنوم العادي. «دائم» تبقى ما دامت شاشة التوقف ظاهرة" : "Then it ends and the TV is left to sleep as usual. Always keeps it on for as long as it shows", true, false, () -> {
+                final int[] rr = SaverSettings.RUN;
+                String[] nm = new String[rr.length];
+                int cu = 0;
+                for (int i = 0; i < rr.length; i++) { nm[i] = SaverSettings.runLabel(ar, rr[i]); if (rr[i] == SaverSettings.runMins(this)) cu = i; }
+                pick(rn, nm, cu, i -> Prefs.put(this, "saver_run", String.valueOf(rr[i])));
             });
             final String sl = ar ? "الصوت" : "Sound";
-            row(R.drawable.ic_bell, sl, SaverSound.modeName(this, SaverSound.mode(this)), ar ? "ما يُسمع أثناء شاشة التوقف: أصوات الطبيعة أو إذاعة القرآن أو تلاوة قارئ. يتوقف عند انتهائها" : "What plays under the screen saver: nature sounds, a Quran radio or a reciter. It stops when the saver does", false, false, () -> {
-                Prefs.put(this, "saver_sound", SaverSound.next(SaverSound.mode(this)));
-                render(sl);
+            row(R.drawable.ic_bell, sl, SaverSound.modeName(this, SaverSound.mode(this)), ar ? "ما يُسمع أثناء شاشة التوقف: أصوات الطبيعة أو إذاعة القرآن أو تلاوة قارئ. يتوقف عند انتهائها" : "What plays under the screen saver: nature sounds, a Quran radio or a reciter. It stops when the saver does", true, false, () -> {
+                final String[] ms = {SaverSound.OFF, SaverSound.NATURE, SaverSound.RADIO, SaverSound.RECITER};
+                String[] nm = new String[ms.length];
+                int cu = 0;
+                for (int i = 0; i < ms.length; i++) { nm[i] = SaverSound.modeName(this, ms[i]); if (ms[i].equals(SaverSound.mode(this))) cu = i; }
+                pick(sl, nm, cu, i -> Prefs.put(this, "saver_sound", ms[i]));
             });
             String m = SaverSound.mode(this);
-            if (m.equals(SaverSound.NATURE)) {
-                final String nl = ar ? "نوع الصوت" : "Nature sound";
-                row(R.drawable.ic_h_photos, nl, (ar ? SaverSound.NATURE_AR : SaverSound.NATURE_EN)[SaverSound.natureIndex(this)], ar ? "مطر، عصافير، شلال، بحر أو رياح" : "Rain, birds, waterfall, sea or wind", false, false, () -> {
-                    Prefs.put(this, "saver_nature", SaverSound.NATURES[(SaverSound.natureIndex(this) + 1) % SaverSound.NATURES.length]);
-                    render(nl);
-                });
-            } else if (m.equals(SaverSound.RADIO)) {
+            if (m.equals(SaverSound.RADIO)) {
                 String cur = Prefs.get(this, "saver_station", "");
                 row(R.drawable.ic_h_globe2, ar ? "المحطة" : "Station", cur.isEmpty() ? (ar ? "الأولى" : "First") : cur, ar ? "اختر الإذاعة" : "Choose the station", true, false, () -> go(SAVERST));
             } else if (m.equals(SaverSound.RECITER)) {
@@ -391,17 +416,13 @@ public class SettingsActivity extends Activity {
             title.setText(ar ? "الأوضاع الخاصة" : "Special Modes");
             final String[] names = ar ? new String[] {"تلقائي", "مفعّل دائماً", "متوقف"} : new String[] {"Automatic", "Always on", "Off"};
             final String fl = ar ? "وضع الجمعة" : "Friday mode", rl = ar ? "وضع رمضان" : "Ramadan mode", sl = ar ? "تنبيه السحور" : "Suhoor reminder";
-            first = row(R.drawable.ic_h_home, fl, names[java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF).indexOf(Modes.state(this, "friday"))], ar ? "تحية الجمعة، «الجمعة» بدل الظهر، آيات من سورة الكهف، والصلاة على النبي. تلقائي = يوم الجمعة فقط" : "Friday greeting, Jumu'ah in place of Dhuhr, Al-Kahf verses and salawat. Automatic = on Fridays only", false, false, () -> {
-                Prefs.put(this, "mode_friday", Modes.next(Modes.state(this, "friday")));
-                Prefs.bump(this);
-                PrayerAlarm.schedule(this);
-                render(fl);
+            first = row(R.drawable.ic_h_home, fl, names[java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF).indexOf(Modes.state(this, "friday"))], ar ? "تحية الجمعة، «الجمعة» بدل الظهر، آيات من سورة الكهف، والصلاة على النبي. تلقائي = يوم الجمعة فقط" : "Friday greeting, Jumu'ah in place of Dhuhr, Al-Kahf verses and salawat. Automatic = on Fridays only", true, false, () -> {
+                final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
+                pick(fl, names, st.indexOf(Modes.state(this, "friday")), i -> { Prefs.put(this, "mode_friday", st.get(i)); Prefs.bump(this); PrayerAlarm.schedule(this); });
             });
-            row(R.drawable.ic_moon, rl, names[java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF).indexOf(Modes.state(this, "ramadan"))], ar ? "عدّاد الإفطار والإمساك، تحية رمضان، أدعية الإفطار وليلة القدر. تلقائي = في شهر رمضان فقط" : "Iftar and imsak countdown, Ramadan greeting, iftar and Laylat al-Qadr duas. Automatic = in the month of Ramadan only", false, false, () -> {
-                Prefs.put(this, "mode_ramadan", Modes.next(Modes.state(this, "ramadan")));
-                Prefs.bump(this);
-                PrayerAlarm.schedule(this);
-                render(rl);
+            row(R.drawable.ic_moon, rl, names[java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF).indexOf(Modes.state(this, "ramadan"))], ar ? "عدّاد الإفطار والإمساك، تحية رمضان، أدعية الإفطار وليلة القدر. تلقائي = في شهر رمضان فقط" : "Iftar and imsak countdown, Ramadan greeting, iftar and Laylat al-Qadr duas. Automatic = in the month of Ramadan only", true, false, () -> {
+                final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
+                pick(rl, names, st.indexOf(Modes.state(this, "ramadan")), i -> { Prefs.put(this, "mode_ramadan", st.get(i)); Prefs.bump(this); PrayerAlarm.schedule(this); });
             });
             row(R.drawable.ic_bell, sl, Modes.suhoorAlert(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار قبل الفجر بنصف ساعة في رمضان. يتبع تنبيه الصلاة والفجر" : "A banner 30 minutes before Fajr in Ramadan. Follows the prayer reminder and Fajr", false, false, () -> {
                 Prefs.put(this, "suhoor_alert", Modes.suhoorAlert(this) ? "0" : "1");
@@ -494,33 +515,29 @@ public class SettingsActivity extends Activity {
                 });
             }
             final String secLabel = ar ? "مدة الظهور" : "Show for";
-            row(R.drawable.ic_h_layout, secLabel, L.digits(this, PrayerAlarm.seconds(this) + (ar ? " ثانية" : " s")), ar ? "كم ثانية يبقى الإشعار على الشاشة، وعليه شريط يعدّ الوقت" : "How long the banner stays, with a bar counting it down", false, false, () -> {
-                int[] opts = {5, 10, 15, 20, 30, 45, 60};
-                int cur = PrayerAlarm.seconds(this), nx = opts[0];
-                for (int i = 0; i < opts.length; i++) if (opts[i] > cur) { nx = opts[i]; break; }
-                Prefs.put(this, "alert_secs", String.valueOf(nx));
-                render(secLabel);
+            row(R.drawable.ic_h_layout, secLabel, L.digits(this, PrayerAlarm.seconds(this) + (ar ? " ثانية" : " s")), ar ? "كم ثانية يبقى الإشعار على الشاشة، وعليه شريط يعدّ الوقت" : "How long the banner stays, with a bar counting it down", true, false, () -> {
+                final int[] opts = {5, 10, 15, 20, 30, 45, 60};
+                String[] nm = new String[opts.length];
+                int cu = 0;
+                for (int i = 0; i < opts.length; i++) { nm[i] = L.digits(this, opts[i] + (ar ? " ثانية" : " s")); if (opts[i] == PrayerAlarm.seconds(this)) cu = i; }
+                pick(secLabel, nm, cu, i -> Prefs.put(this, "alert_secs", String.valueOf(opts[i])));
             });
             final String sndLabel = ar ? "الصوت" : "Sound";
             final String[] modes = ar ? new String[] {"بدون صوت", "نغمة قصيرة", "الأذان"} : new String[] {"Silent", "Short tone", "Adhan"};
-            row(R.drawable.ic_bell, sndLabel, modes[PrayerAlarm.soundMode(this)], ar ? "إن كان هناك شيء يعمل أصلاً يظهر الإشعار بلا صوت. الأذان داخل التطبيق بلا إنترنت" : "If something is already playing the banner comes without sound. The adhan is inside the app, no internet needed", false, false, () -> {
-                Prefs.put(this, "alert_sound", String.valueOf((PrayerAlarm.soundMode(this) + 1) % 3));
-                render(sndLabel);
+            row(R.drawable.ic_bell, sndLabel, modes[PrayerAlarm.soundMode(this)], ar ? "إن كان هناك شيء يعمل أصلاً يظهر الإشعار بلا صوت. الأذان داخل التطبيق بلا إنترنت" : "If something is already playing the banner comes without sound. The adhan is inside the app, no internet needed", true, false, () -> {
+                pick(sndLabel, modes, PrayerAlarm.soundMode(this), i -> Prefs.put(this, "alert_sound", String.valueOf(i)));
             });
             final String vLabel = ar ? "صوت المؤذن" : "Muezzin";
-            row(R.drawable.ic_h_person2, vLabel, (ar ? PrayerAlarm.VOICES_AR : PrayerAlarm.VOICES_EN)[PrayerAlarm.voice(this)], ar ? "الأذان محفوظ داخل التطبيق. الفجر له تسجيله الخاص" : "Kept inside the app. Fajr has its own recording", false, false, () -> {
-                Prefs.put(this, "adhan_voice", String.valueOf((PrayerAlarm.voice(this) + 1) % 5));
-                render(vLabel);
+            row(R.drawable.ic_h_person2, vLabel, (ar ? PrayerAlarm.VOICES_AR : PrayerAlarm.VOICES_EN)[PrayerAlarm.voice(this)], ar ? "الأذان محفوظ داخل التطبيق. الفجر له تسجيله الخاص" : "Kept inside the app. Fajr has its own recording", true, false, () -> {
+                pick(vLabel, ar ? PrayerAlarm.VOICES_AR : PrayerAlarm.VOICES_EN, PrayerAlarm.voice(this), i -> Prefs.put(this, "adhan_voice", String.valueOf(i)));
             });
             final String mdl = ar ? "عند تشغيل ميديا" : "While media plays";
-            row(R.drawable.ic_image, mdl, PrayerAlarm.hideOverMedia(this) ? (ar ? "لا يظهر" : "Hidden") : (ar ? "يظهر بلا صوت" : "Shown, silent"), ar ? "لو فيديو أو صوت شغال (يوتيوب مثلاً): يظهر الإشعار بدون صوت، أو لا يظهر أبداً" : "If a video or audio is playing (YouTube, say): show the banner without sound, or not at all", false, false, () -> {
-                Prefs.put(this, "alert_media", PrayerAlarm.hideOverMedia(this) ? "silent" : "hide");
-                render(mdl);
+            row(R.drawable.ic_image, mdl, PrayerAlarm.hideOverMedia(this) ? (ar ? "لا يظهر" : "Hidden") : (ar ? "يظهر بلا صوت" : "Shown, silent"), ar ? "لو فيديو أو صوت شغال (يوتيوب مثلاً): يظهر الإشعار بدون صوت، أو لا يظهر أبداً" : "If a video or audio is playing (YouTube, say): show the banner without sound, or not at all", true, false, () -> {
+                pick(mdl, new String[] {ar ? "يظهر بلا صوت" : "Shown, silent", ar ? "لا يظهر" : "Hidden"}, PrayerAlarm.hideOverMedia(this) ? 1 : 0, i -> Prefs.put(this, "alert_media", i == 1 ? "hide" : "silent"));
             });
             final String lenLabel = ar ? "طول الأذان" : "Adhan length";
-            row(R.drawable.ic_clock, lenLabel, PrayerAlarm.shortAdhan(this) ? (ar ? "قصير (تذكير)" : "Short (reminder)") : (ar ? "كامل" : "Full"), ar ? "كامل: الأذان بصوت المؤذن المختار. قصير: تسجيل تذكير مدته نحو ٢٠ ثانية" : "Full: the adhan in the chosen voice. Short: a reminder recording of about 20 seconds", false, false, () -> {
-                Prefs.put(this, "adhan_len", PrayerAlarm.shortAdhan(this) ? "full" : "short");
-                render(lenLabel);
+            row(R.drawable.ic_clock, lenLabel, PrayerAlarm.shortAdhan(this) ? (ar ? "قصير (تذكير)" : "Short (reminder)") : (ar ? "كامل" : "Full"), ar ? "كامل: الأذان بصوت المؤذن المختار. قصير: تسجيل تذكير مدته نحو ٢٠ ثانية" : "Full: the adhan in the chosen voice. Short: a reminder recording of about 20 seconds", true, false, () -> {
+                pick(lenLabel, new String[] {ar ? "كامل" : "Full", ar ? "قصير (تذكير)" : "Short (reminder)"}, PrayerAlarm.shortAdhan(this) ? 1 : 0, i -> Prefs.put(this, "adhan_len", i == 1 ? "short" : "full"));
             });
             for (int i = 0; i < 5; i++) {
                 final int k = i;
@@ -605,7 +622,8 @@ public class SettingsActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
+        if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
+        else if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
         else if (page.equals(LOCKED)) { page = PARENT; render(null); }
         else if (page.equals(SAVERST)) { page = SAVER; render(null); }
         else if (page.equals(RECITER) || page.equals(SURAH) || page.equals(RADIO)) { page = QURAN; render(null); }

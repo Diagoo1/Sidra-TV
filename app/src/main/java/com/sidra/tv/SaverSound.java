@@ -10,17 +10,12 @@ import java.util.List;
  */
 final class SaverSound {
     static final String OFF = "off", NATURE = "nature", RADIO = "radio", RECITER = "reciter";
-    static final String[] NATURES = {"rain", "birds", "river", "sea", "wind"};
-    static final String[] NATURE_AR = {"مطر", "عصافير", "شلال", "بحر", "رياح"};
-    static final String[] NATURE_EN = {"Rain", "Birds", "Waterfall", "Sea", "Wind"};
-    static final int[] NATURE_RES = {R.raw.amb_rain, R.raw.amb_birds, R.raw.amb_river, R.raw.amb_sea, R.raw.amb_wind};
 
     private final Streamer s = new Streamer();
     private boolean on;
 
     static String mode(Context c) { return Prefs.get(c, "saver_sound", OFF); }
     static String next(String m) { return m.equals(OFF) ? NATURE : m.equals(NATURE) ? RADIO : m.equals(RADIO) ? RECITER : OFF; }
-    static int natureIndex(Context c) { String n = Prefs.get(c, "saver_nature", "rain"); for (int i = 0; i < NATURES.length; i++) if (NATURES[i].equals(n)) return i; return 0; }
 
     static String modeName(Context c, String m) {
         boolean ar = L.ar(c);
@@ -40,9 +35,8 @@ final class SaverSound {
         on = true;
         switch (m) {
             case NATURE: {
-                int i = natureIndex(c);
-                s.loopRaw(c, NATURE_RES[i]);
-                return (ar ? NATURE_AR : NATURE_EN)[i];
+                s.loopRaw(c, R.raw.mix_nature);
+                return ar ? "ميكس أصوات الطبيعة" : "Mix Nature Sounds";
             }
             case RADIO: {
                 List<Reciters.Station> st = Reciters.stations(c);

@@ -378,7 +378,7 @@ public class MainActivity extends Activity {
         lp.setMarginEnd(endMargin);
         t.setLayoutParams(lp);
         t.setOnClickListener(v -> {
-            Runnable go = () -> { try { startActivity(a.launch()); } catch (RuntimeException ignored) { } };
+            Runnable go = () -> { try { startActivity(a.pkg.equals(getPackageName()) ? new Intent(this, SettingsActivity.class) : a.launch()); } catch (RuntimeException ignored) { } };
             if (Guard.isLocked(this, a.pkg)) Guard.ask(this, go); else go.run();
         });
         t.setLongClickable(true);

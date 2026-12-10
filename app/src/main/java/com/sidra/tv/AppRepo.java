@@ -46,7 +46,7 @@ final class AppRepo {
         List<App> out = new ArrayList<>();
         for (ResolveInfo ri : all) {
             String pkg = ri.activityInfo.packageName;
-            if (pkg.equals(c.getPackageName()) || hide.contains(pkg)) continue;
+            if (hide.contains(pkg)) continue;   // Sidra itself is listed too, so its icon shows with the others
             if (!seen.add(pkg)) continue;   // one entry for each app
             out.add(new App(pkg, ri.activityInfo.name, String.valueOf(ri.loadLabel(pm))));
         }
