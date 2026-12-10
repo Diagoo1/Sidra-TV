@@ -5,7 +5,7 @@
 # Sidra TV · سِدرة
 
 **A premium, light Arabic launcher for Android TV.**
-Prayer times, dhikr reminders, a screensaver, a phone remote and a calm gold-and-glass design. Every element can be switched off.
+Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds, a screensaver and a phone remote, in a calm glass design.
 
 [**العربية**](README.ar.md) · **English**
 
@@ -56,25 +56,45 @@ Prayer times, dhikr reminders, a screensaver, a phone remote and a calm gold-and
 - **Put it back as it was:** TV setup, **Undo**. Apps you turned off come back, animations return to normal and the arrows service is switched off. To remove the app, use Android's own Uninstall.
 - **Arrows inside other apps:** the phone page (control centre, phone button) drives Sidra's own screens by itself; inside other apps it needs the **Sidra** accessibility service, which TV setup switches on. It reads nothing and acts only on a key from your phone.
 
-## What you get
-
-| | | |
-|---|---|---|
-| <img src="docs/screenshots/home.jpg" alt="Home" width="100%"> | <img src="docs/screenshots/apps.jpg" alt="Apps" width="100%"> | <img src="docs/screenshots/settings.jpg" alt="Settings" width="100%"> |
-| **Home** | **All apps** | **Settings** |
+## A look inside
 
 | | |
 |---|---|
-| 🕌 **Prayer & adhkar** | Times for your city, the Madinah adhan, a reminder before it, iqama. Salawat and tasbeeh reminders as a light notch that drops from the top; silent or hidden while media plays. |
-| 🌙 **Screensaver** | Starts from the home after a time you choose, crossfading photos with nature, Quran or radio sound, and ends by itself. Never leaves the TV stuck on black. |
-| 📱 **Phone remote** | A page on your home network with a pairing code: arrows, OK, back, home. |
+| <img src="docs/screenshots/screensaver.jpg" alt="Screensaver" width="100%"> | <img src="docs/screenshots/control.jpg" alt="Control centre" width="100%"> |
+| **Screensaver**: a big clock, a verse, the next prayer and the next occasion | **Control centre**: Wi-Fi name, sound, calm sleep, screensaver and more |
+| <img src="docs/screenshots/gallery.jpg" alt="Backgrounds gallery" width="100%"> | <img src="docs/screenshots/relax.jpg" alt="Relaxing scenes" width="100%"> |
+| **Backgrounds**: a library you download from, your own photos, or a random mix | **Relax**: full-screen scenes with the sound you choose |
+| <img src="docs/screenshots/mixer.jpg" alt="Sound mixer" width="100%"> | <img src="docs/screenshots/sleep.jpg" alt="Calm sleep" width="100%"> |
+| **Sound mixer**: rain, thunder, waves, streams and more, up to five at once | **Calm sleep**: a timer that lowers the sound and dims the screen |
+
+## What's new
+- **Backgrounds gallery** in three tabs: photos, live wallpapers and relaxing scenes. Photos are downloaded only when you pick them.
+- **Your own photos:** send them from your phone, or pick them from the TV or a USB stick.
+- **Random mix**, changing every 1, 5, 15, 30 or 60 minutes.
+- **Live wallpaper:** a fireplace.
+- **Relaxing scenes** with their own sound, your mix, Quran radio, a reciter, nature sounds or silence.
+- **Sound mixer** and **calm sleep**.
+- **Weather** with icons and a week's forecast.
+- A tidier **control centre** that shows the Wi-Fi network's name, simpler profile icons and a centred screensaver.
+
+## What you get
+
+| | |
+|---|---|
+| 🕌 **Prayer & adhkar** | Times for your city, the Madinah adhan, a reminder before it, iqama. Morning and evening adhkar, and light salawat and tasbeeh reminders that stay out of the way while media plays. |
+| 🖼️ **Backgrounds** | Photo library, live wallpaper, your own photos, random mix. |
+| 🎧 **Relax and sleep** | Scenes, a sound mixer and a sleep timer. |
+| 🌙 **Screensaver** | Starts after a time you choose, with nature, Quran or radio sound, and ends by itself. |
+| ⛅ **Weather** | Now and the week ahead. |
+| 📱 **Phone remote** | A page on your home network with a pairing code: arrows, OK, back, home, and sending photos. |
 | 🔄 **In-app updates** | Settings, Developer, Update. |
 | 🧰 **TV setup** | Permissions, default home, arrows service, faster animations and turning unwanted apps off (reversible), all from the TV. |
-| 🪟 **Glass and light** | Gold-and-charcoal glass over photo backgrounds; no widgets; it updates only when something changes. |
 | 🧒 **Profiles and locks** | Profiles, parental control, locked and hidden apps. |
 | 🕐 **Clock and language** | 12 / 24-hour clock, Arabic and English. |
 
-<p align="center"><img src="docs/screenshots/dev.jpg" alt="Developer card" width="640"></p>
+> **Permissions you may be asked for:** *location*, only so Android lets Sidra show your Wi-Fi network's name; *photos*, only when you open the page that adds photos from the TV. Both are optional.
+
+<p align="center"><img src="docs/screenshots/apps.jpg" alt="All apps" width="420"> <img src="docs/screenshots/dev.jpg" alt="Developer card" width="420"></p>
 
 ## Build
 ```
