@@ -181,7 +181,7 @@ public class SettingsActivity extends Activity {
             acc.setColorFilter(f ? 0xFF6E6E73 : 0x8CFFFFFF);
             r.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(250).start();
             r.setZ(f ? px(6) : 0);
-            if (f) { boolean logo = iconRes == R.drawable.logo_card_ar || iconRes == R.drawable.logo_card_en; hero.setColorFilter(logo ? 0 : 0xE6FFFFFF); if (logo) hero.setColorFilter(null); FrameLayout.LayoutParams hp = (FrameLayout.LayoutParams) hero.getLayoutParams(); hp.width = px(logo ? 500 : 300); hp.height = px(logo ? 260 : 300); hero.setLayoutParams(hp); hero.setImageResource(iconRes); desc.setText(about); }
+            if (f) { boolean logo = iconRes == R.drawable.logo_card_ar || iconRes == R.drawable.logo_card_en; hero.setColorFilter(logo ? 0 : 0xE6FFFFFF); if (logo) hero.setColorFilter(null); FrameLayout.LayoutParams hp = (FrameLayout.LayoutParams) hero.getLayoutParams(); hp.width = px(logo ? 500 : 300); hp.height = px(logo ? 281 : 300); hero.setLayoutParams(hp); hero.setImageResource(iconRes); desc.setText(about); }
         });
         r.setOnClickListener(x -> click.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(72));

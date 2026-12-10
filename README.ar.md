@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/screenshots/logo.png" alt="سِدرة" width="140">
+<img src="docs/screenshots/banner.png" alt="Sidra TV" width="420">
 
 # سِدرة · Sidra TV
 
