@@ -71,6 +71,10 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 | <img src="docs/screenshots/mixer.jpg" alt="Sound mixer" width="100%"> | <img src="docs/screenshots/sleep.jpg" alt="Calm sleep" width="100%"> |
 | **Sound mixer**: rain, thunder, waves, streams and more, up to five at once | **Calm sleep**: a timer that lowers the sound and dims the screen |
 
+## What's new in 0.9.6
+- **A professional Mushaf look:** the Madinah print's lettering and decorated surah frames, with the surah, juz and hizb at the head of the page.
+- **Your choice:** on first opening the Mushaf you pick Professional (a 138 MB download, once; 210 MB of room) or Simple with nothing to download, and you can change it from the Mushaf's menu.
+
 ## What's new in 0.9.5
 - **The Mushaf** inside the launcher: pages laid out as the Madinah Mushaf, turning like a book, an index of surahs and juz, six paper themes and a bookmark.
 - **Ayah-by-ayah recitation** by six reciters, with repeat for memorising.

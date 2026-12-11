@@ -20,3 +20,4 @@
 - Quran text and page layout: Quranic Universal Library, https://qul.tarteel.ai (licence not yet confirmed; these files are not in this repository).
 - Recitation: AlQuran Cloud CDN, https://alquran.cloud, offered for personal and educational use; cached on the television, not stored in this repository.
 - Tafsir Al-Muyassar and Al-Mukhtasar: fetched on request from https://quranenc.com, shown unchanged with publisher and version number. Not stored in this repository.
+- The professional look (downloaded on request from the `mushaf-v1` release, not stored in the source): page fonts of the King Fahd Glorious Quran Printing Complex; glyph layout, surah frame and page-number ornament from the Wahy app (Tafsir Center).

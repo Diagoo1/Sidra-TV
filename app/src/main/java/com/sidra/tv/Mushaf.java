@@ -276,6 +276,8 @@ final class Mushaf {
         c.scale(u, u);
         OrnamentRenderer.paper(c, t, W, H, number % 2 == 1, u);
         OrnamentRenderer.frame(c, t, W, H);
+        // the print's own pages, once they have been downloaded
+        if (MushafPrint.draw(context, c, this, number, page, t)) return page;
 
         // above the text: the surah on one side, the juz on the other
         Paint head = new Paint(Paint.ANTI_ALIAS_FLAG);

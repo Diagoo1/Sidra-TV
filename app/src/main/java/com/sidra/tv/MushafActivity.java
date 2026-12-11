@@ -199,7 +199,13 @@ public class MushafActivity extends Activity {
         fetcher.execute(() -> Recitations.trim(app));
         // the Mushaf opens on its index; the keys are told once the book is open
         hint.setAlpha(0f);
-        openIndex(true);
+        String look = Prefs.get(this, "mushaf_style", "");
+        // asked on first opening, and again if a download was left unfinished
+        if (look.isEmpty() || (look.equals("print") && !MushafPrint.ready(this) && !MushafPrint.running())) openChooser(true);
+        else {
+            if (MushafPrint.running()) MushafPrint.watch(landed);
+            openIndex(true);
+        }
     }
 
     // ---------- the index ----------
@@ -242,6 +248,55 @@ public class MushafActivity extends Activity {
         book.arrive(right);
         save();
     }
+
+    // ---------- the look ----------
+
+    private MushafChooser chooser;
+
+    /** the two cards: on first opening, and again from the menu */
+    private void openChooser(final boolean first) {
+        if (chooser != null) return;
+        stopSound();
+        book.setVisibility(View.INVISIBLE);
+        chooser = new MushafChooser(this, u, new MushafChooser.Done() {
+            @Override public void open() {
+                closeChooser();
+                redraw();
+                // still on its way: the pages change when it lands
+                if (MushafPrint.running()) MushafPrint.watch(landed);
+                if (first) openIndex(true);
+            }
+
+            @Override public void leave() {
+                if (first) finish();
+                else closeChooser();
+            }
+        });
+        root.addView(chooser, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void closeChooser() {
+        if (chooser == null) return;
+        root.removeView(chooser);
+        chooser = null;
+        if (index == null) {
+            book.setVisibility(View.VISIBLE);
+            book.requestFocus();
+        }
+    }
+
+    private final MushafPrint.Progress landed = new MushafPrint.Progress() {
+        @Override public void at(int percent) { }
+        @Override public void done(String error) {
+            handler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (error == null) {
+                    redraw();
+                    say(ar ? "تم: المصحف الآن بالشكل الاحترافي" : "Done: the Mushaf now has the professional look");
+                } else say(ar ? "تعذّر التنزيل. أعد المحاولة من قائمة المصحف" : "The download failed. Try again from the menu");
+            });
+        }
+    };
 
     private int px(float v) { return Math.round(v * u); }
 
@@ -477,6 +532,11 @@ public class MushafActivity extends Activity {
         awake();
         int k = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (chooser != null) {
+            if (k != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e);
+            if (!down) chooser.back();
+            return true;
+        }
         if (menu.getVisibility() == View.VISIBLE) {
             if (k == KeyEvent.KEYCODE_BACK) {
                 if (!down) closeMenu();
@@ -851,6 +911,7 @@ public class MushafActivity extends Activity {
         head.setText(ar ? "المصادر والحقوق" : "Sources and rights");
         sheet.addView(head, new LinearLayout.LayoutParams(-1, -2));
         String[][] all = {
+                {ar ? "رسم مصحف المدينة" : "The Madinah print", (ar ? "خطوط مجمع الملك فهد لطباعة المصحف الشريف · البرواز من تطبيق وحي (مركز تفسير)" : "King Fahd Complex page fonts · frame art from the Wahy app (Tafsir Center)")},
                 {ar ? "خط المصحف" : "Mushaf font", "Digital Khatt · © 2020–2024 Amine Anane, © 2024 Tarteel Inc.\nSIL Open Font License 1.1"},
                 {ar ? "النص وتقسيم الصفحات" : "Text and page layout", (ar ? "مصحف المدينة، ٦٠٤ صفحات · من " : "The Madinah Mushaf, 604 pages · from ") + "Quranic Universal Library (qul.tarteel.ai)"},
                 {ar ? "التلاوة" : "Recitation", "AlQuran Cloud (alquran.cloud) · " + (ar ? "للاستخدام الشخصي والتعليمي" : "for personal and educational use")},
@@ -936,6 +997,8 @@ public class MushafActivity extends Activity {
                 closeMenu();
             });
         });
+        rows.add((ar ? "نوع المصحف: " : "Look: ") + (MushafPrint.worn(this) ? (ar ? "الاحترافي" : "Professional") : ar ? "العادي" : "Simple"));
+        does.add(() -> { closeMenu(); openChooser(false); });
         rows.add(ar ? "المصادر والحقوق" : "Sources and rights");
         does.add(this::credits);
         list(ar ? "المصحف الشريف" : "The Mushaf", rows, 0, i -> does.get(i).run());
