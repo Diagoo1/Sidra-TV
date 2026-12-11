@@ -120,8 +120,8 @@ Edit `VERSION` first (the version code comes from it). Releases are signed with 
 | `scripts/` | install scripts for Windows, macOS, Linux and Termux |
 | `docs/` | the website (GitHub Pages) and screenshots |
 
-## Credits
-See [NOTICE.md](NOTICE.md). The design follows APL Launcher (MIT); the in-TV setup idea follows UrTV.
+## Sources and credits
+Parts of Sidra come from open-source projects, and their rights belong to their authors. [View sources](NOTICE.md)
 
 ---
 Made with ♥ by **Tarek Sadek** · tarek.sadek44@gmail.com
