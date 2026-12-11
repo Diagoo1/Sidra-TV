@@ -20,6 +20,20 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 
 <p align="center"><img src="docs/screenshots/home.jpg" alt="Sidra home screen" width="860"></p>
 
+## Set up your TV in one press
+
+After installing the app: **Sidra → Settings → This TV → TV setup**
+
+<p align="center"><img src="docs/screenshots/setup-en.png" alt="Settings, then This TV, then TV setup, then Start setup" width="100%"></p>
+
+| Button | What it does |
+|---|---|
+| ✅ **Start setup** | Makes Sidra your home screen, grants its permissions and speeds the TV up |
+| 🧹 **Clean up apps** | You choose for each app: keep it, turn it off or remove it |
+| ↩️ **Undo** | Brings back the old home screen and the apps you turned off (removed apps stay removed) |
+
+> Turn on **USB debugging** before you start, and turn it off when you finish.
+
 ## Install: pick a way
 
 | Way | You need | Time |
@@ -34,7 +48,7 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 1. **Turn on debugging:** Settings, Device preferences, About, press OK on **Build** seven times, then Developer options, turn on **USB debugging**.
 2. **Install the app.** Put the **Downloader** app on the TV, open it and type the code **`2675484`** (or the link below), then Go and Install (allow Downloader to install apps if it asks):
    `https://github.com/Diagoo1/Sidra-TV/releases/latest/download/Sidra.apk`
-3. **Open Sidra, then Settings, then «TV setup»** and press **Start setup**. The TV asks «Allow USB debugging?»: choose **Always allow**. Sidra then grants its own permissions, switches on the arrows service, makes itself the home screen and speeds the animations up. The key it used is deleted when it finishes.
+3. **Open Sidra, then Settings, then This TV, then «TV setup»** and press **Start setup**. The TV asks «Allow USB debugging?»: choose **Always allow**. Sidra then grants its own permissions, switches on the arrows service, makes itself the home screen and speeds the animations up. The key it used is deleted when it finishes.
 4. When you are done, turn USB debugging off.
 
 ### ② From an Android phone
