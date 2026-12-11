@@ -1,6 +1,7 @@
 # Credits
 - Where the project started: cleanyourtv (MIT, Copyright (c) 2026 Gathin), https://github.com/Gathin23/cleanyourtv. The idea of cleaning up the TV, the list of apps that are safe to turn off (chosen from its TV lists) and some wallpapers (CC0).
 - Design and measures follow APL Launcher (MIT, Copyright (c) 2026 Knikt / Gero Corp.), https://github.com/Knikt/APL-Launcher. Code here is written natively for Android TV.
+- The idea of setting the television up from the television itself follows UrTV, https://github.com/tshi-dev/UrTV.
 - Fonts: Cairo (OFL), KFGQPC Uthmanic Hafs.
 - Icons: Google Material Design Icons (Apache 2.0), https://github.com/google/material-design-icons
 
