@@ -45,6 +45,10 @@ final class AppIcons {
 
     private static Bitmap make(Context c, String pkg, String label, int w, int h) {
         PackageManager pm = c.getPackageManager();
+        if (Addons.is(pkg)) {
+            Addons.Addon a = Addons.of(pkg);
+            return a == null ? null : Addons.tile(c, a, w, h);
+        }
         try {
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(out);

@@ -34,6 +34,18 @@ final class Reciters {
         return out;
     }
 
+    /** if the saved reciter is no longer in the list, Al-Afasy takes the place */
+    static void replaceRemoved(Context c) {
+        String saved = Prefs.get(c, "reciter_server", "");
+        if (saved.isEmpty()) return;
+        List<Reciter> all = load(c);
+        for (Reciter r : all) if (r.server.equals(saved)) return;
+        for (Reciter r : all) if (r.id.equals("afasy")) {
+            Prefs.put(c, "reciter_server", r.server);
+            Prefs.put(c, "reciter_name", r.name);
+        }
+    }
+
     static final class Station { String name, url; }
 
     /** the radio stations kept in the app (live streams); a station with an «alt» that is not HLS uses it, as the platform player cannot play HLS */

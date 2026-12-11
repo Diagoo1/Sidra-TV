@@ -24,6 +24,8 @@ final class Recitations {
 
     /** number is the ayah counted through the whole Quran, 1 to 6236. Never on the main thread */
     static File get(Context c, String edition, int bitrate, int number) throws IOException {
+        File mine = kept(c, edition, number);   // brought to stay: never trimmed away
+        if (mine.length() > 0) return mine;
         File dir = new File(c.getCacheDir(), "recite/" + edition);
         File file = new File(dir, number + ".mp3");
         if (file.length() > 0) {
@@ -51,6 +53,24 @@ final class Recitations {
         } finally {
             half.delete();
             h.disconnect();
+        }
+    }
+
+    static File kept(Context c, String edition, int number) { return new File(c.getFilesDir(), "recite_kept/" + edition + "/" + number + ".mp3"); }
+
+    /** fetches one ayah to stay on the television. Never on the main thread */
+    static void keep(Context c, String edition, int bitrate, int number) throws IOException {
+        File stay = kept(c, edition, number);
+        if (stay.length() > 0) return;
+        File got = get(c, edition, bitrate, number);
+        File dir = stay.getParentFile();
+        if (!dir.isDirectory() && !dir.mkdirs() || dir.getUsableSpace() < 200L << 20) throw new IOException("no room");
+        File half = new File(stay.getPath() + ".part");
+        try {
+            java.nio.file.Files.copy(got.toPath(), half.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            if (!half.renameTo(stay)) throw new IOException("not kept");
+        } finally {
+            half.delete();
         }
     }
 

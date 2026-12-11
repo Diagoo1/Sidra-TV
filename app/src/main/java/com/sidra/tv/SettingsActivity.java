@@ -307,6 +307,7 @@ public class SettingsActivity extends Activity {
             } else if (section == 6) {
                 final String waits = Updater.waiting(this);
                 row(R.drawable.ic_refresh, ar ? "التحديثات" : "Updates", waits == null ? BuildConfig.VERSION_NAME : (ar ? "● جديد " : "● New ") + waits.replace("v", ""), ar ? "ابحث عن إصدار جديد وثبّته" : "Look for a new version and install it", true, false, () -> go(UPDATES));
+                row(R.drawable.ic_refresh, ar ? "المساحة والتنظيف" : "Storage and cleanup", "", ar ? "شوف إيه واخد المساحة، وامسح المؤقت والمنزّلات والتطبيقات اللي مش محتاجها" : "See what takes the room; remove temporary files, downloads and apps you do not need", true, false, () -> asManager(() -> startActivity(new Intent(this, StorageActivity.class))));
                 row(R.drawable.ic_download, ar ? "النسخ الاحتياطي" : "Backup", Backup.saved(this).exists() ? when(Backup.saved(this)) : "", ar ? "احفظ كل إعداداتك واسترجعها، أو انقلها إلى تلفزيون آخر" : "Save all your settings and bring them back, or move them to another TV", true, false, () -> asManager(() -> go(BACKUP)));
                 row(R.drawable.ic_h_gear2, ar ? "إعداد تلفزيوني" : "TV setup", "", ar ? "يجهّز سِدرة من التلفزيون نفسه: الصلاحيات، الأسهم، الشاشة الرئيسية، التسريع، وتنظيف التطبيقات" : "Sets Sidra up from the TV itself: permissions, arrows, home screen, speed-up and cleaning up apps", true, false, () -> startActivity(new Intent(this, SetupActivity.class)));
                 row(R.drawable.ic_h_home, ar ? "الشاشة الرئيسية الافتراضية" : "Default Home", isDefaultHome() ? (ar ? "سِدرة" : "Sidra") : (ar ? "ليست سِدرة" : "Not Sidra"), ar ? "اجعل سِدرة هي الشاشة التي يفتحها زر الرئيسية" : "Make Sidra the screen the Home button opens", false, false, () -> makeDefaultHome());
@@ -632,14 +633,17 @@ public class SettingsActivity extends Activity {
                 String[] nm = new String[ms.length];
                 int cu = 0;
                 for (int i = 0; i < ms.length; i++) { nm[i] = SaverSound.modeName(this, ms[i]); if (ms[i].equals(SaverSound.mode(this))) cu = i; }
-                pick(sl, nm, cu, i -> Prefs.put(this, "saver_sound", ms[i]));
+                pick(sl, nm, cu, i -> {
+                    Prefs.put(this, "saver_sound", ms[i]);
+                    if (ms[i].equals(SaverSound.RECITER)) startActivity(new Intent(this, QuranLibActivity.class).putExtra("saver", true));
+                });
             });
             String m = SaverSound.mode(this);
             if (m.equals(SaverSound.RADIO)) {
                 String cur = Prefs.get(this, "saver_station", "");
                 row(R.drawable.ic_h_globe2, ar ? "المحطة" : "Station", cur.isEmpty() ? (ar ? "الأولى" : "First") : cur, ar ? "اختر الإذاعة" : "Choose the station", true, false, () -> go(SAVERST));
             } else if (m.equals(SaverSound.RECITER)) {
-                row(R.drawable.ic_h_person2, ar ? "القارئ" : "Reciter", Prefs.get(this, "reciter_name", "").isEmpty() ? (ar ? "اختر من صفحة التلاوة" : "Pick on the Recitation page") : Prefs.get(this, "reciter_name", ""), ar ? "القارئ والسورة من صفحة التلاوة. تكمل السور بعدها" : "The reciter and surah come from the Recitation page; it carries on through the surahs", true, false, () -> go(QURAN));
+                row(R.drawable.ic_h_person2, ar ? "القارئ" : "Reciter", QuranLib.saverName(this).isEmpty() ? (ar ? "اختر من مكتبة القرآن" : "Pick in the Quran library") : QuranLib.saverName(this), ar ? "قارئ شاشة التوقف يظل ثابتاً حتى لو سمعت غيره" : "The saver keeps this reciter even when you listen to another", true, false, () -> startActivity(new Intent(this, QuranLibActivity.class).putExtra("saver", true)));
             }
         } else if (page.equals(SAVERST)) {
             title.setText(ar ? "المحطة" : "Station");
@@ -786,6 +790,34 @@ public class SettingsActivity extends Activity {
                     try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); } catch (RuntimeException ignored) { }
                 });
             }
+            final String styleLabel = ar ? "شكل التنبيه عند الأذان" : "At the adhan";
+            final String[] styles = ar ? new String[] {"إشعار أعلى الشاشة", "شاشة كاملة"} : new String[] {"A banner at the top", "The whole screen"};
+            row(R.drawable.ic_image, styleLabel, styles[PrayerAlarm.fullScreen(this) ? 1 : 0], ar ? "الشاشة الكاملة: مسجد في الخلفية والأذان كاملاً، وتوقف ما يعمل حتى تغلقها" : "The whole screen: a mosque behind and the full adhan; it pauses what is playing until you close it", true, false, () -> {
+                pick(styleLabel, styles, PrayerAlarm.fullScreen(this) ? 1 : 0, i -> Prefs.put(this, "alert_style", i == 1 ? "full" : "banner"));
+            });
+            final String preLabel = ar ? "تذكير قبل الأذان" : "Reminder before the adhan";
+            final int[] pres = {0, 5, 10, 15, 20};
+            final String[] preNames = new String[pres.length];
+            int preNow = 0;
+            for (int i = 0; i < pres.length; i++) {
+                preNames[i] = pres[i] == 0 ? (ar ? "متوقف" : "Off") : L.digits(this, ar ? "قبلها بـ " + pres[i] + " دقيقة" : pres[i] + " min before");
+                if (pres[i] == PrayerAlarm.preMinutes(this)) preNow = i;
+            }
+            final int preAt = preNow;
+            row(R.drawable.ic_clock, preLabel, preNames[preAt], ar ? "إشعار بصوت التذكير قبل دخول الوقت" : "A banner with the reminder sound before the time", true, false, () -> {
+                pick(preLabel, preNames, preAt, i -> { Prefs.put(this, "alert_pre", String.valueOf(pres[i])); PrayerAlarm.schedule(this); });
+            });
+            final String iqLabel = ar ? "تذكير الإقامة" : "Iqama reminder";
+            row(R.drawable.ic_clock, iqLabel, PrayerAlarm.iqamaAlert(this) ? on : off, ar ? "إشعار بصوت التذكير عند وقت الإقامة" : "A banner with the reminder sound when the iqama is due", false, false, () -> {
+                Prefs.put(this, "alert_iqama", PrayerAlarm.iqamaAlert(this) ? "0" : "1");
+                PrayerAlarm.schedule(this);
+                render(iqLabel);
+            });
+            final String rvLabel = ar ? "صوت التذكير" : "Reminder sound";
+            final String[] reminders = ar ? new String[] {"حي على الصلاة · محمد جازي", "التذكير القصير"} : new String[] {"Muhammad Jazi", "The short call"};
+            row(R.drawable.ic_volume, rvLabel, reminders[PrayerAlarm.jazi(this) ? 0 : 1], ar ? "يستخدم قبل الأذان وعند الإقامة، وللأذان القصير" : "Used before the adhan, at the iqama, and for the short adhan", true, false, () -> {
+                pick(rvLabel, reminders, PrayerAlarm.jazi(this) ? 0 : 1, i -> Prefs.put(this, "reminder_voice", i == 0 ? "jazi" : "short"));
+            });
             final String secLabel = ar ? "مدة الظهور" : "Show for";
             row(R.drawable.ic_h_layout, secLabel, L.digits(this, PrayerAlarm.seconds(this) + (ar ? " ثانية" : " s")), ar ? "كم ثانية يبقى الإشعار على الشاشة، وعليه شريط يعدّ الوقت" : "How long the banner stays, with a bar counting it down", true, false, () -> {
                 final int[] opts = {5, 10, 15, 20, 30, 45, 60};

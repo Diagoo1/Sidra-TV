@@ -75,6 +75,7 @@ public class GalleryActivity extends Activity {
         ar = L.ar(this);
         u = getResources().getDisplayMetrics().widthPixels / 1920f;
         FrameLayout root = new FrameLayout(this);
+        tab = getIntent().getIntExtra("tab", tab);
         root.setLayoutDirection(L.dir(this));
         SettingsLook.background(this, root);
         LinearLayout column = new LinearLayout(this);
@@ -96,6 +97,8 @@ public class GalleryActivity extends Activity {
         tl.gravity = Gravity.CENTER_HORIZONTAL;
         tl.bottomMargin = px(14);
         column.addView(tabs, tl);
+        final LinearLayout chosen = tabs;
+        chosen.post(() -> { if (tab > 0 && tab < chosen.getChildCount()) chosen.getChildAt(tab).requestFocus(); });   // opened on one tab: the focus starts there
         scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setVerticalFadingEdgeEnabled(true);
@@ -325,7 +328,7 @@ public class GalleryActivity extends Activity {
         LinearLayout line = chips(modes, names, () -> Prefs.get(this, "scene_sound", "scene"), m -> {
             Prefs.put(this, "scene_sound", m);
             if (m.equals(SaverSound.MIX) && MixPlayer.saved(this).isEmpty()) startActivity(new Intent(this, MixerActivity.class));   // nothing mixed yet
-            else if (m.equals(SaverSound.RECITER) && Prefs.get(this, "reciter_server", "").isEmpty()) startActivity(new Intent(this, SettingsActivity.class).putExtra("page", "quran"));
+            else if (m.equals(SaverSound.RECITER)) startActivity(new Intent(this, QuranLibActivity.class).putExtra("saver", true));
         }, 22);
         TextView label = text(t("الصوت", "Sound"), 22, 0x9EFFFFFF, Fonts.medium(this));
         label.setPadding(px(10), 0, px(10), 0);

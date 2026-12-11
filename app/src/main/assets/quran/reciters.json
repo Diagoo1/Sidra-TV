@@ -120,13 +120,6 @@
    "surahs": 114
   },
   {
-   "id": "duraiwiz",
-   "name": "عمر الدريويز",
-   "en": "Omar Al-Duraiwiz",
-   "server": "https://cdn.mp3quran.net/audio/omar-duraiwiz/r1/",
-   "surahs": 114
-  },
-  {
    "id": "hanirifai",
    "name": "هاني الرفاعي",
    "en": "Hani Al-Rifai",
@@ -148,27 +141,6 @@
    "surahs": 114
   },
   {
-   "id": "khamiri",
-   "name": "فؤاد الخامري",
-   "en": "Fouad Al-Khamiri",
-   "server": "https://cdn.mp3quran.net/audio/fouad-khamiri/r1/",
-   "surahs": 114
-  },
-  {
-   "id": "ghailan",
-   "name": "عبدالبديع غيلان",
-   "en": "Abdulbadi Ghailan",
-   "server": "https://cdn.mp3quran.net/audio/abdulbadi-ghailan/r1/",
-   "surahs": 114
-  },
-  {
-   "id": "hazmi",
-   "name": "عبدالكريم الحازمي",
-   "en": "Abdulkareem Al-Hazmi",
-   "server": "https://cdn.mp3quran.net/audio/abdulkareem-hazmi/r1/",
-   "surahs": 114
-  },
-  {
    "id": "qahtani",
    "name": "خالد القحطاني",
    "en": "Khalid Al-Qahtani",
@@ -180,13 +152,6 @@
    "name": "خالد الجليل",
    "en": "Khalid Al-Jaleel",
    "server": "https://cdn.mp3quran.net/audio/khalid-jalil/r1/",
-   "surahs": 114
-  },
-  {
-   "id": "deeban",
-   "name": "أحمد ديبان",
-   "en": "Ahmad Deeban",
-   "server": "https://cdn.mp3quran.net/audio/ahmad-deeban/r1/",
    "surahs": 114
   },
   {
@@ -204,13 +169,6 @@
    "surahs": 114
   },
   {
-   "id": "faqih",
-   "name": "محمد الفقيه",
-   "en": "Muhammad Al-Faqih",
-   "server": "https://cdn.mp3quran.net/audio/muhammad-faqih/r1/",
-   "surahs": 114
-  },
-  {
    "id": "daghistani",
    "name": "زكي داغستاني",
    "en": "Zaki Daghistani",
@@ -225,31 +183,10 @@
    "surahs": 114
   },
   {
-   "id": "oosi",
-   "name": "عبدالرحمن العوسي",
-   "en": "Abdulrahman Al-Oosi",
-   "server": "https://cdn.mp3quran.net/audio/abdulrahman-oosi/r1/",
-   "surahs": 114
-  },
-  {
-   "id": "kandari",
-   "name": "عبدالله الكندري",
-   "en": "Abdullah Al-Kandari",
-   "server": "https://cdn.mp3quran.net/audio/abdullah-kandari/r1/",
-   "surahs": 114
-  },
-  {
    "id": "zahrani",
    "name": "عبدالعزيز الزهراني",
    "en": "Abdulaziz Al-Zahrani",
    "server": "https://cdn.mp3quran.net/audio/abdulaziz-zahrani/r1/",
-   "surahs": 114
-  },
-  {
-   "id": "sahood",
-   "name": "صالح الصاهود",
-   "en": "Saleh Al-Sahood",
-   "server": "https://cdn.mp3quran.net/audio/saleh-sahood/r1/",
    "surahs": 114
   },
   {
@@ -260,24 +197,10 @@
    "surahs": 114
   },
   {
-   "id": "shouei",
-   "name": "يوسف الشويعي",
-   "en": "Yousef Al-Shoaey",
-   "server": "https://cdn.mp3quran.net/audio/yousef-shoaey/r1/",
-   "surahs": 114
-  },
-  {
    "id": "salama",
    "name": "ياسر سلامة",
    "en": "Yasser Salama",
    "server": "https://cdn.mp3quran.net/audio/yasser-salama/r1/",
-   "surahs": 114
-  },
-  {
-   "id": "yamani",
-   "name": "وديع اليمني",
-   "en": "Wadee Al-Yamani",
-   "server": "https://cdn.mp3quran.net/audio/wadee-yamani/r1/",
    "surahs": 114
   },
   {
@@ -292,6 +215,90 @@
    "name": "محمد أيوب",
    "en": "Muhammad Ayyub",
    "server": "https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "raadkurdi",
+   "name": "رعد محمد الكردي",
+   "en": "Raad Al-Kurdi",
+   "server": "https://cdn.mp3quran.net/audio/raad-kurdi/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "luhaidan",
+   "name": "محمد اللحيدان",
+   "en": "Muhammad Al-Luhaidan",
+   "server": "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "qatami",
+   "name": "ناصر القطامي",
+   "en": "Nasser Al-Qatami",
+   "server": "https://cdn.mp3quran.net/audio/nasser-qatami/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "abkar",
+   "name": "إدريس أبكر",
+   "en": "Idrees Abkar",
+   "server": "https://cdn.mp3quran.net/audio/idrees-abkar/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "mustafaismail",
+   "name": "مصطفى إسماعيل",
+   "en": "Mustafa Ismail",
+   "server": "https://cdn.mp3quran.net/audio/mustafa-ismail/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "banna",
+   "name": "محمود علي البنا",
+   "en": "Mahmoud Al-Banna",
+   "server": "https://cdn.mp3quran.net/audio/mahmoud-banna/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "tablawi",
+   "name": "محمد الطبلاوي",
+   "en": "Muhammad Al-Tablawi",
+   "server": "https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "naina",
+   "name": "أحمد نعينع",
+   "en": "Ahmad Naina",
+   "server": "https://cdn.mp3quran.net/audio/ahmad-naina/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "shatri",
+   "name": "أبو بكر الشاطري",
+   "en": "Abu Bakr Al-Shatri",
+   "server": "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "budair",
+   "name": "صلاح البدير",
+   "en": "Salah Al-Budair",
+   "server": "https://cdn.mp3quran.net/audio/salah-budair/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "juhani",
+   "name": "عبدالله عواد الجهني",
+   "en": "Abdullah Al-Juhani",
+   "server": "https://cdn.mp3quran.net/audio/abdullah-juhani/r1/",
+   "surahs": 114
+  },
+  {
+   "id": "sayegh",
+   "name": "توفيق الصايغ",
+   "en": "Tawfeeq Al-Sayegh",
+   "server": "https://cdn.mp3quran.net/audio/tawfeeq-sayegh/r1/",
    "surahs": 114
   }
  ]

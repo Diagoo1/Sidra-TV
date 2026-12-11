@@ -44,8 +44,18 @@ public class PrayerBanner extends Service {
     public int onStartCommand(Intent i, int flags, int id) {
         startAsForeground();
         int prayer = i == null ? 0 : i.getIntExtra("prayer", 0);
-        if (!Settings.canDrawOverlays(this) || (PrayerAlarm.hideOverMedia(this) && Streamer.otherAudioPlaying(this))) { stopSelf(); return START_NOT_STICKY; }
-        show(prayer);
+        int kind = i == null ? PrayerAlarm.ADHAN : i.getIntExtra("kind", PrayerAlarm.ADHAN);
+        if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY; }
+        // the whole screen was asked for: it comes over whatever plays (allowed because we may draw over apps)
+        if (kind == PrayerAlarm.ADHAN && prayer < 5 && PrayerAlarm.fullScreen(this)) {
+            try {
+                startActivity(new Intent(this, AdhanScreen.class).putExtra("prayer", prayer).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                stopSelf();
+                return START_NOT_STICKY;
+            } catch (RuntimeException ignored) { }   // a set that refuses: the banner
+        }
+        if (PrayerAlarm.hideOverMedia(this) && Streamer.otherAudioPlaying(this)) { stopSelf(); return START_NOT_STICKY; }
+        show(prayer, kind);
         return START_NOT_STICKY;
     }
 
@@ -56,13 +66,14 @@ public class PrayerBanner extends Service {
         if (Build.VERSION.SDK_INT >= 34) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(7, n);
     }
 
-    private void show(final int prayer) {
+    private void show(final int prayer, final int kind) {
         final Context c = L.wrap(this);
         final boolean ar = L.ar(c);
         final float u = getResources().getDisplayMetrics().widthPixels / 1920f;
         final int secs = PrayerAlarm.seconds(this);
         final boolean suhoor = prayer == 5, fri = Modes.friday(this), ram = Modes.ramadan(this);
-        final long iqamaAt = System.currentTimeMillis() + (suhoor ? PrayerAlarm.SUHOOR_MIN : PrayerAlarm.iqamaMinutes(prayer)) * 60_000L;
+        // what the banner counts down to: the iqama, or (before the adhan) the adhan itself
+        final long iqamaAt = System.currentTimeMillis() + (suhoor ? PrayerAlarm.SUHOOR_MIN : kind == PrayerAlarm.BEFORE ? PrayerAlarm.preMinutes(this) : PrayerAlarm.iqamaMinutes(prayer)) * 60_000L;
 
         FrameLayout box = new FrameLayout(c);
         box.setLayoutDirection(L.dir(c));
@@ -93,6 +104,8 @@ public class PrayerBanner extends Service {
         else if (prayer == 3 && ram) head = ar ? "حان الآن المغرب. أفطر هنيئاً" : "Maghrib. Time to break the fast";
         else if (prayer == 0 && ram) head = ar ? "حان الآن الفجر. بدأ الإمساك" : "Fajr. The fast has begun";
         else head = ar ? "حان الآن وقت صلاة " + PrayerAlarm.AR[prayer] : "It is time for " + PrayerAlarm.EN[prayer] + " prayer";
+        if (kind == PrayerAlarm.BEFORE) head = ar ? "اقترب وقت صلاة " + PrayerAlarm.AR[prayer] : PrayerAlarm.EN[prayer] + " prayer is near";
+        else if (kind == PrayerAlarm.IQAMA) head = ar ? "حان وقت إقامة صلاة " + PrayerAlarm.AR[prayer] : "Iqama for " + PrayerAlarm.EN[prayer];
         title.setText(head);
         final TextView sub = tv(c, 26 * u, Glass.GOLD, Fonts.medium(c));
         col.addView(title);
@@ -129,18 +142,20 @@ public class PrayerBanner extends Service {
             @Override public void run() {
                 long left = Math.max(0, (iqamaAt - System.currentTimeMillis()) / 1000);
                 String t = L.digits(c, (left / 60) + (ar ? " د و " : " min ") + (left % 60) + (ar ? " ث" : " s"));
-                sub.setText(suhoor ? (ar ? "المتبقي على الفجر " : "Fajr in ") + t : (ar ? "المتبقي على الإقامة " : "Iqama in ") + t);
+                sub.setText(kind == PrayerAlarm.IQAMA ? (ar ? "حي على الصلاة" : "Come to prayer")
+                        : kind == PrayerAlarm.BEFORE ? (ar ? "المتبقي على الأذان " : "Adhan in ") + t
+                        : suhoor ? (ar ? "المتبقي على الفجر " : "Fajr in ") + t : (ar ? "المتبقي على الإقامة " : "Iqama in ") + t);
                 h.postDelayed(this, 1000);
             }
         };
         tick.run();
 
         int mode = PrayerAlarm.soundMode(this);
-        if (mode == 1) playTone();
-        else if (mode == 2 && prayer == 5) playTone();
-        else if (mode == 2 && !Streamer.otherAudioPlaying(this)) {
+        boolean reminder = kind != PrayerAlarm.ADHAN;   // a reminder has its own recording, unless sounds are off
+        if (!reminder && (mode == 1 || mode == 2 && prayer == 5)) playTone();
+        else if (mode != 0 && (reminder || mode == 2) && !Streamer.otherAudioPlaying(this)) {
             adhanPlaying = true;
-            streamer.playRaw(this, PrayerAlarm.adhanRes(this, prayer), failed -> { adhanPlaying = false; if (bannerGone) stopSelf(); });
+            streamer.playRaw(this, reminder ? PrayerAlarm.reminderRes(this) : PrayerAlarm.adhanRes(this, prayer), failed -> { adhanPlaying = false; if (bannerGone) stopSelf(); });
         }
         h.postDelayed(() -> {
             if (view != null) view.animate().alpha(0f).translationY(-60 * u).setDuration(300).withEndAction(() -> {

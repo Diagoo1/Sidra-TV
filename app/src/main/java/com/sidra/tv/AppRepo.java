@@ -23,6 +23,9 @@ final class AppRepo {
         App(String pkg, String cls, String label) { this.pkg = pkg; this.cls = cls; this.label = label; }
 
         Intent launch() {
+            if (Addons.is(pkg)) {   // one of Sidra's own pages; cls holds the add-on's id
+                return Addons.open(cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
             return new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(pkg, cls))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         }
@@ -51,6 +54,9 @@ final class AppRepo {
             if (!seen.add(pkg)) continue;   // one entry for each app
             out.add(new App(pkg, ri.activityInfo.name, String.valueOf(ri.loadLabel(pm))));
         }
+        // the add-ons that are on, and the page that turns them on, stand among the apps
+        for (Addons.Addon a : Addons.ALL) if (Addons.on(c, a) && !hide.contains(Addons.pkg(a))) out.add(new App(Addons.pkg(a), a.id, a.name(c)));
+        if (!hide.contains(Addons.pkg(Addons.STORE))) out.add(new App(Addons.pkg(Addons.STORE), Addons.STORE.id, Addons.STORE.name(c)));
         final Collator col = Collator.getInstance(new Locale(L.lang(c)));
         // the order the person arranged comes first; whatever they never moved follows by name
         final List<String> mine = java.util.Arrays.asList(Prefs.get(c, "order", "").split(","));

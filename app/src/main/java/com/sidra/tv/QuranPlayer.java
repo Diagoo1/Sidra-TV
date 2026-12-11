@@ -26,7 +26,7 @@ public class QuranPlayer extends Service {
 
     @Override public IBinder onBind(Intent i) { return null; }
 
-    static void start(Context c, int surah) { c.startForegroundService(new Intent(c, QuranPlayer.class).putExtra("surah", surah)); }
+    static void start(Context c, int surah) { IbtihalPlayer.stop(c); c.startForegroundService(new Intent(c, QuranPlayer.class).putExtra("surah", surah)); }
     /** what is playing now, for the chip on the home and the screensaver */
     static String label(Context c) {
         if (playing == -1) return station;
@@ -70,7 +70,7 @@ public class QuranPlayer extends Service {
         playing = surah;
         announce(this);
         Prefs.put(this, "surah", String.valueOf(surah));
-        s.play(Reciters.url(server, surah), failed -> { if (failed) stopSelf(); else play(surah + 1); });
+        s.play(OfflineQuran.source(this, server, surah), failed -> { if (failed) stopSelf(); else play(surah + 1); });
     }
 
     @Override

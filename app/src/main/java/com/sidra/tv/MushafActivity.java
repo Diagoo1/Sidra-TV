@@ -36,7 +36,7 @@ import java.util.Map;
  * The Mushaf, open like a book: two pages, a leaf that bends as it turns about the spine. Or one page, enlarged,
  * that moves with the reader down it.
  * Left arrow is the next page and right the one before, as in an Arabic book. Up and down walk through the ayat,
- * OK recites from the chosen one (and pauses), holding OK opens the menu, Back leaves and remembers the place.
+ * OK shows what can be done with the chosen one (and pauses a recitation), holding OK opens the menu, Back leaves and remembers the place.
  * Nothing of it is in memory until it is opened, and all of it goes when it is left.
  */
 public class MushafActivity extends Activity {
@@ -48,9 +48,16 @@ public class MushafActivity extends Activity {
             {"ar.alafasy", "مشاري العفاسي", "Al-Afasy", "128"},
             {"ar.abdurrahmaansudais", "عبد الرحمن السديس", "As-Sudais", "192"},
             {"ar.mahermuaiqly", "ماهر المعيقلي", "Al-Muaiqly", "128"},
+            {"ar.saoodshuraym", "سعود الشريم", "Ash-Shuraym", "64"},
+            {"ar.shaatree", "أبو بكر الشاطري", "Ash-Shatri", "128"},
+            {"ar.hudhaify", "علي الحذيفي", "Al-Hudhaify", "128"},
+            {"ar.ahmedajamy", "أحمد العجمي", "Al-Ajamy", "128"},
+            {"ar.muhammadayyoub", "محمد أيوب", "Muhammad Ayyub", "128"},
+            {"ar.muhammadjibreel", "محمد جبريل", "Muhammad Jibreel", "128"},
+            {"ar.husarymujawwad", "الحصري (المجوّد)", "Al-Husary (Mujawwad)", "128"},
     };
     /** the reciters as the narrow bar at the side calls them */
-    private static final String[] SHORT = {"الحصري", "المنشاوي", "عبد الباسط", "العفاسي", "السديس", "المعيقلي"};
+    private static final String[] SHORT = {"الحصري", "المنشاوي", "عبد الباسط", "العفاسي", "السديس", "المعيقلي", "الشريم", "الشاطري", "الحذيفي", "العجمي", "محمد أيوب", "جبريل", "الحصري المجوّد"};
     private static final int[] REPEATS = {1, 3, 5, 10};
     private static final int[] SLEEPS = {0, 15, 30, 60};
 
@@ -186,6 +193,18 @@ public class MushafActivity extends Activity {
         FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(px(600), -1, ar ? Gravity.LEFT : Gravity.RIGHT);
         ml.setMargins(px(24), px(24), px(24), px(24));
         root.addView(meaning, ml);
+        GlassCard beside = new GlassCard(this, px(65));
+        beside.photo = false;
+        beside.tintColor = SettingsLook.GLASS;
+        options = new AyahBar(this, beside, u);
+        options.add(R.drawable.ic_np_play, ar ? "استماع" : "Listen", () -> { closeOptions(); toggle(); });
+        options.add(R.drawable.ic_q_repeat, ar ? "تكرار" : "Repeat", () -> { closeOptions(); repeatAyah(); });
+        options.add(R.drawable.ic_book, ar ? "التفسير" : "Tafsir", () -> { closeOptions(); openTafsir(); });
+        options.add(R.drawable.ic_q_words, ar ? "المعاني" : "Words", () -> { closeOptions(); openWords(); });
+        options.add(R.drawable.ic_q_mark, ar ? "علامة" : "Bookmark", () -> { closeOptions(); bookmark(); });
+        FrameLayout.LayoutParams ol = new FrameLayout.LayoutParams(px(130), -2, Gravity.CENTER_VERTICAL | (ar ? Gravity.LEFT : Gravity.RIGHT));
+        ol.leftMargin = ol.rightMargin = px(12);
+        root.addView(options.view, ol);
         int marked = number("mushaf_mark", 0, 1001, 114006);
         markPage = marked == 0 ? 0 : mushaf.pageOf(marked);
         menu = new FrameLayout(this);
@@ -330,7 +349,7 @@ public class MushafActivity extends Activity {
         handler.postDelayed(hideHint, 4000);
     }
 
-    private String keys() { return ar ? "◄ التالية    ► السابقة    ▲▼ الآيات    OK تلاوة    OK مطولاً: القائمة" : "◄ Next    ► Back    ▲▼ Ayah    OK Recite    Hold OK: Menu"; }
+    private String keys() { return ar ? "◄ التالية    ► السابقة    ▲▼ الآيات    OK خيارات الآية    OK مطولاً: القائمة" : "◄ Next    ► Back    ▲▼ Ayah    OK Ayah options    Hold OK: Menu"; }
 
     private TextView barButton(String text, Runnable does) {
         final TextView b = new TextView(this);
@@ -419,13 +438,66 @@ public class MushafActivity extends Activity {
         }
     };
 
+    // ---------- the chosen ayah ----------
+
+    private AyahBar options;
+
+    private void openOptions() {
+        if (book.turning()) return;
+        List<Integer> all = open();
+        if (!lit || !all.contains(chosen)) chosen = all.get(0);
+        lit = true;
+        book.follow(false);
+        handler.removeCallbacks(hideHint);
+        hideHint.run();
+        options.show(mushaf.names[chosen / 1000], d((ar ? "آية " : "Ayah ") + chosen % 1000));
+    }
+
+    private void closeOptions() {
+        if (!options.shown()) return;
+        options.hide();
+        book.requestFocus();
+    }
+
+    /** asks how many times, then recites from the chosen ayah, each one that often */
+    private void repeatAyah() {
+        List<String> all = ar ? java.util.Arrays.asList("مرة واحدة", "٣ مرات", "٥ مرات", "١٠ مرات") : java.util.Arrays.asList("Once", "3 times", "5 times", "10 times");
+        int at = 1;
+        for (int i = 1; i < REPEATS.length; i++) if (REPEATS[i] == repeat) at = i;
+        list(ar ? "كرّر كل آية" : "Repeat each ayah", all, at, i -> {
+            repeat = REPEATS[i];
+            closeMenu();
+            stopSound();
+            toggle();
+        });
+    }
+
+    private void bookmark() {
+        int key = lit ? chosen : open().get(0);
+        Prefs.put(this, "mushaf_mark", String.valueOf(key));
+        markPage = mushaf.pageOf(key);
+        book.invalidate();
+        say(d((ar ? "العلامة على: " : "Bookmarked: ") + mushaf.names[key / 1000] + " " + key % 1000));
+    }
+
     // ---------- the tafsir ----------
 
     private String heading(int key) { return d((ar ? "سورة " : "") + mushaf.names[key / 1000] + (ar ? "  ·  آية " : "  ·  ") + key % 1000); }
 
-    /** the book draws back to one side and the meaning of the chosen ayah stands beside it */
     private void openTafsir() {
         if (explaining) return;
+        meaning.tafsir();
+        explain();
+    }
+
+    private void openWords() {
+        if (explaining) return;
+        meaning.words();
+        explain();
+    }
+
+    /** the book draws back to one side and the meaning of the chosen ayah stands beside it */
+    private void explain() {
         List<Integer> all = open();
         if (!lit || !all.contains(chosen)) chosen = all.get(0);
         lit = true;
@@ -581,6 +653,16 @@ public class MushafActivity extends Activity {
             else return super.dispatchKeyEvent(e);
             return true;
         }
+        if (options.shown()) {
+            if (k == KeyEvent.KEYCODE_BACK) { if (!down) closeOptions(); }
+            // the strip stands upright: up and down move along it, sideways goes back to the page
+            else if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN) { if (down) options.move(k == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1); }
+            else if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) { if (!down) closeOptions(); }
+            else if (k == KeyEvent.KEYCODE_MENU) { if (!down) { closeOptions(); openMenu(); } }
+            else if (k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) { if (!down) { closeOptions(); toggle(); } }
+            else return super.dispatchKeyEvent(e);
+            return true;
+        }
         boolean inBar = recite.hasFocus();
         if (k == KeyEvent.KEYCODE_BACK) {
             // from the bar, Back returns to the page; from the page, Back closes the book
@@ -603,7 +685,8 @@ public class MushafActivity extends Activity {
                 else if (!held && (e.isLongPress() || e.getEventTime() - e.getDownTime() > 500)) { held = true; openMenu(); }
             } else if (!held) {
                 if (inBar) getCurrentFocus().performClick();
-                else toggle();
+                else if (playing) toggle();
+                else openOptions();
             }
             return true;
         }
@@ -917,6 +1000,7 @@ public class MushafActivity extends Activity {
                 {ar ? "التلاوة" : "Recitation", "AlQuran Cloud (alquran.cloud) · " + (ar ? "للاستخدام الشخصي والتعليمي" : "for personal and educational use")},
                 {ar ? "التفسير الميسر" : "Al-Muyassar tafsir", Tafsir.PUBLISHERS[0] + " · QuranEnc.com"},
                 {ar ? "المختصر في التفسير" : "Al-Mukhtasar tafsir", Tafsir.PUBLISHERS[1] + " · QuranEnc.com"},
+                {ar ? "معاني الكلمات" : "Word meanings", Tafsir.PUBLISHERS[Tafsir.WORDS] + " · QuranEnc.com"},
         };
         for (String[] one : all) {
             TextView name = barLine(Fonts.bold(this), 24, 0xFFFFFFFF), who = barLine(Fonts.medium(this), 20, 0xC8FFFFFF);
@@ -937,6 +1021,8 @@ public class MushafActivity extends Activity {
         final List<Runnable> does = new ArrayList<>();
         rows.add(ar ? "تفسير الآية" : "Tafsir of the ayah");
         does.add(() -> { closeMenu(); openTafsir(); });
+        rows.add(ar ? "معاني الكلمات" : "Word meanings");
+        does.add(() -> { closeMenu(); openWords(); });
         rows.add(ar ? "الفهرس" : "Index");
         does.add(() -> { closeMenu(); openIndex(false); });
         rows.add((ar ? "القارئ: " : "Reciter: ") + reciterName());
@@ -949,14 +1035,7 @@ public class MushafActivity extends Activity {
             list(ar ? "التكرار للحفظ" : "Repeat", all, at, i -> { repeat = REPEATS[i]; times = 0; closeMenu(); });
         });
         rows.add(ar ? "ضع علامة هنا" : "Put the bookmark here");
-        does.add(() -> {
-            int key = lit ? chosen : open().get(0);
-            Prefs.put(this, "mushaf_mark", String.valueOf(key));
-            markPage = mushaf.pageOf(key);
-            book.invalidate();
-            closeMenu();
-            say(d((ar ? "العلامة على: " : "Bookmarked: ") + mushaf.names[key / 1000] + " " + key % 1000));
-        });
+        does.add(() -> { closeMenu(); bookmark(); });
         final int mark = number("mushaf_mark", 0, 1001, 114006);
         if (mark != 0) {
             rows.add(d((ar ? "اذهب إلى العلامة: " : "Go to bookmark: ") + mushaf.names[mark / 1000] + " " + mark % 1000));
@@ -1011,9 +1090,9 @@ public class MushafActivity extends Activity {
         private static final float LARGE = 1.62f;
         private static final int TOP = (1080 - Mushaf.H) / 2;
         /** the open book is drawn a little smaller than the screen, to leave room for its curve */
-        private static final float FIT = 0.975f, PW = Mushaf.W * FIT, PH = Mushaf.H * FIT, PT = (1080 - PH) / 2;
+        private static final float FIT = 0.97f, PW = Mushaf.W * FIT, PH = Mushaf.H * FIT, PT = (1080 - PH) / 2;
         /** the resting page is a mesh of this many columns; the turning leaf of STRIPS by BANDS */
-        private static final int COLS = 40, STRIPS = 24, BANDS = 10;
+        private static final int COLS = 96, STRIPS = 24, BANDS = 10;
         /** how far the eye is from the page, for the leaf's perspective */
         private static final float EYE = 5200;
 
@@ -1024,11 +1103,14 @@ public class MushafActivity extends Activity {
         private final android.graphics.Path path = new android.graphics.Path();
         /** the two resting pages' shapes, left then right: worked out once */
         private final float[][] rest = new float[2][(COLS + 1) * 4];
-        /** the leaves under each page, seen along its lower edge */
-        private final android.graphics.Path[] under = new android.graphics.Path[2];
-        private Bitmap strip;
-        private int stripTheme = -1;
-        private static final float STRIP_TOP = PT + PH - 16, STRIP_HEIGHT = 48;
+        /** the leaves lying under each open page: a picture of the side of the stack and one of its foot, left then right */
+        private final Bitmap[] flank = new Bitmap[2], foot = new Bitmap[2];
+        private final int[] stacked = {-1, -1};
+        /** how far apart two leaves show at the side, the most leaves one side can show, and the strip under the pages */
+        private static final float LEAF = 2.7f, FOOT_TOP = PT + PH - 24, FOOT_HEIGHT = 1080 - FOOT_TOP;
+        private static final int LEAVES = 18;
+        /** the pages' upper and lower edges, traced smoothly: a picture bent over a mesh is left with steps along them */
+        private final android.graphics.Path[] lips = new android.graphics.Path[2];
         private final float[] rim = new float[BANDS * 4];
         private final Matrix stretch = new Matrix();
         private final android.graphics.Shader fade = new android.graphics.LinearGradient(0, 0, 1, 0, 0xFF000000, 0, android.graphics.Shader.TileMode.CLAMP);
@@ -1052,17 +1134,13 @@ public class MushafActivity extends Activity {
                     rest[side][(COLS + 1 + j) * 2] = (x0 + x) * u;
                     rest[side][(COLS + 1 + j) * 2 + 1] = (PT + PH + bow(s)) * u;
                 }
-                android.graphics.Path leaves = new android.graphics.Path();
-                for (int j = 0; j <= COLS; j++) {
-                    float x = PW * j / COLS, y = PT + PH - 1 + bow(onRight ? x : PW - x);
-                    if (j == 0) leaves.moveTo((x0 + x) * u, y * u); else leaves.lineTo((x0 + x) * u, y * u);
-                }
-                for (int j = COLS; j >= 0; j--) {
-                    float x = PW * j / COLS, y = PT + PH + 10 + bow(onRight ? x : PW - x);
-                    leaves.lineTo((x0 + x) * u, y * u);
-                }
-                leaves.close();
-                under[side] = leaves;
+                android.graphics.Path lip = new android.graphics.Path();
+                for (int edge = 0; edge < 2; edge++)
+                    for (int j = 0; j <= COLS; j++) {
+                        int at = (edge * (COLS + 1) + j) * 2;
+                        if (j == 0) lip.moveTo(rest[side][at], rest[side][at + 1]); else lip.lineTo(rest[side][at], rest[side][at + 1]);
+                    }
+                lips[side] = lip;
             }
         }
 
@@ -1418,11 +1496,13 @@ public class MushafActivity extends Activity {
             int side = onRight ? 1 : 0;
             if (n < 1 || waiting(n)) {
                 c.drawBitmapMesh(picture(n), COLS, 1, rest[side], 0, null, 0, paint);
+                smooth(c, side);
                 return;
             }
             Mushaf.Page p = page(n);
             c.drawBitmapMesh(p.picture, COLS, 1, rest[side], 0, null, 0, paint);
-            if (n == markPage) ribbon(c, onRight, 960, 28, 1f);
+            smooth(c, side);
+            if (n == markPage) ribbon(c, onRight, 960, PT + 7, 1f);
             if (!lit) return;
             readyMark();
             mark.setPathEffect(round);
@@ -1457,62 +1537,193 @@ public class MushafActivity extends Activity {
             mark.setColor(look.highlight);
         }
 
-        /** the cover showing around the pages: only the rim is painted, since the pages hide the rest */
+        /** a fine soft line along a page's upper and lower edges, which rounds off the steps */
+        private void smooth(Canvas c, int side) {
+            MushafThemeEngine.Theme look = MushafThemeEngine.ALL[theme];
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeJoin(Paint.Join.ROUND);
+            line.setStrokeWidth(2.2f * u);
+            line.setColor(look.light ? 0x66E6D9B8 : 0x66000000 | (look.paper & 0xFFFFFF));
+            c.drawPath(lips[side], line);
+            line.setStrokeWidth(1.1f * u);
+            line.setColor(look.light ? 0xB0CDBB8E : 0x80000000 | (look.gold & 0xFFFFFF));
+            c.drawPath(lips[side], line);
+        }
+
+        /** how many leaves show on a side: the right-hand one holds what has been read, so they pass across as you go */
+        private int leaves(int side, int page) {
+            float read = Math.max(0, Math.min(1, (float) page / Mushaf.PAGES));
+            return 2 + Math.round((LEAVES - 2) * (side == 1 ? read : 1 - read));
+        }
+
+        private android.graphics.Shader leather, brass;
+        private int leatherOf = -1;
+        private final android.graphics.Path corner = new android.graphics.Path();
+
+        private static int mix(int a, int b, float k) {
+            int r = (int) (((a >> 16) & 255) * (1 - k) + ((b >> 16) & 255) * k);
+            int g = (int) (((a >> 8) & 255) * (1 - k) + ((b >> 8) & 255) * k);
+            int l = (int) ((a & 255) * (1 - k) + (b & 255) * k);
+            return 0xFF000000 | r << 16 | g << 8 | l;
+        }
+
+        /**
+         * The binding showing around the pages, made as a Mushaf is bound: two leather boards with their thickness
+         * showing underneath, the rounded back standing out between them with its striped headbands, a gilt rule, and a
+         * gilt guard on each corner. On each side a board reaches just past that side's leaves.
+         */
         private void binding(Canvas c, float left, float right_, float topTo, float bottomFrom) {
             MushafThemeEngine.Theme look = MushafThemeEngine.ALL[theme];
-            float l = (left - 18) * u, r = (right_ + 18) * u, h = 1080 * u;
-            paint.setColor(look.cover);
-            c.drawRect(l, 0, left * u, h, paint);
-            c.drawRect(right_ * u, 0, r, h, paint);
-            c.drawRect(left * u, 0, right_ * u, topTo * u, paint);
-            c.drawRect(left * u, bottomFrom * u, right_ * u, h, paint);
-            paint.setColor(0x80000000 | (look.gold & 0xFFFFFF));
-            float thick = Math.max(1f, 1.3f * u);
-            c.drawRect(l + 5 * u, 0, l + 5 * u + thick, h, paint);
-            c.drawRect(r - 5 * u - thick, 0, r - 5 * u, h, paint);
+            if (leatherOf != theme) {
+                leatherOf = theme;
+                leather = new android.graphics.LinearGradient(0, 0, 0, 1080 * u,
+                        new int[] {mix(look.cover, 0xFFFFFFFF, 0.16f), look.cover, look.cover, mix(look.cover, 0xFF000000, 0.28f)},
+                        new float[] {0f, 0.08f, 0.9f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+                brass = new android.graphics.LinearGradient(0, 0, 46 * u, 46 * u,
+                        new int[] {mix(look.gold, 0xFFFFFFFF, 0.55f), look.gold, mix(look.gold, 0xFF000000, 0.3f), mix(look.gold, 0xFFFFFFFF, 0.25f)},
+                        null, android.graphics.Shader.TileMode.MIRROR);
+            }
+            float thickL = single ? 3 : leaves(0, arriving ? target : to) * LEAF;
+            float thickR = single ? 3 : leaves(1, arriving ? target : to) * LEAF;
+            float l = (left - thickL - 26) * u, r = (right_ + thickR + 26) * u;
+            float top = (single ? 0 : 3) * u, bottom = (single ? 1080 : 1072) * u;
+            c.save();
+            c.clipOutRect((left + 2) * u, topTo * u, (right_ - 2) * u, bottomFrom * u);   // the pages hide this part
+            line.setStyle(Paint.Style.FILL);
+            // a soft shadow, deeper below, so the book rests on something
+            for (int i = 5; i >= 1; i--) {
+                line.setColor(0x16000000);
+                box.set(l - i * 3 * u, top + i * u, r + i * 3 * u, bottom + (4 + i * 2) * u);
+                c.drawRoundRect(box, (24 + i * 3) * u, (24 + i * 3) * u, line);
+            }
+            // the thickness of the boards
+            line.setColor(mix(look.cover, 0xFF000000, 0.55f));
+            box.set(l, top + 8 * u, r, bottom + 7 * u);
+            c.drawRoundRect(box, 22 * u, 22 * u, line);
+            line.setColor(0xFFFFFFFF);
+            line.setShader(leather);
+            box.set(l, top, r, bottom);
+            c.drawRoundRect(box, 22 * u, 22 * u, line);
+            if (!single) {
+                // the back of the book, standing a little proud of the boards
+                box.set((960 - 46) * u, top - 5 * u, (960 + 46) * u, bottom + 8 * u);
+                c.drawRoundRect(box, 24 * u, 24 * u, line);
+            }
+            line.setShader(null);
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeWidth(2 * u);
+            line.setColor(0x38FFFFFF);   // light on the turned edge of the board
+            box.set(l + u, top + u, r - u, bottom - u);
+            c.drawRoundRect(box, 21 * u, 21 * u, line);
+            line.setStrokeWidth(Math.max(1f, 1.6f * u));
+            line.setColor(0xC0000000 | (look.gold & 0xFFFFFF));
+            box.inset(8 * u, 8 * u);
+            c.drawRoundRect(box, 13 * u, 13 * u, line);
+            line.setStrokeWidth(Math.max(1f, u));
+            line.setColor(0x60000000 | (look.gold & 0xFFFFFF));
+            box.inset(4 * u, 4 * u);
+            c.drawRoundRect(box, 9 * u, 9 * u, line);
+            line.setStyle(Paint.Style.FILL);
+            if (!single) {
+                // the creases where each board hinges on the back
+                for (int side = -1; side <= 1; side += 2) {
+                    float x = (960 + side * 48) * u;
+                    line.setColor(0x66000000);
+                    c.drawRect(x - 1.5f * u, top, x + 1.5f * u, bottom, line);
+                    line.setColor(0x30FFFFFF);
+                    c.drawRect(x + 1.5f * u, top, x + 3 * u, bottom, line);
+                }
+                // headbands: the little striped cord at the head and the tail of the back
+                for (float y : new float[] {PT - 7, PT + PH + 17}) {
+                    for (int i = 0; i < 10; i++) {
+                        line.setColor(i % 2 == 0 ? 0xFF8E2F2F : 0xFFE8D6A4);
+                        box.set((960 - 35 + i * 7) * u, y * u, (960 - 29 + i * 7) * u, (y + 9) * u);
+                        c.drawRoundRect(box, 3 * u, 3 * u, line);
+                    }
+                }
+                // a gilt guard on each corner
+                for (int i = 0; i < 4; i++) {
+                    c.save();
+                    c.translate(i % 2 == 0 ? l : r, i < 2 ? top : bottom);
+                    c.scale(i % 2 == 0 ? 1 : -1, i < 2 ? 1 : -1);
+                    corner.rewind();
+                    corner.moveTo(0, 22 * u);
+                    corner.quadTo(0, 0, 22 * u, 0);
+                    corner.lineTo(68 * u, 0);
+                    corner.quadTo(34 * u, 10 * u, 25 * u, 25 * u);
+                    corner.quadTo(10 * u, 34 * u, 0, 68 * u);
+                    corner.close();
+                    line.setColor(0xFFFFFFFF);
+                    line.setShader(brass);
+                    c.drawPath(corner, line);
+                    line.setShader(null);
+                    line.setColor(mix(look.gold, 0xFF000000, 0.35f));
+                    c.drawCircle(15 * u, 15 * u, 3.2f * u, line);
+                    c.restore();
+                }
+            }
+            c.restore();
             paint.setColor(0xFF000000);
         }
 
         /**
-         * The leaves under the open pages: a band along each lower edge, and at the sides a stack as thick as the part of
-         * the book that lies there, so it moves from one hand to the other as the reading goes on.
+         * The leaves under the open pages, each one showing a little past the one above it, along the side and the foot,
+         * following the curve of the page. Their pictures are made again only when the count on a side changes.
          */
         private void thickness(Canvas c, int page) {
-            MushafThemeEngine.Theme look = MushafThemeEngine.ALL[theme];
-            int paper = look.light ? look.edge : 0xFF000000 | ((look.paper & 0xFEFEFE) >> 1) + 0x101010;
-            int rule = look.light ? 0x667A6436 : 0x40000000 | (look.gold & 0xFFFFFF);
-            if (strip == null || stripTheme != theme) {
-                stripTheme = theme;
-                strip = Bitmap.createBitmap(Math.round(2 * PW * u) + 4, Math.round(STRIP_HEIGHT * u), Bitmap.Config.ARGB_8888);
-                Canvas s = new Canvas(strip);
-                s.translate(2 - (960 - PW) * u, -STRIP_TOP * u);
-                for (int side = 0; side < 2; side++) {
-                    line.setStyle(Paint.Style.FILL);
-                    line.setColor(paper);
-                    s.drawPath(under[side], line);
-                    line.setStyle(Paint.Style.STROKE);
-                    line.setStrokeWidth(Math.max(1f, u));
-                    line.setColor(rule);
-                    s.drawPath(under[side], line);
-                    // one more leaf's edge inside the band
-                    s.save();
-                    s.translate(0, -5 * u);
-                    s.drawPath(under[side], line);
-                    s.restore();
-                }
-            }
-            c.drawBitmap(strip, (960 - PW) * u - 2, STRIP_TOP * u, paint);
             for (int side = 0; side < 2; side++) {
-                // the right-hand stack holds what has been read
-                float read = (float) page / Mushaf.PAGES, share = side == 1 ? read : 1 - read;
-                float wide = 3 + 9 * share, edge = side == 1 ? 960 + PW : 960 - PW, out = side == 1 ? 1 : -1;
-                float top = (PT + bow(PW) + 3) * u, bottom = (PT + PH + bow(PW) + 7) * u;
-                line.setStyle(Paint.Style.FILL);
-                line.setColor(paper);
-                c.drawRect(Math.min(edge, edge + out * wide) * u, top, Math.max(edge, edge + out * wide) * u, bottom, line);
-                line.setColor(rule);
-                for (float at = 2.6f; at <= wide; at += 2.6f) c.drawRect((edge + out * at) * u, top, (edge + out * at) * u + Math.max(1f, 0.8f * u), bottom, line);
+                int n = leaves(side, page), key = n * 100 + theme;
+                float out = side == 1 ? 1 : -1;
+                float wide = LEAVES * LEAF + 12;
+                float flankX = side == 1 ? 960 + PW - 4 : 960 - PW + 4 - wide;
+                float footX = side == 1 ? 960 : 960 - PW - wide + 4;
+                if (stacked[side] != key) {
+                    stacked[side] = key;
+                    if (flank[side] == null) {
+                        flank[side] = Bitmap.createBitmap(Math.round(wide * u), Math.round(1080 * u), Bitmap.Config.ARGB_8888);
+                        foot[side] = Bitmap.createBitmap(Math.round((PW + wide - 4) * u), Math.round(FOOT_HEIGHT * u), Bitmap.Config.ARGB_8888);
+                    }
+                    flank[side].eraseColor(0);
+                    foot[side].eraseColor(0);
+                    Canvas a = new Canvas(flank[side]);
+                    a.translate(-flankX * u, 0);
+                    pile(a, out, n);
+                    Canvas b = new Canvas(foot[side]);
+                    b.translate(-footX * u, -FOOT_TOP * u);
+                    pile(b, out, n);
+                }
+                c.drawBitmap(foot[side], footX * u, FOOT_TOP * u, paint);
+                c.drawBitmap(flank[side], flankX * u, 0, paint);
             }
+        }
+
+        /** n leaves, the lowest first, on the side that 'out' points to */
+        private void pile(Canvas c, float out, int n) {
+            MushafThemeEngine.Theme look = MushafThemeEngine.ALL[theme];
+            int plain = 0xFF000000 | ((look.paper & 0xFEFEFE) >> 1) + 0x101010;
+            for (int i = n; i >= 1; i--) {
+                float more = i * LEAF, down = 2 + i * 0.75f, in = i * 0.35f;
+                path.rewind();
+                for (int j = 0; j <= COLS; j++) {
+                    float s = PW * j / COLS, x = 960 + out * s * (PW + more) / PW, y = PT + bow(s) + in + 1;
+                    if (j == 0) path.moveTo(x * u, y * u); else path.lineTo(x * u, y * u);
+                }
+                for (int j = COLS; j >= 0; j--) {
+                    float s = PW * j / COLS, x = 960 + out * s * (PW + more) / PW, y = PT + PH + bow(s) + down;
+                    path.lineTo(x * u, y * u);
+                }
+                path.close();
+                line.setStyle(Paint.Style.FILL);
+                // leaves are never quite alike, and the deeper ones sit in more shade
+                int tone = (i % 2 == 0 ? 0 : 9) + (i % 5 == 0 ? 7 : 0) + i;
+                line.setColor(look.light ? 0xFF000000 | (246 - tone) << 16 | (238 - tone) << 8 | (216 - tone * 4 / 3) : plain);
+                c.drawPath(path, line);
+                line.setStyle(Paint.Style.STROKE);
+                line.setStrokeWidth(Math.max(1f, 0.9f * u));
+                line.setColor(look.light ? 0x8A8A7040 : 0x50000000 | (look.gold & 0xFFFFFF));
+                c.drawPath(path, line);
+            }
+            path.rewind();
         }
 
         /** the fold down the middle */
@@ -1544,7 +1755,7 @@ public class MushafActivity extends Activity {
 
         /** the screen column just inside the binding's left (-1) or right (1) side */
         int edge(int way) {
-            float half = (single ? Mushaf.W * LARGE / 2 : PW) + 15;
+            float half = single ? Mushaf.W * LARGE / 2 - 8 : 0;   // the open book stops short of the screen's top and foot
             return Math.round((960 + way * half) * u);
         }
 

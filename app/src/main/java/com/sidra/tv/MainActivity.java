@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         PrayerAlarm.schedule(this);   // one cheap alarm call; a no-op when the reminder is off
         super.onCreate(b);
+        Reciters.replaceRemoved(this);
         build();
     }
 
@@ -625,7 +626,7 @@ public class MainActivity extends Activity {
                 else lock.run();
             });
         }
-        menuRow(box, dlg, R.drawable.ic_h_info2, ar ? "معلومات التطبيق" : "App details", () -> showInfo(app, trusted));
+        if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_info2, ar ? "معلومات التطبيق" : "App details", () -> showInfo(app, trusted));
         menuRow(box, dlg, R.drawable.ic_h_hide, ar ? "إخفاء من القائمة" : "Hide from the list", () -> guarded(trusted, () -> {
             java.util.Set<String> h = Prefs.hidden(this);
             h.add(app.pkg);

@@ -17,16 +17,18 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * The two short tafsirs, from QuranEnc.com. Nothing of them is inside the app: a surah is fetched the first time it is
+ * The two short tafsirs and the meanings of the difficult words (As-Siraj), from QuranEnc.com. Nothing of them is inside the app: a surah is fetched the first time it is
  * asked for and kept on the television. Their terms: not a letter changed, publisher, source and version number shown,
  * and new versions followed, which is why a kept surah is checked again after a week.
  */
 final class Tafsir {
     private Tafsir() { }
 
-    static final String[] KEYS = {"arabic_moyassar", "arabic_mokhtasar"};
-    static final String[] NAMES = {"التفسير الميسر", "المختصر في التفسير"};
-    static final String[] PUBLISHERS = {"مجمع الملك فهد لطباعة المصحف الشريف", "مركز تفسير للدراسات القرآنية"};
+    static final String[] KEYS = {"arabic_moyassar", "arabic_mokhtasar", "arabic_seraj"};
+    /** the last of them: word by word, and silent on an ayah with nothing difficult in it */
+    static final int WORDS = 2;
+    static final String[] NAMES = {"التفسير الميسر", "المختصر في التفسير", "معاني الكلمات"};
+    static final String[] PUBLISHERS = {"مجمع الملك فهد لطباعة المصحف الشريف", "مركز تفسير للدراسات القرآنية", "السراج في بيان غريب القرآن، د. محمد الخضيري"};
     private static final String API = "https://quranenc.com/api/v1/";
     private static final long WEEK = 7L * 24 * 60 * 60 * 1000;
 

@@ -7,6 +7,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -64,6 +65,17 @@ final class OrnamentRenderer {
         c.drawRect(0, 0, w, 20, p);
         p.setShader(new LinearGradient(0, h, 0, h - 20, alpha(t.edge, 150), clear, Shader.TileMode.CLAMP));
         c.drawRect(0, h - 20, w, h, p);
+
+        if (t.light) {
+            // thick paper under a lamp: brightest where it swells, warming toward its edges
+            p.setShader(new RadialGradient(w * (right ? 0.46f : 0.54f), h * 0.42f, h * 0.72f,
+                    new int[] {0x30FFFFFF, 0x0CFFFFFF, 0x00A88A4C, 0x1CA88A4C}, new float[] {0f, 0.45f, 0.7f, 1f}, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            // and a thread of light just inside the free edge, where the sheet turns
+            float free = right ? w : 0, back = right ? -1 : 1;
+            p.setShader(new LinearGradient(free + back * 6, 0, free + back * 24, 0, new int[] {0x00FFFFFF, 0x55FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+            c.drawRect(right ? w - 24 : 6, 0, right ? w - 6 : 24, h, p);
+        }
 
         c.save();
         c.scale(1 / u, 1 / u);

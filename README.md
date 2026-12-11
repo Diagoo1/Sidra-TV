@@ -84,6 +84,21 @@ After installing the app: **Sidra → Settings → This TV → TV setup**
 | **Backgrounds**: a library you download from, your own photos, or a random mix | **Relax**: full-screen scenes with the sound you choose |
 | <img src="docs/screenshots/mixer.jpg" alt="Sound mixer" width="100%"> | <img src="docs/screenshots/sleep.jpg" alt="Calm sleep" width="100%"> |
 | **Sound mixer**: rain, thunder, waves, streams and more, up to five at once | **Calm sleep**: a timer that lowers the sound and dims the screen |
+| <img src="docs/screenshots/addons.jpg" alt="Add-ons" width="100%"> | <img src="docs/screenshots/quran-library.jpg" alt="Quran library" width="100%"> |
+| **Add-ons**: add only what you want to the home screen | **Quran library**: reciters with their pictures, whole or rare recordings |
+| <img src="docs/screenshots/quran-player.jpg" alt="Player" width="100%"> | <img src="docs/screenshots/storage.jpg" alt="Space and cleanup" width="100%"> |
+| **Player**: a picture, a seek line, next and repeat | **Space and cleanup**: where the room went, and a safe clean-up |
+| <img src="docs/screenshots/husn.jpg" alt="Adhkar" width="100%"> | <img src="docs/screenshots/ramadan.jpg" alt="Ramadan" width="100%"> |
+| **Adhkar and hadith**: morning, evening and the hadith of the day | **Ramadan**: the days left and the imsak and iftar table |
+| <img src="docs/screenshots/kids.jpg" alt="Kids" width="100%"> | <img src="docs/screenshots/offline-quran.jpg" alt="Quran offline" width="100%"> |
+| **Kids' memorising**: hear the verse, then repeat it | **Quran offline**: download a surah once, hear it anywhere |
+
+## What's new in 0.10.0
+- **Add-ons:** a page to add or remove what you want on the home screen: Ramadan, adhan voices, live wallpapers, adhkar and hadith, voiced adhkar, Quran offline, kids' memorising, Ibtihalat, the Quran library and Space and cleanup.
+- **Quran library:** 48 reciters with their pictures, whole Mushafs or rare recordings, a player with a seek line, playlists, and downloads you can delete. Any reciter can be the screensaver's sound.
+- **Ibtihalat:** six munshids with their recordings, to play or download.
+- **Space and cleanup:** see where the room went, clear temporary files in one press, and remove Sidra downloads, old installers or apps.
+- **Ramadan, adhan voices, adhkar and hadith, kids' memorising, Quran offline** as add-ons you switch on.
 
 ## What's new in 0.9.6
 - **A professional Mushaf look:** the Madinah print's lettering and decorated surah frames, with the surah, juz and hizb at the head of the page.

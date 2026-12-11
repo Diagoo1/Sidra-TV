@@ -35,10 +35,21 @@ final class PrayerAlarm {
     static final String[] VOICES_AR = {"المدينة المنورة", "الحرم المكي", "مصر", "المسجد الأقصى", "عُمان"};
     static final String[] VOICES_EN = {"Madinah", "Makkah", "Egypt", "Al-Aqsa", "Oman"};
     static int voice(Context c) { try { return Math.max(0, Math.min(4, Integer.parseInt(Prefs.get(c, "adhan_voice", "0")))); } catch (NumberFormatException e) { return 0; } }
+    /** at the adhan: the whole screen, instead of the banner at its top */
+    static boolean fullScreen(Context c) { return Prefs.get(c, "alert_style", "banner").equals("full"); }
+    /** a reminder this many minutes before the adhan; 0 = none */
+    static int preMinutes(Context c) { try { return Integer.parseInt(Prefs.get(c, "alert_pre", "0")); } catch (NumberFormatException e) { return 0; } }
+    /** a second reminder when the iqama is due */
+    static boolean iqamaAlert(Context c) { return Prefs.get(c, "alert_iqama", "0").equals("1"); }
+    /** what an alarm is for */
+    static final int ADHAN = 0, BEFORE = 1, IQAMA = 2;
+    /** the two reminder recordings: Muhammad Jazi's «حي على الصلاة», and the short call */
+    static boolean jazi(Context c) { return Prefs.get(c, "reminder_voice", "jazi").equals("jazi"); }
+    static int reminderRes(Context c) { return jazi(c) ? R.raw.reminder_jazi : R.raw.adhan_madinah_short; }
     /** the full adhan, or the short one: the reminder recording (about 20 seconds) */
     static boolean shortAdhan(Context c) { return Prefs.get(c, "adhan_len", "full").equals("short"); }
     static int adhanRes(Context c, int prayer) {
-        if (shortAdhan(c)) return R.raw.adhan_madinah_short;
+        if (shortAdhan(c)) return reminderRes(c);
         boolean fajr = prayer == 0;
         switch (voice(c)) {
             case 2: return fajr ? R.raw.adhan_egypt_fajr : R.raw.adhan_egypt;
@@ -53,8 +64,8 @@ final class PrayerAlarm {
     /** minutes from the adhan to the iqama, as the home's banner uses */
     static int iqamaMinutes(int i) { return i == 3 ? 10 : 20; }
 
-    private static PendingIntent intent(Context c, int prayer, long at) {
-        Intent i = new Intent(c, PrayerReceiver.class).setAction("com.sidra.tv.PRAYER").putExtra("prayer", prayer).putExtra("at", at);
+    private static PendingIntent intent(Context c, int prayer, long at, int kind) {
+        Intent i = new Intent(c, PrayerReceiver.class).setAction("com.sidra.tv.PRAYER").putExtra("prayer", prayer).putExtra("at", at).putExtra("kind", kind);
         return PendingIntent.getBroadcast(c, 77, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -62,13 +73,13 @@ final class PrayerAlarm {
     static void schedule(Context c) {
         Context app = c.getApplicationContext();
         AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
-        am.cancel(intent(app, 0, 0));
+        am.cancel(intent(app, 0, 0, ADHAN));
         if (!enabled(app)) return;
         ZoneId zone = ZoneId.of(Place.city(app).zone);
         ZonedDateTime now = ZonedDateTime.now(zone);
         LocalDate day = now.toLocalDate();
         long best = Long.MAX_VALUE;
-        int bestK = -1;
+        int bestK = -1, bestKind = ADHAN;
         for (int add = 0; add < 3; add++) {
             LocalDate d = day.plusDays(add);
             double[] t = Place.times(app, d);
@@ -77,13 +88,18 @@ final class PrayerAlarm {
                 double h;
                 if (k == 5) { if (!Modes.ramadan(app, d) || !Modes.suhoorAlert(app) || !prayerOn(app, 0)) continue; h = t[SLOTS[0]] - SUHOOR_MIN / 60.0; }
                 else { if (!prayerOn(app, k)) continue; h = t[SLOTS[k]]; }
-                long at = base + Math.round(h * 3600_000.0);
-                if (at > System.currentTimeMillis() + 1000 && at < best) { best = at; bestK = k; }
+                long adhan = base + Math.round(h * 3600_000.0);
+                for (int kind = ADHAN; kind <= IQAMA; kind++) {
+                    if (kind != ADHAN && k == 5) continue;
+                    if (kind == BEFORE && preMinutes(app) == 0 || kind == IQAMA && !iqamaAlert(app)) continue;
+                    long at = adhan + (kind == BEFORE ? -preMinutes(app) : kind == IQAMA ? iqamaMinutes(k) : 0) * 60_000L;
+                    if (at > System.currentTimeMillis() + 1000 && at < best) { best = at; bestK = k; bestKind = kind; }
+                }
             }
             if (bestK >= 0) break;
         }
         if (bestK < 0) return;
-        PendingIntent pi = intent(app, bestK, best);
+        PendingIntent pi = intent(app, bestK, best, bestKind);
         try {
             if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi);
             else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi);

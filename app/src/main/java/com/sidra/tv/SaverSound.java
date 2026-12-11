@@ -33,6 +33,8 @@ final class SaverSound {
     String start(final Context c) {
         if (SleepActivity.slept) return null;   // someone fell asleep: stay quiet
         if (QuranPlayer.playing != 0) return QuranPlayer.label(c);   // already playing from settings: leave it
+        Ibtihal.Track now = IbtihalPlayer.current();
+        if (IbtihalPlayer.active() && !IbtihalPlayer.paused && now != null) return now.sheikhName + " · " + now.title;   // from a library
         return play(c, mode(c));
     }
 
@@ -59,18 +61,36 @@ final class SaverSound {
                 return pick.name;
             }
             case RECITER: {
-                String server = Prefs.get(c, "reciter_server", "");
-                if (server.isEmpty()) return null;
-                chain(c, server, Math.max(1, Math.min(114, Integer.parseInt(Prefs.get(c, "surah", "1")))));
-                return Prefs.get(c, "reciter_name", "");
+                Ibtihal.Sheikh who = QuranLib.saver(c);
+                if (who == null || who.tracks.isEmpty()) return null;
+                int from = 0, surah = Integer.parseInt(Prefs.get(c, "surah", "1"));
+                for (int i = 0; i < who.tracks.size(); i++) if (who.tracks.get(i).surah == surah) from = i;
+                if (online(c)) chain(c, who.tracks, from, 0);
+                else {
+                    List<Ibtihal.Track> here = new java.util.ArrayList<>();
+                    for (Ibtihal.Track r : who.tracks) if (Ibtihal.has(c, r)) here.add(r);
+                    if (here.isEmpty()) return play(c, NATURE);
+                    chain(c, here, 0, 0);
+                }
+                return who.name;
             }
             default: on = false; return null;
         }
     }
 
-    private void chain(final Context c, final String server, final int surah) {
-        if (!on || surah > 114) return;
-        s.play(Reciters.url(server, surah), failed -> { if (!failed) chain(c, server, surah + 1); });
+    private static boolean online(Context c) {
+        android.net.ConnectivityManager m = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+        android.net.NetworkCapabilities n = m == null ? null : m.getNetworkCapabilities(m.getActiveNetwork());
+        return n != null && n.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    /** one after another; one that will not play is passed over, and after three in a row it gives way to nature sounds */
+    private void chain(final Context c, final List<Ibtihal.Track> list, final int at, final int failures) {
+        if (!on || at >= list.size()) return;
+        s.play(Ibtihal.source(c, list.get(at)), failed -> {
+            if (failed && failures >= 2) play(c, NATURE);
+            else chain(c, list, at + 1, failed ? failures + 1 : 0);
+        });
     }
 
     /** a scene's own blend of sounds */

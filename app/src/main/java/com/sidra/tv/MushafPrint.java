@@ -214,6 +214,8 @@ final class MushafPrint {
             lent = ink(Typeface.createFromFile(lender), t.ink);
             lent.setTextSize(size);
         }
+        // the lines are widened to fill the page from side to side, so they read from across the room
+        float wide = Math.max(1f, Math.min(WIDEST, (Mushaf.W - 2f * Mushaf.MARGIN - 6) / width));
         for (int i = 1; i < lines.size(); i++) {
             String[] p = lines.get(i).split("\t");
             float y = Float.parseFloat(p[2]);
@@ -221,11 +223,26 @@ final class MushafPrint {
             else if (p[0].equals("b")) {
                 Paint b = ink(basmalaFace, t.ink);
                 b.setTextSize(Float.parseFloat(p[3]));
+                canvas.save();
+                canvas.scale(wide, 1, Mushaf.W / 2f, 0);
                 run(canvas, basmala, (Mushaf.W + width(basmala, b)) / 2f, y, b);
-            } else line(canvas, page, p, y, width, words, lent);
+                canvas.restore();
+            } else {
+                int before = page.spots.size();
+                canvas.save();
+                canvas.scale(wide, 1, Mushaf.W / 2f, 0);
+                line(canvas, page, p, y, width, words, lent);
+                canvas.restore();
+                // the places of the ayat move out with their words
+                for (int k = before; k < page.spots.size(); k++) {
+                    RectF r = page.spots.get(k).box;
+                    r.left = Mushaf.W / 2f + (r.left - Mushaf.W / 2f) * wide;
+                    r.right = Mushaf.W / 2f + (r.right - Mushaf.W / 2f) * wide;
+                }
+            }
         }
         above(c, canvas, m, number, hizb, t);
-        number(c, canvas, number, t);
+        number(c, canvas, number, marker(lines), words, lent, wide, t);
         return true;
     }
 
@@ -314,45 +331,85 @@ final class MushafPrint {
         c.drawText(name, x - space - p.measureText(name), y, p);
     }
 
+    /** the baseline of what stands above the text: clear of the frame's two rules */
+    private static final float HEAD = 56;
+
     /** above the text: the surah on the right, the juz and the hizb on the left */
     private static void above(Context c, Canvas canvas, Mushaf m, int number, int hizb, MushafThemeEngine.Theme t) {
         Paint p = ink(namesFace, t.title);
-        p.setTextSize(31);
+        p.setTextSize(28);
         String word = names.get("0"), name = names.get(String.valueOf(m.surahOfPage(number)));
-        float x = Mushaf.W - Mushaf.MARGIN - 4, space = 5;
+        float x = Mushaf.W - Mushaf.MARGIN - 14, space = 8;
         for (String s : new String[] {word, name}) {
             if (s == null) continue;
             x -= p.measureText(s);
-            canvas.drawText(s, x, 46, p);
+            canvas.drawText(s, x, HEAD, p);
             x -= space;
         }
         Paint plain = new Paint(Paint.ANTI_ALIAS_FLAG);
         plain.setTypeface(Fonts.medium(c));
-        plain.setTextSize(19);
+        plain.setTextSize(18);
         plain.setColor(t.title);
         String part = L.digits(c, (L.ar(c) ? "الحزب " : "Hizb ") + hizb);
-        float from = Mushaf.MARGIN + 4;
-        canvas.drawText(part, from, 45, plain);
-        from += plain.measureText(part) + 14;
+        float from = Mushaf.MARGIN + 14;
+        canvas.drawText(part, from, HEAD - 1, plain);
+        from += plain.measureText(part) + 26;
         for (String s : new String[] {names.get("j" + m.juzOfPage(number)), names.get("j0")}) {
             if (s == null) continue;
-            canvas.drawText(s, from, 46, p);
+            canvas.drawText(s, from, HEAD, p);
             from += p.measureText(s) + space;
         }
     }
 
-    /** the page's number in the print's small oval */
-    private static void number(Context c, Canvas canvas, int number, MushafThemeEngine.Theme t) {
-        float h = 58, w = h * medallion.getWidth() / medallion.getHeight(), cx = Mushaf.W / 2f, cy = Mushaf.H - 36;
-        // wider than it is drawn in the print, so that three figures sit inside it
-        w *= 1.2f;
-        canvas.drawBitmap(medallion, null, new RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setTypeface(Fonts.bold(c));
-        p.setTextSize(17);
-        p.setColor(t.ink);
-        p.setTextAlign(Paint.Align.CENTER);
-        Paint.FontMetrics f = p.getFontMetrics();
-        canvas.drawText(L.digits(c, String.valueOf(number)), cx, cy - (f.ascent + f.descent) / 2, p);
+    /** one of this page's own ayah numbers: the last sign of an ayah that ends here */
+    private static char marker(List<String> lines) {
+        int ayah = -1;
+        char last = 0;
+        for (int i = 1; i < lines.size(); i++) {
+            String[] p = lines.get(i).split("\t");
+            if (!p[0].equals("t")) continue;
+            for (int k = 4; k < p.length; k++) {
+                int eq = p[k].indexOf('='), key = Integer.parseInt(p[k].substring(0, eq));
+                if (ayah >= 0 && key != ayah) return last;
+                ayah = key;
+                if (p[k].length() > eq + 1) last = p[k].charAt(p[k].length() - 1);
+            }
+        }
+        return last;
     }
+
+    /**
+     * The page's number inside the very ornament that holds an ayah's number, at the same size: the sign is taken from
+     * the page's own lettering, the figures in its middle are covered with paper, and the page's number is written there.
+     */
+    private static void number(Context c, Canvas canvas, int number, char sign, Paint words, Paint lent, float wide, MushafThemeEngine.Theme t) {
+        if (sign == 0) return;
+        if (hafs == null) hafs = Typeface.createFromAsset(c.getAssets(), "fonts/UthmanicHafs.ttf");
+        Paint q = isLent(sign) && lent != null ? lent : words;
+        String one = glyph(sign);
+        Rect box = new Rect();
+        q.getTextBounds(one, 0, one.length(), box);
+        float cx = Mushaf.W / 2f, cy = Mushaf.H - 40, w = box.width(), h = box.height();
+        canvas.save();
+        canvas.scale(wide, 1, cx, 0);
+        canvas.drawText(one, cx - box.exactCenterX(), cy - box.exactCenterY(), q);
+        Paint paper = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paper.setColor(t.paper);
+        canvas.drawOval(new RectF(cx - w * 0.34f, cy - h * 0.2f, cx + w * 0.34f, cy + h * 0.2f), paper);
+        StringBuilder figures = new StringBuilder();
+        for (char d : String.valueOf(number).toCharArray()) figures.append((char) ('\u0660' + d - '0'));
+        String s = figures.toString();
+        Paint p = ink(hafs, t.ink);
+        p.setTextSize(h * 0.62f);
+        Rect f = new Rect();
+        p.getTextBounds(s, 0, s.length(), f);
+        float fit = Math.min(1f, Math.min(w * 0.64f / f.width(), h * 0.36f / f.height()));
+        p.setTextSize(h * 0.62f * fit);
+        p.getTextBounds(s, 0, s.length(), f);
+        canvas.drawText(s, cx - f.exactCenterX(), cy - f.exactCenterY(), p);
+        canvas.restore();
+    }
+
+    private static final float WIDEST = 1.18f;
+    private static Typeface hafs;
 }
