@@ -342,6 +342,7 @@ footer{padding:56px 0 84px;border-top:1px solid var(--line);background:linear-gr
 .ft-sign a.ft-wa{line-height:1.6;text-shadow:none}
 .ft-sign a.ft-wa:is(:hover,:focus-visible){background:#25d36640;transform:translateY(-2px)}
 #tv-setup{background:radial-gradient(ellipse at 20% 30%,#2b4f6b55,transparent 55%),radial-gradient(ellipse at 85% 75%,#6a4f8a33,transparent 50%);border-block:1px solid var(--line)}.tvs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.tvs-grid .mus-card:first-child{grid-column:auto}.tvs-two{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}.tvs-more{padding:16px 20px 20px}@media(max-width:720px){.tvs-grid{grid-template-columns:1fr}}
+.zoom-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}#zoom{padding:0;border:0;background:none;max-width:94vw;max-height:92vh;overflow:visible}#zoom::backdrop{background:#06121c8c;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}#zoom img{display:block;width:min(94vw,1400px,163vh);height:auto;border-radius:18px;box-shadow:0 30px 90px #000a;cursor:zoom-out}#zoom{outline:none}#zoom button{position:absolute;top:14px;right:14px;width:46px;height:46px;display:grid;place-items:center;padding:0;cursor:pointer;color:#fff;border:1px solid #ffffff4d;border-radius:50%;outline:none;background:linear-gradient(155deg,#ffffff47,#ffffff17 55%,#ffffff26);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);box-shadow:inset 0 1px 0 #ffffff73,0 8px 24px #00000059;transition:transform .2s ease,background-color .2s,color .2s,box-shadow .2s,border-color .2s}#zoom button svg{width:20px;height:20px;transition:transform .25s ease}#zoom button:hover,#zoom button:focus-visible{background:#fffffff2;border-color:#fff;color:#10222e;transform:scale(1.08);box-shadow:0 0 0 5px #ffffff2e,0 12px 30px #00000066}#zoom button:hover svg,#zoom button:focus-visible svg{transform:rotate(90deg)}#zoom button:active{transform:scale(.93);box-shadow:0 0 0 2px #ffffff40,0 4px 12px #00000066}#zoom[open] img{animation:zoom-in .22s ease-out}@keyframes zoom-in{from{transform:scale(.82);opacity:0}}@media(prefers-reduced-motion:reduce){#zoom[open] img{animation:none}}
 </style>
 </head>
 <body>
@@ -415,6 +416,7 @@ footer{padding:56px 0 84px;border-top:1px solid var(--line);background:linear-gr
  <div class="viewer-thumbs" id="shot-thumbs"></div>
 </dialog>
 
+<dialog id="zoom" tabindex="-1" autofocus aria-label="صورة مكبّرة"><img alt=""><button type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></dialog>
 <script>
 const h=document.documentElement,L=localStorage.getItem('lang')||(navigator.language.startsWith('ar')?'ar':'en');
 function setL(l){h.lang=l;h.dir=l=='ar'?'rtl':'ltr';document.getElementById('lang').textContent=l=='ar'?'English':'العربية';document.getElementById('to-top').setAttribute('aria-label',l==='ar'?'الرجوع لأعلى':'Back to top');localStorage.setItem('lang',l)}
@@ -569,6 +571,19 @@ if(location.hash){
   history.replaceState(null,'',location.pathname+location.search);
   if(target)addEventListener('load',()=>glide(target));
 }
+
+// the setup pictures: each one opens alone, large, over a blurred page
+const zoom=document.getElementById('zoom'),zoomed=zoom.querySelector('img');
+for(const img of document.querySelectorAll('#tv-setup figure img')){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='zoom-open';
+  button.setAttribute('aria-haspopup','dialog');
+  img.before(button);
+  button.append(img);
+  button.onclick=()=>{zoomed.src=img.src;zoomed.alt=img.alt;zoom.showModal()};
+}
+zoom.onclick=()=>zoom.close();
 </script>
 </body>
 </html>
