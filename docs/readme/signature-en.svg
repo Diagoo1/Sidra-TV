@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="34" viewBox="0 0 300 34" role="img" aria-label="Made with love by Tarek Sadek">
+<rect x="0" width="160" height="34" fill="#555555"/>
+<rect x="160" width="140" height="34" fill="#8250df"/>
+<g font-family="Verdana,'Segoe UI',sans-serif" font-size="11.5" text-anchor="middle" letter-spacing="1.2">
+<text x="80.0" y="21.14" fill="#ffffff">MADE WITH <tspan fill="#ff5c6c" font-size="15">♥</tspan> BY</text>
+<text x="230.0" y="21.14" fill="#ffffff" font-weight="700">TAREK SADEK</text>
+</g>
+</svg>

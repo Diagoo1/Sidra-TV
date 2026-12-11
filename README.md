@@ -7,9 +7,9 @@
 **A premium, light Arabic launcher for Android TV.**
 Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds, a screensaver and a phone remote, in a calm glass design.
 
-[**العربية**](README.ar.md) · **English**
+[![English](https://img.shields.io/badge/README-English-2f81f7?style=for-the-badge&labelColor=555555)](README.md) [![العربية](docs/readme/lang-ar.svg)](README.ar.md)
 
-[![Download](https://img.shields.io/badge/Download-APK-d9b25f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Diagoo1/Sidra-TV/releases/latest)
+[![Download](https://img.shields.io/badge/Download-APK-e8710a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Diagoo1/Sidra-TV/releases/latest)
 
 [![Release](https://img.shields.io/github/v/release/Diagoo1/Sidra-TV?color=d9b25f)](https://github.com/Diagoo1/Sidra-TV/releases)
 [![Platform](https://img.shields.io/badge/platform-Android%20TV%208%2B-3ddc84.svg)](#install-pick-a-way)
@@ -124,4 +124,4 @@ Edit `VERSION` first (the version code comes from it). Releases are signed with 
 Parts of Sidra come from open-source projects, and their rights belong to their authors. [View sources](NOTICE.md)
 
 ---
-Made with ♥ by **Tarek Sadek** · tarek.sadek44@gmail.com
+<p align="center"><a href="https://github.com/Diagoo1"><img src="docs/readme/signature-en.svg" alt="Made with love by Tarek Sadek" height="34"></a></p>
