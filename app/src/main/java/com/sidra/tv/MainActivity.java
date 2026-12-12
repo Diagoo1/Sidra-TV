@@ -48,9 +48,23 @@ public class MainActivity extends Activity {
         pollStatus();
     }
 
+    /** how many apps the owner wants in each row of the list; 0 leaves it to the app size */
+    static int columns(android.content.Context c) {
+        try { int n = Integer.parseInt(Prefs.get(c, "columns", "0")); return n >= 4 && n <= 8 ? n : 0; }
+        catch (NumberFormatException e) { return 0; }
+    }
+
     private int[] sizes() {
         String s = Prefs.get(this, "tiles", "m");
-        return SIZES[s.equals("s") ? 0 : s.equals("l") ? 2 : 1];
+        int[] size = SIZES[s.equals("s") ? 0 : s.equals("l") ? 2 : 1].clone();
+        int cols = columns(this);
+        if (cols > 0) {   // a chosen number of apps in each row: their width is whatever fills the page
+            size[4] = cols;
+            size[7] = cols >= 7 ? 22 : cols == 4 ? 32 : 28;
+            size[5] = (1280 - 2 * 52) / cols - size[7];
+            size[6] = Math.round(size[5] * 9f / 16f);
+        }
+        return size;
     }
     private final java.util.List<AppTile> gridTiles = new java.util.ArrayList<>();
     private LinearLayout recentBox;
@@ -105,21 +119,30 @@ public class MainActivity extends Activity {
         rootView = root;
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         root.setBackgroundColor(0xFF0B0A07);
+        getWindow().setBackgroundDrawable(null);   // the root paints the screen; a second black under it is wasted work
         backdrop = new Backdrop(this, 5 * 60_000L);
         backdrop.allowLive = true;
+        final int[] shade = {0x66000000, 0x33000000, 0x4D000000, 0xCC000000};
+        backdrop.shade = shade;
+        backdrop.firstPhoto = () -> rootView.setBackground(null);   // the photo covers it all from now on
         root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
-        View scrim = new View(this);
-        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x66000000, 0x33000000, 0x4D000000, 0xCC000000}));
+        final View scrim = new View(this);
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, shade));
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        scrim.setVisibility(View.GONE);
+        backdrop.post(() -> { if (backdrop.playsVideo()) scrim.setVisibility(View.VISIBLE); });
 
         // the soft blurred photo that fades in behind the list of apps once it is scrolled into view
+        final android.graphics.Bitmap[] drawn = {null};
         veil = new View(this) {
+            @Override public boolean hasOverlappingRendering() { return false; }   // fade it without a full-screen off-screen layer
+            private final android.graphics.Rect whole = new android.graphics.Rect();
+            private final android.graphics.Paint smooth = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
             @Override protected void onDraw(android.graphics.Canvas c) {
-                android.graphics.Bitmap b = backdrop.blurNew;
+                android.graphics.Bitmap b = backdrop.veiled;
                 if (b == null) { c.drawColor(0xB3101218); return; }
-                android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
-                c.drawBitmap(b, null, new android.graphics.Rect(0, 0, getWidth(), getHeight()), p);
-                c.drawColor(0x8C0E1016);
+                whole.set(0, 0, getWidth(), getHeight());
+                c.drawBitmap(b, null, whole, smooth);
             }
         };
         veil.setAlpha(0f);
@@ -127,21 +150,40 @@ public class MainActivity extends Activity {
         scroll = new GlideScroll(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        content = new LinearLayout(this);
+        content = new GlideList(this);
         content.setOrientation(LinearLayout.VERTICAL);
+        // each block is drawn once into a picture of its own and then only moved; the photo holds still while the page glides
+        content.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override public void onChildViewAdded(View p, View child) { if (((ViewGroup) p).indexOfChild(child) == 0 && child instanceof ViewGroup) { child.post(() -> { ViewGroup home = (ViewGroup) child; for (int i = 0; i < home.getChildCount(); i++) if (home.getChildAt(i) != dock) home.getChildAt(i).setLayerType(View.LAYER_TYPE_HARDWARE, null); }); return; } child.setLayerType(View.LAYER_TYPE_HARDWARE, null); }
+            @Override public void onChildViewRemoved(View p, View child) { }
+        });
+        scroll.gliding = backdrop::rest;
         scroll.addView(content, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        final boolean[] top = {true};
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
-            if (control != null) control.pillShown(y < px(30));
-            if (nowBar != null) nowBar.animate().alpha(y < px(30) ? 1f : 0f).setDuration(150).start();
+            if (top[0] != y < px(30)) {   // only when it changes, not on every frame of a glide
+                top[0] = y < px(30);
+                if (control != null) control.pillShown(top[0]);
+                if (nowBar != null) nowBar.animate().alpha(top[0] ? 1f : 0f).setDuration(150).start();
+            }
             int at = allLabel == null ? 0 : allLabel.getTop();
-            float a = at <= 0 ? 0f : Math.max(0f, Math.min(1f, (y - (at - px(520))) / (float) px(320)));
-            if (Math.abs(a - veil.getAlpha()) > 0.01f) { veil.setAlpha(a); veil.invalidate(); }
+            float a = at <= 0 ? 0f : Math.max(0f, Math.min(1f, (y - (at - px(440))) / (float) px(180)));
+            if (drawn[0] != backdrop.blurNew) { drawn[0] = backdrop.blurNew; veil.invalidate(); }
+            if (a != veil.getAlpha() && (Math.abs(a - veil.getAlpha()) > 0.01f || a == 0f || a == 1f)) veil.setAlpha(a);
+            // fully covered: what is under the veil need not be drawn
+            int under = a >= 1f && backdrop.blurNew != null ? View.INVISIBLE : View.VISIBLE;
+            int dark = backdrop.playsVideo() ? under : View.GONE;   // a photo carries the darkening in itself
+            if (scrim.getVisibility() != dark) scrim.setVisibility(dark);
+            if (backdrop.getVisibility() != under) backdrop.setVisibility(under);
         });
 
         cards = new CardsRow(this, backdrop);
         buildPage();
         buildApps();
+        content.postDelayed(() -> AdDns.first(this), 6000);
+        if (WelcomeActivity.due(this)) startActivity(new Intent(this, WelcomeActivity.class));
+        content.postDelayed(() -> { for (int i = 0; i < content.getChildCount(); i++) content.getChildAt(i).buildLayer(); }, 2500);
         if (show("quick")) {
             control = new ControlLayer(this, backdrop, new ControlLayer.Host() {
                 @Override public void blockContent(boolean block) { if (nowBar != null) nowBar.hold(block); scroll.setDescendantFocusability(block ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_AFTER_DESCENDANTS); scroll.animate().alpha(block ? 0f : 1f).setDuration(220).start(); }
@@ -153,7 +195,7 @@ public class MainActivity extends Activity {
         // the player for the radio or the recitation, top centre; it shows itself only while something plays
         nowBar = new NowPlaying(this, backdrop, false);
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        cl.topMargin = px(11);
+        cl.topMargin = px(22);
         root.addView(nowBar, cl);
         setContentView(root);
     }
@@ -202,6 +244,78 @@ public class MainActivity extends Activity {
     private boolean show(String key) {
         if (!Scenes.guests(this)) return Prefs.on(this, key);
         return key.equals("quick") || key.equals("greeting") || key.equals("clock") || key.equals("date") || key.equals("weather");
+    }
+
+    private SmartCard smart;
+    /** while the card is being moved or sized: the hint on the screen; null otherwise */
+    private TextView cardHint;
+    private boolean cardSizing;
+    private int[] cardAt;
+
+    private void placeSmart(int[] at) { place(page, smart, at[0], at[1], at[2], at[3]); }
+
+    /** the card stays between the capsule above and the dock below, and clear of the clock's column */
+    private void keepInside(int[] at) {
+        int right = show("clock") || show("date") || show("greeting") ? 975 : 1256;
+        int bottom = show("dock") ? Math.round(660 - sizes()[3] - 32) : 690;
+        at[2] = Math.max(330, Math.min(right - 24, at[2]));
+        at[3] = Math.max(160, Math.min(bottom - 90, at[3]));
+        at[0] = Math.max(24, Math.min(right - at[2], at[0]));
+        at[1] = Math.max(90, Math.min(bottom - at[3], at[1]));
+    }
+
+    private void editCard() {
+        if (smart == null || cardHint != null) return;
+        scroll.scrollTo(0, 0);
+        cardAt = SmartCard.place(this);
+        cardSizing = false;
+        smart.setForeground(Glass.frame(px(18), px(7)));
+        cardHint = text(15, 0xFF1D1D1F, Fonts.medium(this));
+        cardHint.setBackground(Glass.fill(0xF2FFFFFF, px(24)));
+        cardHint.setPadding(px(26), px(10), px(26), px(12));
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        at.bottomMargin = px(14);
+        rootView.addView(cardHint, at);
+        cardWords();
+    }
+
+    private void cardWords() {
+        cardHint.setText(cardSizing
+                ? (ar ? "الحجم: الأسهم تكبّر وتصغّر  ·  OK للتحريك  ·  رجوع للحفظ" : "Size: arrows grow and shrink  ·  OK to move  ·  Back to save")
+                : (ar ? "المكان: الأسهم تحرّك الكارت  ·  OK لتغيير الحجم  ·  رجوع للحفظ" : "Position: arrows move the card  ·  OK to size it  ·  Back to save"));
+    }
+
+    private void cardKey(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (e.getAction() == KeyEvent.ACTION_UP) {
+            if (k == KeyEvent.KEYCODE_BACK) {
+                Prefs.put(this, "smart_place", cardAt[0] + "," + cardAt[1] + "," + cardAt[2] + "," + cardAt[3]);
+                rootView.removeView(cardHint);
+                cardHint = null;
+                smart.setForeground(null);
+                smart.requestFocus();
+            } else if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) {
+                cardSizing = !cardSizing;
+                cardWords();
+            }
+            return;
+        }
+        int dx = k == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : k == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 0;
+        int dy = k == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : k == KeyEvent.KEYCODE_DPAD_UP ? -1 : 0;
+        if (dx == 0 && dy == 0) return;
+        int gx = ar ? dx : -dx;   // the grid is mirrored for English: keep the arrows true to the screen
+        if (cardSizing) {
+            int grow = dx * 20;
+            // the side that follows the arrows is the one away from the grid's start, so width changes keep the other edge still
+            cardAt[2] += grow;
+            if (!ar) cardAt[0] -= grow;
+            cardAt[3] += dy * 16;
+        } else {
+            cardAt[0] += gx * 16;
+            cardAt[1] += dy * 12;
+        }
+        keepInside(cardAt);
+        placeSmart(cardAt);
     }
 
     private void buildPage() {
@@ -304,7 +418,17 @@ public class MainActivity extends Activity {
         }
 
         // cards
-        boolean p = show("prayer"), v = show("verse"), a = show("adhkar");
+        final boolean one = SmartCard.on(this) && !Scenes.guests(this);
+        boolean p = !one && show("prayer"), v = !one && show("verse"), a = !one && show("adhkar");
+        smart = null;
+        if (one) {
+            smart = new SmartCard(this, backdrop);
+            final SmartCard card = smart;
+            final android.graphics.drawable.Drawable rim = Glass.frame(px(18), px(5));
+            card.setOnFocusChangeListener((x, f) -> { card.setForeground(f ? rim : null); card.lift(f); });
+            card.setOnLongClickListener(x -> { editCard(); return true; });
+            placeSmart(SmartCard.place(this));
+        }
         // the two top cards are one size and one line; the adhkar card spans both under them
         boolean both = v && p;
         float cw = both ? 366 : 747;
@@ -312,13 +436,13 @@ public class MainActivity extends Activity {
         int order = 0;
         try { order = Integer.parseInt(Prefs.get(this, "cards_order", "0")); } catch (NumberFormatException ignored) { }
         boolean dhikrFirst = a && (order & 2) != 0, swap = both && (order & 1) != 0;
-        float pairY = dhikrFirst ? 267 : 85;
+        float pairY = dhikrFirst ? 289 : 107;   // low enough to leave the player capsule its own air
         if (v) {
             place(page, cards.verseBox, swap ? 429 : 48, pairY, cw, 150);
             opensMushaf(cards.verseBox);
         }
         if (p) place(page, cards.prayerBox, v && !swap ? 429 : 48, pairY, cw, 150);
-        if (a) place(page, cards.dhikrBox, 48, dhikrFirst ? 85 : 251, 747, 166);
+        if (a) place(page, cards.dhikrBox, 48, dhikrFirst ? 107 : 273, 747, 166);
 
         // device status
         if (show("device")) {
@@ -398,6 +522,14 @@ public class MainActivity extends Activity {
         return box;
     }
 
+    /** the page of rows; the gliding plate is drawn under all of them */
+    private static final class GlideList extends LinearLayout implements Glider.Host {
+        private final Glider glider = new Glider(this);
+        GlideList(android.content.Context c) { super(c); }
+        @Override public Glider glider() { return glider; }
+        @Override protected void dispatchDraw(android.graphics.Canvas c) { glider.draw(c); super.dispatchDraw(c); }
+    }
+
     private void buildApps() {
         if (Scenes.guests(this)) { gridTiles.clear(); allLabel = null; recentBox = null; return; }   // no apps while guests are here
         List<AppRepo.App> apps = AppRepo.load(this, false);
@@ -422,7 +554,7 @@ public class MainActivity extends Activity {
                     if (f) scroll.glide(0);
                     if (f && dockLabel != null) {
                         dockLabel.setText(t.app.label);
-                        final View tv = t; dock.post(() -> dockLabel.setTranslationX(tv.getLeft() + tv.getWidth() / 2f - dock.getWidth() / 2f));
+                        final View tv = t; dock.post(() -> { float at = tv.getLeft() + tv.getWidth() / 2f - dock.getWidth() / 2f; if (dockLabel.getAlpha() == 0f) dockLabel.setTranslationX(at); else dockLabel.animate().translationX(at).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start(); });
                         dockLabel.setAlpha(1f);
                     }
                 });
@@ -566,7 +698,8 @@ public class MainActivity extends Activity {
         shade.setBackgroundColor(0x99000000);
         shade.setOnClickListener(v -> dlg.dismiss());
         final GlassCard box = glass(20);
-        box.tintColor = 0x591A1C24;
+        box.tintColor = 0x261A1C24;
+        box.even = true;
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(px(14), px(14), px(14), px(14));
         LinearLayout head = new LinearLayout(this);
@@ -957,6 +1090,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (Prefs.get(this, "smart_edit", "0").equals("1")) {   // asked for in the settings: once the page has settled
+            Prefs.put(this, "smart_edit", "0");
+            main.postDelayed(this::editCard, 700);
+        }
         armIdle();
         if (cards != null) cards.mushafPlace();
         if (getCurrentFocus() == null) {
@@ -977,6 +1114,7 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         if (mover != null) { mover.key(e); return true; }
+        if (cardHint != null) { cardKey(e); return true; }
         if (e.getKeyCode() == KeyEvent.KEYCODE_SEARCH) {
             if (e.getAction() == KeyEvent.ACTION_UP) startActivity(new Intent(this, SearchActivity.class));
             return true;
@@ -992,5 +1130,11 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public void onBackPressed() { if (control != null && control.isOpen()) control.close(); /* else: this is the home, nowhere to go back to */ }
+    public void onBackPressed() {
+        if (control != null && control.isOpen()) control.close();
+        else if (scroll.getScrollY() > 0 && content.getChildCount() > 0) {   // down among the apps: back up to the home
+            content.getChildAt(0).requestFocus(View.FOCUS_DOWN);
+            scroll.glide(0);
+        }
+    }
 }

@@ -26,7 +26,23 @@ final class PrayerAlarm {
     static final int SUHOOR_MIN = 30;
 
     /** while something else plays: banner without sound (false), or no banner at all (true) */
-    static boolean hideOverMedia(Context c) { return Prefs.get(c, "alert_media", "silent").equals("hide"); }
+    static boolean hideOverMedia(Context c) { return media(c).equals("hide"); }
+    /** "pause", "silent" or "hide"; until chosen, the full screen pauses and the banner stays quiet */
+    static String media(Context c) { return Prefs.get(c, "alert_media", fullScreen(c) ? "pause" : "silent"); }
+
+    // the reminder before the adhan and the iqama's each have their own sound and banner time
+    private static String own(int kind) { return kind == BEFORE ? "alert_pre" : "alert_iqama"; }
+    /** "jazi", "short", "tone" or "off" */
+    static String reminderSound(Context c, int kind) { return Prefs.get(c, own(kind) + "_sound", soundMode(c) == 0 ? "off" : jazi(c) ? "jazi" : "short"); }
+    static int bannerSeconds(Context c, int kind) {
+        if (kind == ADHAN) return seconds(c);
+        try { return Integer.parseInt(Prefs.get(c, own(kind) + "_secs", String.valueOf(seconds(c)))); } catch (NumberFormatException e) { return 15; }
+    }
+    /** minutes from the adhan to the iqama's reminder: the owner's own number, or the usual one */
+    static int iqamaAfter(Context c, int prayer) {
+        try { int m = Integer.parseInt(Prefs.get(c, "alert_iqama_min", "0")); return m > 0 ? m : iqamaMinutes(prayer); }
+        catch (NumberFormatException e) { return iqamaMinutes(prayer); }
+    }
     static boolean enabled(Context c) { return Prefs.get(c, "alert_on", "0").equals("1"); }
     static int seconds(Context c) { try { return Integer.parseInt(Prefs.get(c, "alert_secs", "15")); } catch (NumberFormatException e) { return 15; } }
     /** 0 silent, 1 short tone, 2 the adhan */
@@ -64,12 +80,23 @@ final class PrayerAlarm {
     /** minutes from the adhan to the iqama, as the home's banner uses */
     static int iqamaMinutes(int i) { return i == 3 ? 10 : 20; }
 
-    private static PendingIntent intent(Context c, int prayer, long at, int kind) {
+    static PendingIntent intent(Context c, int prayer, long at, int kind) {   // also the test hook
         Intent i = new Intent(c, PrayerReceiver.class).setAction("com.sidra.tv.PRAYER").putExtra("prayer", prayer).putExtra("at", at).putExtra("kind", kind);
         return PendingIntent.getBroadcast(c, 77, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** sets the one alarm for the next wanted prayer, or cancels it when the reminder is off */
+    /** rings the real alarm half a minute from now. Returns what would stop it from showing, or null. */
+    static String test(Context c, boolean ar) {
+        if (!enabled(c)) return ar ? "التنبيه متوقف. فعّله أولاً." : "The prayer reminder is off.";
+        if (!android.provider.Settings.canDrawOverlays(c)) return ar ? "ينقص صلاحية «العرض فوق التطبيقات». من «إعداد تلفزيوني»." : "The display-over-apps permission is missing (TV setup).";
+        if (Build.VERSION.SDK_INT >= 31 && !((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).canScheduleExactAlarms()) return ar ? "ينقص إذن المنبّه الدقيق." : "The exact-alarm permission is missing.";
+        if (Scenes.hush(c) != 0) return ar ? "وضع عدم الإزعاج مفعّل الآن." : "Do not disturb is on.";
+        Prefs.put(c, "alert_test", String.valueOf(System.currentTimeMillis() + 30_000L));
+        schedule(c);
+        return null;
+    }
+
     static void schedule(Context c) {
         Context app = c.getApplicationContext();
         AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
@@ -92,12 +119,16 @@ final class PrayerAlarm {
                 for (int kind = ADHAN; kind <= IQAMA; kind++) {
                     if (kind != ADHAN && k == 5) continue;
                     if (kind == BEFORE && preMinutes(app) == 0 || kind == IQAMA && !iqamaAlert(app)) continue;
-                    long at = adhan + (kind == BEFORE ? -preMinutes(app) : kind == IQAMA ? iqamaMinutes(k) : 0) * 60_000L;
+                    long at = adhan + (kind == BEFORE ? -preMinutes(app) : kind == IQAMA ? iqamaAfter(app, k) : 0) * 60_000L;
                     if (at > System.currentTimeMillis() + 1000 && at < best) { best = at; bestK = k; bestKind = kind; }
                 }
             }
             if (bestK >= 0) break;
         }
+        // «جرّب الأذان»: kept as one more time to ring, so it survives the TV closing us in between
+        long test = 0;
+        try { test = Long.parseLong(Prefs.get(app, "alert_test", "0")); } catch (NumberFormatException ignored) { }
+        if (test > System.currentTimeMillis() + 1000 && test < best) { best = test; bestKind = ADHAN; if (bestK < 0 || bestK == 5) bestK = 1; }
         if (bestK < 0) return;
         PendingIntent pi = intent(app, bestK, best, bestKind);
         try {

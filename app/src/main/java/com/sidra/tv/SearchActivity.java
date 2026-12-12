@@ -36,7 +36,9 @@ public class SearchActivity extends Activity {
     private boolean ar, arabicKeys;
     /** true when this page is for the person's name: two boxes, Arabic and English, typed with the same keyboard */
     private boolean naming;
-    private static final String[] NAME_KEYS = {"name_ar", "name_en"};
+    private String[] nameKeys = {"name_ar", "name_en"};
+    /** the same two boxes, for the words of the welcome screen */
+    private boolean welcoming;
     private final String[] names = new String[2];
     private final TextView[] boxes = new TextView[2];
     private TextView hello;
@@ -66,9 +68,11 @@ public class SearchActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         ar = arabicKeys = L.ar(this);
-        naming = getIntent().getBooleanExtra("name", false);
+        welcoming = getIntent().getBooleanExtra("welcome", false);
+        naming = welcoming || getIntent().getBooleanExtra("name", false);
+        if (welcoming) nameKeys = getIntent().getIntExtra("line", 1) == 2 ? new String[] {"welcome2_ar", "welcome2_en"} : new String[] {"welcome_ar", "welcome_en"};
         if (naming) {
-            for (int i = 0; i < 2; i++) names[i] = Prefs.get(this, NAME_KEYS[i], "");
+            for (int i = 0; i < 2; i++) names[i] = Prefs.get(this, nameKeys[i], "");
             active = ar ? 0 : 1;
             arabicKeys = active == 0;
             typed.append(names[active]);
@@ -164,6 +168,7 @@ public class SearchActivity extends Activity {
     private void fields() {
         results.setPadding(px(60), px(30), px(60), px(40));
         String[] labels = ar ? new String[] {"اسمك بالعربي", "اسمك بالإنجلش"} : new String[] {"Your name in Arabic", "Your name in English"};
+        if (welcoming) labels = ar ? new String[] {"النص بالعربي", "النص بالإنجلش"} : new String[] {"The line in Arabic", "The line in English"};
         for (int i = 0; i < 2; i++) {
             final int which = i;
             TextView label = text(labels[i], 28, Glass.SUB, Fonts.medium(this));
@@ -182,6 +187,7 @@ public class SearchActivity extends Activity {
         hello = text("", 40, Glass.GOLD, Fonts.bold(this));
         hello.setPadding(0, px(56), 0, px(44));
         results.addView(hello, new LinearLayout.LayoutParams(-1, -2));
+        if (welcoming) hello.setVisibility(View.INVISIBLE);
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER);
         key(bar, ar ? "حفظ" : "Save", 330, this::saveNames);
@@ -203,7 +209,7 @@ public class SearchActivity extends Activity {
         for (int i = 0; i < 2; i++) {
             if (boxes[i] == null) continue;
             android.graphics.drawable.GradientDrawable g = Glass.fill(boxes[i].isFocused() ? 0x4DFFFFFF : 0x24FFFFFF, px(30));
-            if (i == active && !boxes[i].isFocused()) g.setStroke(px(4), Glass.GOLD);
+            if (i == active && !boxes[i].isFocused()) g.setStroke(px(4), welcoming ? 0xB3FFFFFF : Glass.GOLD);
             boxes[i].setBackground(g);
             boxes[i].setForeground(boxes[i].isFocused() ? Glass.frame(px(30), px(8)) : null);
         }
@@ -211,7 +217,7 @@ public class SearchActivity extends Activity {
 
     private void saveNames() {
         names[active] = typed.toString();
-        for (int i = 0; i < 2; i++) Prefs.put(this, NAME_KEYS[i], names[i].trim());
+        for (int i = 0; i < 2; i++) Prefs.put(this, nameKeys[i], names[i].trim());
         Prefs.bump(this);
         finish();
     }
@@ -231,7 +237,7 @@ public class SearchActivity extends Activity {
     }
 
     private void add(int ch) {
-        if (typed.length() >= (naming ? 18 : 30)) return;
+        if (typed.length() >= (welcoming ? 40 : naming ? 18 : 30)) return;
         // a name starts each word with a capital
         if (naming && (typed.length() == 0 || typed.charAt(typed.length() - 1) == ' ')) ch = Character.toUpperCase(ch);
         typed.appendCodePoint(ch);

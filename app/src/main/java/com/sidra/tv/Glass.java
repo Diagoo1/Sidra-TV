@@ -42,6 +42,100 @@ final class Glass {
         return g;
     }
 
+    /**
+     * A notice that lies over another app. With the glass blur on (as installed) it is frosted: milky, so what is behind
+     * only tints it; this is painted, not a live blur, and costs nothing. With it off: see-through glass, a light sheen, a thin
+     * glint along the inside of its top edge and a soft shadow. No frame. {@code holder} goes into the window, the content
+     * into the pane.
+     */
+    static android.widget.LinearLayout notice(android.content.Context c, android.widget.FrameLayout holder, final float radius) {
+        final float u = c.getResources().getDisplayMetrics().widthPixels / 1920f;
+        android.widget.LinearLayout card = new android.widget.LinearLayout(c);
+        card.setBackground(new NoticeGlass(radius, u, GlassCard.blurOn(c)));
+        // room in the window for the shadow to fall
+        holder.setPadding(Math.round(44 * u), Math.round(20 * u), Math.round(44 * u), Math.round(60 * u));
+        holder.setClipToPadding(false);
+        holder.setClipChildren(false);
+        holder.addView(card, new android.widget.FrameLayout.LayoutParams(-2, -2));
+        return card;
+    }
+
+    /** words on see-through glass: a soft dark shadow keeps them readable over a bright picture */
+    static void readable(android.widget.TextView t) {
+        float u = t.getResources().getDisplayMetrics().widthPixels / 1920f;
+        t.setShadowLayer(10 * u, 0, 2 * u, 0x8C000000);
+    }
+
+    /** the time left of a notice: a thick line that rides the pane's own bottom edge, round corners and all */
+    static final class Timer extends android.view.View {
+        private final float radius;
+        private final boolean fromRight;
+        private float left = 1f;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path edge = new android.graphics.Path();
+
+        Timer(android.content.Context c, float radius, boolean fromRight) { super(c); this.radius = radius; this.fromRight = fromRight; }
+
+        void left(float v) { left = v; invalidate(); }
+
+        @Override protected void onDraw(android.graphics.Canvas k) {
+            int w = getWidth(), h = getHeight(), pane = ((android.view.View) getParent()).getHeight();
+            edge.reset();
+            edge.addRoundRect(0, h - pane, w, h, radius, radius, android.graphics.Path.Direction.CW);
+            k.clipPath(edge);
+            paint.setColor(0x40FFFFFF);
+            k.drawRect(0, 0, w, h, paint);
+            paint.setColor(0xF2FFFFFF);
+            k.drawRect(fromRight ? w * (1 - left) : 0, 0, fromRight ? w : w * left, h, paint);
+        }
+    }
+
+    private static final class NoticeGlass extends android.graphics.drawable.Drawable {
+        private final float radius, u;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path pane = new android.graphics.Path(), lower = new android.graphics.Path();
+
+        private final boolean frost;
+
+        NoticeGlass(float radius, float u, boolean frost) { this.radius = radius; this.u = u; this.frost = frost; }
+
+        @Override public void draw(android.graphics.Canvas k) {
+            android.graphics.RectF r = new android.graphics.RectF(getBounds());
+            pane.reset();
+            pane.addRoundRect(r, radius, radius, android.graphics.Path.Direction.CW);
+            // the shadow only outside the pane, or it would darken the glass from underneath
+            k.save();
+            k.clipOutPath(pane);
+            paint.setShader(null);
+            paint.setColor(0xFF000000);
+            paint.setShadowLayer(40 * u, 0, 17 * u, 0x38000000);
+            k.drawPath(pane, paint);
+            paint.clearShadowLayer();
+            k.restore();
+            paint.setColor(frost ? 0xE08C97AD : 0x38283750);
+            k.drawPath(pane, paint);
+            // the sheen, falling at 160 degrees
+            float dx = 0.342f, dy = 0.94f, half = (r.width() * dx + r.height() * dy) / 2f;
+            paint.setColor(0xFFFFFFFF);
+            paint.setShader(new android.graphics.LinearGradient(r.centerX() - dx * half, r.centerY() - dy * half,
+                    r.centerX() + dx * half, r.centerY() + dy * half,
+                    frost ? new int[] {0x4DFFFFFF, 0x0FFFFFFF, 0x1FFFFFFF} : new int[] {0x61FFFFFF, 0x1FFFFFFF, 0x2EFFFFFF}, new float[] {0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+            k.drawPath(pane, paint);
+            paint.setShader(null);
+            lower.reset();
+            pane.offset(0, Math.max(1f, 1.5f * u), lower);
+            k.save();
+            k.clipPath(pane);
+            k.clipOutPath(lower);
+            k.drawColor(0x8CFFFFFF);
+            k.restore();
+        }
+
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     static GradientDrawable fill(int color, float radiusPx) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);

@@ -69,6 +69,7 @@ final class Mover {
 
     private void slide(AppTile t, int to) {
         Rect from = slot.get(was.indexOf(t)), dest = slot.get(to);
+        if (t == held && t.glider() != null) t.glider().aim(t, dest.left - from.left, dest.top - from.top);
         t.animate().translationX(dest.left - from.left).translationY(dest.top - from.top).setDuration(240).setInterpolator(new DecelerateInterpolator(1.8f)).start();
     }
 

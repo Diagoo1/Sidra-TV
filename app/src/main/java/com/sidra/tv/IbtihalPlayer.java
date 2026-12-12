@@ -116,7 +116,12 @@ public class IbtihalPlayer extends Service {
     static void previous() { if (live != null) live.move(-1, true); }
     static void stop(Context c) { c.stopService(new Intent(c, IbtihalPlayer.class)); }
 
-    private static void tell() { Runnable w = watcher; if (w != null) w.run(); }
+    private static void tell() {
+        Runnable w = watcher;
+        if (w != null) w.run();
+        IbtihalPlayer p = live;
+        if (p != null) QuranPlayer.announce(p);   // the capsule on the home
+    }
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -210,6 +215,7 @@ public class IbtihalPlayer extends Service {
         if (focus != null) ((AudioManager) getSystemService(Context.AUDIO_SERVICE)).abandonAudioFocusRequest(focus);
         live = null;
         tell();
+        QuranPlayer.announce(this);
         super.onDestroy();
     }
 }

@@ -9,6 +9,7 @@ import java.lang.ref.WeakReference;
 
 /** Remembers which of Sidra's screens is in front, so the phone remote can steer it. Does nothing else. */
 public final class SidraApp extends Application {
+    private static final long WELCOME_AFTER = 60 * 60_000L;
     private static WeakReference<Activity> top = new WeakReference<>(null);
 
     static Activity top() { return top.get(); }
@@ -34,6 +35,21 @@ public final class SidraApp extends Application {
     @Override public void onCreate() {
         super.onCreate();
         Glass.paint(this);
+        Dimmer.apply(this);
+        // TVs sleep rather than power off: an hour or more of dark screen counts as a new start for the welcome screen
+        android.content.IntentFilter screen = new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF);
+        screen.addAction(android.content.Intent.ACTION_SCREEN_ON);
+        registerReceiver(new android.content.BroadcastReceiver() {
+            private long off;
+            @Override public void onReceive(android.content.Context c, android.content.Intent i) {
+                if (android.content.Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { off = android.os.SystemClock.elapsedRealtime(); return; }
+                long slept = off == 0 ? 0 : android.os.SystemClock.elapsedRealtime() - off;
+                off = 0;
+                if (slept < WELCOME_AFTER || !Prefs.get(c, "welcome_on", "1").equals("1")) return;
+                try { startActivity(new android.content.Intent(c, WelcomeActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (RuntimeException ignored) { }
+            }
+        }, screen);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity a) { top = new WeakReference<>(a); }
             @Override public void onActivityPaused(Activity a) { if (top.get() == a) top = new WeakReference<>(null); }

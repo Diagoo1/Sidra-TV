@@ -8,7 +8,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.PixelFormat;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -18,7 +17,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -31,6 +29,7 @@ public class DhikrBanner extends Service {
     private final Streamer streamer = new Streamer();
     private WindowManager wm;
     private View view;
+    private android.media.AudioFocusRequest held;
     private boolean soundPlaying, gone;
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -42,7 +41,7 @@ public class DhikrBanner extends Service {
         Notification n = new Notification.Builder(this, "dhikr").setSmallIcon(R.drawable.ic_bell).setContentTitle("Sidra").build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(8, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(8, n);
         boolean media = Streamer.otherAudioPlaying(this);
-        if (!Settings.canDrawOverlays(this) || (media && DhikrAlarm.hideOverMedia(this))) { stopSelf(); return START_NOT_STICKY; }
+        if (!Settings.canDrawOverlays(this) || (media && DhikrAlarm.hideOverMedia(this) && (i == null || !i.getBooleanExtra("preview", false)))) { stopSelf(); return START_NOT_STICKY; }
         show(media);
         return START_NOT_STICKY;
     }
@@ -57,59 +56,68 @@ public class DhikrBanner extends Service {
         if (pool.isEmpty()) { stopSelf(); return; }
         String[] line = pool.get(new Random().nextInt(pool.size()));
         final boolean salat = line[0].equals("0");
-        final int secs = DhikrAlarm.seconds(this);
+        final boolean pausing = media && DhikrAlarm.sound(this) && Prefs.get(this, "dhikr_media", "silent").equals("pause");
+        final int sound = DhikrAlarm.sound(this) && (!media || pausing) ? (salat ? R.raw.dhikr_salat : R.raw.dhikr_tasbeeh) : 0;
+        // it stays at least as long as it speaks
+        final long stay = Math.max(DhikrAlarm.seconds(this) * 1000L, sound == 0 ? 0 : Media.length(this, sound) + 900);
 
-        LinearLayout box = new LinearLayout(c);
+        final FrameLayout holder = new FrameLayout(c);
+        LinearLayout box = Glass.notice(c, holder, 48 * u);
         box.setLayoutDirection(L.dir(c));
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(Math.round(44 * u), Math.round(14 * u), Math.round(44 * u), Math.round(18 * u));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF5121318);
-        bg.setCornerRadius(46 * u);
-        bg.setStroke(Math.max(1, Math.round(1.5f * u)), Glass.tone(0x59));
-        box.setBackground(bg);
-        box.setElevation(10 * u);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(Math.round(50 * u), Math.round(30 * u), Math.round(50 * u), Math.round(30 * u));
 
-        TextView tag = tv(c, 20 * u, Glass.GOLD, Fonts.medium(c));
-        tag.setGravity(Gravity.CENTER);
+        android.widget.ImageView bell = new android.widget.ImageView(c);
+        bell.setImageResource(R.drawable.ic_bell);
+        bell.setColorFilter(0xFFFFFFFF);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Math.round(34 * u), Math.round(34 * u));
+        il.setMarginEnd(Math.round(28 * u));
+        box.addView(bell, il);
+
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView tag = tv(c, 23 * u, 0xE6FFFFFF, Fonts.medium(c));
         tag.setText(salat ? (ar ? "صلاة على النبي" : "Blessings on the Prophet") : (ar ? "ذكر" : "Dhikr"));
-        TextView say = tv(c, 36 * u, Glass.TEXT, Fonts.bold(c));
+        TextView say = tv(c, 40 * u, 0xFFFFFFFF, Fonts.medium(c));
         say.setText(line[1]);
-        say.setGravity(Gravity.CENTER);
-        box.addView(tag, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
-        sl.topMargin = Math.round(4 * u);
-        sl.width = -1;
-        box.addView(say, sl);
+        Glass.readable(tag);
+        Glass.readable(say);
+        col.addView(tag, new LinearLayout.LayoutParams(-2, -2));
+        col.addView(say, new LinearLayout.LayoutParams(-2, -2));
+        box.addView(col, new LinearLayout.LayoutParams(-2, -2));
 
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         lp.y = Math.round(28 * u);
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        view = box;
-        try { wm.addView(box, lp); } catch (RuntimeException e) { stopSelf(); return; }
+        view = holder;
+        try { wm.addView(holder, lp); } catch (RuntimeException e) { stopSelf(); return; }
 
-        final float away = -140 * u;
-        box.setAlpha(0f);
-        box.setTranslationY(away);
-        box.setScaleX(0.9f);
-        box.animate().alpha(1f).translationY(0).scaleX(1f).setDuration(420).setInterpolator(new OvershootInterpolator(0.9f)).start();
+        final float away = -40 * u;
+        holder.setAlpha(0f);
+        holder.setTranslationY(away);
+        holder.animate().alpha(1f).translationY(0).setDuration(520).setInterpolator(new DecelerateInterpolator(1.6f)).withLayer().start();
 
-        // the sound: only when asked for, and never over something else that is playing
-        if (DhikrAlarm.sound(this) && !media) {
+        if (sound != 0) {
+            if (pausing) held = Media.hold(this);
             soundPlaying = true;
-            streamer.playRaw(this, salat ? R.raw.dhikr_salat : R.raw.dhikr_tasbeeh, failed -> { soundPlaying = false; if (gone) stopSelf(); });
+            h.postDelayed(() -> streamer.playRaw(this, sound, failed -> {
+                soundPlaying = false;
+                Media.release(this, held);
+                held = null;
+                if (gone) stopSelf();
+            }), pausing ? 500 : 0);
         }
         h.postDelayed(() -> {
             if (view == null) return;
-            view.animate().alpha(0f).translationY(away).setDuration(300).setInterpolator(new DecelerateInterpolator()).withEndAction(() -> {
+            view.animate().alpha(0f).translationY(away).setDuration(420).setInterpolator(new android.view.animation.AccelerateInterpolator()).withLayer().withEndAction(() -> {
                 gone = true;
                 if (view != null) { try { wm.removeView(view); } catch (RuntimeException ignored) { } view = null; }
                 if (!soundPlaying) stopSelf();
             }).start();
-        }, secs * 1000L);
+        }, stay);
     }
 
     private TextView tv(Context c, float px, int color, android.graphics.Typeface f) {
@@ -125,6 +133,7 @@ public class DhikrBanner extends Service {
     public void onDestroy() {
         h.removeCallbacksAndMessages(null);
         streamer.stop();
+        Media.release(this, held);
         if (view != null) try { wm.removeView(view); } catch (RuntimeException ignored) { }
         super.onDestroy();
     }

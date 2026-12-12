@@ -67,17 +67,14 @@ public class SetupActivity extends Activity {
         bd = new Backdrop(this, 10 * 60_000L);
         root.addView(bd, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(this);
-        scrim.setBackgroundColor(0x59000000);
+        scrim.setBackgroundColor(0x1F000000);
         root.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         GlassCard card = new GlassCard(this, px(48));
         card.source = bd;
-        card.tintColor = 0x8C161A28;
+        card.tintColor = 0x261A1C24;   // one glass everywhere: the home cards'
+        card.even = true;
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(px(48), px(40), px(48), px(32));
-        GradientDrawable rim = new GradientDrawable();
-        rim.setCornerRadius(px(48));
-        rim.setStroke(Math.max(1, px(2)), Glass.tone(0x80));
-        card.setForeground(rim);
         box = card;
         root.addView(card, new FrameLayout.LayoutParams(px(1000), -2, Gravity.CENTER));
         setContentView(root);
@@ -193,8 +190,8 @@ public class SetupActivity extends Activity {
                 mk(0, t("متصل بتصحيح الأخطاء", "Connected to debugging"), 1);
 
                 mk(1, t("الصلاحيات", "Permissions"), 0);
-                for (String c : new String[] {"appops set " + PKG + " SYSTEM_ALERT_WINDOW allow", "appops set " + PKG + " REQUEST_INSTALL_PACKAGES allow", "appops set " + PKG + " SCHEDULE_EXACT_ALARM allow", "pm grant " + PKG + " android.permission.POST_NOTIFICATIONS", "dumpsys deviceidle whitelist +" + PKG}) a.shell(c);
-                mk(1, t("تم منح الصلاحيات (العرض فوق التطبيقات، التحديثات، التنبيهات، البطارية)", "Permissions granted (overlay, updates, alarms, battery)"), 1);
+                for (String c : new String[] {"appops set " + PKG + " SYSTEM_ALERT_WINDOW allow", "appops set " + PKG + " REQUEST_INSTALL_PACKAGES allow", "appops set " + PKG + " SCHEDULE_EXACT_ALARM allow", "pm grant " + PKG + " android.permission.POST_NOTIFICATIONS", "dumpsys deviceidle whitelist +" + PKG, "pm grant " + PKG + " android.permission.WRITE_SECURE_SETTINGS", "cmd notification allow_listener " + PKG + "/" + PKG + ".Keeper"}) a.shell(c);
+                mk(1, t("تم منح الصلاحيات (العرض فوق التطبيقات، التحديثات، التنبيهات، البطارية، ثبات الأذان)", "Permissions granted (overlay, updates, alarms, battery, reminders)"), 1);
 
                 mk(2, t("خدمة الأسهم لباقي التطبيقات", "Arrows service for other apps"), 0);
                 String cur = a.shell("settings get secure enabled_accessibility_services").trim();

@@ -2,25 +2,26 @@ package com.sidra.tv;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
-import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Rect;
 import android.widget.LinearLayout;
 
 /**
  * A frosted-glass panel: the blurred photo that is behind it (cut from the same place on the screen), a light tint, a hairline edge.
  * The blur is made once per photo, so a card costs one bitmap draw and nothing else.
  */
-class GlassCard extends LinearLayout {
-    private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG), pic = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final Path clip = new Path();
+class GlassCard extends LinearLayout implements Glider.Host {
+    private Glider glider;
+    @Override public Glider glider() { if (glider == null) glider = new Glider(this); return glider; }
+    private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG), pic = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final android.graphics.Matrix fit = new android.graphics.Matrix();
+    private BitmapShader shOld, shNew;
+    private Bitmap ofOld, ofNew;
     private final RectF rect = new RectF();
-    private final Rect src = new Rect(), dst = new Rect();
     private final int[] at = new int[2];
     private final float radius;
     Backdrop source;
@@ -36,7 +37,7 @@ class GlassCard extends LinearLayout {
     static boolean blurOn(Context c) { return !"0".equals(Prefs.get(c, "glass_blur", "1")); }
     /** the bright focused tile: flat, no sheen, no rim */
     boolean solid = false;
-    private final Paint sheenA = new Paint(), sheenB = new Paint(), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int lastW, lastH;
 
     GlassCard(Context c, float radiusPx) {
@@ -61,9 +62,9 @@ class GlassCard extends LinearLayout {
     private void shaders(int w, int h) {
         if (w == lastW && h == lastH) return;
         lastW = w; lastH = h;
-        // light pooling in the top-left corner, and a faint vertical sheen
-        sheenA.setShader(new RadialGradient(w * 0.12f, 0, Math.max(w, 1) * 0.9f, new int[]{0x1AFFFFFF, 0x06FFFFFF, 0x00FFFFFF}, new float[]{0f, 0.45f, 0.7f}, Shader.TileMode.CLAMP));
-        sheenB.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x12FFFFFF, 0x03FFFFFF, 0x08FFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        // one soft light along the top, the same depth on every card: a short card and a tall one then wear the same glass
+        float glow = getResources().getDisplayMetrics().widthPixels / 1280f * 44;
+        sheen.setShader(new LinearGradient(0, 0, 0, glow, new int[]{0x12FFFFFF, 0x04FFFFFF}, null, Shader.TileMode.CLAMP));
         // the hairline: bright where the light hits (top-left) and on the far edge
         rim.setShader(new LinearGradient(0, 0, w, h, new int[]{0x6BFFFFFF, 0x1AFFFFFF, 0x05FFFFFF, 0x0FFFFFFF, 0x3DFFFFFF}, new float[]{0f, 0.24f, 0.5f, 0.76f, 1f}, Shader.TileMode.CLAMP));
     }
@@ -78,15 +79,16 @@ class GlassCard extends LinearLayout {
     protected void dispatchDraw(Canvas cv) {
         int w = getWidth(), h = getHeight();
         rect.set(0, 0, w, h);
-        clip.reset();
-        clip.addRoundRect(rect, radius, radius, Path.Direction.CW);
-        int save = cv.save();
-        cv.clipPath(clip);
-        if (source != null && photo && !solid) getLocationOnScreen(at);
+        // every coat is itself a rounded shape: cutting the card out with a path costs this TV far more on each redraw
+        if (source != null && photo && !solid) place(w, h);
         if (source != null && photo && !solid && frosted) {
             int sw = getResources().getDisplayMetrics().widthPixels, sh = getResources().getDisplayMetrics().heightPixels;
-            paintBlur(cv, source.blurOld, 255, at[0], at[1], w, h, sw, sh);
-            paintBlur(cv, source.blurNew, Math.round(255 * source.blurMix), at[0], at[1], w, h, sw, sh);
+            if (source.blurMix < 1f || source.blurNew == null) {
+                if (ofOld != source.blurOld) shOld = shade(ofOld = source.blurOld);
+                paintBlur(cv, shOld, ofOld, 255, at[0], at[1], sw, sh);
+            }
+            if (ofNew != source.blurNew) shNew = shade(ofNew = source.blurNew);
+            paintBlur(cv, shNew, ofNew, Math.round(255 * source.blurMix), at[0], at[1], sw, sh);
         }
         int veil = tintColor;
         if (source != null && photo && !solid) {
@@ -98,11 +100,25 @@ class GlassCard extends LinearLayout {
             veil = (a << 24) | (tintColor & 0xFFFFFF);
         }
         tint.setColor(veil);
-        cv.drawRect(rect, tint);
-        if (!solid) { shaders(w, h); cv.drawRect(rect, sheenA); cv.drawRect(rect, sheenB); }
-        cv.restoreToCount(save);
+        cv.drawRoundRect(rect, radius, radius, tint);
+        if (!solid) { shaders(w, h); cv.drawRoundRect(rect, radius, radius, sheen); }
         if (!solid) { float r = rim.getStrokeWidth() / 2f; rect.inset(r, r); cv.drawRoundRect(rect, radius - r, radius - r, rim); }
+        if (glider != null) glider.draw(cv);   // behind what stands on the card
         super.dispatchDraw(cv);
+    }
+
+    /**
+     * Where on the photo this card belongs. A home card is kept as a finished picture and only moved while the page
+     * scrolls, so one that redraws while scrolled away (a countdown, the clock) must still take the part behind its
+     * resting place, not the edge of the photo, or it comes back as a flat colour.
+     */
+    private void place(int w, int h) {
+        getLocationOnScreen(at);
+        for (android.view.ViewParent p = getParent(); p != null; p = p.getParent())
+            if (p instanceof GlideScroll) at[1] += ((android.view.View) p).getScrollY();
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        at[0] = Math.max(0, Math.min(at[0], m.widthPixels - w));
+        at[1] = Math.max(0, Math.min(at[1], m.heightPixels - h));
     }
 
     /** the average brightness (0..1) of the blurred photo under this card, from a few sample points */
@@ -129,12 +145,18 @@ class GlassCard extends LinearLayout {
         return weight == 0 ? 0f : total / weight;
     }
 
-    private void paintBlur(Canvas cv, Bitmap b, int alpha, int x, int y, int w, int h, int sw, int sh) {
-        if (b == null || alpha <= 0) return;
-        float kx = b.getWidth() / (float) sw, ky = b.getHeight() / (float) sh;
-        src.set(Math.max(0, Math.round(x * kx)), Math.max(0, Math.round(y * ky)), Math.min(b.getWidth(), Math.round((x + w) * kx) + 1), Math.min(b.getHeight(), Math.round((y + h) * ky) + 1));
-        dst.set(0, 0, w, h);
+    private static BitmapShader shade(Bitmap b) {
+        return b == null ? null : new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+    }
+
+    /** the piece of the blurred photo that lies behind the card (x, y on the screen), as a rounded shape */
+    private void paintBlur(Canvas cv, BitmapShader sh, Bitmap b, int alpha, int x, int y, int screenW, int screenH) {
+        if (sh == null || alpha <= 0) return;
+        fit.setScale(screenW / (float) b.getWidth(), screenH / (float) b.getHeight());
+        fit.postTranslate(-x, -y);
+        sh.setLocalMatrix(fit);
+        pic.setShader(sh);
         pic.setAlpha(alpha);
-        cv.drawBitmap(b, src, dst, pic);
+        cv.drawRoundRect(rect, radius, radius, pic);
     }
 }

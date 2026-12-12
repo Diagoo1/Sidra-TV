@@ -60,3 +60,6 @@ From [assabile.com](https://www.assabile.com), no licence stated: محمد ال�
 
 ## Add-on card pictures
 Photographs from [Unsplash](https://unsplash.com), used under the Unsplash licence (free to use, no credit required).
+
+## Welcome screen background
+Background designed by Freepik (https://www.freepik.com), used under the free Freepik licence with this credit. Text of the original template removed.

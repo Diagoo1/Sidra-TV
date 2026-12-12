@@ -15,7 +15,6 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -92,6 +91,7 @@ public class IbtihalActivity extends AddonPage {
                 if (s == null) { message(t("تعذّر تحميل المكتبة. تأكد من الإنترنت", "Could not load the library. Check the internet"), true); return; }
                 sheikhs = s;
                 library();
+                if (getIntent().getBooleanExtra("player", false) && IbtihalPlayer.active()) player();
             });
         }).start();
     }
@@ -164,35 +164,54 @@ public class IbtihalActivity extends AddonPage {
 
     /** the sheikhs' cards; its tag is the one to put the remote on */
     View people() {
-        LinearLayout cards = row();
-        cards.setPadding(px(50), px(30), px(50), px(30));
+        return grid(330, 440, open != null ? open.id : "", this::card);
+    }
+
+    /** as many cards to a row as the screen holds, the rest below; its tag is the one to put the remote on */
+    View grid(int w, int h, String chosen, java.util.function.Function<Ibtihal.Sheikh, View> make) {
+        int columns = Math.max(1, (getResources().getDisplayMetrics().widthPixels - px(80)) / px(w + 24));
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(0, px(16), 0, px(30));
+        grid.setClipChildren(false);
+        LinearLayout line = null;
         View focus = null;
         for (int i = 0; i < sheikhs.size(); i++) {
-            View card = card(sheikhs.get(i));
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(360), px(470));
-            l.setMargins(px(18), 0, px(18), 0);
-            cards.addView(card, l);
-            if (i == 0 || open != null && sheikhs.get(i).id.equals(open.id)) focus = card;
+            if (i % columns == 0) {
+                line = row();
+                line.setGravity(Gravity.START);
+                grid.addView(line, new LinearLayout.LayoutParams(-2, -2));
+            }
+            final Ibtihal.Sheikh s = sheikhs.get(i);
+            View card = make.apply(s);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(w), px(h));
+            l.setMargins(px(12), px(12), px(12), px(12));
+            line.addView(card, l);
+            if (i == 0 || s.id.equals(chosen)) focus = card;
         }
-        HorizontalScrollView across = new HorizontalScrollView(this);
-        across.setHorizontalScrollBarEnabled(false);
-        across.setClipChildren(false);
-        across.addView(cards);
-        across.setTag(focus);
-        return across;
+        LinearLayout centred = new LinearLayout(this);
+        centred.setGravity(Gravity.CENTER_HORIZONTAL);
+        centred.setClipChildren(false);
+        centred.addView(grid, new LinearLayout.LayoutParams(-2, -2));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(centred);
+        View box = boxed(scroll);
+        box.setTag(focus);
+        return box;
     }
 
     private View card(Ibtihal.Sheikh s) {
         final GlassCard card = new GlassCard(this, px(40));
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(px(20), px(20), px(20), px(16));
+        card.setPadding(px(16), px(10), px(16), px(10));
         card.setFocusable(true);
         card.setClickable(true);
-        card.addView(face(s, 320, 320, 28), new LinearLayout.LayoutParams(px(320), px(320)));
-        final TextView name = text(s.name, 31, 0xFFFFFFFF, Fonts.bold(this));
+        card.addView(face(s, 298, 298, 24), new LinearLayout.LayoutParams(px(298), px(298)));
+        final TextView name = text(s.name, 28, 0xFFFFFFFF, Fonts.bold(this));
         LinearLayout.LayoutParams n = new LinearLayout.LayoutParams(-1, -2);
-        n.topMargin = px(22);
+        n.topMargin = px(16);
         card.addView(name, n);
         final TextView count = text(s.tracks.isEmpty() ? t("قريباً", "Soon") : t(s.tracks.size() + " مقطعاً", s.tracks.size() + " tracks"), 22, 0xC8FFFFFF, Fonts.medium(this));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
@@ -873,6 +892,38 @@ public class IbtihalActivity extends AddonPage {
         Ibtihal.watcher = null;
         main.removeCallbacks(tick);
         super.onPause();
+    }
+
+    /** where the remote was before it jumped to the small player */
+    private View before;
+
+    /**
+     * The small player without scrolling to it: Left or Right past the end of a row jumps to it, Up goes back to
+     * where you were. Menu opens the whole player.
+     */
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int key = e.getKeyCode();
+        boolean down = e.getAction() == android.view.KeyEvent.ACTION_DOWN;
+        if (overlay == null && drawer == null && screen != PLAYER && IbtihalPlayer.active()) {
+            if (key == android.view.KeyEvent.KEYCODE_MENU) {
+                if (!down) player();
+                return true;
+            }
+            View f = getCurrentFocus();
+            if (dock != null && f != null) {
+                boolean docked = f.getParent() == dock;
+                if (docked && key == android.view.KeyEvent.KEYCODE_DPAD_UP && before != null && before.isAttachedToWindow()) {
+                    if (down) before.requestFocus();
+                    return true;
+                }
+                int to = key == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : key == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT : 0;
+                if (!docked && to != 0 && android.view.FocusFinder.getInstance().findNextFocus((android.view.ViewGroup) column, f, to) == null) {
+                    if (down) { before = f; dPlay.requestFocus(); }
+                    return true;
+                }
+            }
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     @Override public void onBackPressed() {

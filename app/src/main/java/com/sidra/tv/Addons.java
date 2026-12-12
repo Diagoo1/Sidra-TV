@@ -35,8 +35,6 @@ final class Addons {
                 R.drawable.ic_movie, 0xFF1E5C93, 0xFF0D2745),
         new Addon("adhkar", "أذكار وأحاديث", "Adhkar and hadith", "أذكار الصباح والمساء، وحديث اليوم بدرجة صحته", "Morning and evening adhkar, and a hadith of the day with its grade",
                 R.drawable.ic_book, 0xFF7A4E2A, 0xFF33200F),
-        new Addon("offline", "القرآن بدون نت", "Quran offline", "نزّل السور بصوت قارئك واسمعها بدون إنترنت", "Fetch surahs in your reciter's voice and hear them offline",
-                R.drawable.ic_np_play, 0xFF1F5F6E, 0xFF0C2A32),
         new Addon("kids", "تحفيظ الأطفال", "Kids memorising", "اسمع الآية ثم ردّدها، من جزء عمّ", "Hear an ayah and say it back, from Juz Amma",
                 R.drawable.ic_q_repeat, 0xFF8A3F5C, 0xFF3A1626),
         new Addon("husn", "الأذكار الصوتية", "Adhkar to hear", "اسمع الذكر وردّده، من حصن المسلم", "Hear each dhikr and say it, from Hisn al-Muslim",
@@ -66,6 +64,9 @@ final class Addons {
 
     static boolean on(Context c, Addon a) { return Prefs.get(c, "addon_" + a.id, "0").equals("1"); }
 
+    /** whether the Quran library was added; without it a reciter is chosen from the plain list in Settings */
+    static boolean quranLibrary(Context c) { return Prefs.get(c, "addon_quran", "0").equals("1"); }
+
     static void set(Context c, Addon a, boolean on) {
         Prefs.put(c, "addon_" + a.id, on ? "1" : "0");
         Prefs.bump(c);   // the home draws its apps again
@@ -77,7 +78,6 @@ final class Addons {
             case "ramadan": return page("RamadanActivity");
             case "adhan": return page("AdhanActivity");
             case "adhkar": return page("AdhkarActivity");
-            case "offline": return page("OfflineQuranActivity");
             case "kids": return page("KidsActivity");
             case "husn": return page("HusnActivity");
             case "ibtihal": return page("IbtihalActivity");

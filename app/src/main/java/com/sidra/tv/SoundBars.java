@@ -14,7 +14,7 @@ final class SoundBars extends View {
 
     SoundBars(Context c) {
         super(c);
-        p.setColor(Glass.GOLD);
+        p.setColor(0xFFFFFFFF);
     }
 
     void setMoving(boolean m) { moving = m; invalidate(); }

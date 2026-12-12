@@ -35,7 +35,7 @@ final class ControlLayer extends FrameLayout {
 
     private static final int W = 1920;
     private static final int INK = 0xFF1C1C1E, INK_SUB = 0xFF6E6E73, WHITE_FOCUS = 0xFFF5F5F7;
-    private int tile = 0xC0242731;   // every button of the panel, the same: see openPanel
+    private int tile = 0x261A1C24;   // every button of the panel, the same: the home cards' glass
     private static final int TILE = 0x331A1C24;   // the picture shows through: blurred, under a light tint
 
     private final float u;
@@ -267,7 +267,8 @@ final class ControlLayer extends FrameLayout {
             this.tint = tint;
             float radius = kind == BIG ? 44 : h / 2f;
             card = new GlassCard(c, px(radius));
-            card.photo = false;
+            card.source = backdrop;
+            card.even = true;
             card.tintColor = tile;
             big = kind == BIG;
             card.setLayoutDirection(L.dir(c));
@@ -373,26 +374,9 @@ final class ControlLayer extends FrameLayout {
 
     // ---------- the control centre ----------
 
-    /** a dark glass with a little of the photo's own colour: one colour for the whole panel, whatever happens to be behind each button */
-    private int panelColour() {
-        android.graphics.Bitmap b = backdrop == null ? null : backdrop.blurNew;
-        int r = 0, g = 0, bl = 0, n = 0;
-        if (b != null) for (int x = 0; x < 8; x++) for (int y = 0; y < 6; y++) {
-            int p = b.getPixel((2 * x + 1) * b.getWidth() / 16, (2 * y + 1) * b.getHeight() / 12);
-            r += (p >> 16) & 255; g += (p >> 8) & 255; bl += p & 255; n++;
-        }
-        if (n == 0) return 0xC0242731;
-        // mostly charcoal, so white words stay clear on any photo
-        r = Math.round(r / (float) n * 0.28f + 30 * 0.72f);
-        g = Math.round(g / (float) n * 0.28f + 33 * 0.72f);
-        bl = Math.round(bl / (float) n * 0.28f + 42 * 0.72f);
-        return 0xC0000000 | r << 16 | g << 8 | bl;
-    }
-
-
     void openPanel() {
         final Context c = getContext();
-        tile = panelColour();
+        tile = 0x261A1C24;
         panelBox.removeAllViews();
         pickerBox.setVisibility(GONE);
         dim.setVisibility(VISIBLE);
@@ -466,10 +450,13 @@ final class ControlLayer extends FrameLayout {
         cog.card.setOnLongClickListener(v -> { close(); c.startActivity(new Intent(c, SettingsActivity.class)); return true; });
         r3.addView(cog.card);
         gap(r3, 14);
-        r3.addView(new T(R.drawable.ic_input, ar ? "المصادر" : "Sources", null, 0, ROUND, 113, 113, () -> { close(); Sources.open(getContext()); }).card);
+        r3.addView(new T(R.drawable.ic_input, ar ? "المصادر" : "Sources", null, 0, ROUND, 113, 113, () -> Sources.open(getContext())).card);   // its menu comes up over the control centre, which stays
 
         LinearLayout r4 = row(col, 14);
         r4.addView(volumeTile());
+
+        LinearLayout rb = row(col, 14);
+        rb.addView(brightTile());
 
         LinearLayout r5 = row(col, 14);
         r5.addView(new T(R.drawable.ic_image, ar ? "شاشة التوقف" : "Screensaver", ar ? "ابدأ" : "Start", 0, PILL, 240, 113, () -> { close(); launch(new Intent(c, SaverPreview.class)); }).card);
@@ -506,8 +493,9 @@ final class ControlLayer extends FrameLayout {
 
     private View volumeTile() {
         final Context c = getContext();
-        final GlassCard t = new GlassCard(c, px(56.5f));
-        t.photo = false;
+        final GlassCard t = new GlassCard(c, px(40));
+        t.source = backdrop;
+        t.even = true;
         t.tintColor = tile;
         t.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -553,8 +541,204 @@ final class ControlLayer extends FrameLayout {
             }
             return false;
         });
-        t.setLayoutParams(new LinearLayout.LayoutParams(px(494), px(113)));
+        t.setLayoutParams(new LinearLayout.LayoutParams(px(494), px(80)));
         return t;
+    }
+
+    /** how bright the picture is: left and right change it, OK opens night mode and warmth */
+    private View brightTile() {
+        final Context c = getContext();
+        final GlassCard t = new GlassCard(c, px(40));
+        t.source = backdrop;
+        t.even = true;
+        t.tintColor = tile;
+        t.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding(px(24), 0, px(26), 0);
+        t.setFocusable(true);
+        t.setClickable(true);
+        final ImageView ic = new ImageView(c);
+        ic.setImageResource(R.drawable.ic_sun);
+        ic.setColorFilter(0xFFFFFFFF);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(px(40), px(40));
+        il.setMarginEnd(px(20));
+        t.addView(ic, il);
+        final FrameLayout track = new FrameLayout(c);
+        track.setBackground(Glass.fill(0x33FFFFFF, px(8)));
+        final View fill = new View(c);
+        fill.setBackground(Glass.fill(0xFFFFFFFF, px(8)));
+        track.addView(fill, new FrameLayout.LayoutParams(0, -1, Gravity.LEFT));
+        t.addView(track, new LinearLayout.LayoutParams(0, px(16), 1f));
+        final TextView value = txt(25, 0xFFFFFFFF, Fonts.bold(c));
+        value.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(px(64), -2);
+        vl.setMarginStart(px(16));
+        t.addView(value, vl);
+        final Runnable paint = () -> {
+            int level = Dimmer.isNight(c) ? Dimmer.nightLevel(c) : Dimmer.day(c);
+            ViewGroup.LayoutParams lp = fill.getLayoutParams();
+            lp.width = Math.round(track.getWidth() * (level / 100f));
+            fill.setLayoutParams(lp);
+            value.setText(String.valueOf(level));
+        };
+        track.post(paint);
+        brightPaint = paint;
+        t.setOnFocusChangeListener((v, f) -> {
+            t.solid = f;
+            t.tintColor = f ? WHITE_FOCUS : tile;
+            ic.setColorFilter(f ? INK : 0xFFFFFFFF);
+            value.setTextColor(f ? INK : 0xFFFFFFFF);
+            track.setBackground(Glass.fill(f ? 0x1F000000 : 0x33FFFFFF, px(8)));
+            fill.setBackground(Glass.fill(f ? 0xFF1D1D1F : 0xFFFFFFFF, px(8)));
+            t.animate().scaleX(f ? 1.06f : 1f).scaleY(f ? 1.06f : 1f).setDuration(320).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
+            t.lift(f);
+            t.invalidate();
+        });
+        t.setOnKeyListener((v, key, e) -> {
+            if (e.getAction() != KeyEvent.ACTION_DOWN || (key != KeyEvent.KEYCODE_DPAD_RIGHT && key != KeyEvent.KEYCODE_DPAD_LEFT)) return false;
+            if (!mayDim()) return true;
+            boolean night = Dimmer.isNight(c);
+            int now = night ? Dimmer.nightLevel(c) : Dimmer.day(c);
+            int next = Math.max(Dimmer.LOWEST, Math.min(100, now + (key == KeyEvent.KEYCODE_DPAD_RIGHT ? 5 : -5)));
+            Prefs.put(c, night ? "dim_night_level" : "dim_level", String.valueOf(next));
+            Prefs.put(c, "dim_on", "1");
+            Dimmer.apply(c);
+            paint.run();
+            return true;
+        });
+        t.setOnClickListener(v -> openBright(0));
+        t.setLayoutParams(new LinearLayout.LayoutParams(px(494), px(80)));
+        return t;
+    }
+
+    private Runnable brightPaint;
+
+    private boolean mayDim() {
+        if (android.provider.Settings.canDrawOverlays(getContext())) return true;
+        android.widget.Toast.makeText(getContext(), ar ? "اسمح لسِدرة بالظهور فوق التطبيقات أولاً" : "Allow Sidra to display over apps first", android.widget.Toast.LENGTH_LONG).show();
+        return false;
+    }
+
+    private String clock(int m) {
+        int h = m / 60 % 12 == 0 ? 12 : m / 60 % 12;
+        return L.digits(getContext(), h + ":" + (m % 60 < 10 ? "0" : "") + m % 60) + (m < 720 ? (ar ? " ص" : " AM") : (ar ? " م" : " PM"));
+    }
+
+    private String percent(int v) { return L.digits(getContext(), v + "%"); }
+
+    /** every setting of the dimming: left and right change a row, OK switches it */
+    private void openBright(int focus) {
+        final Context c = getContext();
+        panelBox.setVisibility(GONE);
+        playerBox.setVisibility(GONE);
+        playerBox.removeAllViews();
+        pickerBox.removeAllViews();
+        pickerBox.setVisibility(VISIBLE);
+        pickerBox.setLayoutParams(edge(660, 120, 70));
+        unclip(pickerBox);
+        dim.setVisibility(VISIBLE);
+        host.blockContent(true);
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setLayoutDirection(L.dir(c));
+        col.setClipChildren(false);
+        pickerBox.addView(col, new LayoutParams(-1, -2));
+        TextView head = txt(30, 0xFFFFFFFF, Fonts.bold(c));
+        head.setText(ar ? "السطوع" : "Brightness");
+        head.setGravity(Gravity.CENTER);
+        col.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        final TextView status = txt(20, 0xC7FFFFFF, Fonts.regular(c));
+        status.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.bottomMargin = px(14);
+        col.addView(status, sl);
+        final TextView hint = txt(19, 0xB3FFFFFF, Fonts.regular(c));
+        hint.setGravity(Gravity.CENTER);
+        final java.util.List<Runnable> paints = new java.util.ArrayList<>();
+        final Runnable all = () -> {
+            status.setText(!Dimmer.on(c) ? (ar ? "التعتيم متوقف، الشاشة عادية" : "Dimming is off")
+                    : Dimmer.isNight(c) ? (ar ? "الوضع الليلي شغال: " : "Night mode now: ") + percent(Dimmer.nightLevel(c)) + (ar ? "، دفء " : ", warmth ") + percent(Dimmer.warmth(c))
+                            + (Dimmer.mode(c) == 2 ? (ar ? "، لحد " : ", until ") + clock(Dimmer.to(c)) : "")
+                    : (ar ? "السطوع دلوقتي " : "Brightness now ") + percent(Dimmer.day(c)));
+            for (Runnable r : paints) r.run();
+        };
+        final String[] names = ar ? new String[] {"التعتيم", "السطوع", "الوضع الليلي", "سطوع الليل", "دفء اللون", "بداية الليل", "نهاية الليل"}
+                : new String[] {"Dimming", "Brightness", "Night mode", "Night brightness", "Warmth", "Night starts", "Night ends"};
+        final String[] about = ar ? new String[] {"إيقافه يرجّع الشاشة عادية فوراً، والإعدادات تفضل محفوظة", "سطوع الصورة خارج الوضع الليلي", "متوقف، أو شغال دلوقتي، أو بمواعيد كل يوم", "سطوع الصورة في الوضع الليلي", "في الوضع الليلي بس: أزرق أقل وصورة أدفى", "كل ضغطة يمين أو شمال ربع ساعة", "كل ضغطة يمين أو شمال ربع ساعة"}
+                : new String[] {"Off puts the screen back to normal; the settings stay", "Outside night mode", "Off, on now, or between two times every day", "In night mode", "Night mode only: less blue", "Left and right move 15 minutes", "Left and right move 15 minutes"};
+        final String[] modes = ar ? new String[] {"متوقف", "شغال دلوقتي", "بمواعيد"} : new String[] {"Off", "On now", "Scheduled"};
+        for (int i = 0; i < names.length; i++) {
+            final int k = i;
+            final GlassCard card = new GlassCard(c, px(32));
+            card.source = backdrop;
+            card.even = true;
+            card.tintColor = tile;
+            card.setLayoutDirection(L.dir(c));
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(px(30), 0, px(30), 0);
+            card.setFocusable(true);
+            card.setClickable(true);
+            final boolean slides = k == 1 || k == 3 || k == 4;
+            final TextView name = txt(23, 0xFFFFFFFF, Fonts.bold(c)), now = txt(22, 0x9EFFFFFF, Fonts.regular(c));
+            name.setText(names[k]);
+            now.setGravity(Gravity.END);
+            card.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+            final FrameLayout track = slides ? new FrameLayout(c) : null;
+            final View fill = slides ? new View(c) : null;
+            if (slides) {
+                track.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                track.addView(fill, new FrameLayout.LayoutParams(0, -1, Gravity.LEFT));
+                card.addView(track, new LinearLayout.LayoutParams(px(210), px(10)));
+            }
+            card.addView(now, new LinearLayout.LayoutParams(px(150), -2));
+            final Runnable paint = () -> {
+                boolean f = card.isFocused();
+                int level = k == 1 ? Dimmer.day(c) : k == 3 ? Dimmer.nightLevel(c) : Dimmer.warmth(c);
+                now.setText(k == 0 ? (Dimmer.on(c) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off")) : k == 2 ? modes[Dimmer.mode(c)] : k == 5 ? clock(Dimmer.from(c)) : k == 6 ? clock(Dimmer.to(c)) : percent(level));
+                name.setTextColor(f ? INK : 0xFFFFFFFF);
+                now.setTextColor(f ? INK_SUB : 0x9EFFFFFF);
+                if (slides) {
+                    track.setBackground(Glass.fill(f ? 0x1F000000 : 0x33FFFFFF, px(5)));
+                    fill.setBackground(Glass.fill(f ? 0xFF1D1D1F : 0xFFFFFFFF, px(5)));
+                    ViewGroup.LayoutParams lp = fill.getLayoutParams();
+                    lp.width = px(210) * level / 100;
+                    fill.setLayoutParams(lp);
+                }
+            };
+            paints.add(paint);
+            card.setOnFocusChangeListener((v, f) -> {
+                card.solid = f;
+                card.tintColor = f ? WHITE_FOCUS : tile;
+                if (f) hint.setText(about[k]);
+                paint.run();
+                card.invalidate();
+            });
+            final java.util.function.IntConsumer change = step -> {
+                if (!mayDim()) return;
+                if (k == 0) Prefs.put(c, "dim_on", Dimmer.on(c) ? "0" : "1");
+                else if (k == 1) Prefs.put(c, "dim_level", String.valueOf(Math.max(Dimmer.LOWEST, Math.min(100, Dimmer.day(c) + 5 * step))));
+                else if (k == 2) Prefs.put(c, "dim_night", String.valueOf((Dimmer.mode(c) + step + 3) % 3));
+                else if (k == 3) Prefs.put(c, "dim_night_level", String.valueOf(Math.max(Dimmer.LOWEST, Math.min(100, Dimmer.nightLevel(c) + 5 * step))));
+                else if (k == 4) Prefs.put(c, "dim_warm", String.valueOf(Math.max(0, Math.min(100, Dimmer.warmth(c) + 10 * step))));
+                else Prefs.put(c, k == 5 ? "dim_from_m" : "dim_to_m", String.valueOf(((k == 5 ? Dimmer.from(c) : Dimmer.to(c)) + 15 * step + 1440) % 1440));
+                if (k != 0) Prefs.put(c, "dim_on", "1");
+                Dimmer.apply(c);
+                if (brightPaint != null) brightPaint.run();
+                all.run();
+            };
+            card.setOnKeyListener((v, key, e) -> {
+                if (e.getAction() != KeyEvent.ACTION_DOWN || (key != KeyEvent.KEYCODE_DPAD_RIGHT && key != KeyEvent.KEYCODE_DPAD_LEFT)) return false;
+                change.accept(key == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+                return true;
+            });
+            card.setOnClickListener(v -> { if (!slides) change.accept(1); });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, px(66));
+            cl.bottomMargin = px(9);
+            col.addView(card, cl);
+            if (i == focus) card.postDelayed(card::requestFocus, 80);
+        }
+        col.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+        all.run();
     }
 
     private void paintVolume() {
@@ -574,6 +758,7 @@ final class ControlLayer extends FrameLayout {
         playerBox.removeAllViews();
         pickerBox.removeAllViews();
         pickerBox.setVisibility(VISIBLE);
+        pickerBox.setLayoutParams(edge(420, 120, 70));
         unclip(pickerBox);
         dim.setVisibility(VISIBLE);
         host.blockContent(true);
@@ -626,6 +811,7 @@ final class ControlLayer extends FrameLayout {
         playerBox.removeAllViews();
         pickerBox.removeAllViews();
         pickerBox.setVisibility(VISIBLE);
+        pickerBox.setLayoutParams(edge(420, 120, 70));
         unclip(pickerBox);
         dim.setVisibility(VISIBLE);
         host.blockContent(true);
@@ -652,7 +838,8 @@ final class ControlLayer extends FrameLayout {
             final int idx = i;
             View item = profile(add ? null : names.get(i), i, !add && i == cur, add);
             item.setOnClickListener(v -> {
-                if (add) Guard.addProfile(c, host::profileChanged); else Guard.switchProfile(c, idx, host::profileChanged);
+                Runnable page = () -> { close(); c.startActivity(new android.content.Intent(c, SettingsActivity.class).putExtra("page", "profile").putExtra("who", add ? Prefs.profile(c) : idx)); };
+                if (add) Guard.addProfile(c, () -> { host.profileChanged(); page.run(); }); else page.run();
             });
             LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(px(190), -2);
             if (i % 2 == 1) il.setMarginStart(px(40));

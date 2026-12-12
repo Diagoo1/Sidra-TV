@@ -90,8 +90,18 @@ After installing the app: **Sidra → Settings → This TV → TV setup**
 | **Player**: a picture, a seek line, next and repeat | **Space and cleanup**: where the room went, and a safe clean-up |
 | <img src="docs/screenshots/husn.jpg" alt="Adhkar" width="100%"> | <img src="docs/screenshots/ramadan.jpg" alt="Ramadan" width="100%"> |
 | **Adhkar and hadith**: morning, evening and the hadith of the day | **Ramadan**: the days left and the imsak and iftar table |
-| <img src="docs/screenshots/kids.jpg" alt="Kids" width="100%"> | <img src="docs/screenshots/offline-quran.jpg" alt="Quran offline" width="100%"> |
-| **Kids' memorising**: hear the verse, then repeat it | **Quran offline**: download a surah once, hear it anywhere |
+| <img src="docs/screenshots/kids.jpg" alt="Kids" width="100%"> | |
+| **Kids' memorising**: hear the verse, then repeat it | |
+
+## What's new in 0.11.0
+- **One glass everywhere:** the settings, the control centre and the inner screens wear the home cards' glass, and the home cards no longer turn flat after scrolling.
+- **Reminders over other apps:** the adhan and dhikr now arrive over YouTube on TVs that force-stop background apps, on the exact minute, in a new glass notice. Run TV setup once to allow it, and try it with "Try the adhan".
+- **Two ways to move:** the gliding capsule or the classic frame.
+- **Welcome screen** with a picture and your own words, on for new installs.
+- **Smart card:** one card that takes turns between verses, adhkar, hadiths, prayers and weather.
+- **Your own DNS server:** typed with the remote and tested before the TV is pointed at it.
+- **Settings tidied:** "Screen elements" holds what shows on the home; settings pages skip photos too dark to see.
+- "Quran offline" left the add-ons; the Quran library's downloads do its job.
 
 ## What's new in 0.10.0
 - **Add-ons:** a page to add or remove what you want on the home screen: Ramadan, adhan voices, live wallpapers, adhkar and hadith, voiced adhkar, Quran offline, kids' memorising, Ibtihalat, the Quran library and Space and cleanup.

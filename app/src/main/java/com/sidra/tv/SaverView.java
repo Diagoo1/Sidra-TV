@@ -24,6 +24,7 @@ import java.util.concurrent.Executors;
 final class SaverView extends FrameLayout {
     private static final int W = 1280;
     private static final int CLOCK_SIZE = 210, VERSE_W = 760;
+    private boolean analog;
     private FrameLayout clockBox;   // exactly as tall as the digits, so the space around them is what the eye sees
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -116,6 +117,15 @@ final class SaverView extends FrameLayout {
         time.setSingleLine(true);
         clockBox.addView(time, new FrameLayout.LayoutParams(-1, -2));
         middle.addView(clockBox, new LinearLayout.LayoutParams(-1, px(CLOCK_SIZE * 0.6f)));
+        analog = Prefs.get(getContext(), "saver_clock", "digital").equals("analog");
+        if (analog) {
+            clockBox.setVisibility(GONE);
+            middle.addView(new ClockFace(getContext(), true), new LinearLayout.LayoutParams(px(300), px(300)));
+        } else {
+            LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(px(260), Math.max(3, px(4)));
+            line.topMargin = px(18);
+            middle.addView(new ClockFace(getContext(), false), line);
+        }
         tzLine = tv(14, 0xE6FFFFFF, Fonts.medium(getContext()));
         tzLine.setText(ar ? "بتوقيت " + Place.name(getContext()) : Place.name(getContext()) + " time");
         tzLine.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -256,8 +266,15 @@ final class SaverView extends FrameLayout {
         Calendar now = Calendar.getInstance();
         String[] t = Dates.clock(getContext(), now);
         android.text.SpannableString ts = clockText(t[0], t[1]);
+        boolean moved = time.length() > 0 && !time.getText().toString().equals(ts.toString());
         time.setText(ts);
-        trimClock();
+        if (!analog) trimClock();
+        if (moved && !analog) {   // a new minute rises softly into place
+            time.animate().cancel();
+            time.setAlpha(0.15f);
+            time.setTranslationY(px(14));
+            time.animate().alpha(1f).translationY(0).setDuration(600).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
         String g = Dates.gregorian(getContext(), now);
         hijri.setText(g.substring(0, g.indexOf(ar ? '،' : ',')) + (ar ? "، " : ", ") + Dates.hijri(getContext(), now));
         greg.setText(Dates.gregorian(getContext(), now) + L.digits(getContext(), " " + now.get(Calendar.YEAR)));

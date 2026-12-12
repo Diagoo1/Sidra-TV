@@ -80,7 +80,7 @@ public class GalleryActivity extends Activity {
         SettingsLook.background(this, root);
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text(t("الخلفيات والراحة", "Backgrounds and relax"), 52, 0xFFFFFFFF, Fonts.bold(this));
+        TextView title = text(t("الخلفيات والصور", "Backgrounds and photos"), 52, 0xFFFFFFFF, Fonts.bold(this));
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, px(46), 0, px(22));
         column.addView(title, new LinearLayout.LayoutParams(-1, -2));
@@ -238,9 +238,42 @@ public class GalleryActivity extends Activity {
             List<String> need = new ArrayList<>();
             need.add(l.optString("thumb"));
             need.add(l.optString("file"));
-            download(c, need, () -> choose(key));
+            download(c, need, () -> previewLive(Library.file(this, l.optString("file")), () -> choose(key)));
         });
         c.setOnLongClickListener(v -> { Library.file(this, l.optString("file")).delete(); removed(); return true; });
+    }
+
+    /** the live wallpaper seen full screen before it is taken */
+    private void previewLive(File video, Runnable take) {
+        final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        FrameLayout root = new FrameLayout(this);
+        final LiveView view = new LiveView(this, video, () -> android.widget.Toast.makeText(this, t("تعذّر تشغيلها على هذا التلفزيون", "This TV cannot play it"), android.widget.Toast.LENGTH_LONG).show());
+        root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout bar = new LinearLayout(this);
+        bar.setLayoutDirection(L.dir(this));
+        TextView first = null;
+        String[] names = {t("اختيارها خلفية", "Use as wallpaper"), t("رجوع", "Back")};
+        for (int i = 0; i < 2; i++) {
+            final boolean use = i == 0;
+            final TextView b = text(names[i], 28, 0xFFFFFFFF, Fonts.bold(this));
+            b.setGravity(Gravity.CENTER);
+            b.setFocusable(true);
+            b.setClickable(true);
+            b.setBackground(SettingsLook.pill(false, px(42)));
+            b.setOnFocusChangeListener((v, f) -> { b.setBackground(SettingsLook.pill(f, px(42))); b.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF); });
+            b.setOnClickListener(v -> { d.dismiss(); if (use) take.run(); });
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(380), px(84));
+            l.setMargins(px(12), 0, px(12), 0);
+            bar.addView(b, l);
+            if (use) first = b;
+        }
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        bl.bottomMargin = px(60);
+        root.addView(bar, bl);
+        d.setContentView(root);
+        d.setOnDismissListener(x -> view.play(false));
+        d.show();
+        first.requestFocus();
     }
 
     private View message(String s) {
@@ -328,7 +361,7 @@ public class GalleryActivity extends Activity {
         LinearLayout line = chips(modes, names, () -> Prefs.get(this, "scene_sound", "scene"), m -> {
             Prefs.put(this, "scene_sound", m);
             if (m.equals(SaverSound.MIX) && MixPlayer.saved(this).isEmpty()) startActivity(new Intent(this, MixerActivity.class));   // nothing mixed yet
-            else if (m.equals(SaverSound.RECITER)) startActivity(new Intent(this, QuranLibActivity.class).putExtra("saver", true));
+            else if (m.equals(SaverSound.RECITER)) startActivity(Addons.quranLibrary(this) ? new Intent(this, QuranLibActivity.class).putExtra("saver", true) : new Intent(this, SettingsActivity.class).putExtra("page", SettingsActivity.SAVERREC));
         }, 22);
         TextView label = text(t("الصوت", "Sound"), 22, 0x9EFFFFFF, Fonts.medium(this));
         label.setPadding(px(10), 0, px(10), 0);

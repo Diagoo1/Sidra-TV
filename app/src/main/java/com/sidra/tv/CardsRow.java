@@ -539,7 +539,7 @@ final class CardsRow {
     }
 
     /** a row of small dots, one lit: where this one stands among the adhkar */
-    private static final class DotsView extends View {
+    static final class DotsView extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float u;
         int count = 12, index;

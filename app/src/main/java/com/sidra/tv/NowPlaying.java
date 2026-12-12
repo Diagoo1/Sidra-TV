@@ -32,7 +32,8 @@ final class NowPlaying extends GlassCard {
         super(c, c.getResources().getDisplayMetrics().widthPixels / 1920f * (card ? 48 : 48));
         u = c.getResources().getDisplayMetrics().widthPixels / 1920f;
         source = backdrop;
-        tintColor = 0x731A1C24;
+        tintColor = 0x261A1C24;
+        even = true;
         setLayoutDirection(L.dir(c));
         setGravity(Gravity.CENTER);
         setClipChildren(false);
@@ -46,12 +47,12 @@ final class NowPlaying extends GlassCard {
         title.setMaxLines(card ? 2 : 1);   // beside the control centre a long station name takes a second line
         title.setEllipsize(TextUtils.TruncateAt.END);
 
-        int size = card ? 84 : 60;
+        int size = card ? 84 : 52;
         playIcon = new ImageView(c);
-        playButton = button(playIcon, size, () -> QuranPlayer.toggle(getContext()));
+        playButton = button(playIcon, size, () -> { if (IbtihalPlayer.active()) IbtihalPlayer.toggle(); else QuranPlayer.toggle(getContext()); refresh(); });
         ImageView stopIcon = new ImageView(c);
         stopIcon.setImageResource(R.drawable.ic_np_stop);
-        View stopButton = button(stopIcon, size, () -> QuranPlayer.stop(getContext()));
+        View stopButton = button(stopIcon, size, () -> { if (IbtihalPlayer.active()) IbtihalPlayer.stop(getContext()); else QuranPlayer.stop(getContext()); });
 
         if (card) {   // beside the control centre: the name on top, two large buttons under it
             setOrientation(VERTICAL);
@@ -79,7 +80,7 @@ final class NowPlaying extends GlassCard {
             addView(keys, kl);
         } else {   // the home header
             setOrientation(HORIZONTAL);
-            setPaddingRelative(px(36), px(18), px(20), px(18));
+            setPaddingRelative(px(34), px(10), px(14), px(10));
             addView(bars, new LayoutParams(px(36), px(30)));
             LayoutParams tl = new LayoutParams(-2, -2);
             tl.setMarginStart(px(22));
@@ -88,10 +89,27 @@ final class NowPlaying extends GlassCard {
             addView(title, tl);
             addView(playButton, new LayoutParams(px(size), px(size)));
             LayoutParams sl = new LayoutParams(px(size), px(size));
-            sl.setMarginStart(px(24));
+            sl.setMarginStart(px(16));
             addView(stopButton, sl);
         }
+        // the name itself opens the whole player
+        title.setFocusable(true);
+        title.setClickable(true);
+        title.setPadding(px(18), px(6), px(18), px(8));
+        title.setOnFocusChangeListener((v, f) -> {
+            title.setBackground(f ? SettingsLook.pill(true, px(40)) : null);
+            title.setTextColor(f ? SettingsLook.INK : Glass.TEXT);
+        });
+        title.setOnClickListener(v -> open());
         refresh();
+    }
+
+    private void open() {
+        Ibtihal.Track t = IbtihalPlayer.current();
+        Intent i = IbtihalPlayer.active() && t != null
+                ? new Intent(getContext(), t.sheikh.startsWith(QuranLib.PREFIX) ? QuranLibActivity.class : IbtihalActivity.class).putExtra("player", true)
+                : new Intent(getContext(), SettingsActivity.class).putExtra("page", "quran");
+        getContext().startActivity(i);
     }
 
     private int px(float v) { return Math.round(v * u); }
@@ -123,13 +141,16 @@ final class NowPlaying extends GlassCard {
     void hold(boolean h) { held = h; refresh(); }
 
     void refresh() {
-        boolean on = QuranPlayer.active() && !held;
+        Ibtihal.Track t = IbtihalPlayer.current();
+        boolean queued = IbtihalPlayer.active() && t != null;
+        boolean on = (queued || QuranPlayer.active()) && !held;
         setVisibility(on ? VISIBLE : GONE);
         if (!on) return;
-        title.setText(QuranPlayer.label(getContext()));
-        bars.setMoving(!QuranPlayer.paused);
-        playIcon.setImageResource(QuranPlayer.paused ? R.drawable.ic_np_play : R.drawable.ic_np_pause);
-        playButton.setContentDescription(QuranPlayer.paused ? "play" : "pause");
+        boolean paused = queued ? IbtihalPlayer.paused : QuranPlayer.paused;
+        title.setText(queued ? L.digits(getContext(), t.title + "  ·  " + t.sheikhName) : QuranPlayer.label(getContext()));
+        bars.setMoving(!paused);
+        playIcon.setImageResource(paused ? R.drawable.ic_np_play : R.drawable.ic_np_pause);
+        playButton.setContentDescription(paused ? "play" : "pause");
     }
 
     @Override

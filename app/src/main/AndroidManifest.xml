@@ -29,7 +29,11 @@
 
     <!-- the prayer reminder: an exact alarm, a short banner drawn over whatever is playing -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- ad blocking through Private DNS; only adb or the setup screen can grant it -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- the adhan must ring on its minute: granted at install, as for any alarm app -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -72,6 +76,11 @@
             android:exported="true"
             android:theme="@style/Sidra" />
 
+        <!-- brought back by the system after a force stop, to set the alarms again -->
+        <service android:name=".Keeper" android:exported="true" android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
         <receiver android:name=".PrayerReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="com.sidra.tv.PRAYER" />
@@ -98,7 +107,9 @@
         <activity android:name=".MushafActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".WeatherActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".GateActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".WelcomeActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
         <activity android:name=".SearchActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".DnsActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".SetupActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".SetActivity" android:exported="false" android:screenOrientation="landscape" android:windowSoftInputMode="stateHidden|adjustPan" />
         <activity android:name=".GalleryActivity" android:exported="false" android:screenOrientation="landscape" />
@@ -109,7 +120,6 @@
         <activity android:name=".RamadanActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".AdhanActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".AdhkarActivity" android:exported="false" android:screenOrientation="landscape" />
-        <activity android:name=".OfflineQuranActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".KidsActivity" android:exported="false" android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|navigation" />
         <activity android:name=".AdhanScreen" android:exported="false" android:screenOrientation="landscape" android:excludeFromRecents="true" android:taskAffinity="com.sidra.tv.adhan" android:launchMode="singleTask" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|uiMode" />
         <activity android:name=".HusnActivity" android:exported="false" android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|navigation" />

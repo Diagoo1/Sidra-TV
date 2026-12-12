@@ -1,0 +1,21 @@
+package com.sidra.tv;
+
+import android.app.AlarmManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+/**
+ * Test builds only. Puts the real alarm a few seconds ahead, so the reminder arrives the way it does on any day:
+ *   adb shell am broadcast -n com.sidra.tv/.TestHook --es what adhan --ei secs 30     (what: adhan | dhikr; --ei kind 1 = the reminder before the adhan)
+ * Send it after the video is already on screen. Nothing to restore: the receiver sets the true next time after it rings.
+ */
+public class TestHook extends BroadcastReceiver {
+    @Override public void onReceive(Context c, Intent i) {
+        Context app = c.getApplicationContext();
+        AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        long at = System.currentTimeMillis() + Math.max(5, i.getIntExtra("secs", 30)) * 1000L;
+        if ("dhikr".equals(i.getStringExtra("what"))) DhikrAlarm.set(app, am, at);
+        else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, PrayerAlarm.intent(app, 3, at, i.getIntExtra("kind", PrayerAlarm.ADHAN)));
+    }
+}

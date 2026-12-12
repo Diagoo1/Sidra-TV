@@ -39,7 +39,7 @@ final class AppTile extends FrameLayout {
         addView(pic, new LayoutParams(-1, -1));
         AppIcons.get(c.getApplicationContext(), app.pkg, app.label, wPx, hPx, (Bitmap b) -> { if (b != null) pic.setImageBitmap(b); });
 
-        ring = new View(c);
+        ring = new View(c) { @Override public boolean hasOverlappingRendering() { return false; } };   // fades without an off-screen buffer
         // a glass frame just outside the icon, so a bright icon can never hide it and nothing crops it
         final int s = Math.max(6, hPx / 17);
         ring.setBackground(glassFrame(radius, s));
@@ -89,9 +89,26 @@ final class AppTile extends FrameLayout {
         };
     }
 
+    /** the gliding plate of the surface this tile stands on; null where there is none, and the tile then wears its own frame */
+    Glider glider() {
+        if (!Glider.on(getContext())) return null;
+        for (android.view.ViewParent p = getParent(); p instanceof View; p = p.getParent()) if (p instanceof Glider.Host) return ((Glider.Host) p).glider();
+        return null;
+    }
+
     /** called by the owner's focus listener, so the dock can add its own label work */
     void focused(boolean has) {
-        animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).translationZ(has ? 24f : 0f).setDuration(300).setInterpolator(new android.view.animation.OvershootInterpolator(1.4f)).start();
-        ring.animate().alpha(has ? 1f : 0f).setDuration(140).start();
+        Glider plate = glider();
+        if (plate != null) { if (has) plate.aim(this, 0, 0); else plate.release(this); }
+        float frame = plate == null && has ? 1f : 0f;
+        if (GlideScroll.busy || !Glider.on(getContext())) {   // the plain way, or moving between rows: the page and the plate move, the tile takes its size at once
+            animate().cancel(); ring.animate().cancel();
+            setScaleX(has ? 1.07f : 1f); setScaleY(has ? 1.07f : 1f); ring.setAlpha(frame);
+            return;
+        }
+        // no raised shadow: the TV's chip redraws it on every frame of the move, and that was most of the stutter
+        animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).setDuration(has ? 260 : 160)
+                .setInterpolator(has ? new android.view.animation.OvershootInterpolator(1.4f) : new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        ring.animate().alpha(frame).setDuration(140).start();
     }
 }

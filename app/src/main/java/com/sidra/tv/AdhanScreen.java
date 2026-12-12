@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -43,44 +44,52 @@ public class AdhanScreen extends Activity {
     private void show(int wanted) {
         main.removeCallbacksAndMessages(null);
         final int prayer = Math.max(0, Math.min(4, wanted));
-        final boolean ar = L.ar(this);
-        final float u = getResources().getDisplayMetrics().widthPixels / 1920f;
-        FrameLayout root = new FrameLayout(this);
-        root.setLayoutDirection(L.dir(this));
-        root.addView(new MosqueView(this, prayer), new FrameLayout.LayoutParams(-1, -1));
-
-        LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setGravity(Gravity.CENTER_HORIZONTAL);
-        boolean friday = prayer == 1 && Modes.friday(this);
-        String name = friday ? (ar ? "الجمعة" : "Jumu'ah") : (ar ? PrayerAlarm.AR : PrayerAlarm.EN)[prayer];
-        column.addView(text(ar ? "حان الآن موعد أذان" : "It is time for the adhan of", 46 * u, 0xE6FFFFFF, Fonts.medium(this)));
-        column.addView(text(name, 140 * u, 0xFFFFFFFF, Fonts.bold(this)));
-        double[] times = Place.times(this, Modes.today(this));
-        column.addView(text(L.digits(this, Place.name(this) + "  ·  " + Dates.hm(this, times[PrayerAlarm.SLOTS[prayer]])), 34 * u, 0xD9FFFFFF, Fonts.medium(this)));
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
-        cl.topMargin = Math.round(70 * u);
-        root.addView(column, cl);
-
-        final TextView close = text(ar ? "إغلاق" : "Close", 28 * u, SettingsLook.INK, Fonts.bold(this));
-        close.setShadowLayer(0, 0, 0, 0);
-        close.setBackground(SettingsLook.pill(true, Math.round(40 * u)));
-        close.setFocusable(true);
-        close.setClickable(true);
-        close.setOnClickListener(v -> finish());
-        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Math.round(280 * u), Math.round(78 * u), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        bl.bottomMargin = Math.round(22 * u);
-        root.addView(close, bl);
+        final View[] close = new View[1];
+        FrameLayout root = view(this, prayer, this::finish, close);
         setContentView(root);
-        close.requestFocus();
+        close[0].requestFocus();
         root.setAlpha(0f);
         root.animate().alpha(1f).setDuration(700).start();
         sound(prayer);
     }
 
+    /** the picture itself: the screen shows it, and so does the service when it has to lie over a playing video */
+    static FrameLayout view(Context c, int prayer, Runnable onClose, View[] button) {
+        final boolean ar = L.ar(c);
+        final float u = c.getResources().getDisplayMetrics().widthPixels / 1920f;
+        FrameLayout root = new FrameLayout(c);
+        root.setLayoutDirection(L.dir(c));
+        root.addView(new MosqueView(c, prayer), new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout column = new LinearLayout(c);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setGravity(Gravity.CENTER_HORIZONTAL);
+        boolean friday = prayer == 1 && Modes.friday(c);
+        String name = friday ? (ar ? "الجمعة" : "Jumu'ah") : (ar ? PrayerAlarm.AR : PrayerAlarm.EN)[prayer];
+        column.addView(text(c, ar ? "حان الآن موعد أذان" : "It is time for the adhan of", 46 * u, 0xE6FFFFFF, Fonts.medium(c)));
+        column.addView(text(c, name, 140 * u, 0xFFFFFFFF, Fonts.bold(c)));
+        double[] times = Place.times(c, Modes.today(c));
+        column.addView(text(c, L.digits(c, Place.name(c) + "  ·  " + Dates.hm(c, times[PrayerAlarm.SLOTS[prayer]])), 34 * u, 0xD9FFFFFF, Fonts.medium(c)));
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        cl.topMargin = Math.round(70 * u);
+        root.addView(column, cl);
+
+        final TextView close = text(c, ar ? "إغلاق" : "Close", 28 * u, SettingsLook.INK, Fonts.bold(c));
+        close.setShadowLayer(0, 0, 0, 0);
+        close.setBackground(SettingsLook.pill(true, Math.round(40 * u)));
+        close.setFocusable(true);
+        close.setClickable(true);
+        close.setOnClickListener(v -> onClose.run());
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Math.round(280 * u), Math.round(78 * u), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        bl.bottomMargin = Math.round(22 * u);
+        root.addView(close, bl);
+        button[0] = close;
+        return root;
+    }
+
     private void sound(int prayer) {
         streamer.stop();
-        if (PrayerAlarm.soundMode(this) == 0) {   // the person wants no sound: the screen alone, for a minute
+        if (PrayerAlarm.soundMode(this) == 0 || PrayerAlarm.media(this).equals("silent") && Streamer.otherAudioPlaying(this)) {   // the person wants no sound: the screen alone, for a minute
             main.postDelayed(this::finish, 60_000);
             return;
         }
@@ -95,8 +104,8 @@ public class AdhanScreen extends Activity {
         streamer.playRaw(this, PrayerAlarm.adhanRes(this, prayer), failed -> main.postDelayed(this::finish, 6000));
     }
 
-    private TextView text(String s, float size, int colour, android.graphics.Typeface face) {
-        TextView t = new TextView(this);
+    private static TextView text(Context c, String s, float size, int colour, android.graphics.Typeface face) {
+        TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
         t.setTextColor(colour);
@@ -118,6 +127,8 @@ public class AdhanScreen extends Activity {
         main.removeCallbacksAndMessages(null);
         streamer.stop();
         if (focus != null) audio.abandonAudioFocusRequest(focus);
+        // a whole screen hides the player, and a hidden player does not go on by itself. This app is frozen soon
+        // after the screen closes, so the service (kept awake while it works) presses play, not a timer here
         super.onDestroy();
     }
 }

@@ -11,7 +11,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.widget.FrameLayout;
 
-/** The look every page of the settings shares: the blurred photo under a blue wash, glass pills, and white for what has the focus. */
+/** The look every page of the settings shares: the blurred photo under the home's own charcoal tint, glass pills, and white for what has the focus. */
 final class SettingsLook {
     private SettingsLook() { }
 
@@ -21,6 +21,7 @@ final class SettingsLook {
     static BlurBg background(Context c, FrameLayout root) {
         final Backdrop bd = new Backdrop(c, 10 * 60_000L);
         bd.setAlpha(0f);
+        bd.clear = true;
         root.addView(bd, new FrameLayout.LayoutParams(1, 1));
         BlurBg bg = new BlurBg(c, bd);
         root.addView(bg, new FrameLayout.LayoutParams(-1, -1));
@@ -43,7 +44,7 @@ final class SettingsLook {
         g.invalidate();
     }
 
-    /** the photo, blurred (APL's frosted look), under a blue wash */
+    /** the photo, blurred (APL's frosted look), under a light charcoal tint */
     static final class BlurBg extends View {
         private final Backdrop bd;
         private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG), wash = new Paint();
@@ -58,7 +59,7 @@ final class SettingsLook {
         @Override protected void onDetachedFromWindow() { bd.stop(); bd.unwatch(this); super.onDetachedFromWindow(); }
 
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
-            wash.setShader(new LinearGradient(0, 0, w * 0.45f, h, 0x9E2454A8, 0xD10A1A42, Shader.TileMode.CLAMP));
+            wash.setShader(new LinearGradient(0, 0, w * 0.45f, h, 0x4D1A1C24, 0x99101218, Shader.TileMode.CLAMP));
         }
 
         /** keep the finished background as one small picture: for a screen that redraws sixty times a second over it */
@@ -109,8 +110,11 @@ final class SettingsLook {
         private void paint(Canvas cv, int w, int h) {
             dst.set(0, 0, w, h);
             cv.drawColor(0xFF0A1A42);
-            if (bd.blurOld != null) { p.setAlpha(255); cv.drawBitmap(bd.blurOld, null, dst, p); }
-            if (bd.blurNew != null) { p.setAlpha(Math.round(255 * bd.blurMix)); cv.drawBitmap(bd.blurNew, null, dst, p); }
+            if (bd.blurOld != seenOld) { seenOld = bd.blurOld; lumaOld = luma(seenOld); liftOld = lift(lumaOld); }
+            if (bd.blurNew != seenNew) { seenNew = bd.blurNew; lumaNew = luma(seenNew); liftNew = lift(lumaNew); }
+            if (bd.blurOld != null) { p.setAlpha(255); p.setColorFilter(liftOld); cv.drawBitmap(bd.blurOld, null, dst, p); }
+            if (bd.blurNew != null) { p.setAlpha(Math.round(255 * bd.blurMix)); p.setColorFilter(liftNew); cv.drawBitmap(bd.blurNew, null, dst, p); }
+            p.setColorFilter(null);
             cv.drawRect(0, 0, w, h, wash);
             level(cv);
         }
@@ -118,13 +122,21 @@ final class SettingsLook {
         private Bitmap seenOld, seenNew;
         private float lumaOld, lumaNew;
 
-        /** whatever the photo, the page lands on the same middle tone, so dark glass and dark pictures still stand out on it */
+        private android.graphics.ColorFilter liftOld, liftNew;
+
+        /** a dim photo is brightened itself, so its shapes stay; a veil laid over it would only flatten it */
+        private static android.graphics.ColorFilter lift(float luma) {
+            if (luma >= 0.40f) return null;
+            float k = Math.min(1.8f, 0.40f / Math.max(0.01f, luma));
+            android.graphics.ColorMatrix m = new android.graphics.ColorMatrix();
+            m.setScale(k, k, k, 1f);
+            return new android.graphics.ColorMatrixColorFilter(m);
+        }
+
+        /** a bright photo is calmed down, so white words stay clear on it */
         private void level(Canvas cv) {
-            if (bd.blurOld != seenOld) { seenOld = bd.blurOld; lumaOld = luma(seenOld); }
-            if (bd.blurNew != seenNew) { seenNew = bd.blurNew; lumaNew = luma(seenNew); }
             float l = seenNew == null ? lumaOld : lumaOld + (lumaNew - lumaOld) * bd.blurMix;
-            if (l < 0.40f) cv.drawColor((Math.round(Math.min(1f, (0.40f - l) / 0.30f) * 0x38) << 24) | 0x7EA2E0);   // a dim photo: lift
-            else if (l > 0.50f) cv.drawColor((Math.round(Math.min(1f, (l - 0.50f) / 0.30f) * 0x70) << 24) | 0x061230);   // a bright one: calm down
+            if (l > 0.50f) cv.drawColor((Math.round(Math.min(1f, (l - 0.50f) / 0.30f) * 0x70) << 24) | 0x101218);
         }
 
         private static float luma(Bitmap b) {

@@ -39,7 +39,7 @@ public class AdhanActivity extends AddonPage {
         more.addView(button(t("جرّب الشاشة الكاملة", "Try the full screen"), false, () -> {
             quiet();
             labels();
-            startActivity(new Intent(this, AdhanScreen.class).putExtra("prayer", preview++ % 5));
+            startActivity(new Intent(this, AdhanScreen.class).putExtra("prayer", 1 + preview++ % 4));   // not Fajr, which has its own voice: the chosen one is heard
         }), ml);
         add(more, -1, -2, 34);
         styleLabel();

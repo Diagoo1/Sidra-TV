@@ -48,38 +48,9 @@ public class QuranLibActivity extends IbtihalActivity {
         return null;
     }
 
-    /** five reciters to a row; one who has only part of the mushaf says how much of it */
+    /** one who has only part of the mushaf says how much of it */
     @Override View people() {
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        grid.setPadding(0, px(16), 0, px(30));
-        grid.setClipChildren(false);
-        LinearLayout line = null;
-        View focus = null;
-        String chosen = open != null ? open.id : forSaver() ? Prefs.get(this, "saver_reciter", "") : "";
-        for (int i = 0; i < sheikhs.size(); i++) {
-            if (i % 5 == 0) {
-                line = row();
-                line.setGravity(Gravity.START);
-                grid.addView(line, new LinearLayout.LayoutParams(-2, -2));
-            }
-            final Ibtihal.Sheikh s = sheikhs.get(i);
-            View card = reciter(s);
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(330), px(440));
-            l.setMargins(px(12), px(12), px(12), px(12));
-            line.addView(card, l);
-            if (i == 0 || s.id.equals(chosen)) focus = card;
-        }
-        LinearLayout centred = new LinearLayout(this);
-        centred.setGravity(Gravity.CENTER_HORIZONTAL);
-        centred.setClipChildren(false);
-        centred.addView(grid, new LinearLayout.LayoutParams(-2, -2));
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(centred);
-        View box = boxed(scroll);
-        box.setTag(focus);
-        return box;
+        return grid(330, 440, open != null ? open.id : forSaver() ? Prefs.get(this, "saver_reciter", "") : "", this::reciter);
     }
 
     private View reciter(Ibtihal.Sheikh s) {
@@ -134,6 +105,14 @@ public class QuranLibActivity extends IbtihalActivity {
                 return;
             }
         });
-        return b[0];
+        final java.util.List<Ibtihal.Track> amma = new java.util.ArrayList<>();
+        for (Ibtihal.Track r : s.tracks) if (r.surah >= 78) amma.add(r);
+        if (amma.isEmpty()) return b[0];
+        android.widget.LinearLayout line = row();
+        android.widget.LinearLayout.LayoutParams l = new android.widget.LinearLayout.LayoutParams(-2, px(70));
+        l.setMargins(px(10), 0, px(10), 0);
+        line.addView(b[0], l);
+        line.addView(button(t("نزّل جزء عمّ", "Download Juz Amma"), false, () -> askDownload(amma)), new android.widget.LinearLayout.LayoutParams(l));
+        return line;
     }
 }

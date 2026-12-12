@@ -23,12 +23,12 @@ final class Prefs {
         {"device", "حالة الجهاز والتنظيف", "Device status and clean", true},
         {"banner", "شريط الإقامة", "Iqama banner", true},
         {"dock", "الدوك (التطبيقات المفضلة)", "Dock (favourite apps)", true},
-        {"recent", "المستخدمة مؤخراً", "Recently used", true},
+        {"recent", "المستخدمة مؤخراً", "Recently used", false},
     };
 
     /** ready-made homes: which parts each one shows. Choosing one only switches parts, each can still be changed after */
     static final String[][] LAYOUTS = {
-        {"quick", "greeting", "weather", "clock", "date", "prayer", "verse", "adhkar", "device", "banner", "dock", "recent"},
+        {"quick", "greeting", "weather", "clock", "date", "prayer", "verse", "adhkar", "device", "banner", "dock"},
         {"quick", "greeting", "clock", "date", "prayer", "verse", "adhkar", "banner", "dock"},
         {"quick", "greeting", "weather", "clock", "date", "dock"},
     };

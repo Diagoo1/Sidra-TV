@@ -38,7 +38,21 @@ final class DhikrAlarm {
         AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
         am.cancel(intent(app));
         if (!enabled(app)) return;
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + every(app) * 60_000L, intent(app));
+        set(app, am, System.currentTimeMillis() + every(app) * 60_000L);
+    }
+
+    static void set(Context app, AlarmManager am, long at) {   // also the test hook
+        Prefs.put(app, "dhikr_next", String.valueOf(at));
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent(app));
+    }
+
+    /** after a force stop: keep the time that was already counting, so opening a video does not push the reminder back */
+    static void restore(Context c) {
+        Context app = c.getApplicationContext();
+        long at = 0, now = System.currentTimeMillis();
+        try { at = Long.parseLong(Prefs.get(app, "dhikr_next", "0")); } catch (NumberFormatException ignored) { }
+        if (!enabled(app) || at <= now || at > now + every(app) * 60_000L) { schedule(app); return; }
+        set(app, (AlarmManager) app.getSystemService(Context.ALARM_SERVICE), at);
     }
 
     /** the lines: {kind (0 prayer on the Prophet, 1 dhikr), text}. The prayer plays one recording, the dhikr the other. */

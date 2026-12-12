@@ -27,6 +27,13 @@ final class Backdrop extends FrameLayout {
     private String loaded;   // which source the list was made from
     private String forced;   // a source for this screen only (a relax scene), instead of the person's choice
     private LiveView live;
+    /** the home's darkening, painted into the photo itself so the TV doesn't blend a whole screen for it on every frame */
+    int[] shade;
+    /** run once, when the first photo is on screen */
+    Runnable firstPhoto;
+    boolean playsVideo() { return live != null; }
+    /** for pages that show the photo blurred behind them: pass over one that is nearly black or plain, the page would look shut */
+    boolean clear;
     boolean allowLive;   // only the screens that really show the picture play the video
     boolean drift;   // the screen saver: the photo comes closer very slowly, then goes back
     private final Random rnd = new Random();
@@ -38,6 +45,8 @@ final class Backdrop extends FrameLayout {
     /** the same photo, lightly blurred by scaling it down: what the glass cards show behind their text (made once per photo, off the main thread) */
     Bitmap blurOld, blurNew;
     float blurMix = 1f;
+    /** the blurred photo already darkened, as the list of apps shows it: made once, so no tinting on every frame */
+    Bitmap veiled;
     private final List<View> glass = new ArrayList<>();
     void watch(View v) { if (!glass.contains(v)) glass.add(v); }
     void unwatch(View v) { glass.remove(v); }
@@ -155,14 +164,19 @@ final class Backdrop extends FrameLayout {
     }
 
     private ImageView zoomed;
+    private boolean resting;
+    /** hold the slow zoom for a moment (it carries on from where the clock says): the page is moving and needs the frames */
+    void rest(boolean on) { resting = on; }
     private long zoomFrom;
     /** twenty small steps a second: at this speed the eye sees one smooth move, and the TV draws a third as often */
     private final Runnable zoom = new Runnable() {
         @Override public void run() {
             double turn = (android.os.SystemClock.uptimeMillis() - zoomFrom) / 40_000.0 * Math.PI;
             float s = 1f + 0.14f * (float) ((1 - Math.cos(turn)) / 2);
-            zoomed.setScaleX(s);
-            zoomed.setScaleY(s);
+            if (!resting) {
+                zoomed.setScaleX(s);
+                zoomed.setScaleY(s);
+            }
             main.postDelayed(this, 50);
         }
     };
@@ -174,23 +188,30 @@ final class Backdrop extends FrameLayout {
         if ("list".equals(Prefs.get(getContext(), "bg_order", "random"))) pick = (last + 1) % files.size();
         else do { pick = rnd.nextInt(files.size()); } while (files.size() > 1 && pick == last);
         last = pick;
-        final String file = files.get(pick);
+        final String[] all = files.toArray(new String[0]);
+        final int first = pick;
         final Context c = getContext().getApplicationContext();
         final int target = getResources().getDisplayMetrics().widthPixels;
         new Thread(() -> {
-            final Bitmap bm = decode(c, file, target);
+            Bitmap got = decode(c, all[first], target);
+            for (int k = 1; clear && got != null && k < all.length && dull(got); k++) got = decode(c, all[(first + k) % all.length], target);
+            final Bitmap bm = got;
             final Bitmap soft = bm == null ? null : blur(bm);
+            final Bitmap seen = bm == null ? null : shaded(bm);
+            final Bitmap dim = soft == null ? null : dimmed(soft);
             main.post(() -> {
                 loading = false;
                 if (bm == null || !isAttachedToWindow()) { last = -1; return; }
                 final ImageView in = front ? a : b, out = front ? b : a;
-                in.setImageBitmap(bm);
+                in.setImageBitmap(seen);
+                if (firstPhoto != null) { in.postDelayed(firstPhoto, 1600); firstPhoto = null; }
                 in.setScaleX(1f);
                 in.setScaleY(1f);
                 front = !front;
                 drift(in);   // the photo going out stays where it was while it fades
                 blurOld = blurNew != null ? blurNew : soft;
                 blurNew = soft;
+                veiled = dim;
                 blurMix = 0f;
                 ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
                 va.setDuration(1400);
@@ -200,6 +221,36 @@ final class Backdrop extends FrameLayout {
                 out.animate().alpha(0f).setDuration(1400).withEndAction(() -> out.setImageDrawable(null)).start();
             });
         }, "backdrop").start();
+    }
+
+    /** almost no light or almost nothing to see in it */
+    private static boolean dull(Bitmap b) {
+        float sum = 0, squares = 0;
+        for (int i = 0; i < 16; i++) for (int j = 0; j < 9; j++) {
+            int p = b.getPixel((2 * i + 1) * b.getWidth() / 32, (2 * j + 1) * b.getHeight() / 18);
+            float l = (0.2126f * ((p >> 16) & 255) + 0.7152f * ((p >> 8) & 255) + 0.0722f * (p & 255)) / 255f;
+            sum += l;
+            squares += l * l;
+        }
+        float mean = sum / 144f;
+        return mean < 0.17f || squares / 144f - mean * mean < 0.008f;
+    }
+
+    private Bitmap shaded(Bitmap src) {
+        if (shade == null || live != null) return src;
+        Bitmap out = src.isMutable() ? src : src.copy(Bitmap.Config.RGB_565, true);
+        if (out == null) return src;
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
+        p.setShader(new android.graphics.LinearGradient(0, 0, 0, out.getHeight(), shade, null, android.graphics.Shader.TileMode.CLAMP));
+        new android.graphics.Canvas(out).drawRect(0, 0, out.getWidth(), out.getHeight(), p);
+        return out;
+    }
+
+    private static Bitmap dimmed(Bitmap soft) {
+        Bitmap b = soft.copy(Bitmap.Config.ARGB_8888, true);
+        new android.graphics.Canvas(b).drawColor(0x8C0E1016, android.graphics.PorterDuff.Mode.SRC_ATOP);
+        b.setHasAlpha(false);   // nothing shows through it: the TV can lay it down without mixing
+        return b;
     }
 
     private static Bitmap blur(Bitmap src) {
