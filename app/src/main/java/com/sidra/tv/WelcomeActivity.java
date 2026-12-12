@@ -43,6 +43,15 @@ public class WelcomeActivity extends Activity {
     /** the folder being browsed; null is the first page */
     private File at;
 
+    /** what waits behind for the screen to leave: the home takes its cover off then (this screen is see-through, so the home is never "stopped") */
+    static Runnable leaving;
+
+    private static void left() {
+        Runnable r = leaving;
+        leaving = null;
+        if (r != null) r.run();
+    }
+
     static File picture(Context c) { return new File(c.getFilesDir(), "welcome.jpg"); }
 
     static int seconds(Context c) {
@@ -256,6 +265,7 @@ public class WelcomeActivity extends Activity {
         }
         root.postDelayed(() -> {
             if (isFinishing()) return;
+            left();   // the fade goes straight into the home
             if (!anim) finish();
             else root.animate().alpha(0f).setStartDelay(0).setDuration(300).withEndAction(this::finish).start();
         }, seconds(this) * 1000L);
@@ -266,7 +276,7 @@ public class WelcomeActivity extends Activity {
         t.setText(s);
         t.setTextColor(0xFFFFFFFF);
         t.setTypeface(face);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(size));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (px(size)) * Fonts.k);
         t.setGravity(Gravity.CENTER);
         t.setShadowLayer(px(12), 0, px(3), 0x99000000);
         return t;
@@ -274,6 +284,7 @@ public class WelcomeActivity extends Activity {
 
     @Override
     public void finish() {
+        left();
         super.finish();
         overridePendingTransition(0, 0);
     }

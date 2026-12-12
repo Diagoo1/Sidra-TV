@@ -86,7 +86,7 @@ final class TafsirPanel extends GlassCard {
     private TextView text(android.graphics.Typeface face, float size, int colour) {
         TextView t = new TextView(getContext());
         t.setTypeface(face);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(colour);
         t.setTextDirection(View.TEXT_DIRECTION_RTL);
         return t;

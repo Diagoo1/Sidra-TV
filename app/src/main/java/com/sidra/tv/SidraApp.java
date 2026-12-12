@@ -34,6 +34,7 @@ public final class SidraApp extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        Fonts.k = Fonts.size(this) / 100f;
         Glass.paint(this);
         Dimmer.apply(this);
         // TVs sleep rather than power off: an hour or more of dark screen counts as a new start for the welcome screen

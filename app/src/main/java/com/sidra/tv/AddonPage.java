@@ -42,7 +42,7 @@ public abstract class AddonPage extends Activity {
     TextView text(String s, float size, int colour, Typeface face) {
         TextView v = new TextView(this);
         v.setText(L.digits(this, s));
-        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         v.setTextColor(colour);
         v.setTypeface(face);
         v.setIncludeFontPadding(false);

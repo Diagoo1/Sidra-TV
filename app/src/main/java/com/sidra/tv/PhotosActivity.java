@@ -73,7 +73,7 @@ public class PhotosActivity extends Activity {
     private TextView text(String s, float size, int color, android.graphics.Typeface face) {
         TextView v = new TextView(this);
         v.setText(s);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         v.setTextColor(color);
         v.setTypeface(face);
         v.setIncludeFontPadding(false);

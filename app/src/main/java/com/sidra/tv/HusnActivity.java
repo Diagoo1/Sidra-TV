@@ -77,7 +77,7 @@ public class HusnActivity extends AddonPage {
             for (Husn.Chapter k : chapters) {
                 if (k.id != id) continue;
                 TextView b = button(k.title, false, () -> open(k));
-                b.setTextSize(TypedValue.COMPLEX_UNIT_PX, 28 * u);
+                b.setTextSize(TypedValue.COMPLEX_UNIT_PX, (28 * u) * Fonts.k);
                 LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(520), px(120));
                 l.setMargins(px(12), 0, px(12), 0);
                 top.addView(b, l);
@@ -99,7 +99,7 @@ public class HusnActivity extends AddonPage {
                 grid.addView(line);
             }
             TextView b = button(k.title, false, () -> open(k));
-            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, 21 * u);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, (21 * u) * Fonts.k);
             b.setMaxLines(2);
             b.setPadding(px(18), 0, px(18), px(4));
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(390), px(96));
@@ -243,7 +243,7 @@ public class HusnActivity extends AddonPage {
         hush();
         time = 1;
         words.setText(adhkar.get(at).text);
-        words.setTextSize(TypedValue.COMPLEX_UNIT_PX, (adhkar.get(at).text.length() > 350 ? 36 : 46) * u);
+        words.setTextSize(TypedValue.COMPLEX_UNIT_PX, ((adhkar.get(at).text.length() > 350 ? 36 : 46) * u) * Fonts.k);
         scroll.scrollTo(0, 0);
         play();
     }

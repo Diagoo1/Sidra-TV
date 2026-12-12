@@ -536,7 +536,7 @@ public class SetupActivity extends Activity {
     // ---------- bits ----------
     private TextView tv(float size, int color, Typeface face) {
         TextView x = new TextView(this);
-        x.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        x.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         x.setTextColor(color);
         x.setTypeface(face);
         x.setIncludeFontPadding(false);

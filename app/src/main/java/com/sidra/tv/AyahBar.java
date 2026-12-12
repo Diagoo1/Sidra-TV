@@ -49,7 +49,7 @@ final class AyahBar {
     private TextView text(android.graphics.Typeface face, float size, int colour) {
         TextView t = new TextView(activity);
         t.setTypeface(face);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(colour);
         t.setGravity(Gravity.CENTER);
         return t;

@@ -25,7 +25,7 @@ public class AdhanActivity extends AddonPage {
         for (int i = 0; i < SOUNDS.length; i++) {
             final int at = i;
             buttons[i] = button("", PrayerAlarm.voice(this) == i, () -> press(at));
-            buttons[i].setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 32 * u);
+            buttons[i].setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (32 * u) * Fonts.k);
             add(buttons[i], px(900), px(80), i == 0 ? 40 : 14);
         }
         LinearLayout more = row();

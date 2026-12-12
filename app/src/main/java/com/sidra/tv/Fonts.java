@@ -7,6 +7,21 @@ import android.graphics.Typeface;
 final class Fonts {
     private Fonts() { }
 
+    /** how big the person wants the words, as a factor; kept inside limits the layouts can hold */
+    static final int SMALLEST = 85, LARGEST = 110, STEP = 5;
+    static float k = 1f;
+
+    static int size(Context c) {
+        try { return Math.max(SMALLEST, Math.min(LARGEST, Integer.parseInt(Prefs.get(c, "font_size", "100")))); }
+        catch (NumberFormatException e) { return 100; }
+    }
+
+    static void size(Context c, int percent) {
+        int v = Math.max(SMALLEST, Math.min(LARGEST, percent));
+        Prefs.put(c, "font_size", String.valueOf(v));
+        k = v / 100f;
+    }
+
     private static Typeface light, regular, medium, bold, quran;
 
     /** the King Fahd Complex's Uthmanic Hafs: the only font that draws the Quran's marks where they belong */

@@ -107,7 +107,7 @@ public class AdhanScreen extends Activity {
     private static TextView text(Context c, String s, float size, int colour, android.graphics.Typeface face) {
         TextView t = new TextView(c);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size) * Fonts.k);
         t.setTextColor(colour);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);

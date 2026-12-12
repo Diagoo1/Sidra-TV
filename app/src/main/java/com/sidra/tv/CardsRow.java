@@ -258,7 +258,7 @@ final class CardsRow {
     }
 
     private void style(TextView t, int sp, int color, android.graphics.Typeface face) {
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, sp * d);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, (sp * d) * Fonts.k);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);
@@ -444,7 +444,7 @@ final class CardsRow {
     /** the text as it would be laid out in this view at the smallest size it is shown in */
     private android.text.StaticLayout smallest(TextView in, CharSequence s, android.graphics.Typeface face, int size, int w) {
         android.text.TextPaint p = new android.text.TextPaint(in.getPaint());
-        p.setTextSize(dp(size));
+        p.setTextSize(dp(size) * Fonts.k);
         p.setTypeface(face);
         android.text.StaticLayout.Builder b = android.text.StaticLayout.Builder.obtain(s, 0, s.length(), p, w).setLineSpacing(0, 1.15f).setIncludePad(false)
                 .setBreakStrategy(in.getBreakStrategy()).setHyphenationFrequency(in.getHyphenationFrequency());

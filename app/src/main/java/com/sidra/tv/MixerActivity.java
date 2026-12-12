@@ -46,7 +46,7 @@ public class MixerActivity extends Activity {
     private TextView text(String s, float size, int color, android.graphics.Typeface face) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);

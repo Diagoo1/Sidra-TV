@@ -103,8 +103,42 @@ public class MainActivity extends Activity {
         PrayerAlarm.schedule(this);   // one cheap alarm call; a no-op when the reminder is off
         super.onCreate(b);
         Reciters.replaceRemoved(this);
+        boolean welcome = WelcomeActivity.due(this);
+        if (welcome) startActivity(new Intent(this, WelcomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
         build();
+        if (welcome) {
+            cover = new View(this);
+            if (WelcomeActivity.picture(this).exists()) cover.setBackgroundColor(0xFF000000);
+            else cover.setBackgroundResource(R.drawable.welcome_bg);
+            addContentView(cover, new android.view.ViewGroup.LayoutParams(-1, -1));
+            WelcomeActivity.leaving = this::uncover;
+            main.postDelayed(this::uncover, 10_000);   // never left covered, whatever happens to the welcome
+        }
+        IntentFilter apps = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+        apps.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        apps.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        apps.addDataScheme("package");
+        registerReceiver(packages, apps);
     }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(packages); } catch (RuntimeException ignored) { }
+        WelcomeActivity.leaving = null;
+        main.removeCallbacks(reload);
+        super.onDestroy();
+    }
+
+    /** the home is built again a moment after the apps on the TV change (an update arrives as several messages) */
+    private final Runnable reload = this::recreate;
+    private final android.content.BroadcastReceiver packages = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (getPackageName().equals(i.getData() == null ? null : i.getData().getSchemeSpecificPart())) return;
+            if (Intent.ACTION_PACKAGE_REMOVED.equals(i.getAction()) && i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return;
+            main.removeCallbacks(reload);
+            main.postDelayed(reload, 600);
+        }
+    };
 
     // ---------- building ----------
 
@@ -182,7 +216,6 @@ public class MainActivity extends Activity {
         buildPage();
         buildApps();
         content.postDelayed(() -> AdDns.first(this), 6000);
-        if (WelcomeActivity.due(this)) startActivity(new Intent(this, WelcomeActivity.class));
         content.postDelayed(() -> { for (int i = 0; i < content.getChildCount(); i++) content.getChildAt(i).buildLayer(); }, 2500);
         if (show("quick")) {
             control = new ControlLayer(this, backdrop, new ControlLayer.Host() {
@@ -214,7 +247,7 @@ public class MainActivity extends Activity {
 
     private TextView text(float size, int color, android.graphics.Typeface face) {
         TextView t = new TextView(this);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);
@@ -323,12 +356,19 @@ public class MainActivity extends Activity {
         page = new FrameLayout(this);
         page.setClipChildren(false);
 
-        if (show("banner")) {
-            banner = text(13, 0xFF1B1710, Fonts.medium(this));
+        if (show("banner")) {   // a small piece of the same glass at the top; it comes for a while and goes
+            GlassCard pill = new GlassCard(this, px(15));
+            pill.source = backdrop;
+            pill.tintColor = 0x261A1C24;
+            pill.even = true;
+            pill.setGravity(Gravity.CENTER);
+            banner = text(14, 0xFFFFFFFF, Fonts.medium(this));
+            lift(banner);
             banner.setGravity(Gravity.CENTER);
-            banner.setBackgroundColor(Glass.tone(0xCC));
-            banner.setVisibility(View.GONE);
-            place(page, banner, 0, 0, W, 26);
+            pill.addView(banner, new LinearLayout.LayoutParams(-1, -1));
+            pill.setVisibility(View.GONE);
+            banner.setTag(pill);
+            place(page, pill, (W - 320) / 2, 8, 320, 30);
         } else banner = null;
 
         // right-hand column, read from the top: the greeting, the clock (the biggest thing on the screen), the date, the weather
@@ -467,7 +507,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, px(34));
             cl.topMargin = px(10);
             card.addView(clean, cl);
-            place(page, card, 995, 263, 249, 200);
+            place(page, card, 995, 263, 249, Math.round(200 * Math.max(1f, Fonts.k)));
         }
 
         // dock
@@ -964,14 +1004,17 @@ public class MainActivity extends Activity {
             if (nowH < t[PrayerTimes.SUNRISE]) sun = (ar ? "الشروق " : "Sunrise ") + clock(t[PrayerTimes.SUNRISE]);
             else sun = (ar ? "الغروب " : "Sunset ") + clock(t[PrayerTimes.MAGHRIB]);
             final String sunTxt = sun;
-            String ban = null;
+            String ban = null, turn = null;
             String[] nm = ar ? new String[] {"الفجر", "", "الظهر", "العصر", "المغرب", "العشاء"} : new String[] {"Fajr", "", "Dhuhr", "Asr", "Maghrib", "Isha"};
             for (int i : new int[] {0, 2, 3, 4, 5}) {
                 int iq = i == PrayerTimes.MAGHRIB ? 10 : 20;
                 int mins = (int) Math.round((t[i] + iq / 60.0 - nowH) * 60);
-                if (mins > 0 && mins <= iq) ban = (ar ? "إقامة " + nm[i] + " بعد " : "Iqama of " + nm[i] + " in ") + L.digits(this, mins + (ar ? " دقيقة" : " min"));
+                if (mins > 0 && mins <= iq) {
+                    ban = (ar ? "إقامة " + nm[i] + " بعد " : "Iqama of " + nm[i] + " in ") + L.digits(this, mins + (ar ? " دقيقة" : " min"));
+                    turn = i + (mins <= 2 ? "late" : "early");   // said when it starts, and once more just before
+                }
             }
-            final String banTxt = ban;
+            final String banTxt = ban, banTurn = turn;
             final boolean online = online();
             main.post(() -> {
                 if (wifi != null) { wifi.setColorFilter(online ? Glass.GOLD : 0x66FFFFFF); wifi.setAlpha(online ? 1f : 0.6f); }
@@ -985,9 +1028,27 @@ public class MainActivity extends Activity {
                     }
                 } else if (weatherLine != null && w != null) weatherLine.setText(Weather.sky(this, w.code) + (ar ? " في " + Place.name(this) + "، " : " in " + Place.name(this) + ", ") + L.digits(this, w.temp + "°"));
                 if (sunLine != null) sunLine.setText(sunTxt);
-                if (banner != null) { banner.setVisibility(banTxt == null ? View.GONE : View.VISIBLE); if (banTxt != null) banner.setText(banTxt); }
+                iqama(banTxt, banTurn);
             });
         });
+    }
+
+    private String iqamaTurn;
+    private long iqamaUntil;
+    private final Runnable iqamaGone = () -> { if (banner != null) ((View) banner.getTag()).setVisibility(View.GONE); };
+
+    /** the iqama line stays for half a minute each time it has something new to say */
+    private void iqama(String text, String turn) {
+        if (banner == null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (turn != null && !turn.equals(iqamaTurn)) {
+            iqamaTurn = turn;
+            iqamaUntil = now + 30_000;
+            main.removeCallbacks(iqamaGone);
+            main.postDelayed(iqamaGone, 30_000);
+        }
+        if (text != null) banner.setText(text);
+        ((View) banner.getTag()).setVisibility(text != null && now < iqamaUntil ? View.VISIBLE : View.GONE);
     }
 
     private boolean online() {
@@ -1030,6 +1091,12 @@ public class MainActivity extends Activity {
     }
 
     private boolean active;
+    private View cover;
+
+    private void uncover() {
+        if (cover != null) ((ViewGroup) cover.getParent()).removeView(cover);
+        cover = null;
+    }
 
     @Override
     protected void onStart() {
@@ -1057,6 +1124,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         if (mover != null) mover.finish(false);
+        uncover();
         if (active) {
             active = false;
             main.removeCallbacks(poll);

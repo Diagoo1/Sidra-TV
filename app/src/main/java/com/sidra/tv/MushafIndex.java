@@ -134,7 +134,7 @@ final class MushafIndex extends FrameLayout {
     private TextView text(android.graphics.Typeface face, float size, int colour) {
         TextView t = new TextView(getContext());
         t.setTypeface(face);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(colour);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, 0, 0, px(5));

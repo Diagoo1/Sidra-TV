@@ -355,7 +355,7 @@ public class DevActivity extends Activity {
 
     private TextView tv(float size, int color, Typeface face) {
         TextView t = new TextView(this);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);

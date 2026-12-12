@@ -146,7 +146,7 @@ public class KidsActivity extends AddonPage {
                 Prefs.put(this, "kids_sheikh", who[0]);
                 pick(surah == 0 ? focus : surah);
             });
-            v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 23 * u);
+            v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (23 * u) * Fonts.k);
             v.setPadding(px(6), 0, px(6), px(4));
             LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(px(184), px(62));
             vl.setMargins(px(6), 0, px(6), 0);

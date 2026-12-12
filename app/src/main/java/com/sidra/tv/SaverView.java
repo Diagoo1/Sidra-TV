@@ -188,7 +188,7 @@ final class SaverView extends FrameLayout {
 
     private TextView tv(float size, int color, android.graphics.Typeface face) {
         TextView t = new TextView(getContext());
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);

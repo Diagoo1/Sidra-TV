@@ -136,7 +136,7 @@ final class SmartCard extends GlassCard {
 
     private TextView label(float size, int color, Typeface face) {
         TextView t = new TextView(getContext());
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setLayoutDirection(L.dir(getContext()));
@@ -291,11 +291,11 @@ final class SmartCard extends GlassCard {
         // the sizes of the other cards, a little more when the card is made big
         float size = Math.max(19, Math.min(30, getHeight() / u / 11));
         for (; ; size -= 1) {
-            tp.setTextSize(size * u);
+            tp.setTextSize(size * u * Fonts.k);
             l = StaticLayout.Builder.obtain(p.body, 0, p.body.length(), tp, Math.max(1, w)).setLineSpacing(0, 1.15f).setIncludePad(true).build();
             if (l.getHeight() <= h || size <= 17) break;
         }
-        body.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         body.setTypeface(p.face);
         body.setLineSpacing(0, 1.15f);
         for (int from = 0, n = l.getLineCount(); from < n; ) {

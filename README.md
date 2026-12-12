@@ -93,6 +93,15 @@ After installing the app: **Sidra → Settings → This TV → TV setup**
 | <img src="docs/screenshots/kids.jpg" alt="Kids" width="100%"> | |
 | **Kids' memorising**: hear the verse, then repeat it | |
 
+## What's new in 0.12.0
+- **Text size:** make the words smaller or larger, 85% to 110%, with a bar you move by the remote (Settings, Appearance, Home Screen, Look).
+- **Removed apps disappear at once** from the dock and the app list.
+- **The welcome screen comes first** after the TV starts, then the home.
+- **Iqama banner** in the same glass, shown for a short while at the start and again in the last two minutes.
+- Two backgrounds that were nearly black are gone.
+
+<p align="center"><img src="docs/screenshots/text-size.jpg" alt="Text size" width="420"> <img src="docs/screenshots/welcome.jpg" alt="Welcome screen" width="420"></p>
+
 ## What's new in 0.11.0
 - **One glass everywhere:** the settings, the control centre and the inner screens wear the home cards' glass, and the home cards no longer turn flat after scrolling.
 - **Reminders over other apps:** the adhan and dhikr now arrive over YouTube on TVs that force-stop background apps, on the exact minute, in a new glass notice. Run TV setup once to allow it, and try it with "Try the adhan".

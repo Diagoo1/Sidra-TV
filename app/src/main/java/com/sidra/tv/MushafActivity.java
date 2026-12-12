@@ -140,7 +140,7 @@ public class MushafActivity extends Activity {
         root.addView(book, new FrameLayout.LayoutParams(-1, -1));
         hint = new TextView(this);
         hint.setTypeface(Fonts.medium(this));
-        hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 24 * u);
+        hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (24 * u) * Fonts.k);
         hint.setTextColor(0xFFFFFFFF);
         hint.setGravity(Gravity.CENTER);
         GradientDrawable pane = Glass.fill(0xE61E4488, px(34));
@@ -355,7 +355,7 @@ public class MushafActivity extends Activity {
         final TextView b = new TextView(this);
         b.setText(text);
         b.setTypeface(Fonts.bold(this));
-        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 21 * u);
+        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (21 * u) * Fonts.k);
         b.setTextColor(0xFFFFFFFF);
         b.setGravity(Gravity.CENTER);
         b.setPadding(0, 0, 0, px(3));
@@ -372,7 +372,7 @@ public class MushafActivity extends Activity {
     private TextView barLine(android.graphics.Typeface face, float size, int colour) {
         TextView t = new TextView(this);
         t.setTypeface(face);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(colour);
         t.setGravity(Gravity.CENTER);
         t.setMaxLines(2);
@@ -936,7 +936,7 @@ public class MushafActivity extends Activity {
         TextView head = new TextView(this);
         head.setText(title);
         head.setTypeface(Fonts.bold(this));
-        head.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 34 * u);
+        head.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (34 * u) * Fonts.k);
         head.setTextColor(0xFFFFFFFF);
         head.setGravity(Gravity.CENTER);
         panel.addView(head, new LinearLayout.LayoutParams(-1, -2));
@@ -952,7 +952,7 @@ public class MushafActivity extends Activity {
             final TextView row = new TextView(this);
             row.setText(rows.get(i));
             row.setTypeface(Fonts.medium(this));
-            row.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 28 * u);
+            row.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (28 * u) * Fonts.k);
             row.setTextColor(0xFFFFFFFF);
             row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             row.setPadding(px(28), 0, px(28), 0);

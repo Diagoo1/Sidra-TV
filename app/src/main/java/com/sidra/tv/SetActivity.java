@@ -66,7 +66,7 @@ public class SetActivity extends Activity {
     private TextView text(String s, float size, int color, android.graphics.Typeface face) {
         TextView v = new TextView(this);
         v.setText(s);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * u);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         v.setTextColor(color);
         v.setTypeface(face);
         v.setIncludeFontPadding(false);
@@ -111,7 +111,7 @@ public class SetActivity extends Activity {
         name = new EditText(this);
         name.setSingleLine(true);
         name.setText(fresh ? L.digits(this, t("مجموعتي ", "My set ") + (PhotoSets.all(this).size() + 1)) : PhotoSets.name(this, id));
-        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, 34 * u);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, (34 * u) * Fonts.k);
         name.setTextColor(0xFFFFFFFF);
         name.setTypeface(Fonts.bold(this));
         name.setImeOptions(EditorInfo.IME_ACTION_DONE);

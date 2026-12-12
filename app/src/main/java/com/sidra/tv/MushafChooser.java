@@ -58,7 +58,7 @@ final class MushafChooser extends FrameLayout {
     private TextView text(Typeface face, float size, int colour, String s) {
         TextView t = new TextView(activity);
         t.setTypeface(face);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(colour);
         t.setGravity(Gravity.CENTER);
         t.setText(L.digits(activity, s));

@@ -275,7 +275,7 @@ final class Guard {
 
     private static TextView tv(Context c, float px, int color, android.graphics.Typeface f) {
         TextView t = new TextView(c);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (px) * Fonts.k);
         t.setTextColor(color);
         t.setTypeface(f);
         t.setIncludeFontPadding(false);

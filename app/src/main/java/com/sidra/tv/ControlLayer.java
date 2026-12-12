@@ -191,7 +191,7 @@ final class ControlLayer extends FrameLayout {
 
     private TextView txt(float size, int color, android.graphics.Typeface face) {
         TextView t = new TextView(getContext());
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * u);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         t.setTextColor(color);
         t.setTypeface(face);
         t.setIncludeFontPadding(false);
@@ -306,7 +306,7 @@ final class ControlLayer extends FrameLayout {
                 title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
                 sub.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
                 title.setMaxLines(1);
-                if (ar) { title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 21 * u); sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 17 * u); }
+                if (ar) { title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (21 * u) * Fonts.k); sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (17 * u) * Fonts.k); }
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 sub.setMaxLines(1);
                 sub.setEllipsize(android.text.TextUtils.TruncateAt.END);

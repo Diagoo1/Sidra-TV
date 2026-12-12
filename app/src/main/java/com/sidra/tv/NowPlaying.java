@@ -41,7 +41,7 @@ final class NowPlaying extends GlassCard {
 
         bars = new SoundBars(c);
         title = new TextView(c);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, (card ? 27 : 25) * u);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, ((card ? 27 : 25) * u) * Fonts.k);
         title.setTextColor(Glass.TEXT);
         title.setTypeface(Fonts.medium(c));
         title.setMaxLines(card ? 2 : 1);   // beside the control centre a long station name takes a second line

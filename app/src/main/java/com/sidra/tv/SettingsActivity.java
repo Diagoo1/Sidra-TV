@@ -166,7 +166,7 @@ public class SettingsActivity extends Activity {
 
     private TextView t(float size, int color, android.graphics.Typeface face) {
         TextView v = new TextView(this);
-        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * u);
+        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
         v.setTextColor(color);
         v.setTypeface(face);
         v.setIncludeFontPadding(false);
@@ -236,6 +236,36 @@ public class SettingsActivity extends Activity {
         list.addView(r, lp);
         r.setTag(label);
         return r;
+    }
+
+    /** text size: the arrows move it a step at a time along a bar, never past either end */
+    private void fontRow() {
+        final String name = ar ? "حجم الخط" : "Text size";
+        final int now = Fonts.size(this);
+        final LinearLayout r = (LinearLayout) row(R.drawable.ic_book, name, L.digits(this, now + (ar ? "٪" : "%")),
+                ar ? "حرّك بالسهمين يمين وشمال لتصغير الخط أو تكبيره" : "Use left and right to make the text smaller or larger", false, false, () -> { });
+        android.widget.FrameLayout bar = new android.widget.FrameLayout(this);
+        bar.setLayoutDirection(L.dir(this));
+        GradientDrawable track = new GradientDrawable();
+        track.setCornerRadius(px(5));
+        track.setColor(0x40FFFFFF);
+        bar.setBackground(track);
+        View fill = new View(this);
+        GradientDrawable full = new GradientDrawable();
+        full.setCornerRadius(px(5));
+        full.setColor(0xFFFFFFFF);
+        fill.setBackground(full);
+        int wide = px(260);
+        bar.addView(fill, new android.widget.FrameLayout.LayoutParams(Math.max(px(10), wide * (now - Fonts.SMALLEST) / (Fonts.LARGEST - Fonts.SMALLEST)), -1, Gravity.START));
+        r.addView(bar, 1, new LinearLayout.LayoutParams(wide, px(10)));
+        r.setOnKeyListener((x, code, e) -> {
+            if (code != android.view.KeyEvent.KEYCODE_DPAD_LEFT && code != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+            if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
+            boolean up = (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT) == ar;   // the bar grows towards the reading direction
+            int next = Math.max(Fonts.SMALLEST, Math.min(Fonts.LARGEST, now + (up ? Fonts.STEP : -Fonts.STEP)));
+            if (next != now) { Fonts.size(this, next); Prefs.bump(this); title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, title.getTextSize() * next / now); render(name); }
+            return true;
+        });
     }
 
     /** a switch row for one part of the home screen */
@@ -441,6 +471,7 @@ public class SettingsActivity extends Activity {
                 final String[] sizeNames = ar ? new String[] {"صغيرة", "متوسطة", "كبيرة"} : new String[] {"Small", "Medium", "Large"};
                 final String[] sizeKeys = {"s", "m", "l"};
                 final int size = Math.max(0, java.util.Arrays.asList(sizeKeys).indexOf(Prefs.get(this, "tiles", "m")));
+                fontRow();
                 final String siz = ar ? "حجم التطبيقات" : "App size";
                 row(R.drawable.ic_h_layout, siz, sizeNames[size], ar ? "حجم أيقونات التطبيقات في الشاشة الرئيسية" : "How big the app tiles are on the home screen", true, false,
                         () -> pick(siz, sizeNames, size, i -> { Prefs.put(this, "tiles", sizeKeys[i]); Prefs.bump(this); }));

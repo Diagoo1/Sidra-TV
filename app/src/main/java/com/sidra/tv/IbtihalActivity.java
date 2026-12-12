@@ -347,7 +347,7 @@ public class IbtihalActivity extends AddonPage {
                     IbtihalPlayer.play(this, list, n);
                     main.postDelayed(this::docked, 300);
                 });
-                name.setTextSize(TypedValue.COMPLEX_UNIT_PX, 25 * u);
+                name.setTextSize(TypedValue.COMPLEX_UNIT_PX, (25 * u) * Fonts.k);
                 name.setSingleLine(true);
                 name.setEllipsize(TextUtils.TruncateAt.END);
                 line.addView(name, new LinearLayout.LayoutParams(px(1010), px(74)));
@@ -368,7 +368,7 @@ public class IbtihalActivity extends AddonPage {
                     } else askDownload(java.util.Collections.singletonList(r));
                 });
                 for (TextView b : new TextView[] {second, third}) {
-                    b.setTextSize(TypedValue.COMPLEX_UNIT_PX, 22 * u);
+                    b.setTextSize(TypedValue.COMPLEX_UNIT_PX, (22 * u) * Fonts.k);
                     b.setPadding(px(8), 0, px(8), px(4));
                     LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(px(230), px(74));
                     bl.setMarginStart(px(14));
@@ -482,7 +482,7 @@ public class IbtihalActivity extends AddonPage {
         name.setSingleLine(true);
         name.setText(L.digits(this, t("قائمتي ", "My list ") + (lists().size() + 1)));
         name.setTextColor(0xFFFFFFFF);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, 28 * u);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, (28 * u) * Fonts.k);
         name.setGravity(Gravity.CENTER);
         name.setBackground(Glass.fill(0x26FFFFFF, px(30)));
         LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(px(560), px(72));
@@ -566,7 +566,7 @@ public class IbtihalActivity extends AddonPage {
         TextView[] controls = {button(t("السابق", "Previous"), false, IbtihalPlayer::previous), dPlay,
                 button(t("التالي", "Next"), false, IbtihalPlayer::next), button(t("تكبير", "Expand"), false, this::player)};
         for (TextView b : controls) {
-            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, 22 * u);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, (22 * u) * Fonts.k);
             b.setPadding(px(6), 0, px(6), px(4));
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(160), px(66));
             l.setMarginStart(px(14));
@@ -642,7 +642,7 @@ public class IbtihalActivity extends AddonPage {
         side.addView(time, new LinearLayout.LayoutParams(-1, -2));
 
         pPlay = button("", false, IbtihalPlayer::toggle);
-        pPlay.setTextSize(TypedValue.COMPLEX_UNIT_PX, 30 * u);
+        pPlay.setTextSize(TypedValue.COMPLEX_UNIT_PX, (30 * u) * Fonts.k);
         LinearLayout main3 = row();
         TextView[] three = {button(t("السابق", "Previous"), false, IbtihalPlayer::previous), pPlay, button(t("التالي", "Next"), false, IbtihalPlayer::next)};
         for (TextView b : three) {
@@ -657,7 +657,7 @@ public class IbtihalActivity extends AddonPage {
         pRepeat = button("", false, () -> { IbtihalPlayer.repeat = (IbtihalPlayer.repeat + 1) % 4; paintPlaying(); });
         LinearLayout two = row();
         for (TextView b : new TextView[] {pShuffle, pRepeat}) {
-            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, 22 * u);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, (22 * u) * Fonts.k);
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(260), px(62));
             l.setMargins(px(12), 0, px(12), 0);
             two.addView(b, l);
@@ -741,7 +741,7 @@ public class IbtihalActivity extends AddonPage {
         TextView in = button(L.digits(this, t("في القائمة (", "In the list (") + queue.size() + ")"), !drawerAdds, () -> { drawerAdds = false; fillDrawer(-1); });
         TextView more = button(t("أضف مقاطع", "Add tracks"), drawerAdds, () -> { drawerAdds = true; fillDrawer(0); });
         for (TextView b : new TextView[] {in, more}) {
-            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, 23 * u);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, (23 * u) * Fonts.k);
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, px(62), 1f);
             l.setMargins(px(8), 0, px(8), 0);
             tabs.addView(b, l);
@@ -770,7 +770,7 @@ public class IbtihalActivity extends AddonPage {
             Runnable add = () -> { IbtihalPlayer.append(r); fillDrawer(n); };
             LinearLayout line = row();
             TextView name = button(L.digits(this, (playing ? "▸ " : "") + r.title), playing, drawerAdds ? add : () -> { IbtihalPlayer.jump(n); fillDrawer(n); });
-            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, 22 * u);
+            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, (22 * u) * Fonts.k);
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
             name.setPadding(px(22), 0, px(22), px(4));
@@ -779,7 +779,7 @@ public class IbtihalActivity extends AddonPage {
                 if (!IbtihalPlayer.remove(n)) Toast.makeText(this, t("هذا آخر مقطع في القائمة", "This is the last one in the list"), Toast.LENGTH_SHORT).show();
                 else fillDrawer(n);
             });
-            act.setTextSize(TypedValue.COMPLEX_UNIT_PX, 21 * u);
+            act.setTextSize(TypedValue.COMPLEX_UNIT_PX, (21 * u) * Fonts.k);
             act.setPadding(px(6), 0, px(6), px(4));
             LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(px(130), px(66));
             al.setMarginStart(px(10));
@@ -806,7 +806,7 @@ public class IbtihalActivity extends AddonPage {
             saveLists(lists);
             Toast.makeText(this, t("حُفظت باسم ", "Saved as ") + title, Toast.LENGTH_SHORT).show();
         });
-        keep.setTextSize(TypedValue.COMPLEX_UNIT_PX, 23 * u);
+        keep.setTextSize(TypedValue.COMPLEX_UNIT_PX, (23 * u) * Fonts.k);
         LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-1, px(68));
         kl.topMargin = px(16);
         panel.addView(keep, kl);

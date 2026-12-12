@@ -32,7 +32,7 @@ public class QuranLibActivity extends IbtihalActivity {
         final Ibtihal.Track baqara = starter();
         if (baqara == null || Ibtihal.has(this, baqara) || !kept().isEmpty()) return;
         TextView b = button(t("نزّل سورة البقرة لتسمعها بدون نت · " + baqara.sheikhName, "Download Al-Baqara to hear it offline · " + baqara.sheikhName), false, () -> askDownload(java.util.Collections.singletonList(baqara)));
-        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 22 * u);
+        b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (22 * u) * Fonts.k);
         add(b, -2, px(60), 12);
     }
 
