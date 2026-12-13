@@ -34,7 +34,7 @@ public class AtmosphereActivity extends AddonPage {
                 : t("الجو الآن: ", "Now: ") + Atmosphere.name(this, now) + (picked.isEmpty() ? t("  ·  تلقائي", "  ·  automatic") : t("  ·  باختيارك", "  ·  your pick")));
 
         LinearLayout moods = row();
-        for (int i = 0; i < Atmosphere.IDS.length; i++) moods.addView(mood(Atmosphere.IDS[i], on && Atmosphere.IDS[i].equals(now)), gap(232, 284, 8));
+        for (int i = 0; i < Atmosphere.IDS.length; i++) moods.addView(mood(Atmosphere.IDS[i], on && Atmosphere.IDS[i].equals(now)), gap(190, 270, 7));
         add(moods, -1, -2, 40);
         add(text(t("اضغط على جو علشان تعاينه، وتاني علشان يرجع تلقائي. ضغطة مطوّلة تغيّر صوره من ألبوماتك",
                 "Press to try an atmosphere, again for automatic. Hold to give it photos from your sets"), 21, 0xB0FFFFFF, Fonts.medium(this)), -2, -2, 22);
@@ -47,6 +47,21 @@ public class AtmosphereActivity extends AddonPage {
             if (!android.provider.Settings.canDrawOverlays(this)) { show(t("الإضاءة محتاجة صلاحية «الظهور فوق التطبيقات»، من صلّحها", "Lighting needs Display over apps; see Fix it")); return; }
             flip("atmo_dim");
         });
+        part(parts, "accent", R.drawable.ic_heart, t("لون التمييز", "Accent"), Prefs.get(this, "atmo_accent", "0").equals("1"), () -> flip("atmo_accent"));
+        part(parts, "weather", R.drawable.ic_globe, t("الطقس", "Weather"), Prefs.get(this, "atmo_weather", "0").equals("1"), () -> flip("atmo_weather"));
+        part(parts, "sound", R.drawable.ic_volume, t("صوت الطبيعة", "Nature sound"), Prefs.get(this, "atmo_sound", "0").equals("1"), () -> flip("atmo_sound"));
+        final String hours = Prefs.get(this, "atmo_mine_time", "");
+        part(parts, "hours", R.drawable.ic_clock, t("موعد «جوّي»", "My hours"), !hours.isEmpty(), () -> {
+            int at = java.util.Arrays.asList(Atmosphere.HOURS).indexOf(hours);
+            Prefs.put(this, "atmo_mine_time", Atmosphere.HOURS[(at + 1) % Atmosphere.HOURS.length]);
+            Atmosphere.changed(this);
+            recreateLook();
+        });
+        if (!hours.isEmpty()) {
+            View last = parts.getChildAt(parts.getChildCount() - 1);
+            TextView under = (TextView) ((LinearLayout) last).getChildAt(2);
+            under.setText(L.digits(this, hours.replace("-", t(" إلى ", " to "))));
+        }
         add(parts, -1, -2, 46);
         space(1);
 
@@ -99,7 +114,7 @@ public class AtmosphereActivity extends AddonPage {
         picture.setTag("photo");
         box.addView(picture, new FrameLayout.LayoutParams(-1, -1));
         picture.setImageBitmap(thumb(id));
-        g.addView(box, new LinearLayout.LayoutParams(-1, px(150)));
+        g.addView(box, new LinearLayout.LayoutParams(-1, px(132)));
         TextView n = line(Atmosphere.name(this, id), 26, 0xFFFFFFFF, true);
         n.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         g.addView(n, spaced(12));
@@ -137,10 +152,12 @@ public class AtmosphereActivity extends AddonPage {
             java.util.List<java.io.File> mine = PhotoSets.files(this, set);
             if (!mine.isEmpty()) return android.graphics.BitmapFactory.decodeFile(mine.get(0).getPath(), small);
         }
-        String time = id.equals("friday") ? "day" : id.equals("ramadan") ? "night" : id.equals("eid") ? "sunset" : id;
-        int which = id.equals("friday") || id.equals("ramadan") || id.equals("eid") ? 1 : 0;
-        String[] all = Backdrop.byTime(time);
-        try (java.io.InputStream in = getAssets().open("backgrounds/" + all[which % all.length])) {
+        // a picture that says what the atmosphere is: the minaret at first light, the Mushaf for Friday, Ramadan's lantern
+        String file = id.equals("dawn") ? "cards/adhan.jpg" : id.equals("day") ? "backgrounds/7vOpzRF33Zo.jpg" : id.equals("sunset") ? "backgrounds/9hWJs7iblh8.jpg"
+                : id.equals("night") ? "backgrounds/cyt-twilight-01-fuji-twilight.jpg" : id.equals("friday") ? "cards/quran.jpg" : id.equals("ramadan") ? "cards/ramadan.jpg"
+                : id.equals("eid") ? "cards/ibtihal.jpg" : id.equals("hajj") ? "cards/adhkar.jpg" : "cards/husn.jpg";
+        small.inSampleSize = file.startsWith("cards/") ? 2 : 8;
+        try (java.io.InputStream in = getAssets().open(file)) {
             return android.graphics.BitmapFactory.decodeStream(in, null, small);
         } catch (java.io.IOException e) { return null; }
     }
@@ -157,7 +174,7 @@ public class AtmosphereActivity extends AddonPage {
         g.addView(n, spaced(12));
         g.addView(a, spaced(6));
         press(g, does);
-        into.addView(g, gap(300, 200, 12));
+        into.addView(g, gap(212, 200, 8));
     }
 
     private GlassCard glass(boolean focusable) {

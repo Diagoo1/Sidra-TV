@@ -24,7 +24,8 @@ final class Glass {
 
     /** takes the chosen colour into use; screens built after this wear it */
     static void paint(android.content.Context c) {
-        int[] t = TONES[theme(c)];
+        int mood = Atmosphere.accent(c);
+        int[] t = TONES[mood >= 0 ? mood : theme(c)];
         GOLD = t[0]; LIGHT = t[1]; SOFT = t[2];
     }
 

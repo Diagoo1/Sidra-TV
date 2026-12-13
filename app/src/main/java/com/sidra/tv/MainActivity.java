@@ -93,6 +93,8 @@ public class MainActivity extends Activity {
     private View veil, allLabel;
     private ImageView wifi;
 
+    private final SaverSound atmoSound = new SaverSound();
+
     @Override
     protected void attachBaseContext(Context base) { super.attachBaseContext(L.wrap(base)); }
 
@@ -1177,10 +1179,15 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onUserInteraction() { super.onUserInteraction(); armIdle(); }
-    @Override protected void onPause() { idle.removeCallbacks(goSaver); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onPause(); }
+    @Override protected void onPause() { atmoSound.stop(); idle.removeCallbacks(goSaver); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onPause(); }
 
     @Override
     protected void onResume() {
+        // «أجواء حية»: a quiet nature sound on the home, only when asked for and only when nothing else is being heard
+        if (Atmosphere.on(this) && Prefs.get(this, "atmo_sound", "0").equals("1") && !SleepActivity.slept && QuranPlayer.playing == 0 && !IbtihalPlayer.active()) {
+            atmoSound.play(this, SaverSound.NATURE);
+            atmoSound.volume(0.35f);
+        } else atmoSound.stop();
         super.onResume();
         if (Prefs.get(this, "smart_edit", "0").equals("1")) {   // asked for in the settings: once the page has settled
             Prefs.put(this, "smart_edit", "0");
