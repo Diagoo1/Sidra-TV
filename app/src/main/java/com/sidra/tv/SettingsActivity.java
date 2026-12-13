@@ -408,6 +408,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_moon, ar ? "الأوضاع الخاصة" : "Special Modes", ar ? "الجمعة ورمضان والعيد" : "Friday, Ramadan and Eid", ar ? "تغييرات تلقائية في الشاشة الرئيسية يوم الجمعة وفي رمضان" : "Automatic changes to the home on Fridays and in Ramadan", true, false, () -> go(MODES));
             } else if (section == 2) {
                 row(R.drawable.ic_book, ar ? "المصحف الشريف" : "The Mushaf", "", ar ? "افتح المصحف وكمّل من آخر صفحة" : "Open the Mushaf where you left it", true, false, () -> startActivity(new Intent(this, MushafActivity.class)));
+                row(R.drawable.ic_h_person2, ar ? "ختمة البيت" : "Household khatma", Khatma.running(this) ? L.digits(this, Khatma.finished(this) + (ar ? " من ٣٠" : " of 30")) : "", ar ? "وزّع الأجزاء على أهل البيت وعلّم اللي اتقرا" : "Share the juz among the family and mark what was read", true, false, () -> go(KHATMA));
                 row(R.drawable.ic_book, ar ? "التلاوة" : "Recitation", Addons.quranLibrary(this) ? (ar ? "مكتبة القرآن" : "Quran library") : Prefs.get(this, "reciter_name", "").isEmpty() ? (ar ? "اختر قارئاً" : "Choose a reciter") : Prefs.get(this, "reciter_name", ""), ar ? "استمع إلى القرآن الكريم من الإنترنت بصوت القارئ الذي تختاره" : "Listen to the Quran, streamed in the voice of the reciter you pick", true, false, () -> go(QURAN));
             } else if (section == 3) {
                 row(R.drawable.ic_h_photos, ar ? "أجواء الطبيعة" : "Nature scenes", "", ar ? "مشاهد كاملة بصوتها" : "Full-screen scenes with their sound", true, false, () -> startActivity(new Intent(this, GalleryActivity.class)));
@@ -865,6 +866,9 @@ public class SettingsActivity extends Activity {
                 if (first == null || name.equals(focusLabel)) first = r;
             }
             row(R.drawable.ic_h_gear2, ar ? "رجّع الترتيب الأصلي" : "Restore the original", "", ar ? "كل الصفوف ظاهرة وبترتيبها الأول" : "Every row shown, in its first order", false, false, () -> { PanelLayout.restore(this); render(null); });
+        } else if (page.equals(KHATMA)) {
+            title.setText(ar ? "ختمة البيت" : "Household khatma");
+            first = khatma(focusLabel);
         } else if (page.equals(PERMIT)) {
             title.setText(ar ? "الصلاحيات" : "Permissions");
             permits();
@@ -1559,12 +1563,54 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", PANEL = "panel", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", PANEL = "panel", KHATMA = "khatma", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
 
     private void season(String which, int icon, String label, String about, String[] names) {
         final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
         row(icon, label, names[st.indexOf(Modes.state(this, which))], about, true, false, () ->
             pick(label, names, st.indexOf(Modes.state(this, which)), i -> { Prefs.put(this, "mode_" + which, st.get(i)); Prefs.bump(this); }));
+    }
+
+    private View khatma(String focusLabel) {
+        if (!Khatma.running(this)) {
+            View r = row(R.drawable.ic_book, ar ? "ابدأ ختمة" : "Start a khatma", "", ar ? "اكتب أسماء أهل البيت، والأجزاء تتوزع عليهم بالدور" : "Type the names; the thirty juz are dealt out among them", true, false, this::typeNames);
+            return r;
+        }
+        final int read = Khatma.finished(this);
+        final String top = ar ? "التقدم" : "Progress";
+        View first = row(R.drawable.ic_check, top, L.digits(this, read + (ar ? " من ٣٠" : " of 30")), read == Khatma.JUZ ? (ar ? "تمت الختمة، تقبل الله منكم" : "The khatma is complete") : (ar ? "الأجزاء اللي اتقرت" : "Juz read so far"), false, false, () -> { });
+        for (int j = 1; j <= Khatma.JUZ; j++) {
+            final int juz = j;
+            final String name = L.digits(this, (ar ? "الجزء " : "Juz ") + juz) + " · " + Khatma.who(this, juz);
+            View r = row(R.drawable.ic_book, name, Khatma.done(this, juz) ? (ar ? "تمت" : "Read") : "", ar ? "اضغط علشان تأكد القراءة أو تغيّر القارئ" : "Press to confirm it was read, or give it to someone else", true, Khatma.done(this, juz), () -> {
+                final java.util.List<String> who = Khatma.names(this);
+                String[] choices = new String[who.size() + 1];
+                choices[0] = Khatma.done(this, juz) ? (ar ? "رجّعه «لسه»" : "Mark as not read") : (ar ? "أيوه، اتقرا" : "Yes, it was read");
+                for (int i = 0; i < who.size(); i++) choices[i + 1] = (ar ? "يقرأه: " : "Give to: ") + who.get(i);
+                pick(L.digits(this, (ar ? "الجزء " : "Juz ") + juz), choices, -1, i -> {
+                    if (i == 0) Khatma.mark(this, juz, !Khatma.done(this, juz)); else Khatma.give(this, juz, who.get(i - 1));
+                });
+            });
+            if (focusLabel != null && (name.equals(focusLabel) || name.startsWith(focusLabel + " ·"))) first = r;
+        }
+        final String fresh = ar ? "ختمة جديدة" : "New khatma";
+        final boolean armed = sure.equals(fresh);
+        View last = row(R.drawable.ic_remove, fresh, armed ? (ar ? "اضغط ثانية للتأكيد" : "Press again") : "", ar ? "تمسح التقدم والأسماء" : "Clears the progress and the names", false, false, () -> {
+            if (!sure.equals(fresh)) { sure = fresh; render(fresh); return; }
+            sure = "";
+            Khatma.end(this);
+            render(null);
+        });
+        if (fresh.equals(focusLabel)) first = last;
+        return first;
+    }
+
+    private void typeNames() {
+        final android.widget.EditText box = new android.widget.EditText(this);
+        box.setHint(ar ? "الأسماء، بينها فاصلة" : "Names, separated by commas");
+        new android.app.AlertDialog.Builder(this).setTitle(ar ? "مين هيشارك؟" : "Who is taking part?").setView(box)
+            .setPositiveButton(ar ? "ابدأ" : "Start", (d, w) -> { if (Khatma.start(this, box.getText().toString())) render(null); })
+            .setNegativeButton(ar ? "إلغاء" : "Cancel", null).show();
     }
 
     private void credits(String[][] all) {
@@ -1605,7 +1651,7 @@ public class SettingsActivity extends Activity {
     public void onBackPressed() {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
-        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES) || page.equals(PANEL)) toSection();
+        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES) || page.equals(PANEL) || page.equals(KHATMA)) toSection();
         else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
         else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
         else if (page.equals(CREDITS_LIBRARY)) { page = CREDITS; render(ar ? "مكتبة الصور والأصوات" : "Picture and sound library"); }

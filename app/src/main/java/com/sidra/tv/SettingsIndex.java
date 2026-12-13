@@ -66,5 +66,6 @@ final class SettingsIndex {
         new SettingsIndex(8, "help", "المساعدة", "Help", "شرح مساعده", "الجهاز والصيانة", "Device and maintenance"),
         new SettingsIndex(3, "routines", "الروتين اليومي", "Daily routines", "روتين جدول routine", "سكينة", "Serenity"),
         new SettingsIndex(6, "panel", "ترتيب مركز التحكم", "Arrange the control centre", "مركز التحكم panel arrange", "الريموت ومركز التحكم", "Remote and control centre"),
+        new SettingsIndex(2, "khatma", "ختمة البيت", "Household khatma", "ختمه جزء khatma", "القرآن والتلاوات", "Quran and recitations"),
     };
 }
