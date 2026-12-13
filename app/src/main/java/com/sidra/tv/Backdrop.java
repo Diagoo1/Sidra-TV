@@ -53,7 +53,7 @@ final class Backdrop extends FrameLayout {
     private void repaintGlass() { for (View v : glass) v.invalidate(); }
 
     private final Runnable next = new Runnable() {
-        @Override public void run() { show(); if (running) main.postDelayed(this, period()); }
+        @Override public void run() { load(); show(); if (running) main.postDelayed(this, period()); }
     };
 
     Backdrop(Context c, long everyMs) {
@@ -80,13 +80,18 @@ final class Backdrop extends FrameLayout {
 
     private void load() {
         String want = forced != null ? forced : chosen(getContext());
-        String stamp = want + "#" + Prefs.get(getContext(), "bg_stamp", "0");   // the stamp moves when photos are added or removed
+        final String time = forced == null && followsTime(getContext()) ? timeOfDay(getContext()) : "";
+        String stamp = want + "#" + time + "#" + Prefs.get(getContext(), "bg_stamp", "0");   // the stamp moves when photos are added or removed
         if (stamp.equals(loaded)) return;
         loaded = stamp;
         files.clear();
         last = -1;
         dropLive();
         Context c = getContext();
+        if (!time.isEmpty()) {
+            for (String f : byTime(time)) files.add("asset:" + f);
+            return;
+        }
         if (want.startsWith("cat:")) {
             for (java.io.File f : Library.downloaded(c, want.substring(4))) files.add(f.getPath());
         } else if (want.equals("video")) {   // the person's own video, over a still taken from it
@@ -117,6 +122,34 @@ final class Backdrop extends FrameLayout {
         }
         java.util.Collections.sort(files);
         if (files.isEmpty()) addBuiltin(c);   // nothing there (deleted, or never downloaded): never a black screen
+    }
+
+    // ---------- the background follows the time ----------
+
+    static boolean followsTime(Context c) { return Prefs.get(c, "bg_time", "0").equals("1"); }
+
+    /** a test build's hook: "dawn", "day", "sunset" or "night" */
+    static volatile String forcedTime;
+
+    static String timeOfDay(Context c) {
+        if (forcedTime != null) return forcedTime;
+        java.util.Calendar now = Place.calendar(c);
+        double h = now.get(java.util.Calendar.HOUR_OF_DAY) + now.get(java.util.Calendar.MINUTE) / 60.0;
+        double[] t = Place.times(c, java.time.LocalDate.of(now.get(java.util.Calendar.YEAR), now.get(java.util.Calendar.MONTH) + 1, now.get(java.util.Calendar.DAY_OF_MONTH)));
+        if (h >= t[0] && h < t[1] + 1) return "dawn";
+        if (h >= t[1] + 1 && h < t[3]) return "day";
+        if (h >= t[3] && h < t[4] + 0.5) return "sunset";
+        return "night";
+    }
+
+    /** from the photos inside the app, chosen by eye */
+    private static String[] byTime(String time) {
+        switch (time) {
+            case "dawn": return new String[] {"cyt-ridgelines-01-first-light.jpg", "f5ZB0LHwi0s.jpg", "XDtzu1D2P8c.jpg"};
+            case "day": return new String[] {"7vOpzRF33Zo.jpg", "cyt-twilight-02-coastal-train.jpg", "AGZgrNeq7Kg.jpg", "LAj90eAXOZA.jpg", "4q87Z96NBYg.jpg", "39n8YVSn0d4.jpg", "0rCJ-y3wx6g.jpg"};
+            case "sunset": return new String[] {"-RlktmDy3Ec.jpg", "9hWJs7iblh8.jpg", "cyt-ridgelines-03-golden-hour.jpg"};
+            default: return new String[] {"cyt-twilight-01-fuji-twilight.jpg", "cyt-midnight-glass-03-night-orbit.jpg"};
+        }
     }
 
     private void addBuiltin(Context c) {

@@ -55,6 +55,8 @@ final class SmartCard extends GlassCard {
         Typeface face;
         /** the prayers or the days of the week: a name over a number, side by side */
         String[][] cells;
+        /** a moment: what OK starts */
+        Intent go;
     }
 
     private final float u;
@@ -129,7 +131,8 @@ final class SmartCard extends GlassCard {
         setFocusable(true);
         setClickable(true);
         setLongClickable(true);
-        setOnClickListener(v -> getContext().startActivity(new Intent(getContext(), SettingsActivity.class).putExtra("page", "cardset")));
+        setOnClickListener(v -> getContext().startActivity(current != null && current.go != null ? current.go
+                : new Intent(getContext(), SettingsActivity.class).putExtra("page", "cardset")));
     }
 
     private int px(float v) { return Math.round(v * u); }
@@ -181,9 +184,12 @@ final class SmartCard extends GlassCard {
         for (String[] k : KINDS) if (shows(c, k[0])) kinds.add(k[0]);
         if (kinds.isEmpty()) kinds.add("verse");
         final int from = turn;
+        // a moment takes every other turn while its time lasts
+        final boolean between = current != null && current.go != null;
         new Thread(() -> {
-            Page p = null;
+            Page p = between ? null : moment(c);
             int i = from;
+            if (p != null) p.kind = i % kinds.size();
             for (int tries = 0; tries < kinds.size() && p == null; tries++, i++) {
                 p = make(c, kinds.get(i % kinds.size()));
                 if (p != null) p.kind = i % kinds.size();
@@ -200,6 +206,20 @@ final class SmartCard extends GlassCard {
                 if (running) main.postDelayed(next, every(c) * 1000L);
             });
         }, "smart-card").start();
+    }
+
+    private Page moment(Context c) {
+        Moments.One m;
+        try { m = Moments.now(c); } catch (RuntimeException e) { return null; }
+        if (m == null) return null;
+        Page p = new Page();
+        p.face = Fonts.medium(c);
+        p.icon = R.drawable.ic_clock;
+        p.title = t("لحظة", "A moment");
+        p.body = m.line;
+        p.foot = t("اضغط OK للبدء", "Press OK to start");
+        p.go = m.go;
+        return p;
     }
 
     /** one turn's words; null when there is nothing to show (no internet, say). Never on the main thread */
@@ -305,6 +325,7 @@ final class SmartCard extends GlassCard {
             if (to == from) to++;
             Page one = new Page();
             one.title = p.title;
+            one.go = p.go;
             one.note = p.note;
             one.icon = p.icon;
             one.kind = p.kind;

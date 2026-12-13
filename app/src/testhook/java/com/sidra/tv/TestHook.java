@@ -15,6 +15,13 @@ public class TestHook extends BroadcastReceiver {
         Context app = c.getApplicationContext();
         AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
         long at = System.currentTimeMillis() + Math.max(5, i.getIntExtra("secs", 30)) * 1000L;
+        // --es what moment --es kind maghrib|fajr|kahf, or --es what time --es kind dawn|day|sunset|night; "off" clears either
+        String what = i.getStringExtra("what"), k = i.getStringExtra("kind");
+        if ("moment".equals(what) || "time".equals(what)) {
+            if ("moment".equals(what)) Moments.forced = "off".equals(k) ? null : k; else Backdrop.forcedTime = "off".equals(k) ? null : k;
+            Prefs.bump(app);
+            return;
+        }
         if ("routine".equals(i.getStringExtra("what"))) {
             String kind = i.getStringExtra("kind");
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, Routines.intent(app, kind == null ? "quiet" : kind, at));

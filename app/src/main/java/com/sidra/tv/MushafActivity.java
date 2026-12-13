@@ -223,7 +223,8 @@ public class MushafActivity extends Activity {
         if (look.isEmpty() || (look.equals("print") && !MushafPrint.ready(this) && !MushafPrint.running())) openChooser(true);
         else {
             if (MushafPrint.running()) MushafPrint.watch(landed);
-            openIndex(true);
+            final int asked = getIntent().getIntExtra("surah", 0);
+            if (asked >= 1 && asked <= 114) enter(asked * 1000 + 1, mushaf.pageOf(asked * 1000 + 1), true, asked); else openIndex(true);
         }
     }
 

@@ -87,7 +87,7 @@ public class AdhkarActivity extends AddonPage {
         add(hint, -2, -2, 18);
 
         // morning before noon, evening after
-        choose(Dates.morning(Place.calendar(this)) ? 0 : 1);
+        choose(getIntent().getIntExtra("tab", Dates.morning(Place.calendar(this)) ? 0 : 1));
         sheet.post(sheet::requestFocus);
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
