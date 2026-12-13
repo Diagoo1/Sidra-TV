@@ -421,8 +421,8 @@ public class MainActivity extends Activity {
         if (show("date")) {
             date = text(16, Glass.TEXT, Fonts.medium(this));
             date.setGravity(Gravity.CENTER);
-            date.setSingleLine(true);
-            date.setAutoSizeTextTypeUniformWithConfiguration(px(11), px(16), 1, android.util.TypedValue.COMPLEX_UNIT_PX);   // a long month name shrinks instead of being cut
+            date.setMaxLines(1);
+            date.setAutoSizeTextTypeUniformWithConfiguration(px(9), px(16), 1, android.util.TypedValue.COMPLEX_UNIT_PX);   // a long month name shrinks instead of being cut (a single LINE would switch the shrinking off)
             lift(date);
             place(page, date, colX, 140 + lower, colW, 30);
         }
