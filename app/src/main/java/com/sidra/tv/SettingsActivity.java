@@ -103,6 +103,22 @@ public class SettingsActivity extends Activity {
         tl.topMargin = px(62);
         root.addView(title, tl);
 
+        // search is a button at the top, not one more row among the sections
+        find = new ImageView(this);
+        find.setImageResource(R.drawable.ic_search);
+        find.setPadding(px(22), px(22), px(22), px(22));
+        find.setId(View.generateViewId());
+        find.setFocusable(true);
+        find.setClickable(true);
+        find.setContentDescription(ar ? "بحث في الإعدادات" : "Search settings");
+        find.setOnFocusChangeListener((v, f) -> paintFind());
+        find.setOnClickListener(v -> startActivityForResult(new Intent(this, SearchActivity.class).putExtra("settings", true), FIND));
+        paintFind();
+        FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(px(84), px(84));
+        fl.topMargin = px(54);
+        fl.leftMargin = px(ar ? 100 : W - 100 - 84);
+        root.addView(find, fl);
+
         // the hero: a 560 px rounded square holding the icon, and a sentence under it
         LinearLayout heroCol = new LinearLayout(this);
         heroCol.setOrientation(LinearLayout.VERTICAL);
@@ -372,8 +388,18 @@ public class SettingsActivity extends Activity {
         else go(SAVERREC);
     }
 
+    private ImageView find;
+
+    private void paintFind() {
+        boolean f = find.isFocused();
+        find.setBackground(Glass.fill(f ? 0xFFFFFFFF : 0x2EFFFFFF, px(42)));
+        find.setColorFilter(f ? SettingsLook.INK : 0xFFFFFFFF);
+        find.animate().scaleX(f ? 1.1f : 1f).scaleY(f ? 1.1f : 1f).setDuration(200).start();
+    }
+
     private void render(String focusLabel) {
         list.removeAllViews();
+        find.setVisibility(page.equals(HOME) ? View.VISIBLE : View.GONE);
         updateRow = null;
         updateFill = null;
         View first = null;
@@ -381,13 +407,16 @@ public class SettingsActivity extends Activity {
             title.setText(ar ? "الإعدادات" : "Settings");
             final String waits = Updater.waiting(this);
             final int[] icons = {R.drawable.ic_h_layout, R.drawable.ic_h_pin2, R.drawable.ic_book, R.drawable.ic_moon, R.drawable.ic_shapes, R.drawable.ic_h_person2, R.drawable.ic_phone, R.drawable.ic_h_globe2, R.drawable.ic_h_gear2, R.drawable.ic_h_info2};
-            row(R.drawable.ic_search, ar ? "بحث في الإعدادات" : "Search settings", "", ar ? "اكتب اسم الإعداد وروح له على طول" : "Type a setting's name and go straight to it", true, false,
-                    () -> startActivityForResult(new Intent(this, SearchActivity.class).putExtra("settings", true), FIND));
             for (int i = 0; i < icons.length; i++) {
                 final int k = i;
                 // a new version waiting shows on the section that installs it
                 View c = row(icons[i], sectionName(i), i == DEVICE && waits != null ? (ar ? "● جديد" : "● New") : "", SECTION_ABOUT[i][ar ? 0 : 1], true, false, () -> { section = k; opened = null; go(k == SECTION_NAMES.length - 1 ? ABOUT : SECTION); });
-                if (first == null) first = c;
+                if (first == null) {
+                    first = c;
+                    if (c.getId() == View.NO_ID) c.setId(View.generateViewId());
+                    c.setNextFocusUpId(find.getId());
+                    find.setNextFocusDownId(c.getId());
+                }
             }
         } else if (page.equals(SECTION)) {
             title.setText(sectionName(section));
@@ -1546,7 +1575,7 @@ public class SettingsActivity extends Activity {
 
     private void help() {
         String[][] all = {
-            {"البحث في الإعدادات", "Search the settings", "أول سطر في صفحة الإعدادات", "The first row of the settings page"},
+            {"البحث في الإعدادات", "Search the settings", "أيقونة العدسة أعلى صفحة الإعدادات", "The magnifier at the top of the settings page"},
             {"خيارات تطبيق أو كارت", "Options of an app or card", "اضغط مطوّلاً على OK، أو زر القائمة في الريموت", "Hold OK, or press the remote's menu button"},
             {"الشاشة الرئيسية", "Home button", "لو الهوم ما بيفتحش سِدرة: الجهاز والصيانة ← الصلاحيات", "If Home does not open Sidra: Device and maintenance, Permissions"},
             {"التحكم من الموبايل", "Phone remote", "من «الريموت ومركز التحكم»، والموبايل على نفس الشبكة", "Under Remote and control centre, with the phone on the same network"},

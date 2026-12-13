@@ -10,7 +10,6 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -35,8 +34,12 @@ public class MixerActivity extends Activity {
     private Map<String, Integer> mix;
     private boolean ar;
     private float u;
-    private LinearLayout list;
+    private LinearLayout list, sets;
+    /** the ready mixes and what each holds, so the one playing is ticked */
+    private final Map<TextView, Map<String, Integer>> chosen = new java.util.LinkedHashMap<>();
+    private final Map<TextView, String> names = new java.util.HashMap<>();
     private TextView hint;
+    private String how;
 
     @Override
     protected void attachBaseContext(Context base) { super.attachBaseContext(L.wrap(base)); }
@@ -70,26 +73,30 @@ public class MixerActivity extends Activity {
         tl.topMargin = px(62);
         root.addView(title, tl);
 
-        LinearLayout heroCol = new LinearLayout(this);
-        heroCol.setOrientation(LinearLayout.VERTICAL);
-        heroCol.setGravity(Gravity.CENTER_HORIZONTAL);
-        FrameLayout heroCard = new FrameLayout(this);
-        heroCard.setBackground(Glass.fill(0x40FFFFFF, px(120)));
-        ImageView hero = new ImageView(this);
-        hero.setImageResource(R.drawable.ic_bell);
-        hero.setColorFilter(0xE6FFFFFF);
-        heroCard.addView(hero, new FrameLayout.LayoutParams(px(300), px(300), Gravity.CENTER));
-        heroCol.addView(heroCard, new LinearLayout.LayoutParams(px(560), px(560)));
-        hint = text(ar ? "اضغط OK لتشغيل الصوت أو إيقافه، ويمين ويسار لضبط قوته. حتى خمسة أصوات معاً" : "OK switches a sound on or off, left and right set its level. Up to five at once", 25, 0xC7FFFFFF, Fonts.medium(this));
+        // two columns that are not the same thing: whole mixes on one side, single sounds and their levels on the other
+        root.addView(heading(ar ? "تشكيلات جاهزة" : "Ready mixes"), column(ar ? 1180 : 100, 660, 170, -2));
+        root.addView(heading(ar ? "الأصوات" : "Sounds"), column(ar ? 80 : 820, 1020, 170, -2));
+        sets = new LinearLayout(this);
+        sets.setOrientation(LinearLayout.VERTICAL);
+        sets.setLayoutDirection(L.dir(this));
+        sets.setClipChildren(false);
+        sets.setClipToPadding(false);
+        sets.setPadding(px(20), px(20), px(20), px(20));
+        final String words = ar ? "اختر تشكيلة جاهزة، أو شغّل الأصوات بنفسك: OK للتشغيل والإيقاف، ويمين ويسار للقوة. حتى خمسة أصوات معاً" : "Pick a ready mix, or build your own: OK switches a sound on or off, left and right set its level. Up to five at once";
+        how = words;
+        hint = text(how, 24, 0xC7FFFFFF, Fonts.medium(this));
         hint.setGravity(Gravity.CENTER);
         hint.setLineSpacing(0, 1.3f);
-        LinearLayout.LayoutParams hint_at = new LinearLayout.LayoutParams(px(560), -2);
-        hint_at.topMargin = px(44);
-        heroCol.addView(hint, hint_at);
-        FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(px(600), -2);
-        hl.topMargin = px(230);
-        hl.leftMargin = px((ar ? 1920 - 200 - 600 : 200) + 20);
-        root.addView(heroCol, hl);
+        LinearLayout side = new LinearLayout(this);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setClipChildren(false);
+        side.addView(sets, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(-1, -2);
+        under.leftMargin = under.rightMargin = px(30);
+        under.topMargin = px(14);
+        side.addView(hint, under);
+        root.setClipChildren(false);
+        root.addView(side, column(ar ? 1180 : 100, 660, 220, -2));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
@@ -104,10 +111,7 @@ public class MixerActivity extends Activity {
         list.setPadding(px(20), px(20), px(20), px(64));
         scroll.setClipChildren(false);
         scroll.addView(list);
-        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(px(800), px(880));
-        sl.topMargin = px(160);
-        sl.leftMargin = px(ar ? 1920 - 1040 - 800 : 1040);
-        root.addView(scroll, sl);
+        root.addView(scroll, column(ar ? 80 : 820, 1020, 220, 830));
         setContentView(root);
 
         final Context app = getApplicationContext();
@@ -118,13 +122,33 @@ public class MixerActivity extends Activity {
             main.post(() -> {
                 if (isDestroyed()) return;
                 if (cat == null) hint.setText(ar ? "تعذّر الوصول للمكتبة. تأكد من الإنترنت" : "Cannot reach the library. Check the internet");
-                else if (list.getChildCount() <= 1) rows(cat);
+                else if (list.getChildCount() <= 1 && chosen.isEmpty()) rows(cat);
             });
         });
     }
 
+    private TextView heading(String s) {
+        TextView t = text(s, 30, 0xE6FFFFFF, Fonts.bold(this));
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    private FrameLayout.LayoutParams column(int left, int width, int top, int height) {
+        FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(px(width), height < 0 ? height : px(height));
+        l.leftMargin = px(left);
+        l.topMargin = px(top);
+        return l;
+    }
+
+    private void tickMixes() {
+        for (Map.Entry<TextView, Map<String, Integer>> e : chosen.entrySet())
+            e.getKey().setText((e.getValue().equals(mix) ? "✓  " : "") + names.get(e.getKey()));
+    }
+
     private void rows(JSONObject cat) {
         list.removeAllViews();
+        sets.removeAllViews();
+        chosen.clear();
         List<JSONObject> sounds = Library.list(cat, "sounds");
         String mine = Prefs.get(this, "mix_mine", "");
         if (!mine.isEmpty()) preset(cat, ar ? "تشكيلتي" : "My mix", MixPlayer.parse(mine));
@@ -132,16 +156,18 @@ public class MixerActivity extends Activity {
         preset(cat, ar ? "شاطئ البحر" : "Sea shore", MixPlayer.parse("{\"sea\":60,\"gulls\":30}"));
         preset(cat, ar ? "فجر في الغابة" : "Forest dawn", MixPlayer.parse("{\"dawn\":55,\"forest\":40,\"creek\":35}"));
         preset(cat, ar ? "ليلة عاصفة" : "Stormy night", MixPlayer.parse("{\"storm\":50,\"rain-window\":55}"));
-        list.addView(pill(ar ? "احفظ الأصوات الحالية في «تشكيلتي»" : "Keep what plays now as My mix", () -> {
+        sets.addView(pill(ar ? "احفظ الأصوات الحالية في «تشكيلتي»" : "Keep what plays now as My mix", () -> {
             if (mix.isEmpty()) { Toast.makeText(this, ar ? "شغّل صوتاً أولاً" : "Switch a sound on first", Toast.LENGTH_SHORT).show(); return; }
             boolean first = Prefs.get(this, "mix_mine", "").isEmpty();
             Prefs.put(this, "mix_mine", new JSONObject(mix).toString());
             Toast.makeText(this, ar ? "اتحفظت" : "Kept", Toast.LENGTH_SHORT).show();
             if (first) rows(cat);
+            else { chosen.values().iterator().next().clear(); chosen.values().iterator().next().putAll(mix); tickMixes(); }
         }));
         for (JSONObject s : sounds) list.addView(new Row(s));
         player.play(this, mix);
-        if (list.getChildCount() > 0) list.getChildAt(0).requestFocus();
+        tickMixes();
+        if (sets.getChildCount() > 0) sets.getChildAt(0).requestFocus();
     }
 
     /** a row that does one thing, in the same glass as the sounds */
@@ -167,7 +193,7 @@ public class MixerActivity extends Activity {
 
     /** a ready set of sounds: what is missing is downloaded first, then it replaces what was playing */
     private void preset(JSONObject cat, String name, Map<String, Integer> levels) {
-        list.addView(pill(name, () -> {
+        final TextView made = pill(name, () -> {
             if (fetching) return;
             fetching = true;
             hint.setText(ar ? "جارٍ تجهيز التشكيلة…" : "Getting the sounds…");
@@ -182,15 +208,20 @@ public class MixerActivity extends Activity {
                 main.post(() -> {
                     if (isDestroyed()) return;
                     fetching = false;
-                    hint.setText(done ? name : (ar ? "تعذّر تحميل بعض الأصوات" : "Some sounds could not be downloaded"));
+                    if (!done) hint.setText(ar ? "تعذّر تحميل بعض الأصوات" : "Some sounds could not be downloaded");
+                    else hint.setText(how);
                     mix.clear();
                     mix.putAll(levels);
                     MixPlayer.save(this, mix);
                     player.play(this, mix);
+                    tickMixes();
                     for (int i = 0; i < list.getChildCount(); i++) if (list.getChildAt(i) instanceof Row) ((Row) list.getChildAt(i)).paint();
                 });
             });
-        }));
+        });
+        sets.addView(made);
+        chosen.put(made, levels);
+        names.put(made, name);
     }
 
     private final class Row extends LinearLayout {
@@ -278,6 +309,7 @@ public class MixerActivity extends Activity {
             if (v <= 0) mix.remove(id); else mix.put(id, v);
             MixPlayer.save(MixerActivity.this, mix);
             paint();
+            tickMixes();
         }
 
         @Override
@@ -285,6 +317,7 @@ public class MixerActivity extends Activity {
             if ((key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) && here()) {
                 boolean up = key == (ar ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
                 int now = mix.containsKey(id) ? mix.get(id) : 0;
+                if (!up && now == 0) return super.onKeyDown(key, e);   // nothing to lower: the arrow crosses to the ready mixes
                 level(Math.max(0, Math.min(100, now + (up ? 10 : -10))));
                 return true;
             }
@@ -292,7 +325,7 @@ public class MixerActivity extends Activity {
         }
     }
 
-    @Override protected void onStart() { super.onStart(); QuranPlayer.stop(this); if (list.getChildCount() > 1) player.play(this, mix); }
+    @Override protected void onStart() { super.onStart(); QuranPlayer.stop(this); if (list.getChildCount() > 0) player.play(this, mix); }
     @Override protected void onStop() { player.stop(); super.onStop(); }
     @Override protected void onDestroy() { bg.shutdown(); super.onDestroy(); }
 }
