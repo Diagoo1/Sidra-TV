@@ -1023,6 +1023,8 @@ public class MushafActivity extends Activity {
         does.add(() -> { closeMenu(); openTafsir(); });
         rows.add(ar ? "معاني الكلمات" : "Word meanings");
         does.add(() -> { closeMenu(); openWords(); });
+        rows.add(ar ? "كمّل على الموبايل" : "Continue on the phone");
+        does.add(() -> { closeMenu(); startActivity(new android.content.Intent(this, BridgeActivity.class).putExtra("what", "mushaf").putExtra("at", lit ? mushaf.pageOf(chosen) : right)); });
         rows.add(ar ? "الفهرس" : "Index");
         does.add(() -> { closeMenu(); openIndex(false); });
         rows.add((ar ? "القارئ: " : "Reciter: ") + reciterName());

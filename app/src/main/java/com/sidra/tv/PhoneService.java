@@ -131,6 +131,17 @@ public final class PhoneService extends Service {
             }
             OutputStream out = sock.getOutputStream();
             if (path.equals("/")) { send(out, "text/html; charset=utf-8", page().getBytes(StandardCharsets.UTF_8)); return; }
+            // the reading carried to the phone: public text, nothing of the household's, so no pairing
+            if (path.equals("/r")) { send(out, "text/html; charset=utf-8", Bridge.page(this, a.get("k"), a.get("p")).getBytes(StandardCharsets.UTF_8)); return; }
+            if (path.equals("/font")) {
+                try (InputStream f = getAssets().open("mushaf/khatt.otf")) {
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                    byte[] b = new byte[16384];
+                    for (int n; (n = f.read(b)) > 0; ) bo.write(b, 0, n);
+                    send(out, "font/otf", bo.toByteArray());
+                }
+                return;
+            }
             if (path.equals("/api/pair")) { send(out, "application/json", pair(a.get("code")).getBytes()); return; }
             if (!tokens.contains(a.get("t"))) { send(out, "application/json", "{\"ok\":false,\"auth\":true}".getBytes()); return; }
             String body = "{\"ok\":true}";
