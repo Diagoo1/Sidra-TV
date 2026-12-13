@@ -71,6 +71,14 @@ final class Messages {
 
     /** over whatever is on the screen when Android allows it, otherwise over Sidra's own screen */
     static void show(Context c, String name, String text) {
+        final Context app = c.getApplicationContext();
+        new Handler(Looper.getMainLooper()).post(() -> {   // one thread for the brain
+            if (Brain.decide(app, Brain.MESSAGE) == Brain.LATER) Brain.later(() -> show(app, name, text));
+            else say(app, name, text);
+        });
+    }
+
+    private static void say(Context c, String name, String text) {
         banner(c, (L.ar(c) ? "رسالة من " : "A message from ") + name, text);
     }
 

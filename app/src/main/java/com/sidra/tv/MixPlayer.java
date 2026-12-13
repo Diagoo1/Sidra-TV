@@ -14,12 +14,23 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Several downloaded sounds playing together, each at its own level. At most five at once, so a modest TV keeps up. */
-final class MixPlayer {
+final class MixPlayer implements Brain.Voice {
     static final int MOST = 5;
 
     private final Map<String, MediaPlayer> players = new HashMap<>();
     private final Map<String, Integer> levels = new HashMap<>();
     private float master = 1f;
+    private boolean held;
+
+    @Override public void hold() {
+        held = true;
+        for (MediaPlayer p : players.values()) try { if (p.isPlaying()) p.pause(); } catch (RuntimeException ignored) { }
+    }
+
+    @Override public void back() {
+        held = false;
+        for (MediaPlayer p : players.values()) try { p.start(); } catch (RuntimeException ignored) { }
+    }
 
     // ---------- the saved mix: sound id -> level 1..100 ----------
 
@@ -65,7 +76,7 @@ final class MixPlayer {
                 p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
                 p.setDataSource(file.getPath());
                 p.setLooping(true);
-                p.setOnPreparedListener(MediaPlayer::start);
+                p.setOnPreparedListener(ready -> { if (!held) ready.start(); });
                 p.prepareAsync();
             } catch (Exception e) { if (p != null) release(p); return true; }
             players.put(id, p);

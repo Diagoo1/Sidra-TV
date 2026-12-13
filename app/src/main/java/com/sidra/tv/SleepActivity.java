@@ -223,6 +223,7 @@ public class SleepActivity extends Activity {
 
     private void begin() {
         running = true;
+        Brain.sleeping(this, true);
         startedAt = SystemClock.elapsedRealtime();
         litUntil = startedAt + 8000;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -313,6 +314,7 @@ public class SleepActivity extends Activity {
         h.removeCallbacksAndMessages(null);
         sound.stop();
         QuranPlayer.volume(1f);
+        Brain.sleeping(this, false);
         super.onDestroy();
     }
 }

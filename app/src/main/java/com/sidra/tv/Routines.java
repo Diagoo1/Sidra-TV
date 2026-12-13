@@ -6,7 +6,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
-import android.os.PowerManager;
 import android.provider.Settings;
 
 import java.util.Calendar;
@@ -91,16 +90,24 @@ public class Routines extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         String kind = i.getStringExtra("kind");
         boolean due = kind != null && Math.abs(System.currentTimeMillis() - i.getLongExtra("at", 0)) < 3 * 60_000L;
-        if (due && ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive() && !Scenes.cinema(c) && !Scenes.guests(c))
-            run(c, java.util.Arrays.asList(kind.split(",")));
+        if (due) run(c, java.util.Arrays.asList(kind.split(",")));
         schedule(c);
     }
 
-    /** quiet is only a setting, so it always applies; of the screens one starts now and the others come a quarter of an hour later */
+    /** quiet is only a setting; of the screens one starts now and the others come later; the brain says whether and when */
     private static void run(Context c, java.util.List<String> kinds) {
         try {
-            if (kinds.contains("quiet")) Scenes.setHush(c, 1);
-            if (!Settings.canDrawOverlays(c)) return;   // Android lets nothing open a screen from the background without it
+            if (kinds.contains("quiet") && Brain.decide(c, Brain.QUIET) == Brain.RUN) Scenes.setHush(c, 1);
+            if (java.util.Collections.disjoint(kinds, java.util.Arrays.asList(SCREENS))) return;
+            if (!Settings.canDrawOverlays(c)) { Brain.note(c, Brain.SCREEN, "failed", "no-overlay-permission"); return; }
+            int decision = Brain.decide(c, Brain.SCREEN);
+            if (decision == Brain.DROP) return;
+            if (decision == Brain.LATER) {
+                java.util.Map<String, Long> waits = waiting(c, System.currentTimeMillis());
+                for (String k : SCREENS) if (kinds.contains(k)) waits.put(k, System.currentTimeMillis() + 5 * 60_000L);
+                keep(c, waits);
+                return;
+            }
             String first = null;
             java.util.Map<String, Long> waits = waiting(c, System.currentTimeMillis());
             for (String k : SCREENS) {
@@ -111,10 +118,11 @@ public class Routines extends BroadcastReceiver {
             }
             keep(c, waits);
             if (first == null) return;
-            if (first.equals("quran")) Scenes.quran(c);
+            if (first.equals("quran") && (QuranPlayer.active() || IbtihalPlayer.active())) Brain.note(c, Brain.SCREEN, "drop", "quran: something is already playing");
+            else if (first.equals("quran")) Scenes.quran(c);
             else if (first.equals("sleep")) Scenes.sleep(c);
             else c.startActivity(new Intent(c, AdhkarActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (RuntimeException ignored) { }
+        } catch (RuntimeException e) { Brain.note(c, Brain.SCREEN, "failed", e.getClass().getSimpleName()); }
     }
 
     private static boolean isAdhkar(String kind) { return kind.equals("morning") || kind.equals("evening"); }

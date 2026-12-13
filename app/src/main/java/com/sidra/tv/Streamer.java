@@ -56,6 +56,7 @@ final class Streamer {
             mp.setOnCompletionListener(p -> { release(); done.end(false); });
             mp.setOnErrorListener((p, w, e) -> { release(); done.end(true); return true; });
             mp.start();
+            ready = true;   // made ready: it can be paused
         } catch (RuntimeException e) { release(); done.end(true); }
     }
 
@@ -68,6 +69,7 @@ final class Streamer {
             mp.setLooping(true);
             mp.setVolume(vol, vol);
             mp.start();
+            ready = true;
         } catch (RuntimeException e) { release(); }
     }
 

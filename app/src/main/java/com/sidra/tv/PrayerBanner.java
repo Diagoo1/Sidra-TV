@@ -71,6 +71,7 @@ public class PrayerBanner extends Service {
             streamer.stop();
             Media.release(this, held);
             held = null;
+            Brain.prayerOver(this);
             stopSelf();
         };
         final FrameLayout picture = AdhanScreen.view(c, prayer, close, button);
@@ -92,6 +93,7 @@ public class PrayerBanner extends Service {
         box.animate().alpha(1f).setDuration(700).start();
         boolean pausing = PrayerAlarm.media(this).equals("pause");
         if (pausing) held = Media.hold(this);
+        Brain.prayer(this, pausing);
         if (pausing && PrayerAlarm.soundMode(this) != 0)
             h.postDelayed(() -> streamer.playRaw(this, PrayerAlarm.adhanRes(this, prayer), failed -> h.postDelayed(close, failed ? 6000 : 0)), 500);
         else h.postDelayed(close, 60_000);   // no sound wanted: the picture alone, for a minute
@@ -158,6 +160,8 @@ public class PrayerBanner extends Service {
         tick.run();
 
         if (pausing && (sound != 0 || tonal)) held = Media.hold(this);
+        // Sidra's own sounds do not listen to other apps' requests: the brain holds them
+        Brain.prayer(this, PrayerAlarm.media(this).equals("pause") && (sound != 0 || tonal));
         if (tonal) playTone(pausing);
         else if (sound != 0) {
             adhanPlaying = true;
@@ -165,14 +169,14 @@ public class PrayerBanner extends Service {
                 adhanPlaying = false;
                 Media.release(this, held);
                 held = null;
-                if (bannerGone) stopSelf();
+                if (bannerGone) { Brain.prayerOver(this); stopSelf(); }
             }), pausing ? 500 : 0);
         }
         h.postDelayed(() -> {
             if (view != null) n.leave(() -> {
                 bannerGone = true;
                 if (view != null) { try { wm.removeView(view); } catch (RuntimeException ignored) { } view = null; }
-                if (!adhanPlaying) stopSelf();   // the adhan, if it is playing, is let finish
+                if (!adhanPlaying) { Brain.prayerOver(this); stopSelf(); }   // the adhan, if it is playing, is let finish
             });
         }, stay);
     }
@@ -194,6 +198,7 @@ public class PrayerBanner extends Service {
         h.removeCallbacksAndMessages(null);
         streamer.stop();
         Media.release(this, held);
+        Brain.prayerOver(this);
         if (tone != null) try { tone.stop(); } catch (RuntimeException ignored) { }
         if (view != null) try { wm.removeView(view); } catch (RuntimeException ignored) { }
         super.onDestroy();

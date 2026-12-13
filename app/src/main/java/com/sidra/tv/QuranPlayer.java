@@ -16,9 +16,26 @@ public class QuranPlayer extends Service {
     static volatile String station = "";
     static volatile boolean paused;
     private String radioUrl;
+    /** paused by the brain for the prayer, and only then brought back by it */
+    static volatile boolean held;
 
     private final Streamer s = new Streamer();
     private static volatile QuranPlayer live;
+
+    static void hold(Context c) {
+        if (live == null || playing == 0 || paused) return;
+        held = true;
+        c.startService(new Intent(c, QuranPlayer.class).putExtra("toggle", true).putExtra("brain", true));
+    }
+
+    /** false when the person paused or stopped it meanwhile: their choice stands */
+    static boolean back(Context c) {
+        if (!held) return false;
+        held = false;
+        if (live == null || playing == 0) return false;
+        c.startService(new Intent(c, QuranPlayer.class).putExtra("toggle", true).putExtra("brain", true));
+        return true;
+    }
 
     static void volume(float v) { QuranPlayer p = live; if (p != null) p.s.volume(v); }
 
@@ -45,6 +62,7 @@ public class QuranPlayer extends Service {
     public int onStartCommand(Intent i, int f, int id) {
         if (i != null && i.hasExtra("toggle")) {
             if (playing == 0) { stopSelf(); return START_NOT_STICKY; }
+            if (!i.hasExtra("brain")) held = false;   // pressed by the person
             paused = !paused;
             if (paused) s.pause();
             else if (playing == -1) s.play(radioUrl, failed -> stopSelf());   // a live station: join it again at "now"
@@ -53,6 +71,7 @@ public class QuranPlayer extends Service {
             return START_NOT_STICKY;
         }
         paused = false;
+        held = false;
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel("quran", "Quran", NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(this, "quran").setSmallIcon(R.drawable.ic_book).setContentTitle(i != null && i.hasExtra("name") ? i.getStringExtra("name") : Prefs.get(this, "reciter_name", "")).build();
@@ -74,5 +93,5 @@ public class QuranPlayer extends Service {
     }
 
     @Override
-    public void onDestroy() { live = null; playing = 0; paused = false; station = ""; s.stop(); announce(this); super.onDestroy(); }
+    public void onDestroy() { held = false; live = null; playing = 0; paused = false; station = ""; s.stop(); announce(this); super.onDestroy(); }
 }

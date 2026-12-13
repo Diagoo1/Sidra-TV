@@ -8,7 +8,7 @@ import java.util.List;
  * The sound under the screensaver, chosen in settings: nothing, a nature loop (rain, birds, waterfall, sea, wind), a radio station, or a
  * reciter going through the surahs. It runs only while the screensaver does. If the Quran player is already playing, it leaves it be.
  */
-final class SaverSound {
+final class SaverSound implements Brain.Voice {
     static final String OFF = "off", NATURE = "nature", RADIO = "radio", RECITER = "reciter", MIX = "mix";
 
     private final Streamer s = new Streamer();
@@ -30,6 +30,9 @@ final class SaverSound {
     }
 
     /** starts the chosen sound; returns the line to show on the screensaver, or null for silence */
+    @Override public void hold() { s.pause(); mixer.hold(); }
+    @Override public void back() { s.resume(); mixer.back(); }
+
     String start(final Context c) {
         if (SleepActivity.slept) return null;   // someone fell asleep: stay quiet
         if (QuranPlayer.playing != 0) return QuranPlayer.label(c);   // already playing from settings: leave it
@@ -42,6 +45,12 @@ final class SaverSound {
     String play(final Context c, String m) {
         final boolean ar = L.ar(c);
         on = true;
+        String shown = choose(c, m, ar);
+        if (on) Brain.voice(this);
+        return shown;
+    }
+
+    private String choose(final Context c, String m, final boolean ar) {
         switch (m) {
             case MIX:
                 if (mixer.play(c, MixPlayer.saved(c)) > 0) return modeName(c, MIX);
@@ -97,10 +106,11 @@ final class SaverSound {
     String blend(Context c, java.util.Map<String, Integer> mix) {
         on = true;
         mixer.play(c, mix);
+        Brain.voice(this);
         return null;
     }
 
     void volume(float v) { s.volume(v); mixer.volume(v); }
 
-    void stop() { on = false; s.stop(); mixer.stop(); }
+    void stop() { on = false; Brain.silent(this); s.stop(); mixer.stop(); }
 }

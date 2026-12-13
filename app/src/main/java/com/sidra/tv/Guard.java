@@ -106,7 +106,7 @@ final class Guard {
     /** switches profile, asking for the PIN first when the one being left or the one being entered calls for it */
     static void switchProfile(Context c, int to, Runnable done) {
         int now = Prefs.profile(c);
-        Runnable go = () -> { Prefs.setProfile(c, to); done.run(); };
+        Runnable go = () -> { Prefs.setProfile(c, to); Brain.profileChanged(c); done.run(); };
         if (to != now && (entryLocked(c, to) || limited(c, now))) ask(c, go); else go.run();
     }
 

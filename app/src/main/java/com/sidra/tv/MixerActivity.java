@@ -354,7 +354,7 @@ public class MixerActivity extends Activity {
         }
     }
 
-    @Override protected void onStart() { super.onStart(); QuranPlayer.stop(this); if (list.getChildCount() > 0) player.play(this, mix); }
-    @Override protected void onStop() { player.stop(); super.onStop(); }
+    @Override protected void onStart() { super.onStart(); QuranPlayer.stop(this); if (list.getChildCount() > 0) player.play(this, mix); Brain.voice(player); }
+    @Override protected void onStop() { Brain.silent(player); player.stop(); super.onStop(); }
     @Override protected void onDestroy() { bg.shutdown(); super.onDestroy(); }
 }

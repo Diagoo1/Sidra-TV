@@ -90,10 +90,11 @@ public class AdhanScreen extends Activity {
     private void sound(int prayer) {
         streamer.stop();
         if (PrayerAlarm.soundMode(this) == 0 || PrayerAlarm.media(this).equals("silent") && Streamer.otherAudioPlaying(this)) {   // the person wants no sound: the screen alone, for a minute
+            Brain.prayer(this, false);
             main.postDelayed(this::finish, 60_000);
             return;
         }
-        QuranPlayer.stop(this);
+        Brain.prayer(this, true);
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         if (focus == null) {
             focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -127,6 +128,7 @@ public class AdhanScreen extends Activity {
         main.removeCallbacksAndMessages(null);
         streamer.stop();
         if (focus != null) audio.abandonAudioFocusRequest(focus);
+        Brain.prayerOver(this);
         // a whole screen hides the player, and a hidden player does not go on by itself. This app is frozen soon
         // after the screen closes, so the service (kept awake while it works) presses play, not a timer here
         super.onDestroy();
