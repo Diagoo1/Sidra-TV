@@ -436,6 +436,7 @@ public class SettingsActivity extends Activity {
             } else if (section == 5) {
                 row(R.drawable.ic_h_person2, ar ? "الملفات الشخصية" : "Profiles", Prefs.profiles(this).get(Prefs.profile(this)), ar ? "لكل ملف بطاقاته وتفضيلاته" : "Each profile keeps its own cards and choices", true, false, () -> go(PROFILES));
                 row(R.drawable.ic_lock, ar ? "الرقابة الأبوية" : "Parental Control", Guard.hasPin(this) ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"), ar ? "رمز سري يقفل تطبيقات تختارها والإعدادات" : "A PIN that locks the apps you choose, and the settings", true, false, () -> { if (proven) go(PARENT); else Guard.ask(this, () -> { proven = true; go(PARENT); }); });
+                row(R.drawable.ic_h_person2, ar ? "تطبيقات الضيوف" : "Apps for guests", L.digits(this, "" + Scenes.guestApps(this).size()), ar ? "ما يظهر للضيف في وضع الضيوف. الباقي يختفي، ومع رمز المدير لا يُفتح إلا به" : "What guests see in Guests mode. The rest is put away, and with a PIN opens only with it", true, false, () -> go(GUEST));
                 final String cl = ar ? "مسح المستخدمة مؤخراً" : "Clear recently used";
                 row(R.drawable.ic_bin, cl, "", ar ? "يمسح قايمة التطبيقات المستخدمة مؤخراً لهذا الملف" : "Empties this profile's list of recently used apps", false, false, () -> {
                     Prefs.put(this, "recent", ""); Prefs.bump(this); say(ar ? "اتمسحت" : "Cleared"); });
@@ -821,6 +822,16 @@ public class SettingsActivity extends Activity {
         } else if (page.equals(HELP)) {
             title.setText(ar ? "المساعدة" : "Help");
             help();
+        } else if (page.equals(GUEST)) {
+            title.setText(ar ? "تطبيقات الضيوف" : "Apps for guests");
+            for (final AppRepo.App ap : AppRepo.load(this)) {
+                final boolean on = Scenes.guestApps(this).contains(ap.pkg);
+                View r = row(R.drawable.ic_shapes, ap.label, "", ar ? "اضغط لإظهاره للضيوف أو إخفائه" : "Press to show it to guests or put it away", false, on, () -> {
+                    Scenes.setGuestApp(this, ap.pkg, !on);
+                    render(ap.label);
+                });
+                if (first == null || ap.label.equals(focusLabel)) first = r;
+            }
         } else if (page.equals(PERMIT)) {
             title.setText(ar ? "الصلاحيات" : "Permissions");
             permits();
@@ -1510,7 +1521,7 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
 
     private void season(String which, int icon, String label, String about, String[] names) {
         final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
@@ -1556,7 +1567,7 @@ public class SettingsActivity extends Activity {
     public void onBackPressed() {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
-        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP)) toSection();
+        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST)) toSection();
         else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
         else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
         else if (page.equals(CREDITS_LIBRARY)) { page = CREDITS; render(ar ? "مكتبة الصور والأصوات" : "Picture and sound library"); }

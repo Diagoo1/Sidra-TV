@@ -98,7 +98,7 @@ final class Guard {
     static boolean entryLocked(Context c, int profile) { return profile == 0 || sp(c).getBoolean("p" + profile + "_enter", false); }
     static void setEntryLocked(Context c, int profile, boolean v) { sp(c).edit().putBoolean("p" + profile + "_enter", v).apply(); }
 
-    static boolean settingsNeedPin(Context c) { return hasPin(c) && !settingsOpen(c, Prefs.profile(c)); }
+    static boolean settingsNeedPin(Context c) { return hasPin(c) && (Scenes.guests(c) || !settingsOpen(c, Prefs.profile(c))); }
 
     /** a profile with any limit on it: leaving it needs the PIN, or the limit would be one tap from gone */
     private static boolean limited(Context c, int profile) { return profile > 0 && (!mayEdit(c, profile) || limitedApps(c, profile) > 0); }
@@ -141,7 +141,9 @@ final class Guard {
         }
         app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Runnable go = () -> { Prefs.used(c, pkg); try { c.startActivity(app); } catch (RuntimeException ignored) { } };
-        if (!isLocked(c, pkg)) go.run();
+        // while guests are here, anything not left for them asks for the PIN, from whichever door it is opened
+        boolean notForGuests = Scenes.guests(c) && hasPin(c) && !Scenes.guestApps(c).contains(pkg);
+        if (!isLocked(c, pkg) && !notForGuests) go.run();
         else if (c instanceof Activity) ask(c, go);
         else try { c.startActivity(new Intent(c, GateActivity.class).putExtra("pkg", pkg).putExtra("app", app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
     }

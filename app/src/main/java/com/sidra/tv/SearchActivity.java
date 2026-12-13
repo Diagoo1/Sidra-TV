@@ -68,6 +68,7 @@ public class SearchActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (Scenes.guests(this) && Guard.hasPin(this)) { finish(); return; }   // no searching the apps while guests are here
         ar = arabicKeys = L.ar(this);
         welcoming = getIntent().getBooleanExtra("welcome", false);
         naming = welcoming || getIntent().getBooleanExtra("name", false);

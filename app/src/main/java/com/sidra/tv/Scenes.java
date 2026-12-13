@@ -36,6 +36,20 @@ final class Scenes {
 
     static boolean guests(Context c) { return sp(c).getBoolean("guests", false); }
 
+    /** the apps the manager leaves for guests; none by default */
+    static java.util.Set<String> guestApps(Context c) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (String s : sp(c).getString("guest_apps", "").split(",")) if (!s.isEmpty()) out.add(s);
+        return out;
+    }
+
+    static void setGuestApp(Context c, String pkg, boolean on) {
+        java.util.Set<String> all = guestApps(c);
+        if (on) all.add(pkg); else all.remove(pkg);
+        sp(c).edit().putString("guest_apps", android.text.TextUtils.join(",", all)).apply();
+        Prefs.bump(c);
+    }
+
     static void setCinema(Context c, boolean on) {
         sp(c).edit().putLong("cinema_until", on ? System.currentTimeMillis() + CINEMA_LASTS : 0).apply();
         if (on) QuranPlayer.stop(c);

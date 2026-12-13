@@ -276,6 +276,7 @@ public class MainActivity extends Activity {
     /** what is on the home: the person's choices, or for guests only the time, the date and the weather */
     private boolean show(String key) {
         if (!Scenes.guests(this)) return Prefs.on(this, key);
+        if (key.equals("dock")) return !Scenes.guestApps(this).isEmpty();
         return key.equals("quick") || key.equals("greeting") || key.equals("clock") || key.equals("date") || key.equals("weather");
     }
 
@@ -582,14 +583,21 @@ public class MainActivity extends Activity {
     }
 
     private void buildApps() {
-        if (Scenes.guests(this)) { gridTiles.clear(); allLabel = null; recentBox = null; return; }   // no apps while guests are here
+        final boolean guests = Scenes.guests(this);
         List<AppRepo.App> apps = AppRepo.load(this, false);
+        if (guests) {   // only what was left for them, on the shelf; no grid, no search
+            gridTiles.clear(); allLabel = null; recentBox = null;
+            java.util.Set<String> theirs = Scenes.guestApps(this);
+            List<AppRepo.App> kept = new java.util.ArrayList<>();
+            for (AppRepo.App a : apps) if (theirs.contains(a.pkg)) kept.add(a);
+            apps = kept;
+        }
         int[] size = sizes();
         perRow = size[4];
         int tw = px(size[1]), th = px(size[2]), gap = px(size[8]);
         if (dock != null) {
             dock.removeAllViews();
-            List<AppRepo.App> fav = AppRepo.favourites(this, apps, size[0]);
+            List<AppRepo.App> fav = guests ? apps : AppRepo.favourites(this, apps, size[0]);
             if (fav.size() > size[0]) fav = fav.subList(0, size[0]);   // bigger tiles, fewer places; the rest are kept for later
             // the shelf is only as wide as what stands on it, with the same room at both ends, in the middle of the screen
             int n0 = fav.size();
@@ -612,6 +620,7 @@ public class MainActivity extends Activity {
                 dock.addView(t);
             }
         }
+        if (guests) return;
         TextView all = text(16, Glass.SUB, Fonts.medium(this));
         all.setText(ar ? "كل التطبيقات" : "All apps");
         LinearLayout head = new LinearLayout(this);
@@ -1244,7 +1253,7 @@ public class MainActivity extends Activity {
         if (mover != null) { mover.key(e); return true; }
         if (cardHint != null) { cardKey(e); return true; }
         if (e.getKeyCode() == KeyEvent.KEYCODE_SEARCH) {
-            if (e.getAction() == KeyEvent.ACTION_UP) startActivity(new Intent(this, SearchActivity.class));
+            if (e.getAction() == KeyEvent.ACTION_UP && !(Scenes.guests(this) && Guard.hasPin(this))) startActivity(new Intent(this, SearchActivity.class));
             return true;
         }
         if (e.getKeyCode() == KeyEvent.KEYCODE_MENU && (control == null || !control.isOpen())) {
