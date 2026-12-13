@@ -53,11 +53,11 @@ final class Dimmer {
         if (c == null) return;
         app = c.getApplicationContext();
         MAIN.removeCallbacks(TICK);
-        if (mode(app) == 2) MAIN.postDelayed(TICK, 60_000);
+        if (mode(app) == 2 || Atmosphere.light(app)) MAIN.postDelayed(TICK, 60_000);
         boolean night = isNight(app);
-        float dark = 1f - (night ? nightLevel(app) : day(app)) / 100f;
+        float dark = 1f - Math.min(night ? nightLevel(app) : day(app), Atmosphere.level(app)) / 100f;
         float amber = night ? warmth(app) / 100f * 0.22f : 0f;
-        float alpha = on(app) ? dark + amber * (1f - dark) : 0f;
+        float alpha = on(app) || Atmosphere.light(app) ? dark + amber * (1f - dark) : 0f;
         WindowManager wm = (WindowManager) app.getSystemService(Context.WINDOW_SERVICE);
         if (alpha <= 0.001f || !Settings.canDrawOverlays(app)) {
             if (layer != null) { try { wm.removeView(layer); } catch (RuntimeException ignored) { } layer = null; }

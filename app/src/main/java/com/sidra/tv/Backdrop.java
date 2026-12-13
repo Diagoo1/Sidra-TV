@@ -81,7 +81,10 @@ final class Backdrop extends FrameLayout {
     private void load() {
         String want = forced != null ? forced : chosen(getContext());
         final String time = forced == null && followsTime(getContext()) ? timeOfDay(getContext()) : "";
-        String stamp = want + "#" + time + "#" + Prefs.get(getContext(), "bg_stamp", "0");   // the stamp moves when photos are added or removed
+        // the atmosphere's own photos, when the person gave it some
+        final String mood = time.isEmpty() ? "" : Atmosphere.on(getContext()) ? Atmosphere.now(getContext()) : time;
+        final String own = mood.isEmpty() ? "" : Atmosphere.photos(getContext(), mood);
+        String stamp = want + "#" + time + "#" + mood + own + "#" + Prefs.get(getContext(), "bg_stamp", "0");   // the stamp moves when photos are added or removed
         if (stamp.equals(loaded)) return;
         loaded = stamp;
         files.clear();
@@ -89,7 +92,9 @@ final class Backdrop extends FrameLayout {
         dropLive();
         Context c = getContext();
         if (!time.isEmpty()) {
-            for (String f : byTime(time)) files.add("asset:" + f);
+            if (!own.isEmpty()) for (java.io.File f : PhotoSets.files(c, own)) files.add(f.getPath());
+            String shown = Atmosphere.on(c) && (mood.equals("dawn") || mood.equals("day") || mood.equals("sunset") || mood.equals("night")) ? mood : time;
+            if (files.isEmpty()) for (String f : byTime(shown)) files.add("asset:" + f);
             return;
         }
         if (want.startsWith("cat:")) {
@@ -143,7 +148,7 @@ final class Backdrop extends FrameLayout {
     }
 
     /** from the photos inside the app, chosen by eye */
-    private static String[] byTime(String time) {
+    static String[] byTime(String time) {
         switch (time) {
             case "dawn": return new String[] {"cyt-ridgelines-01-first-light.jpg", "f5ZB0LHwi0s.jpg", "XDtzu1D2P8c.jpg"};
             case "day": return new String[] {"7vOpzRF33Zo.jpg", "cyt-twilight-02-coastal-train.jpg", "AGZgrNeq7Kg.jpg", "LAj90eAXOZA.jpg", "4q87Z96NBYg.jpg", "39n8YVSn0d4.jpg", "0rCJ-y3wx6g.jpg"};

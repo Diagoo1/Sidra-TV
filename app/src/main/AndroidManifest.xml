@@ -118,6 +118,7 @@
         <activity android:name=".SendActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".BridgeActivity" android:exported="false" android:screenOrientation="landscape" />
         <receiver android:name=".MessageReceiver" android:exported="false" />
+        <activity android:name=".AtmosphereActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".FixActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".StoryActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".MajlisActivity" android:exported="false" android:screenOrientation="landscape" />

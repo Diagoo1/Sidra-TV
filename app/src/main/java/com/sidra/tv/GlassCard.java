@@ -99,6 +99,9 @@ class GlassCard extends LinearLayout implements Glider.Host {
             int a = Math.min(0xDD, (tintColor >>> 24) + Math.round(need * 0x78));
             veil = (a << 24) | (tintColor & 0xFFFFFF);
         }
+        // «أجواء حية»: the home's charcoal takes the hour's colour, a little stronger so that it is seen
+        int ink = photo && !solid && (veil & 0xFFFFFF) == 0x1A1C24 ? Atmosphere.ink(getContext()) : -1;
+        if (ink >= 0) veil = (Math.min(0xDD, (veil >>> 24) + 0x2A) << 24) | ink;
         tint.setColor(veil);
         cv.drawRoundRect(rect, radius, radius, tint);
         if (!solid) { shaders(w, h); cv.drawRoundRect(rect, radius, radius, sheen); }
