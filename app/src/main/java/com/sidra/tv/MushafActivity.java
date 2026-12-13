@@ -249,7 +249,8 @@ public class MushafActivity extends Activity {
         handler.removeCallbacks(hideHint);
         hint.animate().cancel();
         hint.setAlpha(0f);
-        index = new MushafIndex(this, mushaf, theme, u, right, chosen / 1000, new MushafIndex.Pick() {
+        index = new MushafIndex(this, mushaf, theme, u, right, chosen / 1000, markKey(), new MushafIndex.Pick() {
+            @Override public void mark() { enter(markKey(), mushaf.pageOf(markKey()), true, 0); }
             @Override public void resume() { enter(chosen, right, false, 0); }
             @Override public void surah(int s) { enter(s * 1000 + 1, mushaf.pageOf(s * 1000 + 1), true, s); }
             @Override public void juz(int j) { enter(mushaf.juzKey[j - 1], mushaf.juzPage[j - 1], true, 0); }

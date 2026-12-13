@@ -27,6 +27,7 @@ final class MushafIndex extends FrameLayout {
         void resume();
         void surah(int surah);
         void juz(int juz);
+        void mark();
     }
 
     /** the surahs the Madinah Mushaf heads as revealed in Madinah */
@@ -45,7 +46,7 @@ final class MushafIndex extends FrameLayout {
     private LinearLayout surahs, juz;
     private int shown = -1;
 
-    MushafIndex(Context c, Mushaf mushaf, int theme, float u, int page, int surahNow, Pick pick) {
+    MushafIndex(Context c, Mushaf mushaf, int theme, float u, int page, int surahNow, int mark, Pick pick) {
         super(c);
         this.u = u;
         this.mushaf = mushaf;
@@ -91,9 +92,27 @@ final class MushafIndex extends FrameLayout {
         resume.setText(L.digits(c, (ar ? "متابعة القراءة  ·  سورة " : "Continue reading  ·  ") + mushaf.names[surahNow] + (ar ? "  ·  صفحة " : "  ·  page ") + page));
         button(resume, true);
         resume.setOnClickListener(v -> pick.resume());
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(820), px(78));
-        rl.topMargin = px(12);
-        column.addView(resume, rl);
+        LinearLayout ways = new LinearLayout(c);
+        ways.setClipChildren(false);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(px(mark == 0 ? 820 : 760), px(78));
+        rl.setMargins(px(10), 0, px(10), 0);
+        ways.addView(resume, rl);
+        if (mark != 0) {   // beside it, the way to where the ribbon lies
+            TextView ribbon = text(Fonts.bold(c), 29, titles);
+            ribbon.setText(L.digits(c, (ar ? "العلامة  ·  سورة " : "Bookmark  ·  ") + mushaf.names[mark / 1000] + (ar ? "  ·  آية " : "  ·  ") + mark % 1000));
+            button(ribbon, false);
+            ribbon.setOnFocusChangeListener((v, f) -> {
+                ribbon.setBackground(plate(0, f ? deepGold() : look.gold, f ? 5 : 1.5f));
+                lift(ribbon, f);
+            });
+            ribbon.setOnClickListener(v -> pick.mark());
+            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(px(600), px(78));
+            ml.setMargins(px(10), 0, px(10), 0);
+            ways.addView(ribbon, ml);
+        }
+        LinearLayout.LayoutParams yl = new LinearLayout.LayoutParams(-2, -2);
+        yl.topMargin = px(12);
+        column.addView(ways, yl);
 
         LinearLayout row = new LinearLayout(c);
         row.setClipChildren(false);

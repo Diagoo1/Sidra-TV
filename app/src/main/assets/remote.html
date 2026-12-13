@@ -1,35 +1,79 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>سِدرة</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101a33"><title>سِدرة</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#14120d;color:#f3ead7;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
-h1{color:#d9b25f;font-size:20px;margin:4px 0 14px}button{background:#2a261c;color:#f3ead7;border:1px solid #4a4230;border-radius:18px;font-size:22px;padding:0;height:64px}button:active{background:#d9b25f;color:#14120d}
-.pad{direction:ltr;display:grid;grid-template-columns:repeat(3,84px);gap:10px;margin:8px 0}.pad button{height:84px;border-radius:26px}.ok{background:#d9b25f;color:#14120d;font-weight:700}
-.row{display:flex;gap:10px;margin:6px 0;width:100%;max-width:320px}.row button{flex:1}.pair{display:none;flex-direction:column;align-items:center;gap:12px;margin-top:40px}
-input{font-size:30px;text-align:center;width:180px;letter-spacing:8px;background:#2a261c;color:#fff;border:1px solid #4a4230;border-radius:14px;padding:10px}
-.list{width:100%;max-width:420px;display:none;flex-direction:column;gap:8px;margin-top:8px}.list button{height:52px;font-size:17px;text-align:start;padding:0 16px}.tabs button{font-size:16px;height:44px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+body{background:radial-gradient(120% 80% at 80% 0,#34498a 0,transparent 60%),radial-gradient(100% 70% at 0 100%,#4a3466 0,transparent 60%),#0c1226;background-attachment:fixed;color:#fff;font-family:system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px 18px 120px;user-select:none}
+h1{font-size:19px;font-weight:600;letter-spacing:.3px;margin:2px 0 16px;opacity:.92}
+button,input{font:inherit;color:#fff;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.09);outline:none}
+button{border-radius:22px;min-height:56px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,background .2s;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+button:active{transform:scale(.94);background:rgba(255,255,255,.28)}
+input{border-radius:18px;font-size:17px;padding:15px 16px;width:100%;user-select:text}input::placeholder{color:rgba(255,255,255,.5)}input:focus{border-color:rgba(255,255,255,.55)}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:100%;max-width:380px;flex-direction:column;align-items:center;gap:14px}
+.card{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:11px}
+.card h2{font-size:14px;font-weight:600;opacity:.7}
+.pad{direction:ltr;position:relative;width:268px;height:268px;border-radius:50%;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18);margin:4px 0}
+.pad button{position:absolute;width:78px;height:78px;min-height:0;border-radius:50%;background:transparent;border:0;box-shadow:none}
+.pad .u{top:4px;left:95px}.pad .d{bottom:4px;left:95px}.pad .l{left:4px;top:95px}.pad .r{right:4px;top:95px}
+.pad .ok{top:84px;left:84px;width:100px;height:100px;background:#fff;color:#14203f;font-weight:700;font-size:21px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+.row{display:flex;gap:10px;width:100%}.row>*{flex:1}
+.vol{direction:ltr;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:30px;padding:5px}.vol button{border:0;background:transparent;box-shadow:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:40px;font-size:14px;padding:0 14px;border-radius:20px}
+.chips .on,.go,nav .on{background:#fff;color:#14203f;font-weight:700}
+.pair{display:none;flex-direction:column;align-items:center;gap:16px;margin-top:12vh;width:100%;max-width:300px}
+.pair input{font-size:34px;text-align:center;letter-spacing:12px}.pair button{width:100%}
+nav{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:calc(100% - 36px);max-width:380px;display:flex;gap:6px;padding:6px;border-radius:30px;background:rgba(20,30,60,.82);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);z-index:2}
+nav button{flex:1;min-height:46px;border:0;background:transparent;box-shadow:none;border-radius:24px;font-size:15px}
+#sent{position:fixed;bottom:92px;left:18px;right:18px;margin:auto;max-width:380px;text-align:center;background:rgba(30,44,86,.96);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:13px;font-size:15px;z-index:3}#sent:empty{display:none}
+#sheet{position:fixed;inset:0;z-index:4;background:rgba(4,8,20,.55);display:flex;align-items:flex-end;justify-content:center;opacity:0;visibility:hidden;transition:.25s}
+#sheet.up{opacity:1;visibility:visible}
+.panel{width:100%;max-width:440px;height:78vh;background:#182244;border:1px solid rgba(255,255,255,.16);border-radius:30px 30px 0 0;padding:14px 16px 0;display:flex;flex-direction:column;gap:12px;transform:translateY(40px);transition:transform .25s}
+.up .panel{transform:none}
+.head{display:flex;align-items:center;justify-content:space-between;font-weight:600}.head button{min-height:38px;width:38px;border-radius:50%}
+#list::-webkit-scrollbar{display:none}
+#list{scrollbar-width:none;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:24px}
+#list button{justify-content:flex-start;min-height:58px;flex-shrink:0;padding:0 12px;text-align:start}
+#list i{font-style:normal;width:38px;height:38px;border-radius:13px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
 </style></head><body><h1>سِدرة · التحكم</h1>
-<div class="pair" id="pair"><div>اكتب الرمز الظاهر على التلفزيون</div><input id="code" inputmode="numeric" maxlength="4" autofocus><button style="width:180px" onclick="pairNow()">اتصال</button><div id="msg"></div></div>
+<div class="pair" id="pair"><div>اكتب الرمز الظاهر على التلفزيون</div><input id="code" inputmode="numeric" maxlength="4" autofocus><button class="go" onclick="pairNow()">اتصال</button><div id="pairsay"></div></div>
 <div id="main" style="display:none;width:100%;align-items:center;flex-direction:column">
-<div class="pad"><span></span><button onclick="k('up')">▲</button><span></span><button onclick="k('left')">◀</button><button class="ok" onclick="k('ok')">OK</button><button onclick="k('right')">▶</button><span></span><button onclick="k('down')">▼</button><span></span></div>
-<div class="row"><button onclick="k('back')">رجوع</button><button onclick="k('home')">الرئيسية</button><button onclick="k('menu')">☰</button></div>
-<div class="row"><button onclick="v('down')">🔉 −</button><button onclick="v('mute')">🔇</button><button onclick="v('up')">🔊 +</button></div>
-<div class="row tabs"><input id="send" placeholder="الصق رابط أو اكتب كلمة بحث" style="flex:1;min-width:0;width:auto;font-size:18px;letter-spacing:0;text-align:start"><button onclick="sendText()">ابعتها</button></div>
-<div class="row tabs"><input id="who" placeholder="اسمك" style="width:90px;font-size:18px;letter-spacing:0;text-align:start"><input id="msg" maxlength="200" placeholder="رسالة للبيت" style="flex:1;min-width:0;width:auto;font-size:18px;letter-spacing:0;text-align:start"></div>
-<div class="row tabs"><select id="when" style="font-size:18px"><option value="0">دلوقتي</option><option value="15">بعد ربع ساعة</option><option value="30">بعد نص ساعة</option><option value="60">بعد ساعة</option><option value="180">بعد ٣ ساعات</option></select><button onclick="sendMsg()">ابعت الرسالة</button></div>
-<div class="row tabs"><button onclick="document.getElementById('pics').click()">🖼 أضف صورك للتلفزيون</button><input type="file" id="pics" accept="image/*" multiple style="display:none" onchange="sendPics(this)"></div><div id="sent"></div>
-<div class="row tabs"><button onclick="getCopy()">⬇ تنزيل نسخة الإعدادات</button><button onclick="document.getElementById('zip').click()">⬆ إرسال نسخة للتلفزيون</button><input type="file" id="zip" accept=".zip" style="display:none" onchange="sendZip(this)"></div>
-<div class="row tabs"><button onclick="show('apps')">التطبيقات</button><button onclick="show('radio')">الراديو</button></div>
-<div class="list" id="list"></div></div>
+<div class="wrap page" style="display:flex">
+<div class="pad"><button class="u" aria-label="فوق" onclick="k('up')"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="l" aria-label="شمال" onclick="k('left')"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="ok" onclick="k('ok')">OK</button><button class="r" aria-label="يمين" onclick="k('right')"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button class="d" aria-label="تحت" onclick="k('down')"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+<div class="row"><button aria-label="رجوع" onclick="k('back')"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10"/></svg></button><button aria-label="الرئيسية" onclick="k('home')"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg></button><button aria-label="القائمة" onclick="k('menu')"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div>
+<div class="row vol"><button aria-label="أوطى" onclick="v('down')"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h4"/></svg></button><button aria-label="كتم" onclick="v('mute')"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg></button><button aria-label="أعلى" onclick="v('up')"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 12h4M19 10v4"/></svg></button></div>
+<div class="row"><button onclick="show('apps')">التطبيقات</button><button onclick="show('radio')">الراديو</button></div>
+</div>
+<div class="wrap page" style="display:none">
+<div class="card"><h2>رسالة تظهر على التلفزيون</h2><input id="who" placeholder="اسمك"><input id="words" maxlength="200" placeholder="رسالة للبيت">
+<div class="chips" id="chips"><button class="on" onclick="pick(this,0)">دلوقتي</button><button onclick="pick(this,15)">بعد ربع ساعة</button><button onclick="pick(this,30)">بعد نص ساعة</button><button onclick="pick(this,60)">بعد ساعة</button><button onclick="pick(this,180)">بعد ٣ ساعات</button></div>
+<button class="go" onclick="sendMsg()">ابعت الرسالة</button></div>
+<div class="card"><h2>رابط أو كلمة بحث</h2><input id="send" placeholder="الصق رابط أو اكتب كلمة بحث"><button onclick="sendText()">ابعتها</button></div>
+</div>
+<div class="wrap page" style="display:none">
+<div class="card"><h2>الصور</h2><button onclick="el('pics').click()">أضف صورك للتلفزيون</button><input type="file" id="pics" accept="image/*" multiple style="display:none" onchange="sendPics(this)"></div>
+<div class="card"><h2>نسخة الإعدادات</h2><button onclick="getCopy()">تنزيل نسخة</button><button onclick="el('zip').click()">إرسال نسخة للتلفزيون</button><input type="file" id="zip" accept=".zip" style="display:none" onchange="sendZip(this)"></div>
+</div>
+<nav id="tabs"><button class="on" onclick="tab(0)">الريموت</button><button onclick="tab(1)">إرسال</button><button onclick="tab(2)">المزيد</button></nav>
+</div>
+<div id="sent"></div>
+<div id="sheet" onclick="if(event.target===this)hide()"><div class="panel"><div class="head"><span id="sheetname"></span><button aria-label="إغلاق" onclick="hide()">✕</button></div><input id="find" placeholder="بحث" oninput="seek(this.value)"><div id="list"></div></div></div>
 <script>
 var T=localStorage.getItem('sidra_t')||'';function api(p,cb){fetch(p+(p.indexOf('?')<0?'?':'&')+'t='+T).then(function(r){return r.json()}).then(function(j){if(j.auth){need()}else if(cb)cb(j)}).catch(function(){})}
 function need(){T='';localStorage.removeItem('sidra_t');document.getElementById('main').style.display='none';document.getElementById('pair').style.display='flex'}
 function ready(){document.getElementById('pair').style.display='none';document.getElementById('main').style.display='flex'}
-function pairNow(){fetch('/api/pair?code='+document.getElementById('code').value).then(function(r){return r.json()}).then(function(j){if(j.ok){T=j.token;localStorage.setItem('sidra_t',T);ready()}else document.getElementById('msg').textContent=j.wait?'حاول بعد دقيقة':'الرمز غير صحيح'})}
+function pairNow(){fetch('/api/pair?code='+document.getElementById('code').value).then(function(r){return r.json()}).then(function(j){if(j.ok){T=j.token;localStorage.setItem('sidra_t',T);ready()}else document.getElementById('pairsay').textContent=j.wait?'حاول بعد دقيقة':'الرمز غير صحيح'})}
 function locked(){document.getElementById('sent').textContent='مقفول: افتحه من التلفزيون (التحكم من الهاتف ← نسخ الإعدادات من الموبايل)'}function getCopy(){api('/api/admin',function(j){if(j.admin)locked();else location.href='/api/backup?t='+T})}function k(x){api('/api/key?k='+x);if(navigator.vibrate)navigator.vibrate(12)}function v(x){api('/api/vol?d='+x)}
-function show(w){var l=document.getElementById('list');l.style.display='flex';l.innerHTML='';api(w=='apps'?'/api/apps':'/api/stations',function(j){j.items.forEach(function(i){var b=document.createElement('button');b.textContent=i.n;b.onclick=function(){api(w=='apps'?'/api/launch?pkg='+i.p:'/api/radio?i='+i.i)};l.appendChild(b)});if(w!='apps'){var s=document.createElement('button');s.textContent='■ إيقاف';s.onclick=function(){api('/api/stop')};l.appendChild(s)}})}
+function el(i){return document.getElementById(i)}
+var when=0;function pick(b,m){when=m;[].forEach.call(el('chips').children,function(c){c.className=c===b?'on':''})}
+function tab(i){[].forEach.call(document.querySelectorAll('.page'),function(p,n){p.style.display=n==i?'flex':'none'});[].forEach.call(el('tabs').children,function(b,n){b.className=n==i?'on':''});el('sent').textContent=''}
+function hide(){el('sheet').className=''}
+function item(text,sign,does){var b=document.createElement('button'),s=document.createElement('i');s.textContent=sign;var t=document.createElement('span');t.textContent=text;b.appendChild(s);b.appendChild(t);b.onclick=does;return b}
+function show(w){var l=el('list');l.innerHTML='';el('find').value='';el('sheetname').textContent=w=='apps'?'التطبيقات':'الراديو';el('sheet').className='up';api(w=='apps'?'/api/apps':'/api/stations',function(j){if(w!='apps')l.appendChild(item('إيقاف التشغيل','■',function(){api('/api/stop')}));j.items.forEach(function(i){l.appendChild(item(i.n,w=='apps'?i.n.charAt(0):'♪',function(){api(w=='apps'?'/api/launch?pkg='+i.p:'/api/radio?i='+i.i);if(navigator.vibrate)navigator.vibrate(12);hide()}))})})}
+function seek(v){v=v.toLowerCase();[].forEach.call(el('list').children,function(b){b.style.display=b.textContent.toLowerCase().indexOf(v)<0?'none':'flex'})}
 async function sendText(){var s=document.getElementById('sent'),x=document.getElementById('send');if(!x.value.trim())return;try{var j=await(await fetch('/api/send?t='+T,{method:'POST',body:x.value})).json();if(j.auth){need();return}s.textContent=j.ok?'ظهرت على التلفزيون. اضغط «افتح» من الريموت':j.off?'الاستقبال متوقف. شغّله من إعدادات التحكم من الهاتف':j.perm?'التلفزيون مش على سِدرة. ادّيها إذن الظهور فوق التطبيقات':'مش رابط ولا كلمة بحث مقبولة';if(j.ok)x.value=''}catch(e){s.textContent='تعذّر الإرسال'}}
-async function sendMsg(){var s=document.getElementById('sent'),x=document.getElementById('msg'),n=document.getElementById('who');if(!x.value.trim()||!n.value.trim()){s.textContent='اكتب اسمك والرسالة';return}localStorage.setItem('sidra_who',n.value);try{var j=await(await fetch('/api/message?t='+T+'&d='+document.getElementById('when').value+'&n='+encodeURIComponent(n.value),{method:'POST',body:x.value})).json();if(j.auth){need();return}s.textContent=j.r=='ok'?'وصلت':j.r=='off'?'الرسائل مقفولة من التلفزيون':j.r=='wait'?'لازم حد يسمح لموبايلك من إعدادات التلفزيون':j.r=='perm'?'التلفزيون مش قادر يعرضها فوق التطبيق اللي شغال':'ما اتبعتتش';if(j.r=='ok')x.value=''}catch(e){s.textContent='ما وصلتش للتلفزيون'}}
+async function sendMsg(){var s=document.getElementById('sent'),x=document.getElementById('words'),n=document.getElementById('who');if(!x.value.trim()||!n.value.trim()){s.textContent='اكتب اسمك والرسالة';return}localStorage.setItem('sidra_who',n.value);try{var j=await(await fetch('/api/message?t='+T+'&d='+when+'&n='+encodeURIComponent(n.value),{method:'POST',body:x.value})).json();if(j.auth){need();return}s.textContent=j.r=='ok'?'وصلت':j.r=='off'?'الرسائل متوقفة: شغّلها على التلفزيون من «التحكم من الهاتف» ← «رسائل البيت»':j.r=='wait'?'مستنية الإذن: على التلفزيون افتح «التحكم من الهاتف» ← «رسائل البيت» واسمح لموبايلك، وابعتها تاني':j.r=='perm'?'التلفزيون مش قادر يعرضها فوق التطبيق اللي شغال':'ما اتبعتتش';if(j.r=='ok')x.value=''}catch(e){s.textContent='ما وصلتش للتلفزيون'}}
 document.getElementById('who').value=localStorage.getItem('sidra_who')||'';
 async function sendZip(inp){var s=document.getElementById('sent');if(!inp.files[0])return;s.textContent='جارٍ الإرسال…';try{var j=await(await fetch('/api/restore?t='+T,{method:'POST',body:inp.files[0]})).json();if(j.admin){locked();return}if(j.auth){need();return}s.textContent=j.ok?'وصلت. طبّقها من التلفزيون: الإعدادات ← النسخ الاحتياطي':'الملف ليس نسخة سِدرة'}catch(e){s.textContent='تعذّر الإرسال'}inp.value=''}
 async function sendPics(inp){var s=document.getElementById('sent'),files=[].slice.call(inp.files),ok=0;for(var n=0;n<files.length;n++){s.textContent='جارٍ الإرسال '+(n+1)+' / '+files.length;try{var im=await createImageBitmap(files[n]),f=Math.min(1,1920/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*f);c.height=Math.round(im.height*f);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var blob=await new Promise(function(r){c.toBlob(r,'image/jpeg',.85)});var j=await(await fetch('/api/photo?t='+T,{method:'POST',body:blob})).json();if(j.auth){need();return}if(j.ok)ok++}catch(e){}}s.textContent='تم إرسال '+ok+' من '+files.length+'. اخترها من «الخلفيات والراحة» ← «صوري»';inp.value=''}
 if(T){ready();api('/api/key?k=none',null)}else need();
+var fade;new MutationObserver(function(){clearTimeout(fade);if(el('sent').textContent)fade=setTimeout(function(){el('sent').textContent=''},6000)}).observe(el('sent'),{childList:true});
 </script></body></html>

@@ -16,7 +16,7 @@ public class MajlisActivity extends AddonPage {
     private static final int[] MINUTES = {5, 10, 15};
     private static final Handler clock = new Handler(Looper.getMainLooper());
     /** the stories: name, surah, first and last ayah */
-    /** the Quran's stories, the prophets' first in their order: picture, names, surah and ayahs; only recited, nothing is retold */
+    /** the Quran's stories, the prophets' first in their order: picture, names, surah and ayahs; written as the ayat and their tafsir, nothing is retold in our words */
     private static final Object[][] STORIES = {
             {"adam", "آدم عليه السلام", "Adam", 2, 30, 39},
             {"sons", "ابنا آدم", "The two sons of Adam", 5, 27, 31},
@@ -79,14 +79,14 @@ public class MajlisActivity extends AddonPage {
             cards.add(card("cards/quran", R.drawable.ic_book, t("نقرأ معًا", "Read together"), t("من المصحف", "From the Mushaf"), () -> start(new Intent(this, MushafActivity.class))));
             cards.add(card("cards/husn", R.drawable.ic_volume, t("نتدبر معًا", "Reflect together"), t("تلاوة ثم تفسير", "Recitation, then tafsir"), () -> start(new Intent(this, MushafActivity.class).putExtra("listen", true))));
             cards.add(card("cards/adhkar", R.drawable.ic_bell, t("مجلس الذكر", "Dhikr together"), t("أذكار الصباح والمساء", "Morning and evening adhkar"), () -> start(new Intent(this, AdhkarActivity.class))));
-            cards.add(card("cards/ibtihal", R.drawable.ic_moon, t("قصص القرآن", "Stories of the Quran"), t(L.digits(this, STORIES.length + " قصة بالتلاوة"), STORIES.length + " stories, recited"), () -> { stories = true; show(); }));
+            cards.add(card("cards/ibtihal", R.drawable.ic_moon, t("قصص القرآن", "Stories of the Quran"), t(L.digits(this, STORIES.length + " قصة مكتوبة وبالتلاوة"), STORIES.length + " stories, written and recited"), () -> { stories = true; show(); }));
             cards.add(card("cards/kids", R.drawable.ic_h_person2, t("نتعلم معًا", "Learn together"), t("الوضوء والصلاة والآداب", "Wudu, prayer and manners"), () -> start(new Intent(this, LearnActivity.class))));
             cards.add(card("cards/ramadan", R.drawable.ic_tick, t("سؤال وجواب", "Questions and answers"), t("مسابقة أهل البيت", "A family quiz"), () -> startActivity(new Intent(this, QuizActivity.class))));
         } else {
             for (int i = 0; i < STORIES.length; i++) {
                 final Object[] s = STORIES[i];
-                cards.add(card("art/" + s[0], 0, t((String) s[1], (String) s[2]), t("تلاوة من المصحف", "Recited from the Mushaf"),
-                        () -> start(new Intent(this, MushafActivity.class).putExtra("surah", (Integer) s[3]).putExtra("from", (Integer) s[4]).putExtra("to", (Integer) s[5]).putExtra("listen", true))));
+                cards.add(card("art/" + s[0], 0, t((String) s[1], (String) s[2]), t("الآيات وشرحها، وتلاوتها", "The ayat, explained and recited"),
+                        () -> start(new Intent(this, StoryActivity.class).putExtra("name", t((String) s[1], (String) s[2])).putExtra("surah", (Integer) s[3]).putExtra("from", (Integer) s[4]).putExtra("to", (Integer) s[5]))));
             }
         }
         if (stories) scroll(cards);
