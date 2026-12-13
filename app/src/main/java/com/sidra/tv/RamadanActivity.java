@@ -45,24 +45,24 @@ public class RamadanActivity extends AddonPage {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER_HORIZONTAL);
-        panel.setPadding(px(34), px(36), px(34), px(30));
+        panel.setPadding(px(30), px(24), px(30), px(24));
         panel.setBackground(sheet(0x2EFFFFFF, px(52), 0x40FFFFFF));
-        panel.addView(text(t("رمضان " + year, "Ramadan " + year), 54, 0xFFFFFFFF, Fonts.bold(this)), wide(0));
+        panel.addView(text(t("رمضان " + year, "Ramadan " + year), 48, 0xFFFFFFFF, Fonts.bold(this)), wide(0));
         count = text("", 26, 0xD9FFFFFF, Fonts.medium(this));
-        panel.addView(count, wide(14));
+        panel.addView(count, wide(8));
         View rule = new View(this);
         rule.setBackgroundColor(0x33FFFFFF);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, Math.max(1, px(2)));
-        rl.topMargin = px(28);
+        rl.topMargin = px(16);
         panel.addView(rule, rl);
         day = text("", 36, 0xFFFFFFFF, Fonts.bold(this));
-        panel.addView(day, wide(22));
+        panel.addView(day, wide(16));
         date = text("", 23, 0xB3FFFFFF, Fonts.medium(this));
-        panel.addView(date, wide(12));
-        fajr = big(panel, t("الفجر · الإمساك", "Fajr · stop eating"), 24);
-        maghrib = big(panel, t("المغرب · الإفطار", "Maghrib · iftar"), 8);
+        panel.addView(date, wide(8));
+        fajr = big(panel, t("الإمساك (الفجر)", "Suhoor ends (Fajr)"), 16);
+        maghrib = big(panel, t("الإفطار (المغرب)", "Iftar (Maghrib)"), 10);
         fast = text("", 21, 0xB3FFFFFF, Fonts.medium(this));
-        panel.addView(fast, wide(20));
+        panel.addView(fast, wide(12));
         space(panel);
         TextView where = button(Place.name(this), false, () -> open("city"));
         Place.Method m = Place.METHODS[Place.methodIndex(this)];
@@ -70,9 +70,9 @@ public class RamadanActivity extends AddonPage {
         how.setSingleLine(true);
         how.setEllipsize(android.text.TextUtils.TruncateAt.END);
         how.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (21 * u) * Fonts.k);
-        panel.addView(where, new LinearLayout.LayoutParams(-1, px(68)));
-        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, px(68));
-        hl.topMargin = px(12);
+        panel.addView(where, new LinearLayout.LayoutParams(-1, px(62)));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, px(62));
+        hl.topMargin = px(10);
         panel.addView(how, hl);
         page.addView(panel, new LinearLayout.LayoutParams(px(470), -1));
 
@@ -123,7 +123,7 @@ public class RamadanActivity extends AddonPage {
     }
 
     private TextView day, date, fajr, maghrib, fast;
-    private boolean tight;
+    private boolean tight;   // six weeks on the screen: less air in each card
 
     private LinearLayout.LayoutParams wide(int top) {
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
@@ -140,16 +140,18 @@ public class RamadanActivity extends AddonPage {
     }
 
     private TextView big(LinearLayout into, String label, int top) {
-        into.addView(text(label, 20, 0x99FFFFFF, Fonts.medium(this)), wide(top));
-        TextView v = text("", 56, 0xFFFFFFFF, Fonts.bold(this));
-        into.addView(v, wide(8));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(16), px(12), px(16), px(14));
+        box.setBackground(sheet(0x24FFFFFF, px(34), 0x33FFFFFF));
+        box.addView(text(label, 24, 0xC7FFFFFF, Fonts.bold(this)), wide(0));
+        TextView v = text("", 52, 0xFFFFFFFF, Fonts.bold(this));
+        box.addView(v, wide(6));
+        into.addView(box, wide(top));
         return v;
     }
 
-    /** the time alone: in a tile the column already says whether it is morning or evening */
-    private String bare(double hours) { return Dates.hm(this, hours).replaceAll("\\s*(ص|م|AM|PM)\\s*$", ""); }
-
-    /** one day: its number in the month, the date, and the two times that matter */
+    /** one day: its number in the month and its date; the times show in the panel as the card is reached */
     private View tile(final LocalDate d, final int n, final boolean today, java.util.Locale in) {
         final double[] times = Place.times(this, d);
         final boolean last = n >= 20;
@@ -158,17 +160,10 @@ public class RamadanActivity extends AddonPage {
         tile.setGravity(Gravity.CENTER);
         tile.setFocusable(true);
         tile.setClickable(true);
-        final TextView number = text(String.valueOf(n + 1), 30, 0xFFFFFFFF, Fonts.bold(this));
-        final TextView when = text(d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", in)), 15, 0x99FFFFFF, Fonts.medium(this));
-        LinearLayout top = row();
-        top.addView(number);
-        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
-        wl.setMarginStart(px(10));
-        top.addView(when, wl);
-        tile.addView(top, wide(0));
-        final TextView[] small = new TextView[2];
-        final TextView a = timeLine(tile, t("فجر", "Fajr"), bare(times[PrayerTimes.FAJR]), small, 0, tight ? 2 : 10);
-        final TextView b = timeLine(tile, t("مغرب", "Iftar"), bare(times[PrayerTimes.MAGHRIB]), small, 1, tight ? 0 : 4);
+        final TextView number = text(String.valueOf(n + 1), 46, 0xFFFFFFFF, Fonts.bold(this));
+        final TextView when = text(d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", in)), 19, 0xA6FFFFFF, Fonts.medium(this));
+        tile.addView(number, wide(0));
+        tile.addView(when, wide(tight ? 4 : 12));
         final Runnable rest = () -> tile.setBackground(sheet(today ? 0x66FFFFFF : last ? 0x33FFFFFF : 0x1AFFFFFF, px(28),
                 today ? 0xFFFFFFFF : last ? 0x66FFFFFF : 0x1FFFFFFF));
         rest.run();
@@ -177,25 +172,9 @@ public class RamadanActivity extends AddonPage {
             else rest.run();
             number.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
             when.setTextColor(f ? SettingsLook.INK_SUB : 0x99FFFFFF);
-            a.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
-            b.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
-            for (TextView v2 : small) v2.setTextColor(f ? SettingsLook.INK_SUB : 0x8CFFFFFF);
             tile.animate().scaleX(f ? 1.1f : 1f).scaleY(f ? 1.1f : 1f).setDuration(200).start();
         });
         return tile;
-    }
-
-    /** a small word and its time, centred under the day's number */
-    private TextView timeLine(LinearLayout tile, String label, String time, TextView[] small, int at, int top) {
-        LinearLayout line = row();
-        small[at] = text(label, 15, 0x8CFFFFFF, Fonts.medium(this));
-        TextView v = text(time, 22, 0xFFFFFFFF, Fonts.bold(this));
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
-        l.setMarginStart(px(8));
-        line.addView(small[at]);
-        line.addView(v, l);
-        tile.addView(line, wide(top));
-        return v;
     }
 
     private void choose(LocalDate d, int n, double[] times) {
