@@ -63,3 +63,11 @@ Photographs from [Unsplash](https://unsplash.com), used under the Unsplash licen
 
 ## Welcome screen background
 Background designed by Freepik (https://www.freepik.com), used under the free Freepik licence with this credit. Text of the original template removed.
+
+## Also
+- Weather data by Open-Meteo.com (CC BY 4.0).
+- `reminder_jazi.mp3` was supplied by the app owner; no licence is stated.
+- Hisn al-Muslim text and recordings: hisnmuslim.com (licence not confirmed), kept in the `library` branch.
+- Ibtihalat and the rare Quran recordings remain their rights holders' and are not openly licensed (see those repositories).
+- Font: Noto Naskh Arabic, SIL Open Font License (`app/src/main/assets/fonts/NotoNaskhArabic-OFL.txt`).
+- Sidra itself has no licence file yet.

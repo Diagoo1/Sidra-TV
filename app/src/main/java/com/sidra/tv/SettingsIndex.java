@@ -61,5 +61,6 @@ final class SettingsIndex {
         new SettingsIndex(8, "section", "النظام", "System", "اعدادات اندرويد واي فاي wifi شبكه", null, null),
         new SettingsIndex(8, "section", "الصلاحيات", "Permissions", "اذونات permissions", null, null),
         new SettingsIndex(8, "section", "التحديثات", "Updates", "تحديث update", null, null),
+        new SettingsIndex(9, "credits", "المصادر والتراخيص", "Sources and licences", "رخص حقوق licences credits", "عن سِدرة", "About Sidra"),
     };
 }

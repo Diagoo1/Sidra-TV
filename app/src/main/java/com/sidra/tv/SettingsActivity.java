@@ -789,6 +789,17 @@ public class SettingsActivity extends Activity {
                     () -> pick(hj, shifts, at, i -> { Prefs.put(this, "hijri_adj", "" + (i - 2)); retime(); }));
             row(R.drawable.ic_bell, ar ? "تنبيه الصلاة" : "Prayer Reminder", PrayerAlarm.enabled(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار في أعلى الشاشة عند دخول وقت الصلاة" : "A banner at the top of the screen when a prayer is due", true, false, () -> go(ALERT));
             part("banner");
+        } else if (page.equals(CREDITS)) {
+            title.setText(ar ? "المصادر والتراخيص" : "Sources and licences");
+            row(R.drawable.ic_h_person2, ar ? "صور القراء" : "Reciters' photographs", L.digits(this, "" + Credits.PHOTOS.length), ar ? "رخصة كل صورة ومصدرها" : "Each picture's licence and source", true, false, () -> go(CREDITS_PHOTOS));
+            row(R.drawable.ic_h_photos, ar ? "مكتبة الصور والأصوات" : "Picture and sound library", L.digits(this, "" + Credits.LIBRARY.length), ar ? "المؤلف والرخصة والمصدر لكل ملف" : "Author, licence and source of each file", true, false, () -> go(CREDITS_LIBRARY));
+            credits(Credits.MAIN);
+        } else if (page.equals(CREDITS_PHOTOS)) {
+            title.setText(ar ? "صور القراء" : "Reciters' photographs");
+            credits(Credits.PHOTOS);
+        } else if (page.equals(CREDITS_LIBRARY)) {
+            title.setText(ar ? "مكتبة الصور والأصوات" : "Picture and sound library");
+            credits(Credits.LIBRARY);
         } else if (page.equals(OFFSETS)) {
             title.setText(ar ? "تعديل المواقيت" : "Adjust the times");
             final String[] names = ar ? new String[] {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"} : new String[] {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
@@ -1315,6 +1326,7 @@ public class SettingsActivity extends Activity {
             title.setText(ar ? "عن سِدرة" : "About");
             first = row(ar ? R.drawable.logo_card_ar : R.drawable.logo_card_en, ar ? "سِدرة" : "Sidra", BuildConfig.VERSION_NAME, ar ? "تطبيق أصلي بلا ودجات" : "A native launcher with no widgets", false, false, () -> { });
             row(R.drawable.ic_person, ar ? "المطوّر" : "Developer", ar ? "طارق صادق" : "Tarek Sadek", ar ? "صُنع بكل حب بواسطة طارق صادق" : "Made with love by Tarek Sadek", true, false, () -> startActivity(new Intent(this, DevActivity.class)));
+            row(R.drawable.ic_h_info2, ar ? "المصادر والتراخيص" : "Sources and licences", "", ar ? "من أين جاء كل شيء، وبأي رخصة" : "Where everything comes from, and under what licence", true, false, () -> go(CREDITS));
             row(R.drawable.ic_book, ar ? "الخطوط" : "Fonts", "Cairo · KFGQPC", ar ? "خط القاهرة وخط المصحف (حفص)" : "Cairo and the Uthmanic Hafs Quran font", false, false, () -> { });
             row(R.drawable.ic_shapes, ar ? "مبني على" : "Built on", "APL Launcher", ar ? "تصميم APL Launcher (MIT، Knikt)" : "Design from APL Launcher (MIT, Knikt)", false, false, () -> { });
             row(R.drawable.ic_image, ar ? "الخلفية" : "Background", "designed by Freepik", ar ? "خلفية شاشة الترحيب" : "The welcome screen's background", false, false, () -> { });
@@ -1447,7 +1459,12 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit";
+    private static final String OFFSETS = "offsets", PERMIT = "permit", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+
+    private void credits(String[][] all) {
+        for (String[] c : all) row(R.drawable.ic_h_info2, (ar ? "\u200F" : "") + c[ar ? 0 : 1], c[ar ? 2 : 3], c[ar ? 4 : 5], false, false, () -> { });
+        if (!page.equals(CREDITS)) list.getChildAt(0).requestFocus();
+    }
 
     @Override
     protected void onRestart() {
@@ -1483,6 +1500,9 @@ public class SettingsActivity extends Activity {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
         else if (page.equals(PERMIT)) toSection();
+        else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
+        else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
+        else if (page.equals(CREDITS_LIBRARY)) { page = CREDITS; render(ar ? "مكتبة الصور والأصوات" : "Picture and sound library"); }
         else if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
         else if (only) finish();
         else if (page.equals("profile")) { if (outside) finish(); else { page = PROFILES; render(null); } }
