@@ -17,7 +17,7 @@
 
 </div>
 
-<p align="center"><img src="docs/screenshots/home.jpg" alt="الشاشة الرئيسية" width="860"></p>
+<p align="center"><img src="docs/screenshots/ar/home.jpg" alt="الشاشة الرئيسية" width="860"></p>
 
 <div dir="rtl">
 
@@ -75,24 +75,26 @@
 
 | | |
 |---|---|
-| <img src="docs/screenshots/mushaf.jpg" alt="المصحف الشريف" width="100%"> | <img src="docs/screenshots/mushaf-index.jpg" alt="فهرس المصحف" width="100%"> |
+| <img src="docs/screenshots/ar/mushaf.jpg" alt="المصحف الشريف" width="100%"> | <img src="docs/screenshots/ar/mushaf-index.jpg" alt="فهرس المصحف" width="100%"> |
 | **المصحف الشريف**: صفحات مصحف المدينة كما هي، وتقليب كالكتاب، وتلاوة | **الفهرس**: السور والأجزاء، ثم يُفتح المصحف على اختيارك |
-| <img src="docs/screenshots/mushaf-tafsir.jpg" alt="التفسير" width="100%"> | <img src="docs/screenshots/settings.jpg" alt="settings" width="100%"> |
+| <img src="docs/screenshots/ar/mushaf-tafsir.jpg" alt="التفسير" width="100%"> | <img src="docs/screenshots/ar/settings.jpg" alt="settings" width="100%"> |
 | **التفسير**: بجانب الصفحة، الميسر أو المختصر | **الإعدادات**: كل شيء يُضبط بالريموت |
-| <img src="docs/screenshots/screensaver.jpg" alt="شاشة التوقف" width="100%"> | <img src="docs/screenshots/control.jpg" alt="مركز التحكم" width="100%"> |
+| <img src="docs/screenshots/ar/screensaver.jpg" alt="شاشة التوقف" width="100%"> | <img src="docs/screenshots/ar/control.jpg" alt="مركز التحكم" width="100%"> |
 | **شاشة التوقف**: ساعة كبيرة وآية والصلاة القادمة والمناسبة القادمة | **مركز التحكم**: اسم شبكة الواي فاي والصوت والنوم الهادئ وشاشة التوقف |
-| <img src="docs/screenshots/gallery.jpg" alt="معرض الخلفيات" width="100%"> | <img src="docs/screenshots/relax.jpg" alt="أجواء الراحة" width="100%"> |
+| <img src="docs/screenshots/ar/gallery.jpg" alt="معرض الخلفيات" width="100%"> | <img src="docs/screenshots/ar/relax.jpg" alt="أجواء الراحة" width="100%"> |
 | **الخلفيات**: مكتبة تحمّل منها، أو صورك، أو ميكس عشوائي | **أجواء الراحة**: مشاهد بملء الشاشة مع الصوت الذي تختاره |
-| <img src="docs/screenshots/mixer.jpg" alt="مازج الأصوات" width="100%"> | <img src="docs/screenshots/sleep.jpg" alt="النوم الهادئ" width="100%"> |
+| <img src="docs/screenshots/ar/mixer.jpg" alt="مازج الأصوات" width="100%"> | <img src="docs/screenshots/ar/sleep.jpg" alt="النوم الهادئ" width="100%"> |
 | **مازج الأصوات**: مطر ورعد وموج وخرير ماء وغيرها، حتى خمسة معاً | **النوم الهادئ**: مؤقت يخفض الصوت ويعتّم الشاشة تدريجياً |
-| <img src="docs/screenshots/addons.jpg" alt="الإضافات" width="100%"> | <img src="docs/screenshots/quran-library.jpg" alt="مكتبة القرآن" width="100%"> |
+| <img src="docs/screenshots/ar/addons.jpg" alt="الإضافات" width="100%"> | <img src="docs/screenshots/ar/quran-library.jpg" alt="مكتبة القرآن" width="100%"> |
 | **الإضافات**: أضف للشاشة الرئيسية ما تريد فقط | **مكتبة القرآن**: قرّاء بصورهم، مصحف كامل أو تسجيلات نادرة |
-| <img src="docs/screenshots/quran-player.jpg" alt="المشغّل" width="100%"> | <img src="docs/screenshots/storage.jpg" alt="المساحة والتنظيف" width="100%"> |
+| <img src="docs/screenshots/quran-player.jpg" alt="المشغّل" width="100%"> | <img src="docs/screenshots/ar/storage.jpg" alt="المساحة والتنظيف" width="100%"> |
 | **المشغّل**: صورة وشريط تقديم وتالٍ وتكرار | **المساحة والتنظيف**: أين ذهبت المساحة، وتنظيف آمن |
-| <img src="docs/screenshots/husn.jpg" alt="الأذكار" width="100%"> | <img src="docs/screenshots/ramadan.jpg" alt="رمضان" width="100%"> |
+| <img src="docs/screenshots/ar/husn.jpg" alt="الأذكار" width="100%"> | <img src="docs/screenshots/ar/ramadan.jpg" alt="رمضان" width="100%"> |
 | **أذكار وأحاديث**: الصباح والمساء وحديث اليوم | **رمضان**: الأيام المتبقية وجدول الإمساك والإفطار |
-| <img src="docs/screenshots/kids.jpg" alt="تحفيظ الأطفال" width="100%"> | |
+| <img src="docs/screenshots/ar/kids.jpg" alt="تحفيظ الأطفال" width="100%"> | |
 | **تحفيظ الأطفال**: اسمع الآية ثم رددها | |
+
+**[شاهد المزيد: كل صور البرنامج ←](docs/screenshots/ar/README.md)**
 
 ## الجديد في 0.13.0
 - **المجلس:** نقرأ ونتدبر معًا، ومجلس الذكر، و**٣٤ قصة من القرآن** (تلاوة من المصحف ولكل قصة رسمة)، وصفحات قصيرة في الوضوء والصلاة والآداب، ومسابقة لأهل البيت بمؤقت. تضيفه من التطبيقات والإضافات.
@@ -111,7 +113,7 @@
 - **شريط الإقامة** بنفس الزجاج، يظهر لوقت قصير في أول الإقامة ثم في آخر دقيقتين.
 - حذف خلفيتين كانتا شبه سوداوين.
 
-<p align="center"><img src="docs/screenshots/text-size.jpg" alt="حجم الخط" width="420"> <img src="docs/screenshots/welcome.jpg" alt="شاشة الترحيب" width="420"></p>
+<p align="center"><img src="docs/screenshots/ar/text-size.jpg" alt="حجم الخط" width="420"> <img src="docs/screenshots/ar/welcome.jpg" alt="شاشة الترحيب" width="420"></p>
 
 ## الجديد في 0.11.0
 - **زجاج واحد في كل مكان:** الإعدادات ولوحة التحكم والشاشات الداخلية بنفس زجاج كروت الرئيسية، والكروت لم تعد تتحول للون ثابت بعد التمرير.
@@ -164,7 +166,7 @@
 
 > **أذونات قد يطلبها التطبيق:** *الموقع*، فقط لأن أندرويد لا يعطي اسم شبكة الواي فاي بدونه. و*الصور*، فقط حين تفتح صفحة إضافة صور من التلفزيون. والاثنان اختياريان.
 
-<p align="center"><img src="docs/screenshots/dev.jpg" alt="بطاقة المطوّر" width="420"></p>
+<p align="center"><img src="docs/screenshots/ar/dev.jpg" alt="بطاقة المطوّر" width="420"></p>
 
 ## المصادر والمساهمات
 بعض ما في سِدرة مأخوذ من مشاريع مفتوحة المصدر، وحقوقها محفوظة لأصحابها. [عرض المصادر](NOTICE.md)

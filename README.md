@@ -18,7 +18,7 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 
 </div>
 
-<p align="center"><img src="docs/screenshots/home.jpg" alt="Sidra home screen" width="860"></p>
+<p align="center"><img src="docs/screenshots/en/home.jpg" alt="Sidra home screen" width="860"></p>
 
 ## Set up your TV in one press
 
@@ -74,24 +74,26 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 
 | | |
 |---|---|
-| <img src="docs/screenshots/mushaf.jpg" alt="The Mushaf" width="100%"> | <img src="docs/screenshots/mushaf-index.jpg" alt="Mushaf index" width="100%"> |
+| <img src="docs/screenshots/en/mushaf.jpg" alt="The Mushaf" width="100%"> | <img src="docs/screenshots/en/mushaf-index.jpg" alt="Mushaf index" width="100%"> |
 | **The Mushaf**: the Madinah pages as they are, turned like a book, with recitation | **Index**: surahs and juz, then the book opens where you chose |
-| <img src="docs/screenshots/mushaf-tafsir.jpg" alt="Tafsir" width="100%"> | <img src="docs/screenshots/settings.jpg" alt="settings" width="100%"> |
+| <img src="docs/screenshots/en/mushaf-tafsir.jpg" alt="Tafsir" width="100%"> | <img src="docs/screenshots/en/settings.jpg" alt="settings" width="100%"> |
 | **Tafsir**: beside the page, Al-Muyassar or Al-Mukhtasar | **Settings**: everything from the remote |
-| <img src="docs/screenshots/screensaver.jpg" alt="Screensaver" width="100%"> | <img src="docs/screenshots/control.jpg" alt="Control centre" width="100%"> |
+| <img src="docs/screenshots/en/screensaver.jpg" alt="Screensaver" width="100%"> | <img src="docs/screenshots/en/control.jpg" alt="Control centre" width="100%"> |
 | **Screensaver**: a big clock, a verse, the next prayer and the next occasion | **Control centre**: Wi-Fi name, sound, calm sleep, screensaver and more |
-| <img src="docs/screenshots/gallery.jpg" alt="Backgrounds gallery" width="100%"> | <img src="docs/screenshots/relax.jpg" alt="Relaxing scenes" width="100%"> |
+| <img src="docs/screenshots/en/gallery.jpg" alt="Backgrounds gallery" width="100%"> | <img src="docs/screenshots/en/relax.jpg" alt="Relaxing scenes" width="100%"> |
 | **Backgrounds**: a library you download from, your own photos, or a random mix | **Relax**: full-screen scenes with the sound you choose |
-| <img src="docs/screenshots/mixer.jpg" alt="Sound mixer" width="100%"> | <img src="docs/screenshots/sleep.jpg" alt="Calm sleep" width="100%"> |
+| <img src="docs/screenshots/en/mixer.jpg" alt="Sound mixer" width="100%"> | <img src="docs/screenshots/en/sleep.jpg" alt="Calm sleep" width="100%"> |
 | **Sound mixer**: rain, thunder, waves, streams and more, up to five at once | **Calm sleep**: a timer that lowers the sound and dims the screen |
-| <img src="docs/screenshots/addons.jpg" alt="Add-ons" width="100%"> | <img src="docs/screenshots/quran-library.jpg" alt="Quran library" width="100%"> |
+| <img src="docs/screenshots/en/addons.jpg" alt="Add-ons" width="100%"> | <img src="docs/screenshots/en/quran-library.jpg" alt="Quran library" width="100%"> |
 | **Add-ons**: add only what you want to the home screen | **Quran library**: reciters with their pictures, whole or rare recordings |
-| <img src="docs/screenshots/quran-player.jpg" alt="Player" width="100%"> | <img src="docs/screenshots/storage.jpg" alt="Space and cleanup" width="100%"> |
+| <img src="docs/screenshots/quran-player.jpg" alt="Player" width="100%"> | <img src="docs/screenshots/en/storage.jpg" alt="Space and cleanup" width="100%"> |
 | **Player**: a picture, a seek line, next and repeat | **Space and cleanup**: where the room went, and a safe clean-up |
-| <img src="docs/screenshots/husn.jpg" alt="Adhkar" width="100%"> | <img src="docs/screenshots/ramadan.jpg" alt="Ramadan" width="100%"> |
+| <img src="docs/screenshots/en/husn.jpg" alt="Adhkar" width="100%"> | <img src="docs/screenshots/en/ramadan.jpg" alt="Ramadan" width="100%"> |
 | **Adhkar and hadith**: morning, evening and the hadith of the day | **Ramadan**: the days left and the imsak and iftar table |
-| <img src="docs/screenshots/kids.jpg" alt="Kids" width="100%"> | |
+| <img src="docs/screenshots/en/kids.jpg" alt="Kids" width="100%"> | |
 | **Kids' memorising**: hear the verse, then repeat it | |
+
+**[See more: every screen →](docs/screenshots/en/README.md)**
 
 ## What's new in 0.13.0
 - **The family session:** read or reflect together, dhikr, **34 Quran stories** (recited from the Mushaf, each with a drawing), short lesson pages on wudu, prayer and manners, and a family quiz with a timer. Add it from Apps and add-ons.
@@ -110,7 +112,7 @@ The quiz questions, the lesson pages and the Eid takbeer and Arafah texts have *
 - **Iqama banner** in the same glass, shown for a short while at the start and again in the last two minutes.
 - Two backgrounds that were nearly black are gone.
 
-<p align="center"><img src="docs/screenshots/text-size.jpg" alt="Text size" width="420"> <img src="docs/screenshots/welcome.jpg" alt="Welcome screen" width="420"></p>
+<p align="center"><img src="docs/screenshots/en/text-size.jpg" alt="Text size" width="420"> <img src="docs/screenshots/en/welcome.jpg" alt="Welcome screen" width="420"></p>
 
 ## What's new in 0.11.0
 - **One glass everywhere:** the settings, the control centre and the inner screens wear the home cards' glass, and the home cards no longer turn flat after scrolling.
@@ -163,7 +165,7 @@ The quiz questions, the lesson pages and the Eid takbeer and Arafah texts have *
 
 > **Permissions you may be asked for:** *location*, only so Android lets Sidra show your Wi-Fi network's name; *photos*, only when you open the page that adds photos from the TV. Both are optional.
 
-<p align="center"><img src="docs/screenshots/dev.jpg" alt="Developer card" width="420"></p>
+<p align="center"><img src="docs/screenshots/en/dev.jpg" alt="Developer card" width="420"></p>
 
 ## Build
 ```
