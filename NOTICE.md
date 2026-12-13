@@ -80,3 +80,7 @@ Background designed by Freepik (https://www.freepik.com), used under the free Fr
 ## Lesson pages (assets/learn.json)
 
 Hadith texts and grades are quoted from HadeethEnc (hadeethenc.com), each with its number; ayat are drawn from the Mushaf. The short lines above them are Sidra's own. Not yet reviewed.
+
+## Card drawings (assets/art)
+
+The cartoon drawings of the stories, lesson topics and quiz choices are Sidra's own, drawn by script; no people are drawn.

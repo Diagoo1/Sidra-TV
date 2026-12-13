@@ -47,19 +47,21 @@ public class QuizActivity extends AddonPage {
         column.removeAllViews();
         title(t("سؤال وجواب", "Questions and answers"), null);
         String[] sections = {t("ديني", "Religious"), t("عام", "General"), t("الاتنين", "Both")};
-        List<TextView> rows = new ArrayList<>();
         clearCountdown();
         space(1f);
-        rows.add(entry(t("المتسابقين: ", "Players: ") + players, () -> { players = players % 4 + 1; setup(0); }));
-        rows.add(entry(t("القسم: ", "Section: ") + sections[section], () -> { section = (section + 1) % 3; setup(1); }));
-        rows.add(entry(t("المستوى: ", "Level: ") + (children ? t("أطفال", "Children") : t("كبار", "Adults")), () -> { children = !children; setup(2); }));
-        rows.add(entry(t("المؤقت: ", "Timer: ") + (timer == 0 ? t("من غير", "Off") : SECONDS[timer] + t(" ثانية", " seconds")), () -> { timer = (timer + 1) % SECONDS.length; setup(3); }));
-        if (timer != 0) rows.add(entry(t("شكل المؤقت: ", "Timer look: ") + (dial ? t("ساعة", "Clock") : t("أرقام", "Digits")), () -> { dial = !dial; setup(4); }));
-        rows.add(entry(t("ابدأ", "Start"), () -> { names.clear(); ask(); }));
+        String change = t("اضغط للتغيير", "Press to change");
+        List<View> cards = new ArrayList<>();
+        cards.add(card("art/players", 0, t("المتسابقين: ", "Players: ") + players, change, () -> { players = players % 4 + 1; setup(0); }));
+        cards.add(card("art/section", 0, t("القسم: ", "Section: ") + sections[section], change, () -> { section = (section + 1) % 3; setup(1); }));
+        cards.add(card("art/level", 0, t("المستوى: ", "Level: ") + (children ? t("أطفال", "Children") : t("كبار", "Adults")), change, () -> { children = !children; setup(2); }));
+        cards.add(card("art/timer", 0, t("المؤقت: ", "Timer: ") + (timer == 0 ? t("من غير", "Off") : SECONDS[timer] + t(" ثانية", " seconds")), change, () -> { timer = (timer + 1) % SECONDS.length; setup(3); }));
+        if (timer != 0) cards.add(card("art/look", 0, t("شكل المؤقت: ", "Timer look: ") + (dial ? t("ساعة", "Clock") : t("أرقام", "Digits")), change, () -> { dial = !dial; setup(4); }));
+        cards.add(card("art/start", 0, t("ابدأ", "Start"), t("يلا بينا", "Let's go"), () -> { names.clear(); ask(); }));
+        grid(cards);
         String won = getSharedPreferences("sidra_quiz", MODE_PRIVATE).getString("wins", "");
         if (!won.isEmpty()) add(text(t("سجل الفائزين: ", "Winners so far: ") + board(won), 26, 0xB3FFFFFF, Fonts.medium(this)), -2, -2, 30);
         space(1.3f);
-        rows.get(focus).post(rows.get(focus)::requestFocus);
+        cards.get(focus).post(cards.get(focus)::requestFocus);
     }
 
     /** "name\tcount" lines, most first */
@@ -295,11 +297,5 @@ public class QuizActivity extends AddonPage {
         StringBuilder s = new StringBuilder();
         for (java.util.Map.Entry<String, Integer> e : all.entrySet()) s.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
         sp.edit().putString("wins", s.toString()).apply();
-    }
-
-    private TextView entry(String name, Runnable does) {
-        TextView b = button(L.digits(this, name), false, does);
-        add(b, px(820), px(80), 22);
-        return b;
     }
 }

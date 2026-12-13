@@ -4,6 +4,13 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.graphics.BitmapFactory;
+import android.graphics.Outline;
+import android.view.ViewOutlineProvider;
+import android.widget.ImageView;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -99,5 +106,100 @@ public abstract class AddonPage extends Activity {
         if (!focus && chosen) g.setColor(0x59FFFFFF);
         b.setBackground(g);
         b.setTextColor(focus ? SettingsLook.INK : 0xFFFFFFFF);
+    }
+
+    /** a picture with its sign, the name and one line under it: the same glass card as the add-ons' page */
+    View card(String picture, int sign, String name, String about, Runnable does) {
+        final GlassCard card = new GlassCard(this, px(30));
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setLayoutDirection(L.dir(this));
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setPadding(px(12), px(12), px(12), px(18));
+        card.photo = false;
+        card.solid = true;
+        card.tintColor = 0x21FFFFFF;
+
+        FrameLayout box = new FrameLayout(this);
+        box.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(20)); }
+        });
+        box.setClipToOutline(true);
+        card.addView(box, new LinearLayout.LayoutParams(px(430), px(226)));
+        ImageView photo = new ImageView(this);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        box.addView(photo, new FrameLayout.LayoutParams(-1, -1));
+        load(photo, picture + ".jpg");
+        View shade = new View(this);
+        shade.setBackgroundColor(0x33000000);
+        box.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout round = new FrameLayout(this);
+        round.setBackground(Glass.fill(0x59FFFFFF, px(48)));
+        ImageView icon = new ImageView(this);
+        if (sign != 0) icon.setImageResource(sign);
+        icon.setColorFilter(0xFFFFFFFF);
+        round.addView(icon, new FrameLayout.LayoutParams(px(48), px(48), Gravity.CENTER));
+        if (sign != 0) box.addView(round, new FrameLayout.LayoutParams(px(96), px(96), Gravity.CENTER));
+
+        final TextView head = text(name, 28, 0xFFFFFFFF, Fonts.bold(this));
+        head.setGravity(Gravity.START);
+        head.setSingleLine(true);
+        head.setPadding(px(10), px(14), px(10), 0);
+        card.addView(head, new LinearLayout.LayoutParams(px(430), -2));
+        final TextView info = text(about, 20, 0x9EFFFFFF, Fonts.regular(this));
+        info.setGravity(Gravity.START);
+        info.setSingleLine(true);
+        info.setPadding(px(10), px(8), px(10), 0);
+        card.addView(info, new LinearLayout.LayoutParams(px(430), -2));
+
+        card.setOnFocusChangeListener((v, f) -> {
+            card.tintColor = f ? 0xFAEEF3FC : 0x21FFFFFF;
+            card.invalidate();
+            card.lift(f);
+            head.setTextColor(f ? 0xFF14213D : 0xFFFFFFFF);
+            info.setTextColor(f ? 0xFF3F4D6B : 0x9EFFFFFF);
+            card.animate().scaleX(f ? 1.06f : 1f).scaleY(f ? 1.06f : 1f).setDuration(250).start();
+        });
+        card.setOnClickListener(v -> does.run());
+        return card;
+    }
+
+    private static final java.util.Map<String, android.graphics.Bitmap> pictures = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** one of the app's own pictures, decoded small and off the main thread */
+    private void load(ImageView into, String path) {
+        android.graphics.Bitmap kept = pictures.get(path);
+        if (kept != null) { into.setImageBitmap(kept); return; }
+        final android.content.res.AssetManager assets = getApplicationContext().getAssets();
+        new Thread(() -> {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
+            try {
+                o.inJustDecodeBounds = true;
+                try (InputStream in = assets.open(path)) { BitmapFactory.decodeStream(in, null, o); }
+                o.inSampleSize = Math.max(1, o.outWidth / 640);
+                o.inJustDecodeBounds = false;
+                try (InputStream in = assets.open(path)) {
+                    final android.graphics.Bitmap b = BitmapFactory.decodeStream(in, null, o);
+                    if (b == null) return;
+                    pictures.put(path, b);
+                    into.post(() -> into.setImageBitmap(b));
+                }
+            } catch (IOException ignored) { }
+        }).start();
+    }
+
+    /** cards three to a line */
+    void grid(List<View> cards) {
+        LinearLayout line = null;
+        for (int i = 0; i < cards.size(); i++) {
+            if (i % 3 == 0) {
+                line = row();
+                add(line, -1, -2, 34);
+            }
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+            l.setMargins(px(18), 0, px(18), 0);
+            line.addView(cards.get(i), l);
+        }
     }
 }

@@ -1,21 +1,13 @@
 package com.sidra.tv;
 
 import android.content.Intent;
-import android.graphics.BitmapFactory;
-import android.graphics.Outline;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewOutlineProvider;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,7 +19,7 @@ public class MajlisActivity extends AddonPage {
     private static final Object[][] STORIES = {{"أصحاب الكهف", "The People of the Cave", 18, 9, 26}, {"موسى والخضر", "Musa and al-Khidr", 18, 60, 82},
             {"ذو القرنين", "Dhul-Qarnayn", 18, 83, 98}, {"وصايا لقمان", "Luqman's counsel", 31, 12, 19}, {"أصحاب الفيل", "The Elephant", 105, 1, 5}};
 
-    private static final String[] STORY_PICTURES = {"39n8YVSn0d4", "LAj90eAXOZA", "-RlktmDy3Ec", "7vOpzRF33Zo", "9hWJs7iblh8"};
+    private static final String[] STORY_PICTURES = {"cave", "sea", "barrier", "tree", "elephant"};
 
     private int minutes = 1;
     private boolean stories;
@@ -59,99 +51,14 @@ public class MajlisActivity extends AddonPage {
         } else {
             for (int i = 0; i < STORIES.length; i++) {
                 final Object[] s = STORIES[i];
-                cards.add(card("backgrounds/" + STORY_PICTURES[i], R.drawable.ic_book, t((String) s[0], (String) s[1]), t("تلاوة من المصحف", "Recited from the Mushaf"),
+                cards.add(card("art/" + STORY_PICTURES[i], 0, t((String) s[0], (String) s[1]), t("تلاوة من المصحف", "Recited from the Mushaf"),
                         () -> start(new Intent(this, MushafActivity.class).putExtra("surah", (Integer) s[2]).putExtra("from", (Integer) s[3]).putExtra("to", (Integer) s[4]).putExtra("listen", true))));
             }
         }
-        // three to a line
-        LinearLayout line = null;
-        for (int i = 0; i < cards.size(); i++) {
-            if (i % 3 == 0) {
-                line = row();
-                add(line, -1, -2, i == 0 && stories ? 0 : 34);
-            }
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
-            l.setMargins(px(18), 0, px(18), 0);
-            line.addView(cards.get(i), l);
-        }
+        grid(cards);
         space(1f);
         View first = cards.get(0);
         first.post(first::requestFocus);
-    }
-
-    /** a picture with its sign, the name and one line under it: the same glass card as the add-ons' page */
-    private View card(String picture, int sign, String name, String about, Runnable does) {
-        final GlassCard card = new GlassCard(this, px(30));
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setLayoutDirection(L.dir(this));
-        card.setFocusable(true);
-        card.setClickable(true);
-        card.setPadding(px(12), px(12), px(12), px(18));
-        card.photo = false;
-        card.solid = true;
-        card.tintColor = 0x21FFFFFF;
-
-        FrameLayout box = new FrameLayout(this);
-        box.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(20)); }
-        });
-        box.setClipToOutline(true);
-        card.addView(box, new LinearLayout.LayoutParams(px(430), px(226)));
-        ImageView photo = new ImageView(this);
-        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        box.addView(photo, new FrameLayout.LayoutParams(-1, -1));
-        load(photo, picture + ".jpg");
-        View shade = new View(this);
-        shade.setBackgroundColor(0x33000000);
-        box.addView(shade, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout round = new FrameLayout(this);
-        round.setBackground(Glass.fill(0x59FFFFFF, px(48)));
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(sign);
-        icon.setColorFilter(0xFFFFFFFF);
-        round.addView(icon, new FrameLayout.LayoutParams(px(48), px(48), Gravity.CENTER));
-        box.addView(round, new FrameLayout.LayoutParams(px(96), px(96), Gravity.CENTER));
-
-        final TextView head = text(name, 28, 0xFFFFFFFF, Fonts.bold(this));
-        head.setGravity(Gravity.START);
-        head.setSingleLine(true);
-        head.setPadding(px(10), px(14), px(10), 0);
-        card.addView(head, new LinearLayout.LayoutParams(px(430), -2));
-        final TextView info = text(about, 20, 0x9EFFFFFF, Fonts.regular(this));
-        info.setGravity(Gravity.START);
-        info.setSingleLine(true);
-        info.setPadding(px(10), px(8), px(10), 0);
-        card.addView(info, new LinearLayout.LayoutParams(px(430), -2));
-
-        card.setOnFocusChangeListener((v, f) -> {
-            card.tintColor = f ? 0xFAEEF3FC : 0x21FFFFFF;
-            card.invalidate();
-            card.lift(f);
-            head.setTextColor(f ? 0xFF14213D : 0xFFFFFFFF);
-            info.setTextColor(f ? 0xFF3F4D6B : 0x9EFFFFFF);
-            card.animate().scaleX(f ? 1.06f : 1f).scaleY(f ? 1.06f : 1f).setDuration(250).start();
-        });
-        card.setOnClickListener(v -> does.run());
-        return card;
-    }
-
-    /** one of the app's own pictures, decoded small and off the main thread */
-    private void load(ImageView into, String path) {
-        final android.content.res.AssetManager assets = getApplicationContext().getAssets();
-        new Thread(() -> {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
-            try {
-                o.inJustDecodeBounds = true;
-                try (InputStream in = assets.open(path)) { BitmapFactory.decodeStream(in, null, o); }
-                o.inSampleSize = Math.max(1, o.outWidth / 640);
-                o.inJustDecodeBounds = false;
-                try (InputStream in = assets.open(path)) {
-                    final android.graphics.Bitmap b = BitmapFactory.decodeStream(in, null, o);
-                    into.post(() -> into.setImageBitmap(b));
-                }
-            } catch (IOException ignored) { }
-        }).start();
     }
 
     private void put(LinearLayout row, TextView b, int width) {

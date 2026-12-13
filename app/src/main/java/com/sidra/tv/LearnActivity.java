@@ -47,14 +47,17 @@ public class LearnActivity extends AddonPage {
         if (pages == null) {
             title(t("نتعلم معًا", "Learn together"), t("صفحات قصيرة تقلبها بالريموت", "Short pages you turn with the remote"));
             space(1f);
+            java.util.List<View> cards = new java.util.ArrayList<>();
+            String[] art = {"wudu", "prayer", "manners"};
             for (int i = 0; i < topics.length(); i++) {
                 final int k = i;
                 JSONObject s = topics.optJSONObject(i);
-                TextView b = button(pair(s, "t"), false, () -> { topic = k; pages = s.optJSONArray("p"); at = 0; show(); });
-                add(b, px(820), px(96), i == 0 ? 0 : 30);
-                if (i == topic) b.requestFocus();
+                int n = s.optJSONArray("p").length();
+                cards.add(card("art/" + art[i % art.length], 0, pair(s, "t"), t(n + " صفحات", n + " pages"), () -> { topic = k; pages = s.optJSONArray("p"); at = 0; show(); }));
             }
-            space(1.5f);
+            grid(cards);
+            space(1.4f);
+            cards.get(topic).post(cards.get(topic)::requestFocus);
             return;
         }
         JSONObject p = pages.optJSONObject(at);
