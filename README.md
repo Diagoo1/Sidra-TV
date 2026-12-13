@@ -22,9 +22,9 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 
 ## Set up your TV in one press
 
-After installing the app: **Sidra → Settings → This TV → TV setup**
+After installing the app: **Sidra → Settings → Device and maintenance → TV setup**
 
-<p align="center"><img src="docs/screenshots/setup-en.png" alt="Settings, then This TV, then TV setup, then Start setup" width="100%"></p>
+<p align="center"><img src="docs/screenshots/setup-en.png" alt="Settings, then Device and maintenance, then TV setup, then Start setup" width="100%"></p>
 
 | Button | What it does |
 |---|---|
@@ -48,7 +48,7 @@ After installing the app: **Sidra → Settings → This TV → TV setup**
 1. **Turn on debugging:** Settings, Device preferences, About, press OK on **Build** seven times, then Developer options, turn on **USB debugging**.
 2. **Install the app.** Put the **Downloader** app on the TV, open it and type the code **`2675484`** (or the link below), then Go and Install (allow Downloader to install apps if it asks):
    `https://github.com/Diagoo1/Sidra-TV/releases/latest/download/Sidra.apk`
-3. **Open Sidra, then Settings, then This TV, then «TV setup»** and press **Start setup**. The TV asks «Allow USB debugging?»: choose **Always allow**. Sidra then grants its own permissions, switches on the arrows service, makes itself the home screen and speeds the animations up. The key it used is deleted when it finishes.
+3. **Open Sidra, then Settings, then Device and maintenance, then «TV setup»** and press **Start setup**. The TV asks «Allow USB debugging?»: choose **Always allow**. Sidra then grants its own permissions, switches on the arrows service, makes itself the home screen and speeds the animations up. The key it used is deleted when it finishes.
 4. When you are done, turn USB debugging off.
 
 ### ② From an Android phone
@@ -92,6 +92,16 @@ After installing the app: **Sidra → Settings → This TV → TV setup**
 | **Adhkar and hadith**: morning, evening and the hadith of the day | **Ramadan**: the days left and the imsak and iftar table |
 | <img src="docs/screenshots/kids.jpg" alt="Kids" width="100%"> | |
 | **Kids' memorising**: hear the verse, then repeat it | |
+
+## What's new in 0.13.0
+- **The family session:** read or reflect together, dhikr, **34 Quran stories** (recited from the Mushaf, each with a drawing), short lesson pages on wudu, prayer and manners, and a family quiz with a timer. Add it from Apps and add-ons.
+- **Household khatma:** the thirty juz shared among the family.
+- **From your phone:** send a link or words to the TV, leave a house message, or scan a code to continue the Mushaf on the phone.
+- **Daily routines, guest mode, a sound mixer, Eid and Dhul Hijjah modes**, and moments on the home card with a background that follows the time.
+- **Settings** in ten clear sections, with diagnostics, help and a sources page. The home clock can have hands.
+- The date under the clock is no longer cut in English.
+
+The quiz questions, the lesson pages and the Eid takbeer and Arafah texts have **not been reviewed yet**; the quiz and lesson screens say so.
 
 ## What's new in 0.12.0
 - **Text size:** make the words smaller or larger, 85% to 110%, with a bar you move by the remote (Settings, Appearance, Home Screen, Look).

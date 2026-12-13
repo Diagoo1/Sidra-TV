@@ -24,17 +24,17 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "ساعة عقارب للشاشة الرئيسية، وحجمها على مزاجك",
-                "شاشة التوقف: كبّر ساعة العقارب وتقف الآية بجانبها",
-                "نافذة «ما الجديد» بعد كل تحديث",
-                "حجم الخط بشريط تحركه بالريموت",
-                "التطبيق الممسوح يختفي فوراً، والترحيب يظهر أولاً"
+                "المجلس: ٣٤ قصة من القرآن برسوماتها، ودروس قصيرة، ومسابقة لأهل البيت",
+                "ختمة البيت: الأجزاء موزعة على أهل البيت",
+                "من الهاتف: أرسل رابطًا أو رسالة، أو أكمل المصحف عليه",
+                "روتين يومي، ووضع الضيف، ومازج أصوات، ووضع العيد",
+                "الإعدادات في أقسام أوضح، مع المساعدة والتشخيص"
         } : new String[] {
-                "An analog clock for the home screen, at the size you like",
-                "Screen saver: enlarge the dial and the verse moves beside it",
-                "This “What is new” window after each update",
-                "Text size on a bar you move with the remote",
-                "Removed apps disappear at once, and the welcome comes first"
+                "The family session: 34 Quran stories with drawings, short lessons and a quiz",
+                "Household khatma: the juz shared among the family",
+                "From your phone: send a link or a message, or continue the Mushaf there",
+                "Daily routines, guest mode, a sound mixer and Eid modes",
+                "Settings in clearer sections, with help and diagnostics"
         };
     }
 }
