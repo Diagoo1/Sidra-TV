@@ -85,8 +85,8 @@ public class MajlisActivity extends AddonPage {
         } else {
             for (int i = 0; i < STORIES.length; i++) {
                 final Object[] s = STORIES[i];
-                cards.add(card("art/" + s[0], 0, t((String) s[1], (String) s[2]), t("الآيات وشرحها، وتلاوتها", "The ayat, explained and recited"),
-                        () -> start(new Intent(this, StoryActivity.class).putExtra("name", t((String) s[1], (String) s[2])).putExtra("surah", (Integer) s[3]).putExtra("from", (Integer) s[4]).putExtra("to", (Integer) s[5]))));
+                cards.add(card("art/" + s[0], 0, t((String) s[1], (String) s[2]), t("القصة مكتوبة، وتلاوتها", "Written out, and recited"),
+                        () -> start(new Intent(this, StoryActivity.class).putExtra("id", (String) s[0]).putExtra("name", t((String) s[1], (String) s[2])).putExtra("surah", (Integer) s[3]).putExtra("from", (Integer) s[4]).putExtra("to", (Integer) s[5]))));
             }
         }
         if (stories) scroll(cards);

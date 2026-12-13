@@ -32,6 +32,7 @@ public class TestHook extends BroadcastReceiver {
         if ("open".equals(what)) {
             Intent go = new Intent().setClassName(app, "com.sidra.tv." + k).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             if (i.getStringExtra("page") != null) go.putExtra("page", i.getStringExtra("page"));
+            if (i.getStringExtra("id") != null) go.putExtra("id", i.getStringExtra("id"));
             for (String n : new String[] {"tab", "surah"}) if (i.hasExtra(n)) go.putExtra(n, i.getIntExtra(n, 0));
             if (i.hasExtra("hold")) go.putExtra("arrange", true);
             app.startActivity(go);
