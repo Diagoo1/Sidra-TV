@@ -19,6 +19,7 @@ public class BridgeActivity extends AddonPage {
         started = !PhoneService.running;
         if (started) PhoneService.start(this);
         title(t("كمّل على الموبايل", "Continue on the phone"), null);
+        space(1f);
         String address = PhoneService.address();
         String what = getIntent().getStringExtra("what");
         boolean[][] code = address.isEmpty() ? null : Qr.make(address + "/r?k=" + what + "&p=" + getIntent().getIntExtra("at", 0));
@@ -26,6 +27,7 @@ public class BridgeActivity extends AddonPage {
         TextView how = text(code == null ? t("التلفزيون مش على شبكة البيت", "The TV is not on the home network")
                 : t("صوّر الرمز بكاميرا الموبايل، وهو على نفس شبكة الواي فاي", "Point the phone's camera at it, on the same Wi-Fi"), 30, 0xFFFFFFFF, Fonts.medium(this));
         add(how, -2, -2, 44);
+        space(1f);
         how.setFocusable(true);
         how.requestFocus();
     }

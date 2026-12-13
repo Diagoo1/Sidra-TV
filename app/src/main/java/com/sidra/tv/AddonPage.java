@@ -31,6 +31,7 @@ public abstract class AddonPage extends Activity {
         column.setGravity(Gravity.CENTER_HORIZONTAL);
         column.setClipChildren(false);
         column.setClipToPadding(false);
+        column.setPadding(0, 0, 0, px(56));
         root.addView(column, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
     }
@@ -55,6 +56,9 @@ public abstract class AddonPage extends Activity {
         l.topMargin = px(top);
         column.addView(v, l);
     }
+
+    /** a share of the height left over, so a short page stands in the screen and not against its top */
+    void space(float weight) { column.addView(new View(this), new LinearLayout.LayoutParams(1, 0, weight)); }
 
     void title(String name, String under) {
         add(text(name, 52, 0xFFFFFFFF, Fonts.bold(this)), -2, -2, 46);

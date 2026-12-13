@@ -46,19 +46,22 @@ public class LearnActivity extends AddonPage {
         column.removeAllViews();
         if (pages == null) {
             title(t("نتعلم معًا", "Learn together"), t("صفحات قصيرة تقلبها بالريموت", "Short pages you turn with the remote"));
+            space(1f);
             for (int i = 0; i < topics.length(); i++) {
                 final int k = i;
                 JSONObject s = topics.optJSONObject(i);
                 TextView b = button(pair(s, "t"), false, () -> { topic = k; pages = s.optJSONArray("p"); at = 0; show(); });
-                add(b, px(820), px(84), i == 0 ? 60 : 18);
+                add(b, px(820), px(96), i == 0 ? 0 : 30);
                 if (i == topic) b.requestFocus();
             }
+            space(1.5f);
             return;
         }
         JSONObject p = pages.optJSONObject(at);
-        add(text(pair(p, "t"), 48, 0xFFFFFFFF, Fonts.bold(this)), -2, -2, 60);
+        add(text(pair(p, "t"), 52, 0xFFFFFFFF, Fonts.bold(this)), -2, -2, 46);
+        space(1f);
         TextView line = text(pair(p, "l"), 30, 0xF2FFFFFF, Fonts.medium(this));
-        add(line, px(1500), -2, 26);
+        add(line, px(1500), -2, 0);
         int key = p.optInt("a");
         String words = key == 0 ? p.optString("q") : mushaf == null ? "" : mushaf.ayahText(key);
         if (!words.isEmpty()) {
@@ -66,12 +69,13 @@ public class LearnActivity extends AddonPage {
             q.setText(words);   // as it is written: no digit changes inside a text
             q.setTextDirection(View.TEXT_DIRECTION_RTL);
             q.setLineSpacing(0, 1.35f);
-            add(q, px(1500), -2, 40);
+            add(q, px(1500), -2, 56);
         }
-        add(text(pair(p, "r") + " · " + t("لم يُراجَع بعد", "not reviewed yet"), 22, 0xB3FFFFFF, Fonts.medium(this)), px(1500), -2, 30);
+        add(text(pair(p, "r") + " · " + t("لم يُراجَع بعد", "not reviewed yet"), 22, 0xB3FFFFFF, Fonts.medium(this)), px(1500), -2, 40);
+        space(1.2f);
         TextView next = button(at + 1 < pages.length() ? t("التالية", "Next") : t("تم", "Done"), false, () -> turn(1));
-        add(next, -2, px(76), 40);
-        add(text(t("يمين وشمال للتقليب", "Left and right turn the page") + " · " + (at + 1) + " / " + pages.length(), 22, 0x99FFFFFF, Fonts.regular(this)), -2, -2, 18);
+        add(next, -2, px(80), 0);
+        add(text(t("يمين وشمال للتقليب", "Left and right turn the page") + " · " + (at + 1) + " / " + pages.length(), 22, 0x99FFFFFF, Fonts.regular(this)), -2, -2, 24);
         next.requestFocus();
     }
 

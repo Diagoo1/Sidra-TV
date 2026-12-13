@@ -234,6 +234,12 @@ public class SettingsActivity extends Activity {
             else if (f) { hero.setBackground(null); hero.setPadding(0, 0, 0, 0); boolean logo = iconRes == R.drawable.logo_card_ar || iconRes == R.drawable.logo_card_en; hero.setColorFilter(logo ? 0 : 0xE6FFFFFF); if (logo) hero.setColorFilter(null); FrameLayout.LayoutParams hp = (FrameLayout.LayoutParams) hero.getLayoutParams(); hp.width = px(logo ? 500 : 300); hp.height = px(logo ? 281 : 300); hero.setLayoutParams(hp); hero.setImageResource(iconRes); desc.setText(about); }
         });
         r.setOnClickListener(x -> { if (page.equals(SECTION)) opened = label; click.run(); });
+        // the picture's square is never left empty: until a row takes the focus it shows the page's first
+        if (list.getChildCount() == 0 && !page.equals("profile")) {
+            boolean logo = iconRes == R.drawable.logo_card_ar || iconRes == R.drawable.logo_card_en;
+            hero.setImageResource(iconRes);
+            hero.setColorFilter(logo ? 0 : 0xE6FFFFFF);
+        }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(72));
         lp.bottomMargin = px(11);
         list.addView(r, lp);
@@ -1041,7 +1047,7 @@ public class SettingsActivity extends Activity {
             if (PhoneService.anyPaired(this)) {
                 final String off = ar ? "فصل كل الموبايلات" : "Unpair all phones";
                 final boolean armed = sure.equals(off);
-                row(R.drawable.ic_remove, off, armed ? (ar ? "اضغط ثانية للتأكيد" : "Press again") : "", ar ? "كل موبايل اتربط قبل كده لازم يكتب الرمز من جديد" : "Every phone paired before must type the code again", false, armed, () -> {
+                row(R.drawable.ic_bin, off, armed ? (ar ? "اضغط ثانية للتأكيد" : "Press again") : "", ar ? "كل موبايل اتربط قبل كده لازم يكتب الرمز من جديد" : "Every phone paired before must type the code again", false, armed, () -> {
                     if (!armed) { sure = off; render(off); return; }
                     sure = "";
                     PhoneService.forget(this);
@@ -1155,7 +1161,7 @@ public class SettingsActivity extends Activity {
                 first = row(R.drawable.ic_shapes, ar ? "التطبيقات المقفلة" : "Locked apps", L.digits(this, String.valueOf(Guard.locked(this).size())), ar ? "اختر التطبيقات التي تطلب الرمز قبل فتحها" : "Choose the apps that ask for the PIN", true, false, () -> go(LOCKED));
                 row(R.drawable.ic_h_person2, ar ? "صلاحيات المستخدمين" : "What each profile may do", L.digits(this, String.valueOf(Prefs.profiles(this).size() - 1)), ar ? "لكل ملف: ما يفتحه، وما يُطلب له الرمز، وما لا يظهر له" : "For each profile: what it may open, what asks for the PIN and what it never sees", true, false, () -> go(PERMS));
                 row(R.drawable.ic_lock, ar ? "تغيير الرمز" : "Change the PIN", "", ar ? "اكتب الرمز الحالي ثم الجديد" : "Type the current PIN, then the new one", false, false, () -> Guard.ask(this, () -> Guard.create(this, pin -> { Guard.setPin(this, pin); render(null); })));
-                row(R.drawable.ic_remove, ar ? "إيقاف الرقابة" : "Turn off", "", ar ? "يمسح الرمز ويفتح كل التطبيقات" : "Removes the PIN and unlocks every app", false, false, () -> Guard.ask(this, () -> { Guard.clear(this); render(null); }));
+                row(R.drawable.ic_bin, ar ? "إيقاف الرقابة" : "Turn off", "", ar ? "يمسح الرمز ويفتح كل التطبيقات" : "Removes the PIN and unlocks every app", false, false, () -> Guard.ask(this, () -> { Guard.clear(this); render(null); }));
             }
         } else if (page.equals(LOCKED)) {
             title.setText(ar ? "التطبيقات المقفلة" : "Locked apps");
@@ -1624,7 +1630,7 @@ public class SettingsActivity extends Activity {
         }
         final String fresh = ar ? "ختمة جديدة" : "New khatma";
         final boolean armed = sure.equals(fresh);
-        View last = row(R.drawable.ic_remove, fresh, armed ? (ar ? "اضغط ثانية للتأكيد" : "Press again") : "", ar ? "تمسح التقدم والأسماء" : "Clears the progress and the names", false, false, () -> {
+        View last = row(R.drawable.ic_bin, fresh, armed ? (ar ? "اضغط ثانية للتأكيد" : "Press again") : "", ar ? "تمسح التقدم والأسماء" : "Clears the progress and the names", false, false, () -> {
             if (!sure.equals(fresh)) { sure = fresh; render(fresh); return; }
             sure = "";
             Khatma.end(this);
