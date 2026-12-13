@@ -82,7 +82,8 @@ public class FixActivity extends AddonPage {
         list.addView(line(t("افحص تاني", "Check again"), t("الفحص لا يشمل سماعة التلفزيون ولا خوادم الإنترنت", "Does not test the speaker or online servers"), t("افحص", "Check"), () -> { asked = false; dns = null; show(t("اتفحص دلوقتي", "Checked just now")); }), space());
 
         list.addView(line(t("احفظ تقرير", "Save a report"), t("الجهاز والمشاكل وآخر القرارات، بلا أي بيانات شخصية", "Device, findings and latest decisions; nothing personal"), t("احفظ", "Save"), () -> {
-            try { show(t("اتحفظ في: ", "Saved to: ") + Health.report(this).getPath()); }
+            try { boolean downloads = Health.report(this).getPath().contains("/Download/");
+                show(downloads ? t("اتحفظ Sidra-report.txt في مجلد التنزيلات", "Saved Sidra-report.txt in Downloads") : t("اتحفظ Sidra-report.txt في مجلد سِدرة", "Saved Sidra-report.txt in Sidra's folder")); }
             catch (java.io.IOException e) { show(t("ما قدرناش نحفظ التقرير", "Could not save the report")); }
         }), space());
 
