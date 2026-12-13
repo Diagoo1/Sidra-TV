@@ -143,6 +143,7 @@ public final class PhoneService extends Service {
                 case "/api/launch": launch(a.get("pkg")); break;
                 case "/api/radio": radio(a.get("i")); break;
                 case "/api/stop": QuranPlayer.stop(this); break;
+                case "/api/send": body = p[0].equals("POST") ? sent(in, length) : "{\"ok\":false}"; break;
                 case "/api/apps": body = apps(); break;
                 case "/api/stations": body = stations(); break;
                 default: body = "{\"ok\":false}";
@@ -237,6 +238,18 @@ public final class PhoneService extends Service {
         out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes());
         out.write(body);
         out.flush();
+    }
+
+    /** words or a link in the body of the request: shown on the TV, which asks before opening anything */
+    private String sent(InputStream in, int length) throws IOException {
+        if (!Send.on(this)) return "{\"ok\":false,\"off\":true}";
+        if (length <= 0 || length > 4096) return "{\"ok\":false}";
+        byte[] data = new byte[length];
+        new DataInputStream(in).readFully(data);
+        String typed = new String(data, StandardCharsets.UTF_8).trim();
+        String address = Send.target(typed);
+        if (address == null) return "{\"ok\":false}";
+        return Send.ask(this, address, typed) ? "{\"ok\":true}" : "{\"ok\":false,\"perm\":true}";
     }
 
     private void key(String k) {

@@ -115,6 +115,7 @@
         <receiver android:name=".Updater$InstallResult" android:exported="false" />
         <activity android:name=".MushafActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".WeatherActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".SendActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".GateActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".WelcomeActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
         <activity android:name=".SearchActivity" android:exported="false" android:screenOrientation="landscape" />
