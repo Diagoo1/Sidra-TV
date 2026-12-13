@@ -42,7 +42,7 @@ public class Routines extends BroadcastReceiver {
         for (String kind : KINDS) {
             int q = at(c, kind);
             if (q < 0) continue;
-            Calendar t = Place.calendar(c);
+            Calendar t = Calendar.getInstance();   // the time the television shows
             t.set(Calendar.HOUR_OF_DAY, q * STEP / 60);
             t.set(Calendar.MINUTE, q * STEP % 60);
             t.set(Calendar.SECOND, 0);

@@ -481,9 +481,23 @@ final class ControlLayer extends FrameLayout {
             r6.addView(up.card);
         }
 
+        // the person's own order: the same rows, moved or put away
+        LinearLayout[] rows = {r1, r2, r3, r4, rb, r5, r6};
+        for (LinearLayout r : rows) col.removeView(r);
+        LinearLayout last = null;
+        for (int i : PanelLayout.order(c)) {
+            if (PanelLayout.hidden(c, i)) continue;
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) rows[i].getLayoutParams();
+            lp.bottomMargin = px(14);
+            col.addView(rows[i], lp);
+            last = rows[i];
+        }
+        if (last != null) ((LinearLayout.LayoutParams) last.getLayoutParams()).bottomMargin = 0;
+
         // Android 11 refuses focus to a view that has not been laid out yet, which left the panel deaf to the remote
-        if (!wifi.card.requestFocus()) wifi.card.post(wifi.card::requestFocus);
-        wifi.card.post(() -> { if (panelBox.getVisibility() == VISIBLE && !panelBox.hasFocus()) wifi.card.requestFocus(); });
+        final View start = wifi.card.getParent() != null && !PanelLayout.hidden(c, 0) ? wifi.card : cog.card;
+        if (!start.requestFocus()) start.post(start::requestFocus);
+        start.post(() -> { if (panelBox.getVisibility() == VISIBLE && !panelBox.hasFocus()) start.requestFocus(); });
     }
 
     private String hushText() {

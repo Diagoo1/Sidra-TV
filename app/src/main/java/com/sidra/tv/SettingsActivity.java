@@ -442,6 +442,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_bin, cl, "", ar ? "يمسح قايمة التطبيقات المستخدمة مؤخراً لهذا الملف" : "Empties this profile's list of recently used apps", false, false, () -> {
                     Prefs.put(this, "recent", ""); Prefs.bump(this); say(ar ? "اتمسحت" : "Cleared"); });
             } else if (section == 6) {
+                row(R.drawable.ic_h_layout, ar ? "ترتيب مركز التحكم" : "Arrange the control centre", "", ar ? "انقل الصفوف أو أخفها، وارجع للأصل وقت ما تحب" : "Move or hide its rows, and go back to the original any time", true, false, () -> go(PANEL));
                 row(R.drawable.ic_h_gear2, ar ? "أزرار الريموت" : "Remote buttons", "", ar ? "ماذا تفتح أزرار Netflix وYouTube وغيرها" : "What the Netflix, YouTube and other buttons open", true, false, () -> go(BUTTONS));
                 row(R.drawable.ic_phone, ar ? "التحكم من الهاتف" : "Phone Remote", PhoneService.running ? (ar ? "يعمل" : "On") : (ar ? "متوقف" : "Off"), ar ? "استخدم هاتفك كريموت: صفحة تُفتح من المتصفح بلا تطبيق" : "Use your phone as a remote: a web page, no app to install", true, false, () -> go(PHONE));
                 if (Prefs.on(this, "quick")) {
@@ -847,6 +848,23 @@ public class SettingsActivity extends Activity {
                 barRow(R.drawable.ic_clock, name, shown, about, now, -1, 24 * 60 / Routines.STEP - 1, 1, v -> Routines.set(this, kind, v));
                 if (i == 0 || name.equals(focusLabel)) first = list.getChildAt(i);
             }
+        } else if (page.equals(PANEL)) {
+            title.setText(ar ? "ترتيب مركز التحكم" : "Arrange the control centre");
+            for (final int i : PanelLayout.order(this)) {
+                final String name = PanelLayout.ROWS[i][ar ? 0 : 1];
+                View r = row(R.drawable.ic_h_layout, name, PanelLayout.hidden(this, i) ? (ar ? "مخفي" : "Hidden") : (ar ? "ظاهر" : "Shown"),
+                        i == PanelLayout.COG ? (ar ? "يمين وشمال لتحريكه. ما يتخفيش علشان الإعدادات تفضل متاحة" : "Left and right move it. It cannot be hidden, so settings stay reachable")
+                                : (ar ? "OK للإظهار أو الإخفاء، يمين لتحت وشمال لفوق" : "OK shows or hides it, left and right move it"), false, false, () -> {
+                    if (i != PanelLayout.COG) { PanelLayout.toggle(this, i); render(name); }
+                });
+                r.setOnKeyListener((x, code, e) -> {
+                    if (code != android.view.KeyEvent.KEYCODE_DPAD_LEFT && code != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+                    if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) { PanelLayout.move(this, i, code == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1); render(name); }
+                    return true;
+                });
+                if (first == null || name.equals(focusLabel)) first = r;
+            }
+            row(R.drawable.ic_h_gear2, ar ? "رجّع الترتيب الأصلي" : "Restore the original", "", ar ? "كل الصفوف ظاهرة وبترتيبها الأول" : "Every row shown, in its first order", false, false, () -> { PanelLayout.restore(this); render(null); });
         } else if (page.equals(PERMIT)) {
             title.setText(ar ? "الصلاحيات" : "Permissions");
             permits();
@@ -1536,7 +1554,7 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", PANEL = "panel", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
 
     private void season(String which, int icon, String label, String about, String[] names) {
         final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
@@ -1582,7 +1600,7 @@ public class SettingsActivity extends Activity {
     public void onBackPressed() {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
-        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES)) toSection();
+        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES) || page.equals(PANEL)) toSection();
         else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
         else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
         else if (page.equals(CREDITS_LIBRARY)) { page = CREDITS; render(ar ? "مكتبة الصور والأصوات" : "Picture and sound library"); }
