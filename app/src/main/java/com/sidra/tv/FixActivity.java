@@ -201,7 +201,6 @@ public class FixActivity extends AddonPage {
         g.setOnFocusChangeListener((v, on) -> {
             g.solid = on;
             g.tintColor = on ? 0xFFFFFFFF : 0x4D1A1C24;
-            g.lift(on);
             g.animate().scaleX(on ? 1.012f : 1f).scaleY(on ? 1.012f : 1f).setDuration(160).start();
             ink(g, on);
             g.invalidate();
