@@ -68,5 +68,6 @@ final class SettingsIndex {
         new SettingsIndex(6, "panel", "ترتيب مركز التحكم", "Arrange the control centre", "مركز التحكم panel arrange", "الريموت ومركز التحكم", "Remote and control centre"),
         new SettingsIndex(2, "khatma", "ختمة البيت", "Household khatma", "ختمه جزء khatma", "القرآن والتلاوات", "Quran and recitations"),
         new SettingsIndex(2, "section", "اللحظات", "Moments", "مغرب فجر جمعه الكهف moments", null, null),
+        new SettingsIndex(2, "section", "المجلس", "The family session", "مسابقه سؤال وجواب قصص majlis quiz", null, null),
     };
 }

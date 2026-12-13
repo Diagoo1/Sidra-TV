@@ -71,8 +71,15 @@ final class Messages {
         return "ok";
     }
 
+    /** the same banner for the app's own quiet words */
+    static void notice(Context c, String title, String text) { banner(c, title, text); }
+
     /** over whatever is on the screen when Android allows it, otherwise over Sidra's own screen */
-    static void show(final Context context, final String name, final String text) {
+    static void show(Context c, String name, String text) {
+        banner(c, (L.ar(c) ? "رسالة من " : "A message from ") + name, text);
+    }
+
+    private static void banner(final Context context, final String title, final String text) {
         new Handler(Looper.getMainLooper()).post(() -> {
             final Context c = L.wrap(context.getApplicationContext());
             final float u = c.getResources().getDisplayMetrics().widthPixels / 1920f;
@@ -81,14 +88,24 @@ final class Messages {
             if (!over && a == null) return;
             final FrameLayout holder = new FrameLayout(c);
             LinearLayout box = Glass.notice(c, holder, 48 * u);
-            box.setOrientation(LinearLayout.VERTICAL);
+            box.setOrientation(LinearLayout.HORIZONTAL);
+            box.setGravity(Gravity.CENTER_VERTICAL);
             box.setLayoutDirection(L.dir(c));
-            box.setPadding(Math.round(56 * u), Math.round(28 * u), Math.round(56 * u), Math.round(32 * u));
-            TextView from = line(c, (L.ar(c) ? "رسالة من " : "A message from ") + name, 23 * u, 0xE6FFFFFF);
-            TextView say = line(c, text, 38 * u, 0xFFFFFFFF);
+            box.setPadding(Math.round(50 * u), Math.round(30 * u), Math.round(50 * u), Math.round(30 * u));
+            TextView from = line(c, title, 23 * u, 0xE6FFFFFF);
+            TextView say = line(c, text, 40 * u, 0xFFFFFFFF);
             say.setMaxWidth(Math.round(1200 * u));
-            box.addView(from);
-            box.addView(say);
+            android.widget.ImageView bell = new android.widget.ImageView(c);
+            bell.setImageResource(R.drawable.ic_bell);
+            bell.setColorFilter(0xFFFFFFFF);
+            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Math.round(34 * u), Math.round(34 * u));
+            il.setMarginEnd(Math.round(28 * u));
+            box.addView(bell, il);
+            LinearLayout col = new LinearLayout(c);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.addView(from, new LinearLayout.LayoutParams(-2, -2));
+            col.addView(say, new LinearLayout.LayoutParams(-2, -2));
+            box.addView(col, new LinearLayout.LayoutParams(-2, -2));
             final Runnable away;
             if (over) {
                 final WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
@@ -105,8 +122,9 @@ final class Messages {
                 away = () -> { if (holder.getParent() instanceof ViewGroup) ((ViewGroup) holder.getParent()).removeView(holder); };
             }
             holder.setAlpha(0f);
-            holder.animate().alpha(1f).setDuration(450).start();
-            holder.postDelayed(() -> holder.animate().alpha(0f).setDuration(420).withEndAction(away).start(), SECONDS * 1000L);
+            holder.setTranslationY(-40 * u);
+            holder.animate().alpha(1f).translationY(0).setDuration(520).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+            holder.postDelayed(() -> holder.animate().alpha(0f).translationY(-40 * u).setDuration(420).withEndAction(away).start(), SECONDS * 1000L);
         });
     }
 
@@ -116,6 +134,7 @@ final class Messages {
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * Fonts.k);
         t.setTextColor(colour);
         t.setTypeface(Fonts.medium(c));
+        t.setIncludeFontPadding(false);
         Glass.readable(t);
         return t;
     }

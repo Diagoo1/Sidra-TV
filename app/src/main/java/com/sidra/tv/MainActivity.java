@@ -395,14 +395,15 @@ public class MainActivity extends Activity {
         // a dial takes more height than digits: what is under it moves down by the difference
         final boolean dial = show("clock") && "analog".equals(Prefs.get(this, "home_clock", "digital"));
         final float across = 110 * Prefs.number(this, "home_clock_size", 100, 80, 200) / 100f;
-        final float lower = dial ? across - 94 : 0;
+        final float lower = dial ? across - 82 : 0;
         time = null;
         period = null;
         if (dial) {
             ClockFace face = new ClockFace(this, true);
             face.every = 1000;
             face.face = 0x52000000;
-            place(page, face, colX + (colW - across) / 2, 44, across, across);
+            // clear of the greeting above: a dial's rim reads as touching where digits would not
+            place(page, face, colX + (colW - across) / 2, 56, across, across);
         } else if (show("clock")) {
             LinearLayout row = new LinearLayout(this);
             row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);

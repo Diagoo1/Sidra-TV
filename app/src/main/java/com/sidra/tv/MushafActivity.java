@@ -86,6 +86,8 @@ public class MushafActivity extends Activity {
     private int right = 1;        // the right-hand page, always odd; with one page enlarged, that page
     private boolean single;       // one page, enlarged
     private boolean flat;         // the leaf turns stiff, for a weaker television
+    /** where a session's recitation ends, or 0 */
+    private int until;
     private int chosen;           // the ayah the person is on: surah * 1000 + ayah
     private boolean lit;          // whether it is shown highlighted
     private int theme, reciter, repeat = 1, sleep;
@@ -224,7 +226,16 @@ public class MushafActivity extends Activity {
         else {
             if (MushafPrint.running()) MushafPrint.watch(landed);
             final int asked = getIntent().getIntExtra("surah", 0);
-            if (asked >= 1 && asked <= 114) enter(asked * 1000 + 1, mushaf.pageOf(asked * 1000 + 1), true, asked); else openIndex(true);
+            if (asked >= 1 && asked <= 114) {
+                final int first = asked * 1000 + Math.max(1, getIntent().getIntExtra("from", 1)), last = getIntent().getIntExtra("to", 0);
+                if (last > 0) until = asked * 1000 + last;
+                enter(first, mushaf.pageOf(first), true, getIntent().getIntExtra("from", 1) > 1 ? 0 : asked);
+            } else if (getIntent().getBooleanExtra("listen", false)) {
+                enter(chosen, right, false, 0);
+                List<Integer> here = book.page(right).ayat;
+                if (!here.isEmpty()) until = here.get(here.size() - 1);
+            } else openIndex(true);
+            if (getIntent().getBooleanExtra("listen", false)) handler.postDelayed(() -> { if (!playing && index == null) toggle(); }, 1500);
         }
     }
 
@@ -886,6 +897,8 @@ public class MushafActivity extends Activity {
             return;
         }
         int s = chosen / 1000, a = chosen % 1000;
+        // a session's passage is done: the tafsir follows
+        if (until != 0 && chosen >= until) { until = 0; stopSound(); openTafsir(); return; }
         if (a < mushaf.surahAyat[s]) play(chosen + 1);
         else if (s < 114) play((s + 1) * 1000 + 1);
         else stopSound();

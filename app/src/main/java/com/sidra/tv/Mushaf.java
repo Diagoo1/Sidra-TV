@@ -123,6 +123,8 @@ final class Mushaf {
         return out;
     }
 
+    String[] arabicNames() { return arabic; }
+
     int pageOf(int key) {
         int s = key / 1000, a = key % 1000;
         if (s < 1 || s > 114 || a < 1 || a > surahAyat[s]) return 1;
