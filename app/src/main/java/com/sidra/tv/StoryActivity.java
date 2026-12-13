@@ -50,12 +50,15 @@ public class StoryActivity extends AddonPage {
                 final Mushaf mushaf = new Mushaf(getApplicationContext());
                 final String[] ayat = new String[to - from + 1];
                 for (int a = from; a <= to; a++) ayat[a - from] = mushaf.ayahText(surah * 1000 + a);
-                String[] said = null;
-                try { said = Tafsir.load(getApplicationContext(), TAFSIR, surah).ayat; } catch (IOException ignored) { }
-                final String[] explained = said;
+                Tafsir.Sura said = null;
+                try { said = Tafsir.load(getApplicationContext(), TAFSIR, surah); } catch (IOException ignored) { }
+                final String[] explained = said == null ? null : said.ayat;
+                final String version = said == null ? "" : said.version;
                 runOnUiThread(() -> {
                     if (isDestroyed()) return;
                     words.removeView(wait);
+                    // the source asks that its version be named with its words
+                    if (!version.isEmpty()) words.addView(text(t("نسخة الشرح ", "Explanation version ") + version, 20, 0x99FFFFFF, Fonts.medium(this)));
                     if (explained == null) words.addView(text(t("الشرح يحتاج إنترنت أول مرة. الآيات تحت.", "The explanation needs the internet the first time. The ayat are below."), 26, 0xFFFFFFFF, Fonts.medium(this)));
                     for (int a = from; a <= to; a++)
                         words.addView(block(mushaf, ayat[a - from], a, explained != null && a < explained.length ? explained[a] : null), wide());

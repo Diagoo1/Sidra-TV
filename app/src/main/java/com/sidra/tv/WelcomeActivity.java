@@ -341,6 +341,7 @@ public class WelcomeActivity extends Activity {
         box.setLayoutDirection(L.dir(this));
         SettingsLook.background(this, box);
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(px(90), px(60), px(90), px(60));
