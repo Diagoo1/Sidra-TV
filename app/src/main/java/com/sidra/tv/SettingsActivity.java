@@ -868,6 +868,16 @@ public class SettingsActivity extends Activity {
                 });
                 if (first == null || name.equals(focusLabel)) first = r;
             }
+            // shortcuts to add-ons, under the rows; none until chosen
+            for (final Addons.Addon a : Addons.ALL) {
+                if (!Addons.SHORTCUTS.contains(a.id)) continue;
+                final String name = (ar ? "اختصار: " : "Shortcut: ") + a.name(this);
+                View r = row(a.icon, name, Addons.shortcut(this, a) ? (ar ? "ظاهر" : "Shown") : (ar ? "مخفي" : "Hidden"), ar ? "زر صغير في مركز التحكم، اتنين بالكتير" : "A small button in the control centre, two at most", false, false, () -> {
+                    if (!Addons.shortcut(this, a, !Addons.shortcut(this, a))) android.widget.Toast.makeText(this, ar ? "اختصارين بالكتير" : "Two shortcuts at most", android.widget.Toast.LENGTH_SHORT).show();
+                    render(name);
+                });
+                if (name.equals(focusLabel)) first = r;
+            }
             row(R.drawable.ic_h_gear2, ar ? "رجّع الترتيب الأصلي" : "Restore the original", "", ar ? "كل الصفوف ظاهرة وبترتيبها الأول" : "Every row shown, in its first order", false, false, () -> { PanelLayout.restore(this); render(null); });
         } else if (page.equals(MSGS)) {
             title.setText(ar ? "رسائل البيت" : "House messages");
@@ -1021,6 +1031,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_globe, ar ? "العنوان" : "Address", PhoneService.address().replace("http://", ""), ar ? "افتح هذا العنوان في متصفح الهاتف (نفس شبكة الواي فاي)" : "Open this address in the phone's browser (same Wi-Fi)", false, false, () -> { });
                 row(R.drawable.ic_lock, ar ? "رمز الاقتران" : "Pairing code", L.digits(this, PhoneService.code), ar ? "اكتبه مرة واحدة في الهاتف" : "Type it once on the phone", false, false, () -> { });
             }
+            row(R.drawable.ic_book, ar ? "جسر سِدرة" : "Sidra bridge", "", ar ? "رمز تصوّره بالموبايل تكمّل عليه الأذكار" : "A code for the phone's camera: carry the adhkar on there", true, false, () -> startActivity(new android.content.Intent(this, BridgeActivity.class).putExtra("what", "adhkar")));
             row(R.drawable.ic_bell, ar ? "رسائل البيت" : "House messages", "", ar ? "رسائل قصيرة من موبايلات البيت المسموح لها" : "Short messages from the phones you allow", true, false, () -> go(MSGS));
             final String sl = ar ? "استقبال روابط من الموبايل" : "Links from a phone";
             row(R.drawable.ic_phone, sl, Send.on(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "من صفحة الموبايل تبعت رابط أو كلمة بحث (تتفتح في YouTube). التلفزيون بيسأل دايماً قبل الفتح" : "Send a link or words (searched on YouTube) from the phone page. The TV always asks before opening", false, false, () -> {

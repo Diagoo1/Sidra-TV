@@ -22,6 +22,8 @@ public class TestHook extends BroadcastReceiver {
             Prefs.bump(app);
             return;
         }
+        if ("session".equals(what)) { MajlisActivity.over(app); return; }
+        if ("pref".equals(what)) { Prefs.put(app, k, i.getStringExtra("v")); Prefs.bump(app); return; }
         // a message set for later, rung in a few seconds through the real receiver
         if ("message".equals(what)) {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, android.app.PendingIntent.getBroadcast(app, 7,

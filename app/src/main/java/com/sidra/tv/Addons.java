@@ -45,6 +45,14 @@ final class Addons {
                 R.drawable.ic_volume, 0xFF2C4A8A, 0xFF111D3A),
         new Addon("storage", "المساحة والتنظيف", "Storage and cleanup", "شوف إيه واخد المساحة وفضّيها", "See what takes the room, and free it",
                 R.drawable.ic_refresh, 0xFF3C5A72, 0xFF162531),
+        new Addon("majlis", "المجلس", "Family session", "قراءة وذكر وقصص ونتعلم ومسابقة مع أهل البيت", "Reading, dhikr, stories, lessons and a quiz together",
+                R.drawable.ic_h_person2, 0xFF5A4380, 0xFF241A36),
+        new Addon("khatma", "ختمة البيت", "Household khatma", "وزّع الأجزاء على أهل البيت وتابعها", "Share the juz at home and follow them",
+                R.drawable.ic_book, 0xFF2F6E70, 0xFF12302F),
+        new Addon("messages", "رسائل البيت", "House messages", "رسائل قصيرة من موبايلات البيت على التلفزيون", "Short notes from the family's phones",
+                R.drawable.ic_bell, 0xFF8A5A30, 0xFF38230F),
+        new Addon("phone", "الموبايل والتلفزيون", "Phone and TV", "ابعت رابط أو كلمة بحث، وافتح صفحة الموبايل", "Send a link or words from the phone",
+                R.drawable.ic_phone, 0xFF33558C, 0xFF14223A),
     };
 
     /** the icon that opens the page of them all */
@@ -72,6 +80,19 @@ final class Addons {
         Prefs.bump(c);   // the home draws its apps again
     }
 
+    static final java.util.List<String> SHORTCUTS = java.util.Arrays.asList("majlis", "khatma", "messages", "adhkar", "phone", "quran", "kids");
+
+    static boolean shortcut(Context c, Addon a) { return Prefs.get(c, "cc_" + a.id, "0").equals("1"); }
+
+    /** false when two are there already */
+    static boolean shortcut(Context c, Addon a, boolean on) {
+        int shown = 0;
+        for (Addon x : ALL) if (shortcut(c, x)) shown++;
+        if (on && shown >= 2) return false;
+        Prefs.put(c, "cc_" + a.id, on ? "1" : "0");
+        return true;
+    }
+
     /** the page an add-on opens */
     static Intent open(String id) {
         switch (id) {
@@ -84,6 +105,10 @@ final class Addons {
             case "quran": return page("QuranLibActivity");
             case "storage": return page("StorageActivity");
             case "live": return page("GalleryActivity").putExtra("tab", 1);
+            case "majlis": return page("MajlisActivity");
+            case "khatma": return page("SettingsActivity").putExtra("page", "khatma");
+            case "messages": return page("SettingsActivity").putExtra("page", "msgs");
+            case "phone": return page("SettingsActivity").putExtra("page", "phone");
             default: return page("AddonsActivity");
         }
     }

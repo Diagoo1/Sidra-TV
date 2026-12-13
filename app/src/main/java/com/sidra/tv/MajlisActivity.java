@@ -38,6 +38,7 @@ public class MajlisActivity extends AddonPage {
             entry(t("نتدبر معًا: تلاوة ثم تفسير", "Reflect: recitation, then tafsir"), () -> start(new Intent(this, MushafActivity.class).putExtra("listen", true)));
             entry(t("مجلس الذكر", "Dhikr together"), () -> start(new Intent(this, AdhkarActivity.class)));
             entry(t("قصص القرآن", "Stories of the Quran"), () -> { stories = true; show(); });
+            entry(t("نتعلم معًا", "Learn together"), () -> start(new Intent(this, LearnActivity.class)));
             entry(t("سؤال وجواب", "Questions and answers"), () -> startActivity(new Intent(this, QuizActivity.class)));
         } else {
             first = null;

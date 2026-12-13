@@ -473,10 +473,21 @@ final class ControlLayer extends FrameLayout {
         r6.addView(new T(R.drawable.ic_phone, ar ? "الهاتف" : "Phone", null, 0, ROUND, 113, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "phone").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }).card);
 
 
+        // the add-ons the person pinned here: beside Search and Phone, so the panel grows no taller
+        boolean pinned = false;
+        for (final Addons.Addon a : Addons.ALL) {
+            if (!Addons.shortcut(c, a)) continue;
+            gap(r6, 14);
+            T pin = new T(a.icon, a.name(c), null, 0, ROUND, 113, 113, () -> { close(); launch(Addons.open(a.id)); });
+            pin.card.setContentDescription(a.name(c));
+            r6.addView(pin.card);
+            pinned = true;
+        }
+
         final String newer = Updater.waiting(c);
         if (newer != null) {
             gap(r6, 14);
-            T up = new T(R.drawable.ic_refresh, ar ? "تحديث جديد" : "New update", L.digits(c, newer.replace("v", "")), Glass.GOLD, PILL, 240, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "updates").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); });
+            T up = new T(R.drawable.ic_refresh, ar ? "تحديث جديد" : "New update", pinned ? null : L.digits(c, newer.replace("v", "")), Glass.GOLD, pinned ? ROUND : PILL, pinned ? 113 : 240, 113, () -> { close(); c.startActivity(new Intent(c, SettingsActivity.class).putExtra("page", "updates").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); });
             up.setOn(true);
             r6.addView(up.card);
         }

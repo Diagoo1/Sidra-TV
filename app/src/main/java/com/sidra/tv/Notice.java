@@ -83,7 +83,7 @@ final class Notice {
         t.setTypeface(face);
         t.setIncludeFontPadding(false);
         t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        Glass.readable(t);
+        t.setShadowLayer(7 * u, 0, 2 * u, 0xF2000000);   // clear glass over a pale page: the letters carry their own dark
         return t;
     }
 

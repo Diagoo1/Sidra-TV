@@ -76,3 +76,7 @@ Background designed by Freepik (https://www.freepik.com), used under the free Fr
 
 - Our own wording; riddles are traditional. Each other question carries its source: an ayah of the Mushaf shipped with the app, a HadeethEnc hadith number (sahih, al-Bukhari or Muslim), or an Arabic Wikipedia article (https://ar.wikipedia.org).
 - Unreviewed questions are marked as such in assets/quiz.json and on screen.
+
+## Lesson pages (assets/learn.json)
+
+Hadith texts and grades are quoted from HadeethEnc (hadeethenc.com), each with its number; ayat are drawn from the Mushaf. The short lines above them are Sidra's own. Not yet reviewed.
