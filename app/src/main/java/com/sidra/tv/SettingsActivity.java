@@ -895,6 +895,16 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_globe, ar ? "العنوان" : "Address", PhoneService.address().replace("http://", ""), ar ? "افتح هذا العنوان في متصفح الهاتف (نفس شبكة الواي فاي)" : "Open this address in the phone's browser (same Wi-Fi)", false, false, () -> { });
                 row(R.drawable.ic_lock, ar ? "رمز الاقتران" : "Pairing code", L.digits(this, PhoneService.code), ar ? "اكتبه مرة واحدة في الهاتف" : "Type it once on the phone", false, false, () -> { });
             }
+            if (PhoneService.anyPaired(this)) {
+                final String off = ar ? "فصل كل الموبايلات" : "Unpair all phones";
+                final boolean armed = sure.equals(off);
+                row(R.drawable.ic_remove, off, armed ? (ar ? "اضغط ثانية للتأكيد" : "Press again") : "", ar ? "كل موبايل اتربط قبل كده لازم يكتب الرمز من جديد" : "Every phone paired before must type the code again", false, armed, () -> {
+                    if (!armed) { sure = off; render(off); return; }
+                    sure = "";
+                    PhoneService.forget(this);
+                    render(tl);
+                });
+            }
         } else if (page.equals(SAVER)) {
             title.setText(ar ? "شاشة التوقف" : "Screen Saver");
             first = row(R.drawable.ic_h_photos, ar ? "معاينة" : "Preview", "", ar ? "شاهد شاشة التوقف الآن بصوتها" : "See the screen saver now, with its sound", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));

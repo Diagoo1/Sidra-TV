@@ -50,9 +50,9 @@ public final class PhoneService extends Service {
 
     private ServerSocket server;
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
-    private final Set<String> tokens = Collections.synchronizedSet(new HashSet<>());   // paired phones, kept so a restart does not ask again
+    private static final Set<String> tokens = Collections.synchronizedSet(new HashSet<>());   // paired phones, kept so a restart does not ask again
     private final SecureRandom rnd = new SecureRandom();
-    private int wrong;
+    private int wrong, locks;
     private long lockedUntil;
 
     static void start(Context c) { c.startForegroundService(new Intent(c, PhoneService.class)); }
@@ -131,22 +131,7 @@ public final class PhoneService extends Service {
             }
             OutputStream out = sock.getOutputStream();
             if (path.equals("/")) { send(out, "text/html; charset=utf-8", page().getBytes(StandardCharsets.UTF_8)); return; }
-            if (path.equals("/api/pair")) {
-                if (System.currentTimeMillis() < lockedUntil) { send(out, "application/json", "{\"ok\":false,\"wait\":true}".getBytes()); return; }
-                if (!code.isEmpty() && code.equals(a.get("code"))) {
-                    wrong = 0;
-                    byte[] b = new byte[16]; rnd.nextBytes(b);
-                    StringBuilder sb = new StringBuilder();
-                    for (byte x : b) sb.append(String.format("%02x", x));
-                    tokens.add(sb.toString());
-                    getSharedPreferences("sidra_phone", MODE_PRIVATE).edit().putStringSet("tokens", new HashSet<>(tokens)).apply();
-                    send(out, "application/json", ("{\"ok\":true,\"token\":\"" + sb + "\"}").getBytes());
-                } else {
-                    if (++wrong >= 5) { wrong = 0; lockedUntil = System.currentTimeMillis() + 60_000; }
-                    send(out, "application/json", "{\"ok\":false}".getBytes());
-                }
-                return;
-            }
+            if (path.equals("/api/pair")) { send(out, "application/json", pair(a.get("code")).getBytes()); return; }
             if (!tokens.contains(a.get("t"))) { send(out, "application/json", "{\"ok\":false,\"auth\":true}".getBytes()); return; }
             String body = "{\"ok\":true}";
             switch (path) {
@@ -164,6 +149,33 @@ public final class PhoneService extends Service {
             }
             send(out, "application/json; charset=utf-8", body.getBytes(StandardCharsets.UTF_8));
         } catch (IOException | RuntimeException ignored) { }
+    }
+
+    /**
+     * one guess at a time. Five wrong ones shut the door, and each time it stays shut twice as long (1, 2, 4 … up to 60 minutes),
+     * so the four digits cannot be tried one after another.
+     */
+    private synchronized String pair(String typed) {
+        if (System.currentTimeMillis() < lockedUntil) return "{\"ok\":false,\"wait\":true}";
+        if (!code.isEmpty() && code.equals(typed)) {
+            wrong = locks = 0;
+            byte[] b = new byte[16]; rnd.nextBytes(b);
+            StringBuilder sb = new StringBuilder();
+            for (byte x : b) sb.append(String.format("%02x", x));
+            tokens.add(sb.toString());
+            getSharedPreferences("sidra_phone", MODE_PRIVATE).edit().putStringSet("tokens", new HashSet<>(tokens)).apply();
+            return "{\"ok\":true,\"token\":\"" + sb + "\"}";
+        }
+        if (++wrong >= 5) { wrong = 0; lockedUntil = System.currentTimeMillis() + Math.min(60, 1 << Math.min(6, locks++)) * 60_000L; }
+        return "{\"ok\":false}";
+    }
+
+    static boolean anyPaired(Context c) { return !c.getSharedPreferences("sidra_phone", MODE_PRIVATE).getStringSet("tokens", new HashSet<>()).isEmpty(); }
+
+    /** every phone has to type the code again */
+    static void forget(Context c) {
+        tokens.clear();
+        c.getSharedPreferences("sidra_phone", MODE_PRIVATE).edit().clear().apply();
     }
 
     private static String headerLine(InputStream in) throws IOException {

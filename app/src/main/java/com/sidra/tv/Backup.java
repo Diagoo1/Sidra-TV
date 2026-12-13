@@ -113,59 +113,121 @@ final class Backup {
         return found;
     }
 
-    /** puts everything back the way it was when the copy was made; nothing is touched unless the whole file reads well first */
+    /**
+     * puts everything back the way it was when the copy was made. All or nothing: every value is read and every picture unpacked to the
+     * side before the first change, and if saving a choice fails the earlier ones are put back.
+     */
     static void restore(Context c, File zip) throws IOException {
         JSONObject prefs = check(zip);
+        Map<String, Map<String, Object>> wanted = values(prefs);
+        File stage = new File(c.getFilesDir(), "restore.part");
+        wipe(stage);
+        try {
+            unpack(zip, stage);
+            Map<String, Map<String, ?>> before = new java.util.LinkedHashMap<>();
+            for (Map.Entry<String, Map<String, Object>> e : wanted.entrySet()) {
+                before.put(e.getKey(), new java.util.HashMap<>(c.getSharedPreferences(e.getKey(), Context.MODE_PRIVATE).getAll()));
+                if (!put(c, e.getKey(), e.getValue())) {
+                    for (Map.Entry<String, Map<String, ?>> was : before.entrySet()) put(c, was.getKey(), was.getValue());
+                    throw new IOException("cannot save");
+                }
+            }
+            File mine = Library.mine(c);
+            File[] old = mine.listFiles();
+            if (old != null) for (File f : old) f.delete();
+            move(new File(stage, "photos"), mine);
+            File[] sets = new File(stage, "sets").listFiles();
+            if (sets != null) for (File set : sets) {
+                File to = PhotoSets.dir(c, set.getName());
+                to.mkdirs();
+                move(set, to);
+            }
+        } finally {
+            wipe(stage);
+        }
+        Prefs.put(c, "bg_stamp", String.valueOf(System.currentTimeMillis()));
+        Prefs.rebuild(c);
+    }
+
+    /** every value of the copy, read and typed; one that cannot be read refuses the whole file */
+    private static Map<String, Map<String, Object>> values(JSONObject prefs) throws IOException {
+        Map<String, Map<String, Object>> out = new java.util.LinkedHashMap<>();
         try {
             for (Iterator<String> it = prefs.keys(); it.hasNext(); ) {
                 String name = it.next();
                 if (!ours(name)) continue;
-                SharedPreferences sp = c.getSharedPreferences(name, Context.MODE_PRIVATE);
-                SharedPreferences.Editor ed = sp.edit();
-                for (String k : sp.getAll().keySet()) if (!secret(name, k)) ed.remove(k);
                 JSONObject one = prefs.getJSONObject(name);
+                Map<String, Object> into = new java.util.HashMap<>();
                 for (Iterator<String> keys = one.keys(); keys.hasNext(); ) {
                     String k = keys.next();
-                    if (secret(name, k)) continue;
                     JSONArray v = one.getJSONArray(k);
                     switch (v.getString(0)) {
-                        case "b": ed.putBoolean(k, v.getBoolean(1)); break;
-                        case "i": ed.putInt(k, v.getInt(1)); break;
-                        case "l": ed.putLong(k, v.getLong(1)); break;
-                        case "f": ed.putFloat(k, (float) v.getDouble(1)); break;
+                        case "b": into.put(k, v.getBoolean(1)); break;
+                        case "i": into.put(k, v.getInt(1)); break;
+                        case "l": into.put(k, v.getLong(1)); break;
+                        case "f": into.put(k, (float) v.getDouble(1)); break;
                         case "a": {
                             Set<String> s = new HashSet<>();
                             JSONArray a = v.getJSONArray(1);
                             for (int i = 0; i < a.length(); i++) s.add(a.getString(i));
-                            ed.putStringSet(k, s);
+                            into.put(k, s);
                             break;
                         }
-                        default: ed.putString(k, v.getString(1));
+                        case "s": into.put(k, v.getString(1)); break;
+                        default: throw new IOException("unknown value");
                     }
                 }
-                ed.commit();
+                out.put(name, into);
             }
         } catch (JSONException e) { throw new IOException(e); }
-        File[] old = Library.mine(c).listFiles();
-        if (old != null) for (File f : old) f.delete();
+        return out;
+    }
+
+    /** replaces one file of choices, leaving the PIN as it is */
+    @SuppressWarnings("unchecked")
+    private static boolean put(Context c, String name, Map<String, ?> all) {
+        SharedPreferences sp = c.getSharedPreferences(name, Context.MODE_PRIVATE);
+        SharedPreferences.Editor ed = sp.edit();
+        for (String k : sp.getAll().keySet()) if (!secret(name, k)) ed.remove(k);
+        for (Map.Entry<String, ?> e : all.entrySet()) {
+            if (secret(name, e.getKey())) continue;
+            Object v = e.getValue();
+            if (v instanceof Boolean) ed.putBoolean(e.getKey(), (Boolean) v);
+            else if (v instanceof Integer) ed.putInt(e.getKey(), (Integer) v);
+            else if (v instanceof Long) ed.putLong(e.getKey(), (Long) v);
+            else if (v instanceof Float) ed.putFloat(e.getKey(), (Float) v);
+            else if (v instanceof Set) ed.putStringSet(e.getKey(), (Set<String>) v);
+            else ed.putString(e.getKey(), String.valueOf(v));
+        }
+        return ed.commit();
+    }
+
+    private static void unpack(File zip, File stage) throws IOException {
+        if (!new File(stage, "photos").mkdirs()) throw new IOException("no room");
         try (ZipInputStream in = new ZipInputStream(new FileInputStream(zip))) {
             ZipEntry e;
             int n = 0, m = 0;
             while ((e = in.getNextEntry()) != null) {
-                String name = e.getName();
-                if (name.matches("sets/\\d{1,20}/([A-Za-z0-9_\\-]{1,70}\\.jpg|name\\.txt)") && m++ < 300) {
-                    String[] part = name.split("/");
-                    File dir = PhotoSets.dir(c, part[1]);
-                    dir.mkdirs();
-                    try (OutputStream out = new FileOutputStream(new File(dir, part[2]))) { copy(in, out, 8L << 20); }
-                }
-                if (n >= 100 || !name.matches("photos/[A-Za-z0-9_\\-]{1,60}\\.jpg")) continue;   // a name cannot climb out of the folder
-                try (OutputStream out = new FileOutputStream(new File(Library.mine(c), name.substring(7)))) { copy(in, out, 8L << 20); }
-                n++;
+                String name = e.getName();   // the two patterns keep a name from climbing out of the folder
+                boolean set = name.matches("sets/\\d{1,20}/([A-Za-z0-9_\\-]{1,70}\\.jpg|name\\.txt)") && m++ < 300;
+                boolean photo = name.matches("photos/[A-Za-z0-9_\\-]{1,60}\\.jpg") && n++ < 100;
+                if (!set && !photo) continue;
+                File to = new File(stage, name);
+                to.getParentFile().mkdirs();
+                try (OutputStream out = new FileOutputStream(to)) { copy(in, out, 8L << 20); }
             }
         }
-        Prefs.put(c, "bg_stamp", String.valueOf(System.currentTimeMillis()));
-        Prefs.rebuild(c);
+    }
+
+    private static void move(File from, File to) throws IOException {
+        File[] all = from.listFiles();
+        if (all != null) for (File f : all) if (!f.renameTo(new File(to, f.getName()))) throw new IOException("cannot move");
+    }
+
+    private static void wipe(File f) {
+        File[] inside = f.listFiles();
+        if (inside != null) for (File x : inside) wipe(x);
+        f.delete();
     }
 
     private static long copy(InputStream in, OutputStream out, long most) throws IOException {

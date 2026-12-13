@@ -71,6 +71,7 @@ final class Updater {
         final Context c = ctx.getApplicationContext();
         percent = -1;
         new Thread(() -> {
+            PackageInstaller.Session open = null;
             try {
                 post(l, "checking", ar ? "جارٍ الفحص…" : "Checking…");
                 String body = new String(read(open(API)), "UTF-8");
@@ -102,6 +103,7 @@ final class Updater {
                 sp.setAppPackageName(c.getPackageName());   // the system refuses any file that is not Sidra
                 id = pi.createSession(sp);
                 PackageInstaller.Session s = pi.openSession(id);
+                open = s;
                 java.security.MessageDigest sum = java.security.MessageDigest.getInstance("SHA-256");
                 long done = 0;
                 int lastPct = -1;
@@ -135,6 +137,7 @@ final class Updater {
                 s.commit(pend.getIntentSender());
                 s.close();
             } catch (Exception e) {
+                if (open != null) try { open.abandon(); } catch (RuntimeException ignored) { }   // half a download is not kept
                 post(l, "error", ar ? "تعذّر التحديث، تأكد من الاتصال بالإنترنت" : "Update failed, check the internet");
             }
         }, "sidra-update").start();
