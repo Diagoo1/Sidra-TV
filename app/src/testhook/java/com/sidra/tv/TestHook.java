@@ -22,6 +22,13 @@ public class TestHook extends BroadcastReceiver {
             Prefs.bump(app);
             return;
         }
+        // a message set for later, rung in a few seconds through the real receiver
+        if ("message".equals(what)) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, android.app.PendingIntent.getBroadcast(app, 7,
+                    new Intent(app, MessageReceiver.class).putExtra("name", "Test").putExtra("text", "Scheduled message"),
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+            return;
+        }
         if ("routine".equals(i.getStringExtra("what"))) {
             String kind = i.getStringExtra("kind");
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, Routines.intent(app, kind == null ? "quiet" : kind, at));

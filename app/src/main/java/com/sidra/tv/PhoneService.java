@@ -155,6 +155,15 @@ public final class PhoneService extends Service {
                 case "/api/radio": radio(a.get("i")); break;
                 case "/api/stop": QuranPlayer.stop(this); break;
                 case "/api/send": body = p[0].equals("POST") ? sent(in, length) : "{\"ok\":false}"; break;
+                case "/api/message": {
+                    if (!p[0].equals("POST") || length <= 0 || length > 2048) { body = "{\"r\":\"bad\"}"; break; }
+                    byte[] said = new byte[length];
+                    new DataInputStream(in).readFully(said);
+                    int later = 0;
+                    try { later = Integer.parseInt(a.get("d")); } catch (NumberFormatException ignored) { }
+                    body = "{\"r\":\"" + Messages.send(this, a.get("t"), a.get("n"), new String(said, StandardCharsets.UTF_8), later) + "\"}";
+                    break;
+                }
                 case "/api/apps": body = apps(); break;
                 case "/api/stations": body = stations(); break;
                 default: body = "{\"ok\":false}";
@@ -187,6 +196,7 @@ public final class PhoneService extends Service {
     /** every phone has to type the code again */
     static void forget(Context c) {
         tokens.clear();
+        Messages.forget(c);
         c.getSharedPreferences("sidra_phone", MODE_PRIVATE).edit().clear().apply();
     }
 

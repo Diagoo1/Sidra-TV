@@ -868,6 +868,14 @@ public class SettingsActivity extends Activity {
                 if (first == null || name.equals(focusLabel)) first = r;
             }
             row(R.drawable.ic_h_gear2, ar ? "رجّع الترتيب الأصلي" : "Restore the original", "", ar ? "كل الصفوف ظاهرة وبترتيبها الأول" : "Every row shown, in its first order", false, false, () -> { PanelLayout.restore(this); render(null); });
+        } else if (page.equals(MSGS)) {
+            title.setText(ar ? "رسائل البيت" : "House messages");
+            final String on = ar ? "استقبال الرسائل" : "Receive messages";
+            first = row(R.drawable.ic_bell, on, "", ar ? "رسالة قصيرة من موبايل مسموح له، تظهر وتختفي لوحدها" : "A short line from an allowed phone; it shows and goes by itself", false, Messages.on(this), () -> { Prefs.put(this, "messages", Messages.on(this) ? "0" : "1"); render(on); });
+            for (final String t : Messages.senders(this)) {
+                final String who = Messages.name(this, t);
+                row(R.drawable.ic_h_person2, who, "", ar ? "اضغط علشان تسمح أو تمنع. الموبايل بيظهر هنا بعد أول رسالة" : "Press to allow or stop. A phone appears here after its first message", false, Messages.allowed(this, t), () -> { Messages.allow(this, t, !Messages.allowed(this, t)); render(who); });
+            }
         } else if (page.equals(KHATMA)) {
             title.setText(ar ? "ختمة البيت" : "Household khatma");
             first = khatma(focusLabel);
@@ -1012,6 +1020,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_globe, ar ? "العنوان" : "Address", PhoneService.address().replace("http://", ""), ar ? "افتح هذا العنوان في متصفح الهاتف (نفس شبكة الواي فاي)" : "Open this address in the phone's browser (same Wi-Fi)", false, false, () -> { });
                 row(R.drawable.ic_lock, ar ? "رمز الاقتران" : "Pairing code", L.digits(this, PhoneService.code), ar ? "اكتبه مرة واحدة في الهاتف" : "Type it once on the phone", false, false, () -> { });
             }
+            row(R.drawable.ic_bell, ar ? "رسائل البيت" : "House messages", "", ar ? "رسائل قصيرة من موبايلات البيت المسموح لها" : "Short messages from the phones you allow", true, false, () -> go(MSGS));
             final String sl = ar ? "استقبال روابط من الموبايل" : "Links from a phone";
             row(R.drawable.ic_phone, sl, Send.on(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "من صفحة الموبايل تبعت رابط أو كلمة بحث (تتفتح في YouTube). التلفزيون بيسأل دايماً قبل الفتح" : "Send a link or words (searched on YouTube) from the phone page. The TV always asks before opening", false, false, () -> {
                 Prefs.put(this, "send", Send.on(this) ? "0" : "1");
@@ -1565,7 +1574,7 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", PANEL = "panel", KHATMA = "khatma", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", PANEL = "panel", KHATMA = "khatma", MSGS = "msgs", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
 
     private void season(String which, int icon, String label, String about, String[] names) {
         final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
@@ -1654,6 +1663,7 @@ public class SettingsActivity extends Activity {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
         else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES) || page.equals(PANEL) || page.equals(KHATMA)) toSection();
+        else if (page.equals(MSGS)) { page = PHONE; render(ar ? "رسائل البيت" : "House messages"); }
         else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
         else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
         else if (page.equals(CREDITS_LIBRARY)) { page = CREDITS; render(ar ? "مكتبة الصور والأصوات" : "Picture and sound library"); }
