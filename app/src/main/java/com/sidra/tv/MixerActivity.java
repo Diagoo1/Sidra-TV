@@ -126,9 +126,71 @@ public class MixerActivity extends Activity {
     private void rows(JSONObject cat) {
         list.removeAllViews();
         List<JSONObject> sounds = Library.list(cat, "sounds");
+        String mine = Prefs.get(this, "mix_mine", "");
+        if (!mine.isEmpty()) preset(cat, ar ? "تشكيلتي" : "My mix", MixPlayer.parse(mine));
+        preset(cat, ar ? "مطر ونار" : "Rain and fire", MixPlayer.parse("{\"rain\":60,\"fire\":45}"));
+        preset(cat, ar ? "شاطئ البحر" : "Sea shore", MixPlayer.parse("{\"sea\":60,\"gulls\":30}"));
+        preset(cat, ar ? "فجر في الغابة" : "Forest dawn", MixPlayer.parse("{\"dawn\":55,\"forest\":40,\"creek\":35}"));
+        preset(cat, ar ? "ليلة عاصفة" : "Stormy night", MixPlayer.parse("{\"storm\":50,\"rain-window\":55}"));
+        list.addView(pill(ar ? "احفظ الأصوات الحالية في «تشكيلتي»" : "Keep what plays now as My mix", () -> {
+            if (mix.isEmpty()) { Toast.makeText(this, ar ? "شغّل صوتاً أولاً" : "Switch a sound on first", Toast.LENGTH_SHORT).show(); return; }
+            boolean first = Prefs.get(this, "mix_mine", "").isEmpty();
+            Prefs.put(this, "mix_mine", new JSONObject(mix).toString());
+            Toast.makeText(this, ar ? "اتحفظت" : "Kept", Toast.LENGTH_SHORT).show();
+            if (first) rows(cat);
+        }));
         for (JSONObject s : sounds) list.addView(new Row(s));
         player.play(this, mix);
         if (list.getChildCount() > 0) list.getChildAt(0).requestFocus();
+    }
+
+    /** a row that does one thing, in the same glass as the sounds */
+    private TextView pill(String label, Runnable run) {
+        TextView t = text(label, 28, 0xFFFFFFFF, Fonts.medium(this));
+        t.setGravity(Gravity.CENTER);
+        t.setFocusable(true);
+        t.setClickable(true);
+        t.setBackground(SettingsLook.pill(false, px(36)));
+        t.setOnClickListener(v -> run.run());
+        t.setOnFocusChangeListener((v, f) -> {
+            t.setBackground(SettingsLook.pill(f, px(36)));
+            t.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+            t.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(250).start();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(72));
+        lp.bottomMargin = px(11);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private boolean fetching;
+
+    /** a ready set of sounds: what is missing is downloaded first, then it replaces what was playing */
+    private void preset(JSONObject cat, String name, Map<String, Integer> levels) {
+        list.addView(pill(name, () -> {
+            if (fetching) return;
+            fetching = true;
+            hint.setText(ar ? "جارٍ تجهيز التشكيلة…" : "Getting the sounds…");
+            final Context app = getApplicationContext();
+            bg.execute(() -> {
+                boolean ok = true;
+                for (String id : levels.keySet()) {
+                    JSONObject s = Library.byId(cat, "sounds", id);
+                    if (s != null && !Library.has(app, s.optString("file"))) try { Library.get(app, s.optString("file")); } catch (IOException e) { ok = false; }
+                }
+                final boolean done = ok;
+                main.post(() -> {
+                    if (isDestroyed()) return;
+                    fetching = false;
+                    hint.setText(done ? name : (ar ? "تعذّر تحميل بعض الأصوات" : "Some sounds could not be downloaded"));
+                    mix.clear();
+                    mix.putAll(levels);
+                    MixPlayer.save(this, mix);
+                    player.play(this, mix);
+                    for (int i = 0; i < list.getChildCount(); i++) if (list.getChildAt(i) instanceof Row) ((Row) list.getChildAt(i)).paint();
+                });
+            });
+        }));
     }
 
     private final class Row extends LinearLayout {
