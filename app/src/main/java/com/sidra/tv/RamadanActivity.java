@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -36,53 +37,175 @@ public class RamadanActivity extends AddonPage {
         int days = first.lengthOfMonth();
 
         shown = signature();
-        title(t("إمساكية رمضان " + year, "Ramadan " + year + " timetable"), null);
+        column.setPadding(0, 0, 0, 0);
+        LinearLayout page = row();
+        page.setPadding(px(70), px(40), px(70), px(36));
 
-        // where and how the times are worked out, both one press from changing, and what is left
-        LinearLayout bar = row();
-        TextView where = button(t("المدينة: ", "City: ") + Place.name(this), false, () -> open("city"));
+        // the panel: the month, what is left, and the chosen day in large figures
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.setPadding(px(34), px(36), px(34), px(30));
+        panel.setBackground(sheet(0x2EFFFFFF, px(52), 0x40FFFFFF));
+        panel.addView(text(t("رمضان " + year, "Ramadan " + year), 54, 0xFFFFFFFF, Fonts.bold(this)), wide(0));
+        count = text("", 26, 0xD9FFFFFF, Fonts.medium(this));
+        panel.addView(count, wide(14));
+        View rule = new View(this);
+        rule.setBackgroundColor(0x33FFFFFF);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, Math.max(1, px(2)));
+        rl.topMargin = px(28);
+        panel.addView(rule, rl);
+        day = text("", 36, 0xFFFFFFFF, Fonts.bold(this));
+        panel.addView(day, wide(22));
+        date = text("", 23, 0xB3FFFFFF, Fonts.medium(this));
+        panel.addView(date, wide(12));
+        fajr = big(panel, t("الفجر · الإمساك", "Fajr · stop eating"), 24);
+        maghrib = big(panel, t("المغرب · الإفطار", "Maghrib · iftar"), 8);
+        fast = text("", 21, 0xB3FFFFFF, Fonts.medium(this));
+        panel.addView(fast, wide(20));
+        space(panel);
+        TextView where = button(Place.name(this), false, () -> open("city"));
         Place.Method m = Place.METHODS[Place.methodIndex(this)];
-        TextView how = button(t("طريقة الحساب: " + m.ar, "Method: " + m.en), false, () -> open("method"));
-        count = text("", 30, 0xFFFFFFFF, Fonts.bold(this));
-        count.setPadding(px(34), 0, px(34), px(4));
-        android.graphics.drawable.GradientDrawable lit = Glass.fill(0x1AFFFFFF, px(40));
-        lit.setStroke(Math.max(1, px(2)), 0x8CFFFFFF);
-        count.setBackground(lit);
-        for (TextView v : new TextView[] {where, how, count}) {
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, px(76));
-            l.setMargins(px(10), 0, px(10), 0);
-            bar.addView(v, l);
-        }
-        add(bar, -1, -2, 24);
+        TextView how = button(t(m.ar, m.en), false, () -> open("method"));
+        how.setSingleLine(true);
+        how.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        how.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (21 * u) * Fonts.k);
+        panel.addView(where, new LinearLayout.LayoutParams(-1, px(68)));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, px(68));
+        hl.topMargin = px(12);
+        panel.addView(how, hl);
+        page.addView(panel, new LinearLayout.LayoutParams(px(470), -1));
 
-        LinearLayout tables = row();
-        tables.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        int half = (days + 1) / 2;
-        for (int side = 0; side < 2; side++) {
-            LinearLayout sheet = new LinearLayout(this);
-            sheet.setOrientation(LinearLayout.VERTICAL);
-            sheet.setBackground(Glass.fill(SettingsLook.GLASS, px(34)));
-            sheet.setPadding(px(16), px(16), px(16), px(16));
-            sheet.addView(line(new String[] {t("رمضان", "Day"), t("الموافق", "Date"), t("الفجر (الإمساك)", "Fajr"), t("المغرب (الإفطار)", "Iftar")}, true, false, 0));
-            for (int i = side * half; i < Math.min(days, (side + 1) * half); i++) {
-                LocalDate d = from.plusDays(i);
-                double[] times = Place.times(this, d);
-                java.util.Locale in = ar ? new java.util.Locale("ar") : java.util.Locale.US;
-                sheet.addView(line(new String[] {
-                        String.valueOf(i + 1),
-                        d.format(java.time.format.DateTimeFormatter.ofPattern(ar ? "EEEE d MMMM" : "EEE d MMM", in)),
-                        Dates.hm(this, times[PrayerTimes.FAJR]),
-                        Dates.hm(this, times[PrayerTimes.MAGHRIB])}, false, d.equals(today), i));
-            }
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(850), -2);
-            l.setMargins(px(14), 0, px(14), 0);
-            tables.addView(sheet, l);
+        // the month as a calendar: a week to a line, the whole of it on the screen
+        LinearLayout month_ = new LinearLayout(this);
+        month_.setOrientation(LinearLayout.VERTICAL);
+        month_.setClipChildren(false);
+        month_.setClipToPadding(false);
+        java.time.DayOfWeek start = ar ? java.time.DayOfWeek.SATURDAY : java.time.DayOfWeek.SUNDAY;
+        java.util.Locale in = ar ? new java.util.Locale("ar") : java.util.Locale.US;
+        LinearLayout names = row();
+        for (int i = 0; i < 7; i++) {
+            java.time.DayOfWeek w = start.plus(i);
+            TextView v = text(w.getDisplayName(java.time.format.TextStyle.FULL, in), 20, w == java.time.DayOfWeek.FRIDAY ? 0xFFFFFFFF : 0x99FFFFFF, Fonts.bold(this));
+            names.addView(v, new LinearLayout.LayoutParams(0, -2, 1f));
         }
-        add(tables, -1, -2, 26);
-        add(text(t("حسب توقيت " + Place.name(this) + ". أول الشهر بتقويم أم القرى وقد يختلف بيوم حسب رؤية الهلال، وراجع المواعيد مع مسجدك",
-                "For " + Place.name(this) + ". The first day follows Umm al-Qura and may differ with the moon sighting; check the times with your mosque"),
-                19, 0x99FFFFFF, Fonts.medium(this)), -2, -2, 14);
-        where.requestFocus();
+        month_.addView(names, new LinearLayout.LayoutParams(-1, px(40)));
+        int lead = (from.getDayOfWeek().getValue() - start.getValue() + 7) % 7;
+        int weeks = (lead + days + 6) / 7;
+        tight = weeks > 5;   // a month that spills into a sixth week has shorter cards
+        LinearLayout week = null;
+        View first_ = null;
+        for (int i = 0; i < weeks * 7; i++) {
+            if (i % 7 == 0) {
+                week = row();
+                month_.addView(week, new LinearLayout.LayoutParams(-1, 0, 1f));
+            }
+            int n = i - lead;
+            View tile = n < 0 || n >= days ? new View(this) : tile(from.plusDays(n), n, from.plusDays(n).equals(today), in);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -1, 1f);
+            l.setMargins(px(6), px(6), px(6), px(6));
+            week.addView(tile, l);
+            if (n >= 0 && n < days && (first_ == null || from.plusDays(n).equals(today))) first_ = tile;
+        }
+        LinearLayout side = new LinearLayout(this);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setClipChildren(false);
+        side.setClipToPadding(false);
+        side.addView(month_, new LinearLayout.LayoutParams(-1, 0, 1f));
+        side.addView(text(t("أول الشهر بتقويم أم القرى وقد يختلف بيوم حسب رؤية الهلال. راجع المواعيد مع مسجدك",
+                "The first day follows Umm al-Qura and may differ with the moon sighting. Check the times with your mosque"),
+                18, 0x8CFFFFFF, Fonts.medium(this)), wide(12));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -1, 1f);
+        sl.setMarginStart(px(36));
+        page.addView(side, sl);
+        column.addView(page, new LinearLayout.LayoutParams(-1, -1));
+        first_.requestFocus();
+    }
+
+    private TextView day, date, fajr, maghrib, fast;
+    private boolean tight;
+
+    private LinearLayout.LayoutParams wide(int top) {
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
+        l.topMargin = px(top);
+        return l;
+    }
+
+    private void space(LinearLayout into) { into.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f)); }
+
+    private android.graphics.drawable.GradientDrawable sheet(int fill, int radius, int edge) {
+        android.graphics.drawable.GradientDrawable g = Glass.fill(fill, radius);
+        g.setStroke(Math.max(1, px(2)), edge);
+        return g;
+    }
+
+    private TextView big(LinearLayout into, String label, int top) {
+        into.addView(text(label, 20, 0x99FFFFFF, Fonts.medium(this)), wide(top));
+        TextView v = text("", 56, 0xFFFFFFFF, Fonts.bold(this));
+        into.addView(v, wide(8));
+        return v;
+    }
+
+    /** the time alone: in a tile the column already says whether it is morning or evening */
+    private String bare(double hours) { return Dates.hm(this, hours).replaceAll("\\s*(ص|م|AM|PM)\\s*$", ""); }
+
+    /** one day: its number in the month, the date, and the two times that matter */
+    private View tile(final LocalDate d, final int n, final boolean today, java.util.Locale in) {
+        final double[] times = Place.times(this, d);
+        final boolean last = n >= 20;
+        final LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        final TextView number = text(String.valueOf(n + 1), 30, 0xFFFFFFFF, Fonts.bold(this));
+        final TextView when = text(d.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", in)), 15, 0x99FFFFFF, Fonts.medium(this));
+        LinearLayout top = row();
+        top.addView(number);
+        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
+        wl.setMarginStart(px(10));
+        top.addView(when, wl);
+        tile.addView(top, wide(0));
+        final TextView[] small = new TextView[2];
+        final TextView a = timeLine(tile, t("فجر", "Fajr"), bare(times[PrayerTimes.FAJR]), small, 0, tight ? 2 : 10);
+        final TextView b = timeLine(tile, t("مغرب", "Iftar"), bare(times[PrayerTimes.MAGHRIB]), small, 1, tight ? 0 : 4);
+        final Runnable rest = () -> tile.setBackground(sheet(today ? 0x66FFFFFF : last ? 0x33FFFFFF : 0x1AFFFFFF, px(28),
+                today ? 0xFFFFFFFF : last ? 0x66FFFFFF : 0x1FFFFFFF));
+        rest.run();
+        tile.setOnFocusChangeListener((v, f) -> {
+            if (f) { tile.setBackground(sheet(0xFAFFFFFF, px(28), 0xFFFFFFFF)); choose(d, n, times); }
+            else rest.run();
+            number.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+            when.setTextColor(f ? SettingsLook.INK_SUB : 0x99FFFFFF);
+            a.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+            b.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+            for (TextView v2 : small) v2.setTextColor(f ? SettingsLook.INK_SUB : 0x8CFFFFFF);
+            tile.animate().scaleX(f ? 1.1f : 1f).scaleY(f ? 1.1f : 1f).setDuration(200).start();
+        });
+        return tile;
+    }
+
+    /** a small word and its time, centred under the day's number */
+    private TextView timeLine(LinearLayout tile, String label, String time, TextView[] small, int at, int top) {
+        LinearLayout line = row();
+        small[at] = text(label, 15, 0x8CFFFFFF, Fonts.medium(this));
+        TextView v = text(time, 22, 0xFFFFFFFF, Fonts.bold(this));
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+        l.setMarginStart(px(8));
+        line.addView(small[at]);
+        line.addView(v, l);
+        tile.addView(line, wide(top));
+        return v;
+    }
+
+    private void choose(LocalDate d, int n, double[] times) {
+        java.util.Locale in = ar ? new java.util.Locale("ar") : java.util.Locale.US;
+        day.setText(L.digits(this, t((n + 1) + " رمضان", (n + 1) + " Ramadan")));
+        date.setText(L.digits(this, d.format(java.time.format.DateTimeFormatter.ofPattern(ar ? "EEEE d MMMM" : "EEEE, d MMMM", in))));
+        fajr.setText(Dates.hm(this, times[PrayerTimes.FAJR]));
+        maghrib.setText(Dates.hm(this, times[PrayerTimes.MAGHRIB]));
+        int mins = (int) Math.round((times[PrayerTimes.MAGHRIB] - times[PrayerTimes.FAJR]) * 60);
+        fast.setText(L.digits(this, t("مدة الصيام " + mins / 60 + " ساعة و" + mins % 60 + " دقيقة", "A fast of " + mins / 60 + "h " + mins % 60 + "m")));
     }
 
     private void open(String page) { startActivity(new android.content.Intent(this, SettingsActivity.class).putExtra("page", page)); }
@@ -92,25 +215,6 @@ public class RamadanActivity extends AddonPage {
     @Override protected void onRestart() {
         super.onRestart();
         if (!signature().equals(shown)) recreate();
-    }
-
-    /** a row of the table: a heading band, then rows banded in turn, the last ten nights a little brighter, today in white */
-    private LinearLayout line(String[] cells, boolean heading, boolean today, int index) {
-        LinearLayout r = row();
-        int band = heading ? 0x33FFFFFF : today ? 0xFFFFFFFF : index >= 20 ? (index % 2 == 0 ? 0x2BFFFFFF : 0x1FFFFFFF) : index % 2 == 0 ? 0x14FFFFFF : 0;
-        r.setBackground(Glass.fill(band, px(16)));
-        float[] widths = {0.75f, 1.7f, 1.35f, 1.35f};
-        for (int i = 0; i < cells.length; i++) {
-            boolean time = i > 1;
-            TextView v = text(cells[i], heading ? 20 : time ? 25 : 22, today ? SettingsLook.INK : heading ? 0xE6FFFFFF : time ? 0xFFFFFFFF : 0xD9FFFFFF,
-                    heading || today || time || i == 0 ? Fonts.bold(this) : Fonts.medium(this));
-            v.setSingleLine(true);
-            r.addView(v, new LinearLayout.LayoutParams(0, -1, widths[i]));
-        }
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, px(heading ? 48 : 41));
-        if (heading) l.bottomMargin = px(6);
-        r.setLayoutParams(l);
-        return r;
     }
 
     /** to the iftar while the fast is on, to the Fajr at night, and before the month to its first day */
