@@ -80,6 +80,7 @@ public class MushafActivity extends Activity {
     private android.widget.ImageView reciteToggle;
     private TextView reciteTitle, reciteAyah, reciteWho;
     private int markPage;         // the page the ribbon lies in, 0 for none
+    static int ribbonStretch = 1;   // raised only by the test build, to photograph the movement
     private float u;
     private boolean ar;
 
@@ -484,10 +485,29 @@ public class MushafActivity extends Activity {
         });
     }
 
+    private int markKey() {
+        try { return Integer.parseInt(Prefs.get(this, "mushaf_mark", "0")); } catch (NumberFormatException e) { return 0; }
+    }
+
+    /** pressed on the ayah that holds the bookmark, or with its ribbon in front of the reader and no ayah chosen: it comes out */
+    private boolean removes() {
+        int key = markKey();
+        return key != 0 && (lit ? chosen == key : book.shows(markPage));
+    }
+
     private void bookmark() {
+        if (removes()) {
+            Prefs.put(this, "mushaf_mark", "0");
+            book.moveRibbon(markPage, 0);
+            markPage = 0;
+            say(ar ? "اتشالت العلامة" : "Bookmark removed");
+            return;
+        }
         int key = lit ? chosen : open().get(0);
         Prefs.put(this, "mushaf_mark", String.valueOf(key));
+        int was = markPage;
         markPage = mushaf.pageOf(key);
+        if (was != markPage) book.moveRibbon(was, markPage);
         book.invalidate();
         say(d((ar ? "العلامة على: " : "Bookmarked: ") + mushaf.names[key / 1000] + " " + key % 1000));
     }
@@ -1050,7 +1070,7 @@ public class MushafActivity extends Activity {
             for (int i = 0; i < REPEATS.length; i++) if (REPEATS[i] == repeat) at = i;
             list(ar ? "التكرار للحفظ" : "Repeat", all, at, i -> { repeat = REPEATS[i]; times = 0; closeMenu(); });
         });
-        rows.add(ar ? "ضع علامة هنا" : "Put the bookmark here");
+        rows.add(removes() ? (ar ? "شيل العلامة" : "Remove the bookmark") : ar ? "ضع علامة هنا" : "Put the bookmark here");
         does.add(() -> { closeMenu(); bookmark(); });
         final int mark = number("mushaf_mark", 0, 1001, 114006);
         if (mark != 0) {
@@ -1473,7 +1493,7 @@ public class MushafActivity extends Activity {
             Mushaf.Page p = page(n);
             c.drawBitmap(p.picture, x, y, paint);
             float k = (Mushaf.H * LARGE + 10) / 1040;
-            if (n == markPage) ribbon(c, n % 2 == 1, x / u + (n % 2 == 1 ? 0 : Mushaf.W * LARGE), y / u - 13 * k, k);
+            if (n == markPage || n == gonePage) ribbon(c, n % 2 == 1, x / u + (n % 2 == 1 ? 0 : Mushaf.W * LARGE), y / u - 13 * k, k, n);
             if (!lit) return;
             readyMark();
             float s = scale();
@@ -1484,6 +1504,46 @@ public class MushafActivity extends Activity {
             }
         }
 
+        private ValueAnimator threading;
+        private int gonePage, newPage;
+        private float moved = 1f;
+        private static final int LINKS = 32;
+        private final float[] silkMesh = new float[(LINKS + 1) * 4];
+
+        boolean shows(int page) { return page > 0 && (page == to || !single && page == to + 1); }
+
+        /** the ribbon is drawn back up out of one page and let down into another; either may be none (0) */
+        void moveRibbon(int out, int in) {
+            if (threading != null) threading.cancel();
+            gonePage = out;
+            newPage = in;
+            float speed = android.provider.Settings.Global.getFloat(getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+            if (speed <= 0) {   // animations switched off on this television: it is simply there, or gone
+                gonePage = newPage = 0;
+                moved = 1f;
+                invalidate();
+                return;
+            }
+            moved = 0f;
+            threading = ValueAnimator.ofFloat(0f, 1f);
+            // like the leaf, it takes its own time even where animations are sped up
+            threading.setDuration(Math.round((in == 0 ? 700 : 1100) * ribbonStretch / Math.max(0.25f, speed)));
+            threading.setInterpolator(new android.view.animation.LinearInterpolator());
+            threading.addUpdateListener(a -> { moved = (float) a.getAnimatedValue(); invalidate(); });
+            threading.addListener(new AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(Animator a) {
+                    threading = null;
+                    gonePage = newPage = 0;
+                    moved = 1f;
+                    invalidate();
+                }
+            });
+            threading.start();
+            invalidate();
+        }
+
+        private static float eased(float x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
         private Bitmap silk;
         private final RectF laid = new RectF();
 
@@ -1492,7 +1552,7 @@ public class MushafActivity extends Activity {
          * comes out onto the page and hangs a little past its foot. spine is the binding's middle; on the left-hand page
          * the picture is mirrored.
          */
-        private void ribbon(Canvas c, boolean onRight, float spine, float top, float k) {
+        private void ribbon(Canvas c, boolean onRight, float spine, float top, float k, int n) {
             if (silk == null) {
                 try (java.io.InputStream in = getAssets().open("ribbon.png")) {
                     silk = android.graphics.BitmapFactory.decodeStream(in);
@@ -1502,7 +1562,22 @@ public class MushafActivity extends Activity {
             c.save();
             if (!onRight) c.scale(-1, 1, spine * u, 0);
             laid.set((spine - 24 * k) * u, top * u, (spine - 24 * k + silk.getWidth() * k) * u, (top + silk.getHeight() * k) * u);
-            c.drawBitmap(silk, null, laid, paint);
+            boolean leaving = n == gonePage, arrivingNow = n == newPage;
+            if (!leaving && !arrivingNow) c.drawBitmap(silk, null, laid, paint);
+            else {
+                // how much of it has come out from under the headband, and how far the loose end still swings
+                float out = leaving ? 1 - eased(moved) : eased(moved / 0.8f);
+                float swing = leaving ? 9 * (float) Math.sin(Math.PI * moved) : 15 * (float) Math.sin(3 * Math.PI * moved) * (1 - moved);
+                for (int j = 0; j <= LINKS; j++) {
+                    float depth = Math.max(0, (float) j / LINKS - (1 - out));   // the tail leads: the end of the ribbon goes first
+                    float dx = swing * k * u * depth * (float) Math.sin(Math.PI * (depth * 1.6f + 0.2f));
+                    float y = laid.top + depth * laid.height();
+                    silkMesh[j * 4] = laid.left + dx;
+                    silkMesh[j * 4 + 2] = laid.right + dx;
+                    silkMesh[j * 4 + 1] = silkMesh[j * 4 + 3] = y;
+                }
+                c.drawBitmapMesh(silk, 1, LINKS, silkMesh, 0, null, 0, paint);
+            }
             c.restore();
         }
 
@@ -1518,7 +1593,7 @@ public class MushafActivity extends Activity {
             Mushaf.Page p = page(n);
             c.drawBitmapMesh(p.picture, COLS, 1, rest[side], 0, null, 0, paint);
             smooth(c, side);
-            if (n == markPage) ribbon(c, onRight, 960, PT + 7, 1f);
+            if (n == markPage || n == gonePage) ribbon(c, onRight, 960, PT + 7, 1f, n);
             if (!lit) return;
             readyMark();
             mark.setPathEffect(round);

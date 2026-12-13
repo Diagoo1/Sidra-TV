@@ -24,6 +24,7 @@ public class TestHook extends BroadcastReceiver {
         }
         if ("get".equals(what)) { android.util.Log.i("SidraBrain", "get " + k + "=" + Prefs.get(app, k, "(unset)")); return; }
         if ("calm".equals(what)) { Scenes.setHush(app, 0); return; }
+        if ("slow".equals(what)) { MushafActivity.ribbonStretch = i.getIntExtra("n", 1); return; }
         if ("journal".equals(what)) { android.util.Log.i("SidraBrain", Brain.journal(app)); return; }
         if ("session".equals(what)) { MajlisActivity.over(app); return; }
         if ("pref".equals(what)) { Prefs.put(app, k, i.getStringExtra("v")); Prefs.bump(app); return; }
