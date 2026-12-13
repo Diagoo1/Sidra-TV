@@ -29,7 +29,7 @@ public class Routines extends BroadcastReceiver {
         schedule(c);
     }
 
-    private static PendingIntent intent(Context c, String kind, long at) {
+    static PendingIntent intent(Context c, String kind, long at) {
         Intent i = new Intent(c, Routines.class).setAction("com.sidra.tv.ROUTINE").putExtra("kind", kind).putExtra("at", at);
         return PendingIntent.getBroadcast(c, 41, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
