@@ -24,6 +24,15 @@ public class TestHook extends BroadcastReceiver {
         }
         if ("session".equals(what)) { MajlisActivity.over(app); return; }
         if ("pref".equals(what)) { Prefs.put(app, k, i.getStringExtra("v")); Prefs.bump(app); return; }
+        // --es what open --es kind MushafActivity [--es page p] [--ei tab n] [--ei surah n]: any screen, for pictures of it
+        if ("open".equals(what)) {
+            Intent go = new Intent().setClassName(app, "com.sidra.tv." + k).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            if (i.getStringExtra("page") != null) go.putExtra("page", i.getStringExtra("page"));
+            for (String n : new String[] {"tab", "surah"}) if (i.hasExtra(n)) go.putExtra(n, i.getIntExtra(n, 0));
+            if (i.hasExtra("hold")) go.putExtra("arrange", true);
+            app.startActivity(go);
+            return;
+        }
         // a message set for later, rung in a few seconds through the real receiver
         if ("message".equals(what)) {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, android.app.PendingIntent.getBroadcast(app, 7,
