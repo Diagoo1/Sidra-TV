@@ -21,16 +21,30 @@ final class Place {
     static final class Method {
         final String ar, en, note;
         final double fajr, isha, ishaMin;   // isha = 0: a fixed number of minutes after Maghrib
+        int maghribMin;   // some authorities call Maghrib a few minutes after sunset
+        Method maghrib(int minutes) { maghribMin = minutes; return this; }
         Method(String ar, String en, double fajr, double isha, double ishaMin, String note) { this.ar = ar; this.en = en; this.fajr = fajr; this.isha = isha; this.ishaMin = ishaMin; this.note = note; }
     }
 
-    static final int UMM = 0, MWL = 1, EGYPT = 2, KARACHI = 3, ISNA = 4;
+    static final int UMM = 0, MWL = 1, EGYPT = 2, KARACHI = 3, ISNA = 4,
+            DUBAI = 5, KUWAIT = 6, QATAR = 7, JORDAN = 8, TUNISIA = 9, ALGERIA = 10, MOROCCO = 11, TURKEY = 12, MALAYSIA = 13, INDONESIA = 14;
+    // the chosen method is stored by its place in this list: new ones go at the end
     static final Method[] METHODS = {
         new Method("أم القرى", "Umm al-Qura", 18.5, 0, 90, "Fajr 18.5°, Isha 90 min after Maghrib"),
         new Method("رابطة العالم الإسلامي", "Muslim World League", 18, 17, 0, "Fajr 18°, Isha 17°"),
         new Method("الهيئة المصرية العامة للمساحة", "Egyptian General Authority", 19.5, 17.5, 0, "Fajr 19.5°, Isha 17.5°"),
         new Method("جامعة العلوم الإسلامية بكراتشي", "University of Islamic Sciences, Karachi", 18, 18, 0, "Fajr 18°, Isha 18°"),
         new Method("أمريكا الشمالية (ISNA)", "North America (ISNA)", 15, 15, 0, "Fajr 15°, Isha 15°"),
+        new Method("دبي", "Dubai", 18.2, 18.2, 0, "Fajr 18.2°, Isha 18.2°").maghrib(3),
+        new Method("الكويت", "Kuwait", 18, 17.5, 0, "Fajr 18°, Isha 17.5°"),
+        new Method("قطر", "Qatar", 18, 0, 90, "Fajr 18°, Isha 90 min after Maghrib"),
+        new Method("وزارة الأوقاف الأردنية", "Jordan, Ministry of Awqaf", 18, 18, 0, "Fajr 18°, Isha 18°").maghrib(5),
+        new Method("تونس", "Tunisia", 18, 18, 0, "Fajr 18°, Isha 18°"),
+        new Method("الجزائر", "Algeria", 18, 17, 0, "Fajr 18°, Isha 17°"),
+        new Method("المغرب", "Morocco", 19, 17, 0, "Fajr 19°, Isha 17°").maghrib(5),
+        new Method("رئاسة الشؤون الدينية التركية", "Turkey, Diyanet", 18, 17, 0, "Fajr 18°, Isha 17°").maghrib(7),
+        new Method("ماليزيا", "Malaysia, JAKIM", 20, 18, 0, "Fajr 20°, Isha 18°"),
+        new Method("وزارة الشؤون الدينية الإندونيسية", "Indonesia, Kemenag", 20, 18, 0, "Fajr 20°, Isha 18°"),
     };
 
     static final City[] CITIES = {
@@ -42,13 +56,13 @@ final class Place {
         new City("cairo", "القاهرة", "Cairo", 30.0444, 31.2357, "Africa/Cairo", EGYPT),
         new City("alex", "الإسكندرية", "Alexandria", 31.2001, 29.9187, "Africa/Cairo", EGYPT),
         new City("aswan", "أسوان", "Aswan", 24.0889, 32.8998, "Africa/Cairo", EGYPT),
-        new City("dubai", "دبي", "Dubai", 25.2048, 55.2708, "Asia/Dubai", UMM),
-        new City("abudhabi", "أبوظبي", "Abu Dhabi", 24.4539, 54.3773, "Asia/Dubai", UMM),
-        new City("doha", "الدوحة", "Doha", 25.2854, 51.5310, "Asia/Qatar", UMM),
-        new City("kuwait", "الكويت", "Kuwait City", 29.3759, 47.9774, "Asia/Kuwait", UMM),
+        new City("dubai", "دبي", "Dubai", 25.2048, 55.2708, "Asia/Dubai", DUBAI),
+        new City("abudhabi", "أبوظبي", "Abu Dhabi", 24.4539, 54.3773, "Asia/Dubai", DUBAI),
+        new City("doha", "الدوحة", "Doha", 25.2854, 51.5310, "Asia/Qatar", QATAR),
+        new City("kuwait", "الكويت", "Kuwait City", 29.3759, 47.9774, "Asia/Kuwait", KUWAIT),
         new City("manama", "المنامة", "Manama", 26.2285, 50.5860, "Asia/Bahrain", UMM),
         new City("muscat", "مسقط", "Muscat", 23.5880, 58.3829, "Asia/Muscat", UMM),
-        new City("amman", "عمّان", "Amman", 31.9454, 35.9284, "Asia/Amman", MWL),
+        new City("amman", "عمّان", "Amman", 31.9454, 35.9284, "Asia/Amman", JORDAN),
         new City("jerusalem", "القدس", "Jerusalem", 31.7683, 35.2137, "Asia/Jerusalem", MWL),
         new City("beirut", "بيروت", "Beirut", 33.8938, 35.5018, "Asia/Beirut", MWL),
         new City("damascus", "دمشق", "Damascus", 33.5138, 36.2765, "Asia/Damascus", MWL),
@@ -56,23 +70,25 @@ final class Place {
         new City("sanaa", "صنعاء", "Sanaa", 15.3694, 44.1910, "Asia/Aden", UMM),
         new City("khartoum", "الخرطوم", "Khartoum", 15.5007, 32.5599, "Africa/Khartoum", EGYPT),
         new City("tripoli", "طرابلس", "Tripoli", 32.8872, 13.1913, "Africa/Tripoli", MWL),
-        new City("tunis", "تونس", "Tunis", 36.8065, 10.1815, "Africa/Tunis", MWL),
-        new City("algiers", "الجزائر", "Algiers", 36.7538, 3.0588, "Africa/Algiers", MWL),
-        new City("rabat", "الرباط", "Rabat", 34.0209, -6.8416, "Africa/Casablanca", MWL),
-        new City("casablanca", "الدار البيضاء", "Casablanca", 33.5731, -7.5898, "Africa/Casablanca", MWL),
-        new City("istanbul", "إسطنبول", "Istanbul", 41.0082, 28.9784, "Europe/Istanbul", MWL),
+        new City("tunis", "تونس", "Tunis", 36.8065, 10.1815, "Africa/Tunis", TUNISIA),
+        new City("algiers", "الجزائر", "Algiers", 36.7538, 3.0588, "Africa/Algiers", ALGERIA),
+        new City("rabat", "الرباط", "Rabat", 34.0209, -6.8416, "Africa/Casablanca", MOROCCO),
+        new City("casablanca", "الدار البيضاء", "Casablanca", 33.5731, -7.5898, "Africa/Casablanca", MOROCCO),
+        new City("istanbul", "إسطنبول", "Istanbul", 41.0082, 28.9784, "Europe/Istanbul", TURKEY),
         new City("london", "لندن", "London", 51.5072, -0.1276, "Europe/London", MWL),
         new City("paris", "باريس", "Paris", 48.8566, 2.3522, "Europe/Paris", MWL),
         new City("newyork", "نيويورك", "New York", 40.7128, -74.0060, "America/New_York", ISNA),
         new City("toronto", "تورنتو", "Toronto", 43.6532, -79.3832, "America/Toronto", ISNA),
         new City("karachi", "كراتشي", "Karachi", 24.8607, 67.0011, "Asia/Karachi", KARACHI),
-        new City("kl", "كوالالمبور", "Kuala Lumpur", 3.1390, 101.6869, "Asia/Kuala_Lumpur", MWL),
-        new City("jakarta", "جاكرتا", "Jakarta", -6.2088, 106.8456, "Asia/Jakarta", MWL),
+        new City("kl", "كوالالمبور", "Kuala Lumpur", 3.1390, 101.6869, "Asia/Kuala_Lumpur", MALAYSIA),
+        new City("jakarta", "جاكرتا", "Jakarta", -6.2088, 106.8456, "Asia/Jakarta", INDONESIA),
     };
 
     static int cityIndex(Context c) {
-        String id = Prefs.get(c, "city", "makkah");
-        for (int i = 0; i < CITIES.length; i++) if (CITIES[i].id.equals(id)) return i;
+        String id = Prefs.get(c, "city", "");
+        // nothing chosen yet: the country the TV's own clock is set to, not Makkah for everyone
+        String zone = TimeZone.getDefault().getID();
+        for (int i = 0; i < CITIES.length; i++) if (id.isEmpty() ? CITIES[i].zone.equals(zone) : CITIES[i].id.equals(id)) return i;
         return 0;
     }
 
@@ -112,7 +128,11 @@ final class Place {
         City k = city(c);
         Method m = METHODS[methodIndex(c)];
         double tz = ZoneId.of(k.zone).getRules().getOffset(day.atTime(12, 0).atZone(ZoneId.of(k.zone)).toInstant()).getTotalSeconds() / 3600.0;
-        double[] t = PrayerTimes.compute(day, k.lat, k.lng, tz, m.fajr, m.isha, m.ishaMin, hanafi(c) ? 2 : 1);
+        double ishaMin = m.ishaMin;
+        // Umm al-Qura puts Isha two hours after Maghrib through Ramadan
+        if (methodIndex(c) == UMM && java.time.chrono.HijrahDate.from(day.plusDays(Dates.hijriShift(c))).get(java.time.temporal.ChronoField.MONTH_OF_YEAR) == 9) ishaMin = 120;
+        double[] t = PrayerTimes.compute(day, k.lat, k.lng, tz, m.fajr, m.isha, ishaMin, hanafi(c) ? 2 : 1);
+        t[PrayerTimes.MAGHRIB] += m.maghribMin / 60.0;
         for (int i = 0; i < t.length; i++) t[i] += shift(c, i) / 60.0;
         return t;
     }
