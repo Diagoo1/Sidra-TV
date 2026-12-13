@@ -51,7 +51,7 @@ final class Glass {
     static android.widget.LinearLayout notice(android.content.Context c, android.widget.FrameLayout holder, final float radius) {
         final float u = c.getResources().getDisplayMetrics().widthPixels / 1920f;
         android.widget.LinearLayout card = new android.widget.LinearLayout(c);
-        card.setBackground(new NoticeGlass(radius, u, GlassCard.blurOn(c)));
+        card.setBackground(new NoticeGlass(radius, u, noticeClarity(c), noticeLight(c)));
         // room in the window for the shadow to fall
         holder.setPadding(Math.round(44 * u), Math.round(20 * u), Math.round(44 * u), Math.round(60 * u));
         holder.setClipToPadding(false);
@@ -90,14 +90,23 @@ final class Glass {
         }
     }
 
+    /** every notice's own look, apart from the home's glass: 0 clear (as it comes), 1 in between, 2 dense */
+    static int noticeClarity(android.content.Context c) {
+        String v = Prefs.get(c, "notice_glass", "0");
+        return v.equals("1") ? 1 : v.equals("2") ? 2 : 0;
+    }
+
+    static boolean noticeLight(android.content.Context c) { return !Prefs.get(c, "notice_light", "1").equals("0"); }
+
     private static final class NoticeGlass extends android.graphics.drawable.Drawable {
         private final float radius, u;
         private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.Path pane = new android.graphics.Path(), lower = new android.graphics.Path();
 
-        private final boolean frost;
+        private final int clarity;
+        private final boolean light;
 
-        NoticeGlass(float radius, float u, boolean frost) { this.radius = radius; this.u = u; this.frost = frost; }
+        NoticeGlass(float radius, float u, int clarity, boolean light) { this.radius = radius; this.u = u; this.clarity = clarity; this.light = light; }
 
         @Override public void draw(android.graphics.Canvas k) {
             android.graphics.RectF r = new android.graphics.RectF(getBounds());
@@ -112,14 +121,16 @@ final class Glass {
             k.drawPath(pane, paint);
             paint.clearShadowLayer();
             k.restore();
-            paint.setColor(frost ? 0xE08C97AD : 0x38283750);
+            // nothing behind an overlay can be blurred, so how much shows through is the tint alone
+            paint.setColor(clarity == 2 ? 0xD0283750 : clarity == 1 ? 0x80283750 : 0x38283750);
             k.drawPath(pane, paint);
             // the sheen, falling at 160 degrees
             float dx = 0.342f, dy = 0.94f, half = (r.width() * dx + r.height() * dy) / 2f;
+            if (!light) return;
             paint.setColor(0xFFFFFFFF);
             paint.setShader(new android.graphics.LinearGradient(r.centerX() - dx * half, r.centerY() - dy * half,
                     r.centerX() + dx * half, r.centerY() + dy * half,
-                    frost ? new int[] {0x4DFFFFFF, 0x0FFFFFFF, 0x1FFFFFFF} : new int[] {0x61FFFFFF, 0x1FFFFFFF, 0x2EFFFFFF}, new float[] {0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+                    new int[] {0x61FFFFFF, 0x1FFFFFFF, 0x2EFFFFFF}, new float[] {0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP));
             k.drawPath(pane, paint);
             paint.setShader(null);
             lower.reset();

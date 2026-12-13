@@ -61,44 +61,11 @@ public class DhikrBanner extends Service {
         // it stays at least as long as it speaks
         final long stay = Math.max(DhikrAlarm.seconds(this) * 1000L, sound == 0 ? 0 : Media.length(this, sound) + 900);
 
-        final FrameLayout holder = new FrameLayout(c);
-        LinearLayout box = Glass.notice(c, holder, 48 * u);
-        box.setLayoutDirection(L.dir(c));
-        box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setPadding(Math.round(50 * u), Math.round(30 * u), Math.round(50 * u), Math.round(30 * u));
-
-        android.widget.ImageView bell = new android.widget.ImageView(c);
-        bell.setImageResource(R.drawable.ic_bell);
-        bell.setColorFilter(0xFFFFFFFF);
-        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Math.round(34 * u), Math.round(34 * u));
-        il.setMarginEnd(Math.round(28 * u));
-        box.addView(bell, il);
-
-        LinearLayout col = new LinearLayout(c);
-        col.setOrientation(LinearLayout.VERTICAL);
-        TextView tag = tv(c, 23 * u, 0xE6FFFFFF, Fonts.medium(c));
-        tag.setText(salat ? (ar ? "صلاة على النبي" : "Blessings on the Prophet") : (ar ? "ذكر" : "Dhikr"));
-        TextView say = tv(c, 40 * u, 0xFFFFFFFF, Fonts.medium(c));
-        say.setText(line[1]);
-        Glass.readable(tag);
-        Glass.readable(say);
-        col.addView(tag, new LinearLayout.LayoutParams(-2, -2));
-        col.addView(say, new LinearLayout.LayoutParams(-2, -2));
-        box.addView(col, new LinearLayout.LayoutParams(-2, -2));
-
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        lp.y = Math.round(28 * u);
+        final Notice n = new Notice(c, salat ? (ar ? "صلاة على النبي" : "Blessings on the Prophet") : (ar ? "ذكر" : "Dhikr"), line[1]);
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        view = holder;
-        try { wm.addView(holder, lp); } catch (RuntimeException e) { stopSelf(); return; }
-
-        final float away = -40 * u;
-        holder.setAlpha(0f);
-        holder.setTranslationY(away);
-        holder.animate().alpha(1f).translationY(0).setDuration(520).setInterpolator(new DecelerateInterpolator(1.6f)).withLayer().start();
+        view = n.holder;
+        try { wm.addView(n.holder, n.window()); } catch (RuntimeException e) { stopSelf(); return; }
+        n.enter(stay);
 
         if (sound != 0) {
             if (pausing) held = Media.hold(this);
@@ -112,21 +79,12 @@ public class DhikrBanner extends Service {
         }
         h.postDelayed(() -> {
             if (view == null) return;
-            view.animate().alpha(0f).translationY(away).setDuration(420).setInterpolator(new android.view.animation.AccelerateInterpolator()).withLayer().withEndAction(() -> {
+            n.leave(() -> {
                 gone = true;
                 if (view != null) { try { wm.removeView(view); } catch (RuntimeException ignored) { } view = null; }
                 if (!soundPlaying) stopSelf();
-            }).start();
+            });
         }, stay);
-    }
-
-    private TextView tv(Context c, float px, int color, android.graphics.Typeface f) {
-        TextView t = new TextView(c);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (px) * Fonts.k);
-        t.setTextColor(color);
-        t.setTypeface(f);
-        t.setIncludeFontPadding(false);
-        return t;
     }
 
     @Override

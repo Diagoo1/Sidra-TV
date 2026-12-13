@@ -130,24 +130,6 @@ public class PrayerBanner extends Service {
         // what the banner counts down to: the iqama, or (before the adhan) the adhan itself
         final long iqamaAt = System.currentTimeMillis() + (suhoor ? PrayerAlarm.SUHOOR_MIN : kind == PrayerAlarm.BEFORE ? PrayerAlarm.preMinutes(this) : PrayerAlarm.iqamaAfter(this, prayer)) * 60_000L;
 
-        final FrameLayout holder = new FrameLayout(c);
-        holder.setLayoutDirection(L.dir(c));
-        LinearLayout box = Glass.notice(c, holder, 48 * u);
-        box.setOrientation(LinearLayout.VERTICAL);
-
-        LinearLayout row = new LinearLayout(c);
-        row.setLayoutDirection(L.dir(c));
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Math.round(28 * u), Math.round(16 * u), Math.round(30 * u), Math.round(18 * u));
-        ImageView ic = new ImageView(c);
-        ic.setImageResource(R.drawable.ic_bell);
-        ic.setColorFilter(0xFFFFFFFF);
-        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Math.round(40 * u), Math.round(40 * u));
-        il.setMarginEnd(Math.round(24 * u));
-        row.addView(ic, il);
-        LinearLayout col = new LinearLayout(c);
-        col.setOrientation(LinearLayout.VERTICAL);
-        TextView title = tv(c, 28 * u, 0xFFFFFFFF, Fonts.bold(c));
         String head;
         if (suhoor) head = ar ? "وقت السحور. الفجر بعد قليل" : "Suhoor time. Fajr is near";
         else if (prayer == 1 && fri) head = ar ? "حان الآن وقت صلاة الجمعة" : "It is time for Jumu'ah prayer";
@@ -156,50 +138,18 @@ public class PrayerBanner extends Service {
         else head = ar ? "حان الآن وقت صلاة " + PrayerAlarm.AR[prayer] : "It is time for " + PrayerAlarm.EN[prayer] + " prayer";
         if (kind == PrayerAlarm.BEFORE) head = ar ? "اقترب وقت صلاة " + PrayerAlarm.AR[prayer] : PrayerAlarm.EN[prayer] + " prayer is near";
         else if (kind == PrayerAlarm.IQAMA) head = ar ? "حان وقت إقامة صلاة " + PrayerAlarm.AR[prayer] : "Iqama for " + PrayerAlarm.EN[prayer];
-        title.setText(head);
-        final TextView sub = tv(c, 22 * u, 0xD9FFFFFF, Fonts.medium(c));
-        Glass.readable(title);
-        Glass.readable(sub);
-        col.addView(title, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
-        sl.topMargin = Math.round(6 * u);
-        col.addView(sub, sl);
-        row.addView(col);
-        box.addView(row);
-
-        // the bar: full at the start, empty when the banner goes
-        final Glass.Timer bar = new Glass.Timer(c, 48 * u, ar);
-        box.addView(bar, new LinearLayout.LayoutParams(-1, Math.round(12 * u)));
-
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        lp.y = Math.round(36 * u);
+        final Notice n = new Notice(c, ar ? "الصلاة" : "Prayer", head);
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        view = holder;
-        try { wm.addView(holder, lp); } catch (RuntimeException e) { stopSelf(); return; }
-
-        holder.setAlpha(0f);
-        holder.setTranslationY(-40 * u);
-        holder.animate().alpha(1f).translationY(0).setDuration(520).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).withLayer().start();
-        bar.post(() -> {
-            // by the clock, not by an animator: a TV that speeds up its animations would empty the bar before the banner goes
-            final long from = android.os.SystemClock.uptimeMillis();
-            bar.postOnAnimation(new Runnable() {
-                @Override public void run() {
-                    float gone = (android.os.SystemClock.uptimeMillis() - from) / (float) stay;
-                    bar.left(Math.max(0f, 1f - gone));
-                    if (gone < 1f && view != null) bar.postOnAnimation(this);
-                }
-            });
-        });
+        view = n.holder;
+        try { wm.addView(n.holder, n.window()); } catch (RuntimeException e) { stopSelf(); return; }
+        n.enter(stay);
 
         // the remaining time to the iqama, once a second
         final Runnable tick = new Runnable() {
             @Override public void run() {
                 long left = Math.max(0, (iqamaAt - System.currentTimeMillis()) / 1000);
                 String t = L.digits(c, (left / 60) + (ar ? " د و " : " min ") + (left % 60) + (ar ? " ث" : " s"));
-                sub.setText(kind == PrayerAlarm.IQAMA ? (ar ? "حي على الصلاة" : "Come to prayer")
+                n.under(kind == PrayerAlarm.IQAMA ? (ar ? "حي على الصلاة" : "Come to prayer")
                         : kind == PrayerAlarm.BEFORE ? (ar ? "المتبقي على الأذان " : "Adhan in ") + t
                         : suhoor ? (ar ? "المتبقي على الفجر " : "Fajr in ") + t : (ar ? "المتبقي على الإقامة " : "Iqama in ") + t);
                 h.postDelayed(this, 1000);
@@ -219,11 +169,11 @@ public class PrayerBanner extends Service {
             }), pausing ? 500 : 0);
         }
         h.postDelayed(() -> {
-            if (view != null) view.animate().alpha(0f).translationY(-40 * u).setDuration(420).setInterpolator(new android.view.animation.AccelerateInterpolator()).withLayer().withEndAction(() -> {
+            if (view != null) n.leave(() -> {
                 bannerGone = true;
                 if (view != null) { try { wm.removeView(view); } catch (RuntimeException ignored) { } view = null; }
                 if (!adhanPlaying) stopSelf();   // the adhan, if it is playing, is let finish
-            }).start();
+            });
         }, stay);
     }
 
@@ -237,15 +187,6 @@ public class PrayerBanner extends Service {
             tone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             tone.play();
         } catch (RuntimeException ignored) { }
-    }
-
-    private TextView tv(Context c, float px, int color, android.graphics.Typeface f) {
-        TextView t = new TextView(c);
-        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (px) * Fonts.k);
-        t.setTextColor(color);
-        t.setTypeface(f);
-        t.setIncludeFontPadding(false);
-        return t;
     }
 
     @Override

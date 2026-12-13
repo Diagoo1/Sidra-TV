@@ -16,7 +16,15 @@ import android.widget.Toast;
 
 /** «من الموبايل»: what was sent, with Open and Reject. The remote starts on Reject, so a stray OK opens nothing. */
 public class SendActivity extends Activity {
+    private static final long WAIT = 30_000;
+    private final android.os.Handler wait = new android.os.Handler(android.os.Looper.getMainLooper());
     private float u;
+
+    @Override
+    protected void onDestroy() {
+        wait.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
 
     @Override
     protected void attachBaseContext(Context base) { super.attachBaseContext(L.wrap(base)); }
@@ -40,34 +48,26 @@ public class SendActivity extends Activity {
         final String address = getIntent().getStringExtra("address"), typed = getIntent().getStringExtra("typed");
         if (address == null) { finish(); return; }
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0x80000000);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setLayoutDirection(L.dir(this));
-        box.setPadding(px(60), px(46), px(60), px(46));
-        box.setBackground(Glass.fill(0xCC2A2C36, px(56)));
-
-        box.addView(line(ar ? "من الموبايل" : "From a phone", 40, 0xFFFFFFFF, Fonts.bold(this), 0));
-        TextView what = line(typed, 28, 0xFFFFFFFF, Fonts.medium(this), 22);
-        what.setMaxLines(3);
-        what.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        box.addView(what);
         String host = Uri.parse(address).getHost();
-        box.addView(line("\u200E" + host, 24, 0xB3FFFFFF, Fonts.medium(this), 14));
-
+        Notice n = new Notice(this, ar ? "من الموبايل" : "From a phone", typed.length() > 120 ? typed.substring(0, 120) + "…" : typed);
+        n.under("\u200E" + host);
         LinearLayout row = new LinearLayout(this);
         row.setLayoutDirection(L.dir(this));
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
-        rl.topMargin = px(36);
+        row.setGravity(Gravity.CENTER);
         row.addView(button(ar ? "افتح" : "Open", () -> open(address)));
         View reject = button(ar ? "ارفض" : "Reject", this::finish);
         row.addView(reject);
-        box.addView(row, rl);
-
-        root.addView(box, new FrameLayout.LayoutParams(px(900), -2, Gravity.CENTER));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+        rl.bottomMargin = px(18);
+        n.box.addView(row, n.box.indexOfChild(n.bar), rl);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        lp.topMargin = px(Notice.TOP - 20);
+        root.addView(n.holder, lp);
         setContentView(root);
         reject.requestFocus();
+        n.enter(WAIT);
+        wait.removeCallbacksAndMessages(null);
+        wait.postDelayed(this::finish, WAIT);
     }
 
     private void open(String address) {

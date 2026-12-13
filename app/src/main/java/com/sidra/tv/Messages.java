@@ -6,18 +6,13 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -86,56 +81,20 @@ final class Messages {
             final boolean over = Settings.canDrawOverlays(c);
             final Activity a = SidraApp.top();
             if (!over && a == null) return;
-            final FrameLayout holder = new FrameLayout(c);
-            LinearLayout box = Glass.notice(c, holder, 48 * u);
-            box.setOrientation(LinearLayout.HORIZONTAL);
-            box.setGravity(Gravity.CENTER_VERTICAL);
-            box.setLayoutDirection(L.dir(c));
-            box.setPadding(Math.round(50 * u), Math.round(30 * u), Math.round(50 * u), Math.round(30 * u));
-            TextView from = line(c, title, 23 * u, 0xE6FFFFFF);
-            TextView say = line(c, text, 40 * u, 0xFFFFFFFF);
-            say.setMaxWidth(Math.round(1200 * u));
-            android.widget.ImageView bell = new android.widget.ImageView(c);
-            bell.setImageResource(R.drawable.ic_bell);
-            bell.setColorFilter(0xFFFFFFFF);
-            LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(Math.round(34 * u), Math.round(34 * u));
-            il.setMarginEnd(Math.round(28 * u));
-            box.addView(bell, il);
-            LinearLayout col = new LinearLayout(c);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.addView(from, new LinearLayout.LayoutParams(-2, -2));
-            col.addView(say, new LinearLayout.LayoutParams(-2, -2));
-            box.addView(col, new LinearLayout.LayoutParams(-2, -2));
+            final Notice n = new Notice(c, title, text);
             final Runnable away;
             if (over) {
                 final WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
-                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-                lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-                lp.y = Math.round(28 * u);
-                try { wm.addView(holder, lp); } catch (RuntimeException e) { return; }
-                away = () -> { try { wm.removeView(holder); } catch (RuntimeException ignored) { } };
+                try { wm.addView(n.holder, n.window()); } catch (RuntimeException e) { return; }
+                away = () -> { try { wm.removeView(n.holder); } catch (RuntimeException ignored) { } };
             } else {
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-                lp.topMargin = Math.round(28 * u);
-                a.addContentView(holder, lp);
-                away = () -> { if (holder.getParent() instanceof ViewGroup) ((ViewGroup) holder.getParent()).removeView(holder); };
+                lp.topMargin = Math.round(Notice.TOP * u);
+                a.addContentView(n.holder, lp);
+                away = () -> { if (n.holder.getParent() instanceof ViewGroup) ((ViewGroup) n.holder.getParent()).removeView(n.holder); };
             }
-            holder.setAlpha(0f);
-            holder.setTranslationY(-40 * u);
-            holder.animate().alpha(1f).translationY(0).setDuration(520).setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
-            holder.postDelayed(() -> holder.animate().alpha(0f).translationY(-40 * u).setDuration(420).withEndAction(away).start(), SECONDS * 1000L);
+            n.enter(SECONDS * 1000L);
+            n.holder.postDelayed(() -> n.leave(away), SECONDS * 1000L);
         });
-    }
-
-    private static TextView line(Context c, String s, float size, int colour) {
-        TextView t = new TextView(c);
-        t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * Fonts.k);
-        t.setTextColor(colour);
-        t.setTypeface(Fonts.medium(c));
-        t.setIncludeFontPadding(false);
-        Glass.readable(t);
-        return t;
     }
 }

@@ -1264,6 +1264,12 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_image, styleLabel, styles[PrayerAlarm.fullScreen(this) ? 1 : 0], ar ? "الشاشة الكاملة: مسجد في الخلفية والأذان كاملاً، وتوقف ما يعمل حتى تغلقها" : "The whole screen: a mosque behind and the full adhan; it pauses what is playing until you close it", true, false, () -> {
                     pick(styleLabel, styles, PrayerAlarm.fullScreen(this) ? 1 : 0, i -> Prefs.put(this, "alert_style", i == 1 ? "full" : "banner"));
                 });
+                final String clear = ar ? "زجاج الإشعارات" : "Notice glass";
+                final String[] how = ar ? new String[] {"شفاف", "متوسط", "معتم"} : new String[] {"Clear", "Medium", "Dense"};
+                row(R.drawable.ic_image, clear, how[Glass.noticeClarity(this)], ar ? "لكل الإشعارات: الصلاة والأذكار والرسائل والروابط" : "For every notice: prayer, dhikr, messages and links", true, false,
+                        () -> pick(clear, how, Glass.noticeClarity(this), k -> Prefs.put(this, "notice_glass", String.valueOf(k))));
+                final String shine = ar ? "لمعة الزجاج" : "Light on the glass";
+                row(R.drawable.ic_sun, shine, "", ar ? "لكل الإشعارات" : "For every notice", false, Glass.noticeLight(this), () -> { Prefs.put(this, "notice_light", Glass.noticeLight(this) ? "0" : "1"); render(shine); });
                 final boolean banners = !PrayerAlarm.fullScreen(this);
                 final String secLabel = ar ? "مدة الظهور" : "Show for";
                 if (banners) row(R.drawable.ic_h_layout, secLabel, L.digits(this, PrayerAlarm.seconds(this) + (ar ? " ثانية" : " s")), ar ? "كم ثانية يبقى الإشعار. لو الصوت أطول، يفضل لحد ما يخلص" : "How long the banner stays; it waits for its sound to end", true, false, () -> {
