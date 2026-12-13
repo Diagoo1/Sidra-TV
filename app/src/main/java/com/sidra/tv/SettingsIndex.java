@@ -64,5 +64,6 @@ final class SettingsIndex {
         new SettingsIndex(9, "credits", "المصادر والتراخيص", "Sources and licences", "رخص حقوق licences credits", "عن سِدرة", "About Sidra"),
         new SettingsIndex(8, "diag", "التشخيص", "Diagnostics", "مشكلة معلومات", "الجهاز والصيانة", "Device and maintenance"),
         new SettingsIndex(8, "help", "المساعدة", "Help", "شرح مساعده", "الجهاز والصيانة", "Device and maintenance"),
+        new SettingsIndex(3, "routines", "الروتين اليومي", "Daily routines", "روتين جدول routine", "سكينة", "Serenity"),
     };
 }

@@ -411,6 +411,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_book, ar ? "التلاوة" : "Recitation", Addons.quranLibrary(this) ? (ar ? "مكتبة القرآن" : "Quran library") : Prefs.get(this, "reciter_name", "").isEmpty() ? (ar ? "اختر قارئاً" : "Choose a reciter") : Prefs.get(this, "reciter_name", ""), ar ? "استمع إلى القرآن الكريم من الإنترنت بصوت القارئ الذي تختاره" : "Listen to the Quran, streamed in the voice of the reciter you pick", true, false, () -> go(QURAN));
             } else if (section == 3) {
                 row(R.drawable.ic_h_photos, ar ? "أجواء الطبيعة" : "Nature scenes", "", ar ? "مشاهد كاملة بصوتها" : "Full-screen scenes with their sound", true, false, () -> startActivity(new Intent(this, GalleryActivity.class)));
+                row(R.drawable.ic_clock, ar ? "الروتين اليومي" : "Daily routines", "", ar ? "أذكار أو قرآن أو نوم هادئ في وقت تختاره كل يوم" : "Adhkar, Quran or calm sleep at a time you choose, every day", true, false, () -> go(ROUTINES));
                 row(R.drawable.ic_bell, ar ? "مازج الأصوات" : "Sound mixer", "", ar ? "اخلط المطر والبحر والطيور والنار على ذوقك" : "Blend rain, sea, birds and fire the way you like", true, false, () -> startActivity(new Intent(this, MixerActivity.class)));
                 row(R.drawable.ic_moon, ar ? "النوم الهادئ" : "Calm sleep", "", ar ? "صوت هادئ يخفت وشاشة تعتم تدريجياً حتى تنام" : "A quiet sound that fades and a screen that darkens while you fall asleep", true, false, () -> startActivity(new Intent(this, SleepActivity.class)));
                 row(R.drawable.ic_h_photos, ar ? "شاشة التوقف" : "Screen Saver", SaverSound.modeName(this, SaverSound.mode(this)), ar ? "صور وآيات وأذكار ومواقيت الصلاة، مع صوت اختياري" : "Photos, verses, adhkar and prayer times, with an optional sound", true, false, () -> go(SAVER));
@@ -831,6 +832,20 @@ public class SettingsActivity extends Activity {
                     render(ap.label);
                 });
                 if (first == null || ap.label.equals(focusLabel)) first = r;
+            }
+        } else if (page.equals(ROUTINES)) {
+            title.setText(ar ? "الروتين اليومي" : "Daily routines");
+            final String[] names = ar ? new String[] {"أذكار الصباح", "أذكار المساء", "تشغيل القرآن", "النوم الهادئ", "ساعة بدون إزعاج"}
+                    : new String[] {"Morning adhkar", "Evening adhkar", "Play the Quran", "Calm sleep", "An hour of quiet"};
+            boolean can = Settings.canDrawOverlays(this);
+            for (int i = 0; i < names.length; i++) {
+                final String kind = Routines.KINDS[i], name = names[i];
+                int now = Routines.at(this, kind);
+                String shown = now < 0 ? (ar ? "متوقف" : "Off") : Dates.hm(this, now * Routines.STEP / 60.0);
+                String about = !can && i < 4 ? (ar ? "محتاج إذن «الظهور فوق التطبيقات» من صفحة الصلاحيات" : "Needs Display over apps, on the Permissions page")
+                        : (ar ? "يمين وشمال بربع ساعة. ما يشتغلش والشاشة مطفية" : "Left and right by a quarter of an hour. Nothing runs with the screen off");
+                barRow(R.drawable.ic_clock, name, shown, about, now, -1, 24 * 60 / Routines.STEP - 1, 1, v -> Routines.set(this, kind, v));
+                if (i == 0 || name.equals(focusLabel)) first = list.getChildAt(i);
             }
         } else if (page.equals(PERMIT)) {
             title.setText(ar ? "الصلاحيات" : "Permissions");
@@ -1521,7 +1536,7 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
 
     private void season(String which, int icon, String label, String about, String[] names) {
         final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
@@ -1567,7 +1582,7 @@ public class SettingsActivity extends Activity {
     public void onBackPressed() {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
-        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST)) toSection();
+        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES)) toSection();
         else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
         else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
         else if (page.equals(CREDITS_LIBRARY)) { page = CREDITS; render(ar ? "مكتبة الصور والأصوات" : "Picture and sound library"); }
