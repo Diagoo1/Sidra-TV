@@ -13,7 +13,10 @@ final class PrayerTimes {
     static double[] compute(LocalDate day, double lat, double lng, double tz) { return compute(day, lat, lng, tz, 18.5, 0, 90); }
 
     /** isha: an angle below the horizon, or 0 to use ishaMin minutes after Maghrib */
-    static double[] compute(LocalDate day, double lat, double lng, double tz, double fajrAngle, double ishaAngle, double ishaMin) {
+    static double[] compute(LocalDate day, double lat, double lng, double tz, double fajrAngle, double ishaAngle, double ishaMin) { return compute(day, lat, lng, tz, fajrAngle, ishaAngle, ishaMin, 1); }
+
+    /** asr: the shadow's length beyond noon, in the thing's own heights: 1 for most schools, 2 for the Hanafi */
+    static double[] compute(LocalDate day, double lat, double lng, double tz, double fajrAngle, double ishaAngle, double ishaMin, int asr) {
         double d = day.toEpochDay() + 2440587.5 + 0.5 - 2451545.0;
         double g = rad(357.529 + 0.98560028 * d);
         double q = 280.459 + 0.98564736 * d;
@@ -25,7 +28,7 @@ final class PrayerTimes {
         if (eqt > 12) eqt -= 24; else if (eqt < -12) eqt += 24;
         double noon = 12 + tz - lng / 15 - eqt;
         double la = rad(lat);
-        double asrAngle = Math.atan(1 / (1 + Math.tan(Math.abs(la - decl))));
+        double asrAngle = Math.atan(1 / (asr + Math.tan(Math.abs(la - decl))));
         double maghrib = noon + t(0.833, la, decl);
         double[] r = new double[6];
         r[FAJR] = noon - t(fajrAngle, la, decl);

@@ -27,11 +27,11 @@ public class RamadanActivity extends AddonPage {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         LocalDate today = Modes.today(this);
-        HijrahDate h = HijrahDate.from(today);
+        HijrahDate h = HijrahDate.from(today.plusDays(Dates.hijriShift(this)));
         int year = h.get(ChronoField.YEAR), month = h.get(ChronoField.MONTH_OF_YEAR);
         if (month > 9) year++;
         HijrahDate first = HijrahDate.of(year, 9, 1);
-        LocalDate from = LocalDate.from(first);
+        LocalDate from = LocalDate.from(first).minusDays(Dates.hijriShift(this));
         int days = first.lengthOfMonth();
 
         title(t("رمضان " + year, "Ramadan " + year), t("إمساكية " + Place.name(this), "Timetable for " + Place.name(this)));
@@ -85,9 +85,9 @@ public class RamadanActivity extends AddonPage {
     private void paintCount() {
         LocalDate today = Modes.today(this);
         if (!Modes.ramadan(this, today)) {
-            HijrahDate h = HijrahDate.from(today);
+            HijrahDate h = HijrahDate.from(today.plusDays(Dates.hijriShift(this)));
             int year = h.get(ChronoField.YEAR) + (h.get(ChronoField.MONTH_OF_YEAR) > 9 ? 1 : 0);
-            long left = ChronoUnit.DAYS.between(today, LocalDate.from(HijrahDate.of(year, 9, 1)));
+            long left = ChronoUnit.DAYS.between(today.plusDays(Dates.hijriShift(this)), LocalDate.from(HijrahDate.of(year, 9, 1)));
             head.setText(t("باقي على الشهر الكريم", "Until the month begins"));
             count.setText(L.digits(this, ar ? (left == 1 ? "يوم واحد" : left == 2 ? "يومان" : left <= 10 ? left + " أيام" : left + " يوماً")
                     : left + (left == 1 ? " day" : " days")));

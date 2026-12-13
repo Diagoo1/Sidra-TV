@@ -36,6 +36,7 @@ public class SearchActivity extends Activity {
     private boolean ar, arabicKeys;
     /** true when this page is for the person's name: two boxes, Arabic and English, typed with the same keyboard */
     private boolean naming;
+    private boolean finding;   // looking for a setting, not an app
     private String[] nameKeys = {"name_ar", "name_en"};
     /** the same two boxes, for the words of the welcome screen */
     private boolean welcoming;
@@ -70,6 +71,7 @@ public class SearchActivity extends Activity {
         ar = arabicKeys = L.ar(this);
         welcoming = getIntent().getBooleanExtra("welcome", false);
         naming = welcoming || getIntent().getBooleanExtra("name", false);
+        finding = getIntent().getBooleanExtra("settings", false);
         if (welcoming) nameKeys = getIntent().getIntExtra("line", 1) == 2 ? new String[] {"welcome2_ar", "welcome2_en"} : new String[] {"welcome_ar", "welcome_en"};
         if (naming) {
             for (int i = 0; i < 2; i++) names[i] = Prefs.get(this, nameKeys[i], "");
@@ -117,7 +119,7 @@ public class SearchActivity extends Activity {
         setContentView(root);
 
         if (naming) { query.setVisibility(View.GONE); fields(); }
-        else apps = AppRepo.load(this, false);
+        else if (!finding) apps = AppRepo.load(this, false);
         keyboard();
         show();
     }
@@ -294,8 +296,46 @@ public class SearchActivity extends Activity {
         return false;
     }
 
+    private void showSettings() {
+        query.setText(typed.length() == 0 ? (ar ? "اكتب اسم الإعداد" : "Type a setting's name") : typed);
+        query.setAlpha(typed.length() == 0 ? 0.55f : 1f);
+        results.removeAllViews();
+        scroll.scrollTo(0, 0);
+        List<Integer> found = new ArrayList<>();
+        for (int rank = 0; rank <= 4; rank++) for (int i = 0; i < SettingsIndex.ALL.length; i++) {
+            SettingsIndex e = SettingsIndex.ALL[i];
+            if (score(e.ar + " " + e.en + " " + e.also, "", typed.toString()) == rank) found.add(i);
+        }
+        if (found.isEmpty()) {
+            none = text(ar ? "لا يوجد إعداد بهذا الاسم" : "No setting by that name", 30, Glass.SUB, Fonts.medium(this));
+            none.setPadding(0, px(120), 0, 0);
+            results.addView(none, new LinearLayout.LayoutParams(-1, -2));
+            return;
+        }
+        for (final int i : found) {
+            SettingsIndex e = SettingsIndex.ALL[i];
+            String where = e.parent == null ? "" : "   ·   " + (ar ? e.parent : e.parentEn);
+            final TextView t = text((ar ? e.ar : e.en) + where, 30, 0xFFFFFFFF, Fonts.medium(this));
+            t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            t.setLayoutDirection(L.dir(this));
+            t.setPadding(px(34), 0, px(34), 0);
+            t.setFocusable(true);
+            t.setClickable(true);
+            t.setBackground(Glass.fill(0x24FFFFFF, px(40)));
+            t.setOnFocusChangeListener((v, f) -> {
+                t.setBackground(f ? SettingsLook.pill(true, px(40)) : Glass.fill(0x24FFFFFF, px(40)));
+                t.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+            });
+            t.setOnClickListener(v -> { setResult(RESULT_OK, new Intent().putExtra("entry", i)); finish(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(80));
+            lp.bottomMargin = px(12);
+            results.addView(t, lp);
+        }
+    }
+
     private void show() {
         if (naming) { showNames(); return; }
+        if (finding) { showSettings(); return; }
         query.setText(typed.length() == 0 ? (ar ? "اكتب اسم التطبيق" : "Type an app's name") : typed);
         query.setAlpha(typed.length() == 0 ? 0.55f : 1f);
         List<AppRepo.App> found = new ArrayList<>();

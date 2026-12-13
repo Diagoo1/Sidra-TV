@@ -253,7 +253,11 @@ public class SettingsActivity extends Activity {
 
     /** a percentage the left and right arrows move along a bar, between two ends */
     private void barRow(int icon, String name, String about, final int now, final int min, final int max, final int step, final java.util.function.IntConsumer set) {
-        final LinearLayout r = (LinearLayout) row(icon, name, L.digits(this, now + (ar ? "٪" : "%")), about, false, false, () -> { });
+        barRow(icon, name, L.digits(this, now + (ar ? "٪" : "%")), about, now, min, max, step, set);
+    }
+
+    private void barRow(int icon, String name, String shown, String about, final int now, final int min, final int max, final int step, final java.util.function.IntConsumer set) {
+        final LinearLayout r = (LinearLayout) row(icon, name, shown, about, false, false, () -> { });
         android.widget.FrameLayout bar = new android.widget.FrameLayout(this);
         bar.setLayoutDirection(L.dir(this));
         GradientDrawable track = new GradientDrawable();
@@ -371,6 +375,8 @@ public class SettingsActivity extends Activity {
             title.setText(ar ? "الإعدادات" : "Settings");
             final String waits = Updater.waiting(this);
             final int[] icons = {R.drawable.ic_h_layout, R.drawable.ic_h_pin2, R.drawable.ic_book, R.drawable.ic_moon, R.drawable.ic_shapes, R.drawable.ic_h_person2, R.drawable.ic_phone, R.drawable.ic_h_globe2, R.drawable.ic_h_gear2, R.drawable.ic_h_info2};
+            row(R.drawable.ic_search, ar ? "بحث في الإعدادات" : "Search settings", "", ar ? "اكتب اسم الإعداد وروح له على طول" : "Type a setting's name and go straight to it", true, false,
+                    () -> startActivityForResult(new Intent(this, SearchActivity.class).putExtra("settings", true), FIND));
             for (int i = 0; i < icons.length; i++) {
                 final int k = i;
                 // a new version waiting shows on the section that installs it
@@ -492,6 +498,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_h_gear2, ar ? "النظام" : "System", "", ar ? "إعدادات التلفزيون: الشبكة والصوت والصورة" : "TV settings: network, sound and picture", true, false, () -> {
                     try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { }
                 });
+                row(R.drawable.ic_lock, ar ? "الصلاحيات" : "Permissions", "", ar ? "ما المسموح لسِدرة وما الناقص" : "What Sidra is allowed and what is missing", true, false, () -> go(PERMIT));
                 final String waits = Updater.waiting(this);
                 row(R.drawable.ic_refresh, ar ? "التحديثات" : "Updates", waits == null ? BuildConfig.VERSION_NAME : (ar ? "● جديد " : "● New ") + waits.replace("v", ""), ar ? "ابحث عن إصدار جديد وثبّته" : "Look for a new version and install it", true, false, () -> go(UPDATES));
             }
@@ -769,8 +776,35 @@ public class SettingsActivity extends Activity {
             Place.Method cm = Place.METHODS[Place.methodIndex(this)];
             first = row(R.drawable.ic_h_pin2, ar ? "المدينة" : "City", Place.name(this), ar ? "المدينة التي تُحسب لها المواقيت والطقس" : "The city the prayer times and the weather are for", true, false, () -> go(CITY));
             row(R.drawable.ic_bell, ar ? "طريقة الحساب" : "Method", (Place.autoMethod(this) ? (ar ? "تلقائي · " : "Auto · ") : "") + (ar ? cm.ar : cm.en), cm.note, true, false, () -> go(METHOD));
+            final String al = ar ? "حساب العصر" : "Asr";
+            final String[] schools = ar ? new String[] {"الجمهور", "الحنفي"} : new String[] {"Standard", "Hanafi"};
+            final int school = Place.hanafi(this) ? 1 : 0;
+            row(R.drawable.ic_bell, al, schools[school], ar ? "الجمهور: ظل الشيء مثله. الحنفي: ظل الشيء مثلاه" : "Standard: a shadow of one height. Hanafi: two", true, false,
+                    () -> pick(al, schools, school, i -> { Prefs.put(this, "asr", i == 1 ? "2" : "1"); retime(); }));
+            row(R.drawable.ic_clock, ar ? "تعديل المواقيت" : "Adjust the times", "", ar ? "زوّد أو قلّل دقايق على كل صلاة لتطابق مسجدك" : "Add or take minutes so each prayer matches your mosque", true, false, () -> go(OFFSETS));
+            final String hj = ar ? "تعديل التاريخ الهجري" : "Hijri date";
+            final String[] shifts = ar ? new String[] {"ناقص يومين", "ناقص يوم", "بدون تعديل", "زائد يوم", "زائد يومين"} : new String[] {"2 days earlier", "1 day earlier", "No change", "1 day later", "2 days later"};
+            final int at = Dates.hijriShift(this) + 2;
+            row(R.drawable.ic_clock, hj, shifts[at], ar ? "لو رؤية الهلال في بلدك مختلفة عن الحساب" : "Where the moon's sighting differs from the calculation", true, false,
+                    () -> pick(hj, shifts, at, i -> { Prefs.put(this, "hijri_adj", "" + (i - 2)); retime(); }));
             row(R.drawable.ic_bell, ar ? "تنبيه الصلاة" : "Prayer Reminder", PrayerAlarm.enabled(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار في أعلى الشاشة عند دخول وقت الصلاة" : "A banner at the top of the screen when a prayer is due", true, false, () -> go(ALERT));
             part("banner");
+        } else if (page.equals(OFFSETS)) {
+            title.setText(ar ? "تعديل المواقيت" : "Adjust the times");
+            final String[] names = ar ? new String[] {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"} : new String[] {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
+            double[] t = Place.times(this, Modes.today(this));
+            for (int i = 0; i < names.length; i++) {
+                if (i == PrayerTimes.SUNRISE) continue;
+                final int k = i, now = Place.shift(this, i);
+                int m = (int) Math.round(t[i] * 60), h = (m / 60) % 24;
+                String clock = String.format(java.util.Locale.US, "%d:%02d", Dates.h24(this) ? h : (h + 11) % 12 + 1, m % 60);
+                String by = now == 0 ? "" : (now > 0 ? "+" : "−") + Math.abs(now) + (ar ? " د · " : " min · ");
+                barRow(R.drawable.ic_clock, names[i], L.digits(this, by + clock), ar ? "يمين وشمال دقيقة بدقيقة" : "Left and right, a minute at a time", now, -30, 30, 1,
+                        v -> { Prefs.put(this, "adj_" + k, "" + v); retime(); });
+            }
+        } else if (page.equals(PERMIT)) {
+            title.setText(ar ? "الصلاحيات" : "Permissions");
+            permits();
         } else if (page.equals(QURAN)) {
             title.setText(ar ? "التلاوة" : "Recitation");
             final String[] names = Reciters.surahNames(this);
@@ -1244,7 +1278,9 @@ public class SettingsActivity extends Activity {
             }
         } else if (page.equals(CITY)) {
             title.setText(ar ? "المدينة" : "City");
-            int cur = Place.cityIndex(this);
+            int cur = Place.custom(this) ? -1 : Place.cityIndex(this);
+            row(R.drawable.ic_h_pin2, ar ? "موقع بالإحداثيات" : "My own coordinates", Place.custom(this) ? Prefs.get(this, "lat", "") + " , " + Prefs.get(this, "lng", "") : "",
+                    ar ? "لو مدينتك مش في القايمة: اكتب خط العرض والطول. التوقيت هو توقيت التلفزيون" : "If your city is not listed: type latitude and longitude. The TV's own time zone is used", true, Place.custom(this), this::typePlace);
             for (int i = 0; i < Place.CITIES.length; i++) {
                 final Place.City k = Place.CITIES[i];
                 View c = row(R.drawable.ic_h_pin2, ar ? k.ar : k.en, ar ? k.en : k.ar, ar ? "اضغط لاختيار المدينة" : "Select to use this city", false, i == cur, () -> {
@@ -1309,7 +1345,7 @@ public class SettingsActivity extends Activity {
     }
 
     @Override
-    protected void onActivityResult(int req, int res, Intent data) { super.onActivityResult(req, res, data); if (req == 77) render(null); }
+    protected void onActivityResult(int req, int res, Intent data) { super.onActivityResult(req, res, data); if (req == 77) render(null); if (req == FIND && res == RESULT_OK && data != null) found(data); }
 
     /** for what changes everyone's settings: the PIN first, unless it was already typed on this visit */
     private void asManager(Runnable r) { if (proven) r.run(); else Guard.ask(this, () -> { proven = true; r.run(); }); }
@@ -1336,6 +1372,65 @@ public class SettingsActivity extends Activity {
         });
     }
 
+    /** the times or the date changed: alarms are set again and the home redrawn */
+    private void retime() {
+        Prefs.bump(this);
+        PrayerAlarm.schedule(this);
+    }
+
+    private void typePlace() {
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final android.widget.EditText[] in = new android.widget.EditText[2];
+        final String[] keys = {"lat", "lng"};
+        final String[] hints = ar ? new String[] {"خط العرض، مثال 30.04", "خط الطول، مثال 31.23"} : new String[] {"Latitude, e.g. 30.04", "Longitude, e.g. 31.23"};
+        for (int i = 0; i < 2; i++) {
+            in[i] = new android.widget.EditText(this);
+            in[i].setSingleLine(true);
+            in[i].setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+            in[i].setHint(hints[i]);
+            in[i].setText(Place.custom(this) ? Prefs.get(this, keys[i], "") : "");
+            box.addView(in[i]);
+        }
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(ar ? "موقعي" : "My location").setView(box)
+            .setPositiveButton(ar ? "حفظ" : "Save", (d, w) -> {
+                try {
+                    double lat = Double.parseDouble(in[0].getText().toString().trim()), lng = Double.parseDouble(in[1].getText().toString().trim());
+                    if (Math.abs(lat) > 65 || Math.abs(lng) > 180) throw new NumberFormatException();   // further north the sun gives no Fajr or Isha
+                    Prefs.put(this, "lat", "" + lat);
+                    Prefs.put(this, "lng", "" + lng);
+                    Prefs.put(this, "city", "custom");
+                    retime();
+                    render(null);
+                } catch (NumberFormatException e) { say(ar ? "الأرقام غير صحيحة (العرض حتى 65)" : "Those numbers are not valid (latitude up to 65)"); }
+            })
+            .setNegativeButton(ar ? "إلغاء" : "Cancel", null).show();
+    }
+
+    /** what Sidra may do on this TV, read from the system each time; a row opens the page that grants it */
+    private void permits() {
+        android.net.Uri me = android.net.Uri.parse("package:" + getPackageName());
+        permit(ar ? "الشاشة الرئيسية الافتراضية" : "Default home", isDefaultHome(), ar ? "علشان زرار الهوم يفتح سِدرة" : "So Home opens Sidra", new Intent(Settings.ACTION_HOME_SETTINGS));
+        permit(ar ? "تسهيلات الوصول" : "Accessibility", RemoteAccess.live != null, ar ? "الأسهم من الموبايل وأزرار الريموت في كل التطبيقات" : "Phone arrows and remote buttons in every app", new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        permit(ar ? "الظهور فوق التطبيقات" : "Display over apps", Settings.canDrawOverlays(this), ar ? "تنبيه الصلاة والأذكار فوق أي تطبيق" : "Prayer and dhikr notices over any app", new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me));
+        String listeners = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        permit(ar ? "معرفة ما يعمل الآن" : "Now playing", listeners != null && listeners.contains(getPackageName() + "/"), ar ? "الوصول للإشعارات، لمعرفة وإيقاف ما يشتغل" : "Notification access, to see and pause what plays", new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+        permit(ar ? "تثبيت التحديثات" : "Installing updates", android.os.Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(), ar ? "علشان التحديث ينزل من جوه سِدرة" : "So updates install from inside Sidra", new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, me));
+        boolean files = android.os.Build.VERSION.SDK_INT >= 30 ? android.os.Environment.isExternalStorageManager() : checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        permit(ar ? "الملفات" : "Files", files, ar ? "للمساحة والتنظيف وصورك من التلفزيون" : "For storage cleanup and your own pictures", new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
+        permit(ar ? "منع الإعلانات" : "Ad blocking", checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED,
+                ar ? "يتفعّل مرة واحدة من «إعداد تلفزيوني»" : "Given once, from TV setup", new Intent(this, SetupActivity.class));
+    }
+
+    private void permit(String name, boolean has, String about, Intent open) {
+        View r = row(has ? R.drawable.ic_check : R.drawable.ic_lock, name, has ? (ar ? "مسموح" : "Granted") : (ar ? "ناقص" : "Missing"), about, true, false, () -> {
+            try { startActivity(open); }
+            catch (RuntimeException e) { say(ar ? "التلفزيون ده ما بيفتحش الصفحة دي" : "This TV cannot open that page"); }
+        });
+        if (list.getChildCount() == 1) r.requestFocus();
+    }
+
     private void typeName(final int who) {
         final android.widget.EditText box = new android.widget.EditText(this);
         box.setSingleLine(true);
@@ -1351,6 +1446,9 @@ public class SettingsActivity extends Activity {
     private boolean named;
 
     /** coming back from the name page: show what was saved */
+    private static final int FIND = 41;
+    private static final String OFFSETS = "offsets", PERMIT = "permit";
+
     @Override
     protected void onRestart() {
         super.onRestart();
@@ -1383,6 +1481,8 @@ public class SettingsActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
+        else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
+        else if (page.equals(PERMIT)) toSection();
         else if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
         else if (only) finish();
         else if (page.equals("profile")) { if (outside) finish(); else { page = PROFILES; render(null); } }
@@ -1411,5 +1511,16 @@ public class SettingsActivity extends Activity {
         else if (page.equals(SECTION)) { page = HOME; render(sectionName(section)); }
         else if (!page.equals(HOME)) toSection();
         else finish();
+    }
+
+    /** a result of the search: open its page with the focus on its row. Guarded pages are never opened this way, only their row */
+    private void found(Intent data) {
+        int k = data.getIntExtra("entry", -1);
+        if (k < 0 || k >= SettingsIndex.ALL.length) return;
+        SettingsIndex e = SettingsIndex.ALL[k];
+        section = e.section;
+        opened = e.parent == null ? null : ar ? e.parent : e.parentEn;
+        page = e.page;
+        render(ar ? e.ar : e.en);
     }
 }

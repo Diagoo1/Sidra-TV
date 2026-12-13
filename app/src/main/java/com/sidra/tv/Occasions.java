@@ -27,6 +27,8 @@ final class Occasions {
 
     /** the nearest occasion; if skipRamadan, the nearest other than the month's first day */
     static Next next(Context c, LocalDate today, boolean skipRamadan) {
+        int shift = Dates.hijriShift(c);
+        today = today.plusDays(shift);   // counted on the corrected calendar, shown on the civil one
         HijrahDate h = HijrahDate.from(today);
         int y = h.get(java.time.temporal.ChronoField.YEAR);
         Next best = null;
@@ -39,7 +41,7 @@ final class Occasions {
                 int days = (int) ChronoUnit.DAYS.between(today, d);
                 if (best == null || days < best.days) {
                     best = new Next();
-                    best.days = days; best.date = d;
+                    best.days = days; best.date = d.minusDays(shift);
                     best.name = (String) o[L.ar(c) ? 2 : 3];
                 }
                 break;
@@ -49,6 +51,8 @@ final class Occasions {
     }
 
     static Next ramadan(Context c, LocalDate today) {
+        int shift = Dates.hijriShift(c);
+        today = today.plusDays(shift);
         HijrahDate h = HijrahDate.from(today);
         int y = h.get(java.time.temporal.ChronoField.YEAR);
         for (int add = 0; add <= 1; add++) {
@@ -56,7 +60,7 @@ final class Occasions {
             if (!d.isBefore(today)) {
                 Next n = new Next();
                 n.days = (int) ChronoUnit.DAYS.between(today, d);
-                n.date = d;
+                n.date = d.minusDays(shift);
                 n.name = L.ar(c) ? "رمضان " + L.digits(c, String.valueOf(y + add)) : "Ramadan " + (y + add);
                 return n;
             }

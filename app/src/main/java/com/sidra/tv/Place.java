@@ -76,7 +76,23 @@ final class Place {
         return 0;
     }
 
-    static City city(Context c) { return CITIES[cityIndex(c)]; }
+    /** a chosen city, or the person's own coordinates on the TV's own clock */
+    static City city(Context c) {
+        if (!custom(c)) return CITIES[cityIndex(c)];
+        double lat = number(c, "lat"), lng = number(c, "lng");
+        return new City("custom:" + lat + "," + lng, "موقعي", "My location", lat, lng, TimeZone.getDefault().getID(), MWL);
+    }
+
+    static boolean custom(Context c) { return Prefs.get(c, "city", "makkah").equals("custom"); }
+
+    private static double number(Context c, String key) {
+        try { return Double.parseDouble(Prefs.get(c, key, "0")); } catch (NumberFormatException e) { return 0; }
+    }
+
+    static boolean hanafi(Context c) { return Prefs.get(c, "asr", "1").equals("2"); }
+
+    /** minutes the person adds to or takes from one of the six times */
+    static int shift(Context c, int which) { return Prefs.number(c, "adj_" + which, 0, -30, 30); }
 
     /** "auto" means the method of the city's own authorities */
     static boolean autoMethod(Context c) { return Prefs.get(c, "method", "auto").equals("auto"); }
@@ -96,6 +112,8 @@ final class Place {
         City k = city(c);
         Method m = METHODS[methodIndex(c)];
         double tz = ZoneId.of(k.zone).getRules().getOffset(day.atTime(12, 0).atZone(ZoneId.of(k.zone)).toInstant()).getTotalSeconds() / 3600.0;
-        return PrayerTimes.compute(day, k.lat, k.lng, tz, m.fajr, m.isha, m.ishaMin);
+        double[] t = PrayerTimes.compute(day, k.lat, k.lng, tz, m.fajr, m.isha, m.ishaMin, hanafi(c) ? 2 : 1);
+        for (int i = 0; i < t.length; i++) t[i] += shift(c, i) / 60.0;
+        return t;
     }
 }

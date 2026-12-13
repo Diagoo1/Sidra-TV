@@ -56,9 +56,12 @@ final class Dates {
         return day + (ar ? "، " : ", ") + L.digits(c, now.get(Calendar.DAY_OF_MONTH) + " ") + month;
     }
 
+    /** days added to the calculated Hijri date, where the sighting of the moon differs */
+    static int hijriShift(Context c) { return Prefs.number(c, "hijri_adj", 0, -2, 2); }
+
     static String hijri(Context c, Calendar now) {
         LocalDate d = LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
-        HijrahDate h = HijrahDate.from(d);
+        HijrahDate h = HijrahDate.from(d.plusDays(hijriShift(c)));
         boolean ar = L.ar(c);
         String month = (ar ? HIJRI_AR : HIJRI_EN)[h.get(ChronoField.MONTH_OF_YEAR) - 1];
         return L.digits(c, h.get(ChronoField.DAY_OF_MONTH) + " ") + month + L.digits(c, " " + h.get(ChronoField.YEAR)) + (ar ? " هـ" : " AH");

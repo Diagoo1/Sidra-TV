@@ -36,7 +36,7 @@ final class Modes {
         String s = state(c, "ramadan");
         if (s.equals(ON)) return true;
         if (s.equals(OFF)) return false;
-        try { return HijrahDate.from(d).get(ChronoField.MONTH_OF_YEAR) == 9; } catch (RuntimeException e) { return false; }
+        try { return HijrahDate.from(d.plusDays(Dates.hijriShift(c))).get(ChronoField.MONTH_OF_YEAR) == 9; } catch (RuntimeException e) { return false; }
     }
 
     /** the 30 minutes before Fajr in Ramadan: a reminder for suhoor, when the person asked for it */
