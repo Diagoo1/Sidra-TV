@@ -10,8 +10,8 @@ import android.widget.TextView;
 import java.io.IOException;
 
 /**
- * A story of the Quran, written out. A prophet's story is told by Ibn Kathir in «قصص الأنبياء» (long out of copyright, the text as
- * Arabic Wikisource has it, unchanged); any story can also be read ayah by ayah with «المختصر في التفسير». Nothing is in our own
+ * A story of the Quran, written out, as Ibn Kathir tells it in «قصص الأنبياء» or «البداية والنهاية» (long out of copyright, the text
+ * as Arabic Wikisource has it); any story can also be read ayah by ayah with «المختصر في التفسير». Nothing is in our own
  * words, and the recitation is one press away, in the Mushaf.
  */
 public class StoryActivity extends AddonPage {
@@ -23,8 +23,10 @@ public class StoryActivity extends AddonPage {
         final String name = getIntent().getStringExtra("name"), id = getIntent().getStringExtra("id");
         final org.json.JSONArray chapters = getIntent().getBooleanExtra("ayat", false) ? null : told(id);
         column.setClipChildren(true);
+        final boolean history = chapters != null && inHistory(id);
         title(name == null ? t("قصص القرآن", "Stories of the Quran") : name, L.digits(this, chapters != null
-                ? t("من «قصص الأنبياء» للإمام ابن كثير · عن ويكي مصدر", "From Ibn Kathir's Stories of the Prophets, via Wikisource (Arabic)")
+                ? history ? t("من «البداية والنهاية» للإمام ابن كثير · عن ويكي مصدر", "From Ibn Kathir's al-Bidaya wan-Nihaya, via Wikisource (Arabic)")
+                        : t("من «قصص الأنبياء» للإمام ابن كثير · عن ويكي مصدر", "From Ibn Kathir's Stories of the Prophets, via Wikisource (Arabic)")
                 : t("الشرح من «المختصر في التفسير»، مركز تفسير · عبر QuranEnc.com", "Explained by al-Mukhtasar fi al-Tafsir, Tafsir Center, via QuranEnc.com (Arabic)")));
 
         final TextView listen = button(t("استمع من المصحف", "Listen in the Mushaf"), true, () -> startActivity(new Intent(this, MushafActivity.class)
@@ -106,6 +108,13 @@ public class StoryActivity extends AddonPage {
             }
             return book.getJSONObject("stories").optJSONArray(id);
         } catch (IOException | org.json.JSONException e) { return null; }
+    }
+
+    /** the stories his book of the prophets does not hold, taken from his history */
+    private boolean inHistory(String id) {
+        org.json.JSONArray all = book.optJSONArray("bidaya");
+        for (int i = 0; all != null && i < all.length(); i++) if (all.optString(i).equals(id)) return true;
+        return false;
     }
 
     /** pieces small enough that each press of the arrow moves the reader on by less than a screen */
