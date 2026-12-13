@@ -9,8 +9,8 @@ import java.util.List;
 
 /**
  * The quiz's questions, from assets/quiz.json (a file of the same name in the app's files folder takes its place, so the bank
- * grows without an update). Each carries its source: the Mushaf inside the app, al-Bukhari and Muslim by way of HadeethEnc, or
- * Wikidata. Those a person has not checked say so on the screen.
+ * grows without an update). Each carries its source: an ayah, al-Bukhari or Muslim by way of HadeethEnc, or an Arabic Wikipedia
+ * article. Those a person has not checked say so on the screen.
  */
 final class Quiz {
     private Quiz() { }
