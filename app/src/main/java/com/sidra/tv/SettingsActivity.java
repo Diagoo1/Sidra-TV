@@ -405,7 +405,7 @@ public class SettingsActivity extends Activity {
             } else if (section == 1) {
                 row(R.drawable.ic_h_pin2, ar ? "الصلاة" : "Prayer", Place.name(this), ar ? "المدينة وطريقة حساب المواقيت وتنبيه الصلاة" : "City, prayer-time method and the prayer reminder", true, false, () -> go(PLACE));
                 row(R.drawable.ic_moon, ar ? "أذكار منبّهة" : "Dhikr Reminders", DhikrAlarm.enabled(this) ? (ar ? "كل " + L.digits(this, String.valueOf(DhikrAlarm.every(this))) + " د" : "every " + DhikrAlarm.every(this) + " min") : (ar ? "متوقفة" : "Off"), ar ? "تسبيح وتهليل وصلاة على النبي في إشعار خفيف أعلى الشاشة" : "A light notch with a dhikr or blessings on the Prophet", true, false, () -> go(DHIKR));
-                row(R.drawable.ic_moon, ar ? "الأوضاع الخاصة" : "Special Modes", ar ? "الجمعة ورمضان" : "Friday and Ramadan", ar ? "تغييرات تلقائية في الشاشة الرئيسية يوم الجمعة وفي رمضان" : "Automatic changes to the home on Fridays and in Ramadan", true, false, () -> go(MODES));
+                row(R.drawable.ic_moon, ar ? "الأوضاع الخاصة" : "Special Modes", ar ? "الجمعة ورمضان والعيد" : "Friday, Ramadan and Eid", ar ? "تغييرات تلقائية في الشاشة الرئيسية يوم الجمعة وفي رمضان" : "Automatic changes to the home on Fridays and in Ramadan", true, false, () -> go(MODES));
             } else if (section == 2) {
                 row(R.drawable.ic_book, ar ? "المصحف الشريف" : "The Mushaf", "", ar ? "افتح المصحف وكمّل من آخر صفحة" : "Open the Mushaf where you left it", true, false, () -> startActivity(new Intent(this, MushafActivity.class)));
                 row(R.drawable.ic_book, ar ? "التلاوة" : "Recitation", Addons.quranLibrary(this) ? (ar ? "مكتبة القرآن" : "Quran library") : Prefs.get(this, "reciter_name", "").isEmpty() ? (ar ? "اختر قارئاً" : "Choose a reciter") : Prefs.get(this, "reciter_name", ""), ar ? "استمع إلى القرآن الكريم من الإنترنت بصوت القارئ الذي تختاره" : "Listen to the Quran, streamed in the voice of the reciter you pick", true, false, () -> go(QURAN));
@@ -1055,6 +1055,8 @@ public class SettingsActivity extends Activity {
                 final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
                 pick(rl, names, st.indexOf(Modes.state(this, "ramadan")), i -> { Prefs.put(this, "mode_ramadan", st.get(i)); Prefs.bump(this); PrayerAlarm.schedule(this); });
             });
+            season("eid", R.drawable.ic_h_home, ar ? "وضع العيد" : "Eid mode", ar ? "تحية العيد والتكبير. تلقائي = أيام عيد الفطر، وعيد الأضحى وأيام التشريق" : "Eid greeting and takbeer. Automatic = the days of Eid al-Fitr, and Eid al-Adha with tashreeq", names);
+            season("hajj", R.drawable.ic_moon, ar ? "وضع ذي الحجة" : "Dhul Hijjah mode", ar ? "تحية العشر، التكبير، ودعاء يوم عرفة. تلقائي = من ١ إلى ٩ ذي الحجة" : "Greeting of the ten days, takbeer and the Arafah dua. Automatic = 1 to 9 Dhul Hijjah", names);
             row(R.drawable.ic_bell, sl, Modes.suhoorAlert(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "إشعار قبل الفجر بنصف ساعة في رمضان. يتبع تنبيه الصلاة والفجر" : "A banner 30 minutes before Fajr in Ramadan. Follows the prayer reminder and Fajr", false, false, () -> {
                 Prefs.put(this, "suhoor_alert", Modes.suhoorAlert(this) ? "0" : "1");
                 PrayerAlarm.schedule(this);
@@ -1460,6 +1462,12 @@ public class SettingsActivity extends Activity {
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
     private static final String OFFSETS = "offsets", PERMIT = "permit", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+
+    private void season(String which, int icon, String label, String about, String[] names) {
+        final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
+        row(icon, label, names[st.indexOf(Modes.state(this, which))], about, true, false, () ->
+            pick(label, names, st.indexOf(Modes.state(this, which)), i -> { Prefs.put(this, "mode_" + which, st.get(i)); Prefs.bump(this); }));
+    }
 
     private void credits(String[][] all) {
         for (String[] c : all) row(R.drawable.ic_h_info2, (ar ? "\u200F" : "") + c[ar ? 0 : 1], c[ar ? 2 : 3], c[ar ? 4 : 5], false, false, () -> { });

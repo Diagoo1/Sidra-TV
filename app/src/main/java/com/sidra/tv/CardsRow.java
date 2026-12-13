@@ -402,6 +402,8 @@ final class CardsRow {
                 vi = v.length == 0 ? 0 : fri ? 0 : rnd.nextInt(v.length);
                 verseHead.setText(L.ar(ctx) ? "المصحف الشريف" : "The Mushaf");
                 di = 0; saying = null;
+                // an Eid's takbeer or Arafah's dua comes first on its days
+                for (int i = 0; i < a.length; i++) if ((a[i].when.equals("takbeer") || a[i].when.equals("arafah")) && Modes.dhikrNow(ctx, a[i].when, false)) di = i;
                 dots.setCount(Math.min(12, Math.max(1, a.length)));
                 if (running) { rotateVerse(); rotateDhikr(); scheduleRotations(); }
             });
@@ -486,9 +488,7 @@ final class CardsRow {
         int at = di;
         for (int tries = 0; tries < adhkar.length && pick == null; tries++) {
             Content.Dhikr x = adhkar[di++ % adhkar.length];
-            if (x.when.equals("friday")) { if (Modes.friday(ctx)) pick = x; }
-            else if (x.when.equals("ramadan")) { if (Modes.ramadan(ctx)) pick = x; }
-            else if (x.when.equals("both") || x.when.equals(morning ? "morning" : "evening") || (!morning && x.when.equals("night"))) pick = x;
+            if (Modes.dhikrNow(ctx, x.when, morning)) pick = x;
         }
         if (pick == null) return;
         saying = pick;

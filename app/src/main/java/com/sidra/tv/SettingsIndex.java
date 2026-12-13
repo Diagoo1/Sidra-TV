@@ -28,7 +28,7 @@ final class SettingsIndex {
         new SettingsIndex(1, "place", "تعديل التاريخ الهجري", "Hijri date", "هلال رمضان", "الصلاة", "Prayer"),
         new SettingsIndex(1, "place", "تنبيه الصلاة", "Prayer Reminder", "اذان الأذان adhan اقامه الإقامة iqama", "الصلاة", "Prayer"),
         new SettingsIndex(1, "section", "أذكار منبّهة", "Dhikr Reminders", "ذكر تسبيح", null, null),
-        new SettingsIndex(1, "section", "الأوضاع الخاصة", "Special Modes", "جمعه رمضان friday", null, null),
+        new SettingsIndex(1, "section", "الأوضاع الخاصة", "Special Modes", "جمعه رمضان عيد ذي الحجه friday eid", null, null),
         new SettingsIndex(2, "section", "المصحف الشريف", "The Mushaf", "قران quran", null, null),
         new SettingsIndex(2, "section", "التلاوة", "Recitation", "قارئ شيخ reciter اذاعه radio", null, null),
         new SettingsIndex(3, "section", "أجواء الطبيعة", "Nature scenes", "مشاهد مطر بحر", null, null),

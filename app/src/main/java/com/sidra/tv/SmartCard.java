@@ -221,7 +221,8 @@ final class SmartCard extends GlassCard {
                 Content.Dhikr pick = null;
                 for (int tries = 0; tries < adhkar.length && pick == null; tries++) {
                     Content.Dhikr x = adhkar[dhikrAt++ % adhkar.length];
-                    if (x.when.equals("both") || x.when.equals(morning ? "morning" : "evening") || (!morning && x.when.equals("night"))) pick = x;
+                    if (x.when.equals("both") || x.when.equals(morning ? "morning" : "evening") || (!morning && x.when.equals("night"))
+                        || (x.when.equals("takbeer") || x.when.equals("arafah")) && Modes.dhikrNow(c, x.when, morning)) pick = x;
                 }
                 if (pick == null) return null;
                 p.title = morning ? t("أذكار الصباح", "Morning adhkar") : t("أذكار المساء", "Evening adhkar");

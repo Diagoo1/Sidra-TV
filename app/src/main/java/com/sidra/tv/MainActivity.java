@@ -965,6 +965,8 @@ public class MainActivity extends Activity {
             else if (fri) hello = ar ? "جمعة مباركة" : "Blessed Friday";
             else if (ram) hello = ar ? "رمضان كريم" : "Ramadan Kareem";
             else hello = getString(Dates.morning(now) ? R.string.good_morning : R.string.good_evening);
+            String season = Modes.seasonGreeting(this);
+            if (season != null) hello = season;
             greeting.setText(Scenes.guests(this) ? hello : Prefs.greet(this, hello));
         }
     }
