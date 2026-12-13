@@ -82,6 +82,7 @@ public class QuizActivity extends AddonPage {
         if (section != 1) questions.addAll(Quiz.draw(this, "religious" + level, Quiz.religious(this, children), section == 2 ? need / 2 : need));
         if (section != 0) questions.addAll(Quiz.draw(this, "general" + level, Quiz.general(this, children), need - questions.size()));
         Collections.shuffle(questions);
+        questions = Quiz.mixed(questions, questions.size());
         score = new int[players];
         turn = 0;
         next();

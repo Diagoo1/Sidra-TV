@@ -77,3 +77,4 @@ Background designed by Freepik (https://www.freepik.com), used under the free Fr
 - Capitals, currencies, continents and elements: Wikidata, CC0 1.0 (https://www.wikidata.org).
 - Ayat: the Mushaf data shipped with the app. Hadiths: quotations from the HadeethEnc encyclopedia 1.8.0 listed above, letters unchanged, only those graded sahih and narrated by al-Bukhari or Muslim; each question carries the hadith number.
 - Unreviewed questions are marked as such in assets/quiz.json and on screen.
+- Hand-written questions were checked automatically against a named source (an ayah, a HadeethEnc hadith number, or an Arabic Wikipedia article, https://ar.wikipedia.org); the wording is our own. Riddles are traditional.

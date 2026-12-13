@@ -16,7 +16,7 @@ final class Quiz {
     private Quiz() { }
 
     static final class Q {
-        String id, text, ref = "";
+        String id, text, ref = "", kind = "";
         String[] choices;   // the first is the right one
     }
 
@@ -42,11 +42,33 @@ final class Quiz {
                 Q q = new Q();
                 q.text = one.getString(1);
                 q.id = section + q.text.hashCode();
+                q.kind = one.optString(9, section);
                 q.choices = new String[] {one.getString(2), one.getString(3), one.getString(4), one.getString(5)};
                 q.ref = "المرجع: " + one.getString(7) + (one.getInt(8) == 0 ? "  ·  لم يُراجَع بعد" : "");
                 out.add(q);
             }
         } catch (IOException | org.json.JSONException ignored) { }
+        return out;
+    }
+
+    /** one from each category in turn, so the same shape of question never comes twice in a row */
+    static List<Q> mixed(List<Q> shuffled, int count) {
+        java.util.Map<String, java.util.ArrayDeque<Q>> by = new java.util.LinkedHashMap<>();
+        for (Q q : shuffled) by.computeIfAbsent(q.kind, k -> new java.util.ArrayDeque<>()).add(q);
+        List<String> kinds = new ArrayList<>(by.keySet());
+        List<Q> out = new ArrayList<>();
+        String last = null;
+        while (out.size() < count && !by.isEmpty()) {
+            Collections.shuffle(kinds);
+            if (kinds.size() > 1 && kinds.get(0).equals(last)) Collections.swap(kinds, 0, kinds.size() - 1);
+            for (java.util.Iterator<String> i = kinds.iterator(); i.hasNext() && out.size() < count; ) {
+                String k = i.next();
+                java.util.ArrayDeque<Q> left = by.get(k);
+                out.add(left.poll());
+                last = k;
+                if (left.isEmpty()) { by.remove(k); i.remove(); }
+            }
+        }
         return out;
     }
 
@@ -61,7 +83,7 @@ final class Quiz {
             fresh = new ArrayList<>(bank);
         }
         Collections.shuffle(fresh);
-        List<Q> out = fresh.subList(0, Math.min(count, fresh.size()));
+        List<Q> out = mixed(fresh, count);
         for (Q q : out) asked.add(q.id);
         sp.edit().putStringSet("asked_" + section, asked).apply();
         return out;
