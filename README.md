@@ -95,6 +95,11 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 
 **[See more: every screen →](docs/screenshots/en/README.md)**
 
+## What's new in 0.14.0
+- **Sound mixer** in two columns: ready mixes on one side, single sounds on the other, with the playing mix ticked.
+- **Search in Settings** is now a button at the top that opens a search box with its keyboard.
+- **Typing** (quiz and khatma names, location, profile, list and photo set names) happens in Sidra's own window and keyboard instead of Android's.
+
 ## What's new in 0.13.0
 - **The family session:** read or reflect together, dhikr, **34 Quran stories** (recited from the Mushaf, each with a drawing), short lesson pages on wudu, prayer and manners, and a family quiz with a timer. Add it from Apps and add-ons.
 - **Household khatma:** the thirty juz shared among the family.

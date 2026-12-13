@@ -24,17 +24,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "المجلس: ٣٤ قصة من القرآن برسوماتها، ودروس قصيرة، ومسابقة لأهل البيت",
-                "ختمة البيت: الأجزاء موزعة على أهل البيت",
-                "من الهاتف: أرسل رابطًا أو رسالة، أو أكمل المصحف عليه",
-                "روتين يومي، ووضع الضيف، ومازج أصوات، ووضع العيد",
-                "الإعدادات في أقسام أوضح، مع المساعدة والتشخيص"
+                "مازج الأصوات في عمودين: تشكيلات جاهزة وأصوات، والمختارة عليها علامة",
+                "البحث في الإعدادات صار أيقونة أعلى الصفحة",
+                "الكتابة في نافذة سِدرة ولوحة مفاتيحها، لا نافذة أندرويد"
         } : new String[] {
-                "The family session: 34 Quran stories with drawings, short lessons and a quiz",
-                "Household khatma: the juz shared among the family",
-                "From your phone: send a link or a message, or continue the Mushaf there",
-                "Daily routines, guest mode, a sound mixer and Eid modes",
-                "Settings in clearer sections, with help and diagnostics"
+                "The sound mixer in two columns: ready mixes and sounds, with the playing one ticked",
+                "Search in Settings is now a button at the top",
+                "Typing happens in Sidra's own window and keyboard, not Android's"
         };
     }
 }
