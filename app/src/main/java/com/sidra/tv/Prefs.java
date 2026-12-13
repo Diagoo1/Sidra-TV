@@ -8,6 +8,12 @@ import java.util.List;
 
 /** What the person chose. Small, read on demand. */
 final class Prefs {
+    /** a stored number, held inside its limits */
+    static int number(android.content.Context c, String key, int def, int min, int max) {
+        try { return Math.max(min, Math.min(max, Integer.parseInt(get(c, key, "" + def)))); }
+        catch (NumberFormatException e) { return def; }
+    }
+
     private Prefs() { }
 
     /** every piece of the home that can be shown or hidden: key, Arabic, English, default */

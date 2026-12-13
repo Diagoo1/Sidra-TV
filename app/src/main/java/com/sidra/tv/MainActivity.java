@@ -391,7 +391,18 @@ public class MainActivity extends Activity {
             g.addView(wifi);
             place(page, g, colX, 16, colW, 34);
         }
-        if (show("clock")) {
+        // a dial takes more height than digits: what is under it moves down by the difference
+        final boolean dial = show("clock") && "analog".equals(Prefs.get(this, "home_clock", "digital"));
+        final float across = 110 * Prefs.number(this, "home_clock_size", 100, 80, 200) / 100f;
+        final float lower = dial ? across - 94 : 0;
+        time = null;
+        period = null;
+        if (dial) {
+            ClockFace face = new ClockFace(this, true);
+            face.every = 1000;
+            face.face = 0x52000000;
+            place(page, face, colX + (colW - across) / 2, 44, across, across);
+        } else if (show("clock")) {
             LinearLayout row = new LinearLayout(this);
             row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             row.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
@@ -411,7 +422,7 @@ public class MainActivity extends Activity {
             date.setSingleLine(true);
             date.setAutoSizeTextTypeUniformWithConfiguration(px(11), px(16), 1, android.util.TypedValue.COMPLEX_UNIT_PX);   // a long month name shrinks instead of being cut
             lift(date);
-            place(page, date, colX, 140, colW, 30);
+            place(page, date, colX, 140 + lower, colW, 30);
         }
         wxIcon = null;
         wxTemp = null;
@@ -443,18 +454,18 @@ public class MainActivity extends Activity {
             wxIcon = new WeatherIcon(this);
             wx.addView(wxIcon, new LinearLayout.LayoutParams(px(40), px(40)));
             opensWeather(wx);
-            place(page, wx, 995, 178, 249, 69);
+            place(page, wx, 995, 178 + lower, 249, 69);
         } else if (show("weather")) {
             weatherLine = text(12, Glass.SUB, Fonts.regular(this));
             weatherLine.setGravity(Gravity.START);
             lift(weatherLine);
             weatherLine.setGravity(Gravity.CENTER_HORIZONTAL);
-            place(page, weatherLine, colX, 188, colW, -1);
+            place(page, weatherLine, colX, 188 + lower, colW, -1);
             sunLine = text(12, Glass.SUB, Fonts.regular(this));
             sunLine.setGravity(Gravity.START);
             lift(sunLine);
             sunLine.setGravity(Gravity.CENTER_HORIZONTAL);
-            place(page, sunLine, colX, 214, colW, -1);
+            place(page, sunLine, colX, 214 + lower, colW, -1);
         }
 
         // cards
@@ -485,7 +496,7 @@ public class MainActivity extends Activity {
         if (a) place(page, cards.dhikrBox, 48, dhikrFirst ? 107 : 273, 747, 166);
 
         // device status
-        if (show("device")) {
+        if (show("device") && 263 + lower + 200 * Math.max(1f, Fonts.k) <= 495) {   // a large dial takes this card's room
             GlassCard card = glass(18);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(px(14), px(12), px(14), px(12));
@@ -507,7 +518,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, px(34));
             cl.topMargin = px(10);
             card.addView(clean, cl);
-            place(page, card, 995, 263, 249, Math.round(200 * Math.max(1f, Fonts.k)));
+            place(page, card, 995, 263 + lower, 249, Math.round(200 * Math.max(1f, Fonts.k)));
         }
 
         // dock
@@ -1163,11 +1174,58 @@ public class MainActivity extends Activity {
             main.postDelayed(this::editCard, 700);
         }
         armIdle();
+        main.postDelayed(this::whatsNew, 900);
         if (cards != null) cards.mushafPlace();
         if (getCurrentFocus() == null) {
             View first = dock != null && dock.getChildCount() > 0 ? dock.getChildAt(0) : null;
             if (first != null) first.requestFocus();
         }
+    }
+
+    private android.app.Dialog news;
+
+    /** once after an update, over the home; never over the welcome screen */
+    private void whatsNew() {
+        if (isFinishing() || isDestroyed() || cover != null || news != null || !hasWindowFocus() || !WhatsNew.due(this)) return;
+        news = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        FrameLayout shade = new FrameLayout(this);
+        shade.setBackgroundColor(0x99000000);
+        GlassCard box = glass(22);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(30), px(22), px(30), px(22));
+        TextView head = text(22, Glass.TEXT, Fonts.bold(this));
+        head.setText((ar ? "ما الجديد في " : "What is new in ") + L.digits(this, BuildConfig.VERSION_NAME));
+        head.setGravity(Gravity.CENTER);
+        box.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        for (String line : WhatsNew.lines(ar)) {
+            TextView t = text(15, Glass.TEXT, Fonts.regular(this));
+            t.setText("•  " + line);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
+            l.topMargin = px(9);
+            box.addView(t, l);
+        }
+        final TextView ok = text(16, 0xFF1B1710, Fonts.medium(this));
+        ok.setText(ar ? "تمام" : "OK");
+        ok.setGravity(Gravity.CENTER);
+        ok.setBackground(Glass.fill(0xFFFFFFFF, px(14)));
+        ok.setFocusable(true);
+        ok.setClickable(true);
+        ok.setOnClickListener(v -> news.dismiss());
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(px(180), px(40));
+        ol.topMargin = px(20);
+        ol.gravity = Gravity.CENTER_HORIZONTAL;
+        box.addView(ok, ol);
+        shade.addView(box, new FrameLayout.LayoutParams(px(520), -2, Gravity.CENTER));
+        news.setContentView(shade);
+        news.setOnDismissListener(d -> { WhatsNew.seen(this); news = null; });
+        news.show();
+        ok.requestFocus();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus) main.postDelayed(this::whatsNew, 900);
     }
 
     @Override

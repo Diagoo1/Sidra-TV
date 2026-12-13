@@ -240,10 +240,17 @@ public class SettingsActivity extends Activity {
 
     /** text size: the arrows move it a step at a time along a bar, never past either end */
     private void fontRow() {
-        final String name = ar ? "حجم الخط" : "Text size";
-        final int now = Fonts.size(this);
-        final LinearLayout r = (LinearLayout) row(R.drawable.ic_book, name, L.digits(this, now + (ar ? "٪" : "%")),
-                ar ? "حرّك بالسهمين يمين وشمال لتصغير الخط أو تكبيره" : "Use left and right to make the text smaller or larger", false, false, () -> { });
+        barRow(R.drawable.ic_book, ar ? "حجم الخط" : "Text size", ar ? "حرّك بالسهمين يمين وشمال لتصغير الخط أو تكبيره" : "Use left and right to make the text smaller or larger",
+                Fonts.size(this), Fonts.SMALLEST, Fonts.LARGEST, Fonts.STEP, next -> {
+                    title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, title.getTextSize() * next / Fonts.size(this));
+                    Fonts.size(this, next);
+                    Prefs.bump(this);
+                });
+    }
+
+    /** a percentage the left and right arrows move along a bar, between two ends */
+    private void barRow(int icon, String name, String about, final int now, final int min, final int max, final int step, final java.util.function.IntConsumer set) {
+        final LinearLayout r = (LinearLayout) row(icon, name, L.digits(this, now + (ar ? "٪" : "%")), about, false, false, () -> { });
         android.widget.FrameLayout bar = new android.widget.FrameLayout(this);
         bar.setLayoutDirection(L.dir(this));
         GradientDrawable track = new GradientDrawable();
@@ -256,14 +263,14 @@ public class SettingsActivity extends Activity {
         full.setColor(0xFFFFFFFF);
         fill.setBackground(full);
         int wide = px(260);
-        bar.addView(fill, new android.widget.FrameLayout.LayoutParams(Math.max(px(10), wide * (now - Fonts.SMALLEST) / (Fonts.LARGEST - Fonts.SMALLEST)), -1, Gravity.START));
+        bar.addView(fill, new android.widget.FrameLayout.LayoutParams(Math.max(px(10), wide * (now - min) / (max - min)), -1, Gravity.START));
         r.addView(bar, 1, new LinearLayout.LayoutParams(wide, px(10)));
         r.setOnKeyListener((x, code, e) -> {
             if (code != android.view.KeyEvent.KEYCODE_DPAD_LEFT && code != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return false;
             if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
             boolean up = (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT) == ar;   // the bar grows towards the reading direction
-            int next = Math.max(Fonts.SMALLEST, Math.min(Fonts.LARGEST, now + (up ? Fonts.STEP : -Fonts.STEP)));
-            if (next != now) { Fonts.size(this, next); Prefs.bump(this); title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, title.getTextSize() * next / now); render(name); }
+            int next = Math.max(min, Math.min(max, now + (up ? step : -step)));
+            if (next != now) { set.accept(next); render(name); }
             return true;
         });
     }
@@ -472,6 +479,14 @@ public class SettingsActivity extends Activity {
                 final String[] sizeKeys = {"s", "m", "l"};
                 final int size = Math.max(0, java.util.Arrays.asList(sizeKeys).indexOf(Prefs.get(this, "tiles", "m")));
                 fontRow();
+                final String hc = ar ? "ساعة الشاشة الرئيسية" : "Home clock";
+                final String[] looks = ar ? new String[] {"أرقام", "عقارب"} : new String[] {"Digits", "Analog"};
+                final int dial = "analog".equals(Prefs.get(this, "home_clock", "digital")) ? 1 : 0;
+                row(R.drawable.ic_clock, hc, looks[dial], ar ? "الساعة أعلى الشاشة الرئيسية: أرقام أو عقارب" : "The clock at the top of the home screen: digits or a dial", true, false,
+                        () -> pick(hc, looks, dial, i -> { Prefs.put(this, "home_clock", i == 1 ? "analog" : "digital"); Prefs.bump(this); }));
+                if (dial == 1)
+                    barRow(R.drawable.ic_clock, ar ? "حجم ساعة العقارب" : "Dial size", ar ? "يمين وشمال. الأكبر من ١٠٠٪ ياخد مكان كارت حالة الجهاز" : "Left and right. Above 100% it takes the device card's place",
+                            Prefs.number(this, "home_clock_size", 100, 80, 200), 80, 200, 20, v -> { Prefs.put(this, "home_clock_size", "" + v); Prefs.bump(this); });
                 final String siz = ar ? "حجم التطبيقات" : "App size";
                 row(R.drawable.ic_h_layout, siz, sizeNames[size], ar ? "حجم أيقونات التطبيقات في الشاشة الرئيسية" : "How big the app tiles are on the home screen", true, false,
                         () -> pick(siz, sizeNames, size, i -> { Prefs.put(this, "tiles", sizeKeys[i]); Prefs.bump(this); }));
@@ -891,6 +906,17 @@ public class SettingsActivity extends Activity {
             final int f0 = Prefs.get(this, "saver_clock", "digital").equals("analog") ? 1 : 0;
             row(R.drawable.ic_clock, face, faces[f0], ar ? "الساعة اللي في نص شاشة التوقف" : "The clock in the middle of the screen saver", true, false,
                     () -> pick(face, faces, f0, i -> Prefs.put(this, "saver_clock", i == 1 ? "analog" : "digital")));
+            if (f0 == 1) {
+                barRow(R.drawable.ic_clock, ar ? "حجم ساعة العقارب" : "Dial size", ar ? "يمين وشمال. الكبيرة تقف الآية بجانبها" : "Left and right. A large one has the verse beside it",
+                        Prefs.number(this, "saver_clock_size", 80, 50, 140), 50, 140, 10, v -> Prefs.put(this, "saver_clock_size", "" + v));
+                final String pl = ar ? "ترتيب الساعة والآية" : "Clock and verse";
+                final String[] keys = {"", "stack", "right", "left"};
+                final String[] places = ar ? new String[] {"تلقائي", "الآية تحت الساعة", "الساعة يمين", "الساعة شمال"}
+                        : new String[] {"Automatic", "Verse under the clock", "Clock on the right", "Clock on the left"};
+                final int at = Math.max(0, java.util.Arrays.asList(keys).indexOf(Prefs.get(this, "saver_layout", "")));
+                row(R.drawable.ic_h_layout, pl, places[at], ar ? "تلقائي: الساعة الكبيرة والآية جنب بعض، والصغيرة فوق الآية" : "Automatic: a large dial and the verse side by side, a small one above it", true, false,
+                        () -> pick(pl, places, at, i -> Prefs.put(this, "saver_layout", keys[i])));
+            }
             final String af = ar ? "تبدأ بعد" : "Starts after";
             row(R.drawable.ic_h_gear2, af, SaverSettings.label(ar, SaverSettings.afterMins(this)), ar ? "تبدأ من الشاشة الرئيسية بعد هذه المدة بلا لمس" : "Starts from the home after this long untouched", true, false, () -> {
                 final int[] aa = SaverSettings.AFTER;

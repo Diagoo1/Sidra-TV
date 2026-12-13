@@ -14,6 +14,11 @@ final class ClockFace extends View {
     private final Calendar now = Calendar.getInstance();
     private final Runnable tick = this::invalidate;
 
+    /** how often the hands move; the home asks for once a second, to stay light */
+    long every = 50;
+    /** what the dial is painted with, under the marks */
+    int face = 0x26FFFFFF;
+
     ClockFace(Context c, boolean dial) {
         super(c);
         this.dial = dial;
@@ -34,7 +39,7 @@ final class ClockFace extends View {
         } else {
             float r = Math.min(w, h) / 2f, x = w / 2f, y = h / 2f;
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x26FFFFFF);
+            p.setColor(face);
             c.drawCircle(x, y, r - 2, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(r * 0.012f);
@@ -59,7 +64,7 @@ final class ClockFace extends View {
             c.drawCircle(x, y, r * 0.04f, p);
         }
         removeCallbacks(tick);
-        postDelayed(tick, dial ? 50 : 200);   // 20 a second is smooth for a hand, and light enough for a small TV
+        postDelayed(tick, dial ? every : 200);   // 20 a second is smooth for a hand, and light enough for a small TV
     }
 
     /** a stroke along the direction of a turn (0 is twelve o'clock), between two distances from the middle */

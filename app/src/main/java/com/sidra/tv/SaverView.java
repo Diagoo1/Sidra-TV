@@ -118,9 +118,14 @@ final class SaverView extends FrameLayout {
         clockBox.addView(time, new FrameLayout.LayoutParams(-1, -2));
         middle.addView(clockBox, new LinearLayout.LayoutParams(-1, px(CLOCK_SIZE * 0.6f)));
         analog = Prefs.get(getContext(), "saver_clock", "digital").equals("analog");
+        // a large dial has no room above the verse: the two stand side by side, on the sides the person chose
+        String order = Prefs.get(getContext(), "saver_layout", "");
+        int size = Prefs.number(getContext(), "saver_clock_size", 80, 50, 140);
+        boolean side = analog && (order.equals("right") || order.equals("left") || (order.isEmpty() && size > 80));
         if (analog) {
+            if (!side) size = Math.min(size, 100);
             clockBox.setVisibility(GONE);
-            middle.addView(new ClockFace(getContext(), true), new LinearLayout.LayoutParams(px(300), px(300)));
+            middle.addView(new ClockFace(getContext(), true), new LinearLayout.LayoutParams(px(3 * size), px(3 * size)));
         } else {
             LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(px(260), Math.max(3, px(4)));
             line.topMargin = px(18);
@@ -148,9 +153,28 @@ final class SaverView extends FrameLayout {
             t.setGravity(Gravity.CENTER_HORIZONTAL);
             vc.addView(t, new LinearLayout.LayoutParams(-1, -2));
         }
-        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(px(VERSE_W), -2);   // as tall as the verse needs
-        vl.topMargin = px(24);
-        middle.addView(vc, vl);
+        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(px(side ? 620 : VERSE_W), -2);   // as tall as the verse needs
+        if (!side) {
+            vl.topMargin = px(24);
+            middle.addView(vc, vl);
+        } else {
+            ((LinearLayout.LayoutParams) tzLine.getLayoutParams()).topMargin = px(14);
+            LinearLayout both = new LinearLayout(getContext());
+            both.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            both.setGravity(Gravity.CENTER);
+            boolean clockRight = order.equals("right") || (order.isEmpty() && ar);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+            if (clockRight) {
+                vl.rightMargin = px(64);
+                both.addView(vc, vl);
+                both.addView(middle, cl);
+            } else {
+                vl.leftMargin = px(64);
+                both.addView(middle, cl);
+                both.addView(vc, vl);
+            }
+            middle = both;
+        }
         placeRaw(root, middle, 0, 104, W, 466);   // between the top corners and the line above the bottom row
 
         View line = new View(getContext());
