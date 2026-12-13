@@ -96,8 +96,11 @@ public class QuizActivity extends AddonPage {
         column.removeAllViews();
         title(t("دور ", "Turn: ") + names.get(who), null);
         add(text((turn / players + 1) + " / " + EACH, 24, 0x99FFFFFF, Fonts.medium(this)), -2, -2, 8);
-        TextView asked = text(q.text, 46, 0xFFFFFFFF, Fonts.bold(this));
-        add(asked, px(1500), -2, 34);
+        // an ayah is set larger, in the Mushaf's own letters, under the question in the usual ones
+        int cut = q.text.indexOf("\n﴿");
+        TextView asked = text(cut < 0 ? q.text : q.text.substring(0, cut), q.text.length() > 90 && cut < 0 ? 38 : 46, 0xFFFFFFFF, Fonts.bold(this));
+        add(asked, px(1500), -2, cut < 0 ? 34 : 16);
+        if (cut >= 0) add(text(q.text.substring(cut + 1), q.text.length() > 140 ? 48 : 56, 0xFFFFFFFF, mushafFace()), px(1600), -2, 26);
         final List<String> shuffled = new ArrayList<>(java.util.Arrays.asList(q.choices));
         Collections.shuffle(shuffled, rnd);
         final List<TextView> buttons = new ArrayList<>();
@@ -139,6 +142,10 @@ public class QuizActivity extends AddonPage {
         }
         said.setText(L.digits(this, words + (q.ref.isEmpty() ? "" : "\n" + q.ref)));
         main.postDelayed(() -> { turn++; next(); }, 4200);
+    }
+
+    private android.graphics.Typeface mushafFace() {
+        try { return android.graphics.Typeface.createFromAsset(getAssets(), "mushaf/khatt.otf"); } catch (RuntimeException e) { return Fonts.quran(this); }
     }
 
     /** a short shower of small lights over the page */

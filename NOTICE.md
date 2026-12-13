@@ -71,3 +71,9 @@ Background designed by Freepik (https://www.freepik.com), used under the free Fr
 - Ibtihalat and the rare Quran recordings remain their rights holders' and are not openly licensed (see those repositories).
 - Font: Noto Naskh Arabic, SIL Open Font License (`app/src/main/assets/fonts/NotoNaskhArabic-OFL.txt`).
 - Sidra itself has no licence file yet.
+
+## Quiz questions
+
+- Capitals, currencies, continents and elements: Wikidata, CC0 1.0 (https://www.wikidata.org).
+- Ayat: the Mushaf data shipped with the app. Hadiths: quotations from the HadeethEnc encyclopedia 1.8.0 listed above, letters unchanged, only those graded sahih and narrated by al-Bukhari or Muslim; each question carries the hadith number.
+- Unreviewed questions are marked as such in assets/quiz.json and on screen.
