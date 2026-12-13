@@ -1127,6 +1127,7 @@ public class MainActivity extends Activity {
         if (builtRev != Prefs.rev(this) || !builtLang.equals(L.lang(this))) { recreate(); return; }
         active = true;
         if (control != null) control.badge();
+        Health.tidy(this);
         Updater.peek(this, () -> { if (control != null) control.badge(); });
         if (!builtRecent.equals(android.text.TextUtils.join(",", Prefs.recent(this)))) {
             View had = getCurrentFocus();

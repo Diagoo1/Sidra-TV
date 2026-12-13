@@ -357,7 +357,33 @@ public class HusnActivity extends AddonPage {
         else super.onBackPressed();
     }
 
+    /** steps aside for the prayer, and goes on only if the prayer is what stopped it */
+    private final Brain.Voice voice = new Brain.Voice() {
+        private boolean held;
+        @Override public void hold() {
+            if (chapter == null || adhkar == null || paused) return;
+            held = true;
+            hush();
+            paused = true;
+            labels();
+        }
+        @Override public void back() {
+            if (!held) return;
+            held = false;
+            if (!paused || chapter == null || adhkar == null) return;
+            paused = false;
+            labels();
+            play();
+        }
+    };
+
+    @Override protected void onStart() {
+        super.onStart();
+        Brain.voice(voice);
+    }
+
     @Override protected void onStop() {
+        Brain.silent(voice);
         if (chapter != null && adhkar != null && !paused) {
             hush();
             paused = true;

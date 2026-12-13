@@ -19,9 +19,20 @@ public class FixActivity extends AddonPage {
         show(null);
     }
 
+    private Health.Finding dns;
+    private boolean asked;
+
     private void show(String said) {
         column.removeAllViews();
         final List<Health.Finding> found = Health.check(this);
+        if (dns != null) found.add(dns);
+        if (!asked) {
+            asked = true;
+            new Thread(() -> {
+                final Health.Finding f = Health.names(this);
+                if (f != null) runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) { dns = f; show(null); } });
+            }).start();
+        }
         List<String> fixed = new ArrayList<>();
         for (int i = 0; i < before.size(); i++) {
             boolean still = false;
@@ -68,7 +79,12 @@ public class FixActivity extends AddonPage {
             Brain.note(this, "fix", "rescheduled", "asked");
             show(t("اتضبطت المواعيد من جديد", "The times were set again"));
         }), space());
-        list.addView(line(t("افحص تاني", "Check again"), t("الفحص لا يشمل سماعة التلفزيون ولا خوادم الإنترنت", "Does not test the speaker or online servers"), t("افحص", "Check"), () -> show(t("اتفحص دلوقتي", "Checked just now"))), space());
+        list.addView(line(t("افحص تاني", "Check again"), t("الفحص لا يشمل سماعة التلفزيون ولا خوادم الإنترنت", "Does not test the speaker or online servers"), t("افحص", "Check"), () -> { asked = false; dns = null; show(t("اتفحص دلوقتي", "Checked just now")); }), space());
+
+        list.addView(line(t("احفظ تقرير", "Save a report"), t("الجهاز والمشاكل وآخر القرارات، بلا أي بيانات شخصية", "Device, findings and latest decisions; nothing personal"), t("احفظ", "Save"), () -> {
+            try { show(t("اتحفظ في: ", "Saved to: ") + Health.report(this).getPath()); }
+            catch (java.io.IOException e) { show(t("ما قدرناش نحفظ التقرير", "Could not save the report")); }
+        }), space());
 
         final boolean holds = Prefs.get(this, "brain_messages", "1").equals("1");
         list.addView(line(t("رسائل البيت وقت الصلاة والنوم", "House messages at prayer and sleep"),

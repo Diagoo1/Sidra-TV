@@ -73,6 +73,23 @@ final class Health {
                     ar ? "الفاضي أقل من ٣٠٠ ميجا، والتنزيلات ممكن تفشل" : "Less than 300 MB free; downloads may fail",
                     ar ? "افتح التخزين" : "Open storage", new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), null));
 
+        android.media.AudioManager sound = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        if (notices && (sound.isStreamMute(android.media.AudioManager.STREAM_MUSIC) || sound.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0))
+            found.add(new Finding("muted", ar ? "صوت التلفزيون مكتوم" : "The TV is muted",
+                    ar ? "الأذان والأذكار لن تُسمع" : "The adhan and dhikr will not be heard",
+                    ar ? "ارفع الصوت" : "Turn it up", null, () -> sound.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, android.media.AudioManager.FLAG_SHOW_UI)));
+
+        final List<File> empty = new ArrayList<>();
+        hollow(c.getFilesDir(), empty, 0);
+        if (!empty.isEmpty())
+            found.add(new Finding("empty", ar ? "ملفات منزّلة تالفة" : "Damaged downloads",
+                    L.digits(c, (ar ? "ملفات فارغة، هتتنزل تاني وقت الحاجة: " : "Empty files, fetched again when needed: ") + empty.size()),
+                    ar ? "امسحها" : "Remove them", null, () -> { for (File f : empty) f.delete(); }));
+
+        if (Updater.waiting(c) != null)
+            found.add(new Finding("update", ar ? "فيه إصدار أحدث من سِدرة" : "A newer Sidra is out", Updater.waiting(c).replace("v", ""),
+                    ar ? "افتح التحديثات" : "Open updates", new Intent(c, SettingsActivity.class).putExtra("page", "updates"), null));
+
         final List<File> half = new ArrayList<>();
         leftovers(c.getFilesDir(), half, 0);
         if (!half.isEmpty())
@@ -80,6 +97,63 @@ final class Health {
                     L.digits(c, (ar ? "ملفات ناقصة: " : "Incomplete files: ") + half.size()),
                     ar ? "امسح الناقص" : "Remove them", null, () -> { for (File f : half) f.delete(); }));
         return found;
+    }
+
+    /** a sound or a picture with nothing in it: a download or a copy that broke */
+    private static void hollow(File dir, List<File> into, int depth) {
+        File[] all = dir.listFiles();
+        if (all == null || depth > 4) return;
+        for (File f : all) {
+            if (f.isDirectory()) hollow(f, into, depth + 1);
+            else if (f.length() == 0 && f.getName().matches("(?i).*\\.(mp3|m4a|ogg|jpg|jpeg|png|webp|mp4)")) into.add(f);
+        }
+    }
+
+    /** the network says connected; do names resolve? asked off the main thread */
+    static Finding names(Context c) {
+        boolean ar = L.ar(c);
+        try {
+            java.net.InetAddress.getByName("github.com");
+            return null;
+        } catch (java.net.UnknownHostException e) {
+            return new Finding("dns", ar ? "الشبكة متصلة لكن العناوين لا تُفتح" : "Connected, but addresses do not resolve",
+                    ar ? "غالباً من إعداد DNS أو من الإنترنت نفسه" : "Probably the DNS setting or the line itself",
+                    ar ? "إعدادات الشبكة" : "Network settings", new Intent(Settings.ACTION_WIFI_SETTINGS), null);
+        }
+    }
+
+    private static boolean tidied;
+
+    /** once a start, quietly: only Sidra's own unfinished downloads, which nothing can use */
+    static void tidy(Context c) {
+        if (tidied) return;
+        tidied = true;
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            List<File> half = new ArrayList<>();
+            leftovers(app.getFilesDir(), half, 0);
+            int gone = 0;
+            for (File f : half) if (f.delete()) gone++;
+            if (gone > 0) Brain.note(app, "fix", "tidied", "partial=" + gone);
+        }).start();
+    }
+
+    /** what a person would send when asking for help: the device, the findings, the latest decisions. Nothing personal */
+    static File report(Context c) throws java.io.IOException {
+        StringBuilder s = new StringBuilder("Sidra " + BuildConfig.VERSION_NAME + " · " + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE + "\n\n");
+        List<Finding> found = check(c);
+        for (Finding f : found) s.append("- ").append(f.id).append(": ").append(f.title).append('\n');
+        if (found.isEmpty()) s.append("no findings\n");
+        s.append('\n').append(Brain.journal(c)).append('\n');
+        File dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+        File to = new File(dir, "Sidra-report.txt");
+        try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(to), "UTF-8")) {
+            w.write(s.toString());
+        } catch (java.io.IOException e) {   // no access to Downloads: keep it in Sidra's own folder
+            to = new File(c.getExternalFilesDir(null), "Sidra-report.txt");
+            try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(to), "UTF-8")) { w.write(s.toString()); }
+        }
+        return to;
     }
 
     /** half files left by a download that stopped: only ones nobody has written to for an hour */

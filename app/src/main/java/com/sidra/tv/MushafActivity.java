@@ -615,7 +615,28 @@ public class MushafActivity extends Activity {
 
     @Override protected void onPause() { save(); super.onPause(); }
 
+    /** the recitation pauses for the prayer and goes on after it, unless the reader touched it meanwhile */
+    private final Brain.Voice voice = new Brain.Voice() {
+        private boolean held;
+        @Override public void hold() {
+            if (!playing || paused || player == null) return;
+            held = true;
+            MushafActivity.this.toggle();
+        }
+        @Override public void back() {
+            if (!held) return;
+            held = false;
+            if (playing && paused && player != null) MushafActivity.this.toggle();
+        }
+    };
+
+    @Override protected void onStart() {
+        super.onStart();
+        Brain.voice(voice);
+    }
+
     @Override protected void onStop() {
+        Brain.silent(voice);
         stopSound();
         super.onStop();
     }
