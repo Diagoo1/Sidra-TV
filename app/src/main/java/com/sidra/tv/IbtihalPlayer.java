@@ -77,6 +77,21 @@ public class IbtihalPlayer extends Service {
         tell();
     }
 
+    private static boolean heldForPrayer;
+
+    static void hold() {
+        if (live == null || paused) return;
+        heldForPrayer = true;
+        toggle();
+    }
+
+    /** only what the prayer stopped comes back; a press of the person's in between stands */
+    static void back() {
+        if (!heldForPrayer) return;
+        heldForPrayer = false;
+        if (live != null && paused) toggle();
+    }
+
     /** to a place in what is playing, in milliseconds */
     static void seek(int to) {
         IbtihalPlayer p = live;

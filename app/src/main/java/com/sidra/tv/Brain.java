@@ -36,8 +36,8 @@ final class Brain {
             new Rule(DHIKR, "quiet-hours", c -> Scenes.hush(c) != 0, DROP),
             new Rule(DHIKR, "prayer-now", c -> praying(), DROP),
             new Rule(DHIKR, "sleeping", c -> Brain.asleep, DROP),
-            new Rule(MESSAGE, "prayer-now", c -> praying(), LATER),
-            new Rule(MESSAGE, "sleeping", c -> Brain.asleep, LATER),
+            new Rule(MESSAGE, "prayer-now", c -> holdsMessages(c) && praying(), LATER),
+            new Rule(MESSAGE, "sleeping", c -> holdsMessages(c) && Brain.asleep, LATER),
             new Rule(SCREEN, "screen-off", c -> !((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive(), DROP),
             new Rule(SCREEN, "cinema", Scenes::cinema, DROP),
             new Rule(SCREEN, "guests", Scenes::guests, DROP),
@@ -47,6 +47,30 @@ final class Brain {
             new Rule(QUIET, "cinema", Scenes::cinema, DROP),
             new Rule(QUIET, "guests", Scenes::guests, DROP),
     };
+
+    private static boolean holdsMessages(Context c) { return Prefs.get(c, "brain_messages", "1").equals("1"); }
+
+    /** a line of the journal in the person's words, or null for one that would mean nothing to them */
+    static String plain(Context c, String line) {
+        String[] p = line.split(" ", 5);
+        if (p.length < 5) return null;
+        boolean ar = L.ar(c);
+        String what = p[2], did = p[3], why = p[4];
+        String thing = what.equals(PRAYER) ? (ar ? "تنبيه الصلاة" : "Prayer notice") : what.equals(DHIKR) ? (ar ? "الذِّكر" : "Dhikr")
+                : what.equals(MESSAGE) ? (ar ? "رسالة البيت" : "House message") : what.equals(SCREEN) ? (ar ? "الروتين" : "Routine") : null;
+        String said;
+        if (did.equals("sound-held")) said = ar ? "وقّف أصوات سِدرة للأذان" : "Paused Sidra's sounds for the adhan";
+        else if (did.equals("sound-back")) said = ar ? "رجّع الصوت بعد الأذان" : "Brought the sound back";
+        else if (did.equals("delivered")) said = ar ? "سلّم الرسائل المؤجلة" : "Delivered the held messages";
+        else if (what.equals("fix")) said = ar ? "صلّحها: اتعمل إصلاح" : "Fix it: a repair was made";
+        else if (thing != null && (did.equals("later") || did.equals("drop"))) {
+            String because = why.equals("prayer-now") ? (ar ? "وقت الصلاة" : "prayer time") : why.equals("sleeping") ? (ar ? "النوم الهادئ" : "calm sleep")
+                    : why.equals("quiet-hours") ? (ar ? "ساعات الهدوء" : "quiet hours") : why.equals("cinema") ? (ar ? "وضع السينما" : "cinema mode")
+                    : why.equals("guests") ? (ar ? "وضع الضيوف" : "guest mode") : (ar ? "الشاشة مطفية" : "screen off");
+            said = thing + (did.equals("later") ? (ar ? " اتأجل: " : " held: ") : (ar ? " اتمنع: " : " left out: ")) + because;
+        } else return null;
+        return L.digits(c, p[1].substring(0, 5) + " · " + said);
+    }
 
     static int decide(Context c, String event) {
         for (Rule r : RULES)
@@ -86,6 +110,7 @@ final class Brain {
         soundHeld = true;
         for (Voice v : new ArrayList<>(voices)) v.hold();
         QuranPlayer.hold(app);
+        IbtihalPlayer.hold();
         note(app, PRAYER, "sound-held", "voices=" + voices.size() + (QuranPlayer.held ? "+quran" : ""));
     }
 
@@ -96,6 +121,7 @@ final class Brain {
         main().removeCallbacks(late);
         if (soundHeld) {
             soundHeld = false;
+            IbtihalPlayer.back();
             for (Voice v : new ArrayList<>(voices)) v.back();
             note(c, PRAYER, "sound-back", QuranPlayer.back(c) ? "quran resumed" : "quran left as it is");
         }

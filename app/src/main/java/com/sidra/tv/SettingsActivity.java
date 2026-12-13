@@ -541,6 +541,7 @@ public class SettingsActivity extends Activity {
                     try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { }
                 });
                 row(R.drawable.ic_lock, ar ? "الصلاحيات" : "Permissions", "", ar ? "ما المسموح لسِدرة وما الناقص" : "What Sidra is allowed and what is missing", true, false, () -> go(PERMIT));
+                row(R.drawable.ic_check, ar ? "صلّحها" : "Fix it", "", ar ? "يفحص سِدرة ويصلّح الناقص، وآخر ما فعله العقل" : "Checks Sidra, puts right what it can, and shows what it did", true, false, () -> startActivity(new Intent(this, FixActivity.class)));
                 row(R.drawable.ic_h_info2, ar ? "التشخيص" : "Diagnostics", "", ar ? "معلومات الجهاز وسِدرة، لما يكون فيه مشكلة" : "About this TV and Sidra, for when something is wrong", true, false, () -> go(DIAG));
                 row(R.drawable.ic_book, ar ? "المساعدة" : "Help", "", ar ? "إزاي تستخدم سِدرة بالريموت" : "How to use Sidra with the remote", true, false, () -> go(HELP));
                 final String waits = Updater.waiting(this);
