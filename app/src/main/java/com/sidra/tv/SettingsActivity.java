@@ -499,6 +499,8 @@ public class SettingsActivity extends Activity {
                     try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { }
                 });
                 row(R.drawable.ic_lock, ar ? "الصلاحيات" : "Permissions", "", ar ? "ما المسموح لسِدرة وما الناقص" : "What Sidra is allowed and what is missing", true, false, () -> go(PERMIT));
+                row(R.drawable.ic_h_info2, ar ? "التشخيص" : "Diagnostics", "", ar ? "معلومات الجهاز وسِدرة، لما يكون فيه مشكلة" : "About this TV and Sidra, for when something is wrong", true, false, () -> go(DIAG));
+                row(R.drawable.ic_book, ar ? "المساعدة" : "Help", "", ar ? "إزاي تستخدم سِدرة بالريموت" : "How to use Sidra with the remote", true, false, () -> go(HELP));
                 final String waits = Updater.waiting(this);
                 row(R.drawable.ic_refresh, ar ? "التحديثات" : "Updates", waits == null ? BuildConfig.VERSION_NAME : (ar ? "● جديد " : "● New ") + waits.replace("v", ""), ar ? "ابحث عن إصدار جديد وثبّته" : "Look for a new version and install it", true, false, () -> go(UPDATES));
             }
@@ -813,6 +815,12 @@ public class SettingsActivity extends Activity {
                 barRow(R.drawable.ic_clock, names[i], L.digits(this, by + clock), ar ? "يمين وشمال دقيقة بدقيقة" : "Left and right, a minute at a time", now, -30, 30, 1,
                         v -> { Prefs.put(this, "adj_" + k, "" + v); retime(); });
             }
+        } else if (page.equals(DIAG)) {
+            title.setText(ar ? "التشخيص" : "Diagnostics");
+            diagnostics();
+        } else if (page.equals(HELP)) {
+            title.setText(ar ? "المساعدة" : "Help");
+            help();
         } else if (page.equals(PERMIT)) {
             title.setText(ar ? "الصلاحيات" : "Permissions");
             permits();
@@ -1422,6 +1430,47 @@ public class SettingsActivity extends Activity {
             .setNegativeButton(ar ? "إلغاء" : "Cancel", null).show();
     }
 
+    /** plain facts about this television and Sidra; nothing that names a person or a network */
+    private void diagnostics() {
+        String version = "";
+        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        android.app.ActivityManager.MemoryInfo memory = new android.app.ActivityManager.MemoryInfo();
+        ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(memory);
+        java.io.File data = getFilesDir();
+        android.net.NetworkInfo net = ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
+        android.util.DisplayMetrics screen = getResources().getDisplayMetrics();
+        Weather.Now weather = Weather.cached(this);
+        fact(ar ? "إصدار سِدرة" : "Sidra version", version);
+        fact(ar ? "الجهاز" : "Device", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+        fact(ar ? "أندرويد" : "Android", android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")");
+        fact(ar ? "الشاشة" : "Screen", "\u200E" + screen.widthPixels + "×" + screen.heightPixels);
+        fact(ar ? "المساحة الفاضية" : "Free storage", android.text.format.Formatter.formatShortFileSize(this, data.getUsableSpace()) + " / " + android.text.format.Formatter.formatShortFileSize(this, data.getTotalSpace()));
+        fact(ar ? "الذاكرة الفاضية" : "Free memory", android.text.format.Formatter.formatShortFileSize(this, memory.availMem) + " / " + android.text.format.Formatter.formatShortFileSize(this, memory.totalMem));
+        fact(ar ? "الإنترنت" : "Internet", net != null && net.isConnected() ? (ar ? "متصل" : "Connected") : (ar ? "غير متصل" : "Not connected"));
+        fact(ar ? "المنطقة الزمنية" : "Time zone", java.util.TimeZone.getDefault().getID());
+        fact(ar ? "آخر تحديث للطقس" : "Weather updated", weather == null ? (ar ? "لم يحدث" : "Never") : android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(weather.at)));
+    }
+
+    private void fact(String name, String value) {
+        View r = row(R.drawable.ic_h_info2, name, value, ar ? "صوّر الصفحة دي لو بتبلّغ عن مشكلة" : "Take a picture of this page when reporting a problem", false, false, () -> { });
+        if (list.getChildCount() == 1) r.requestFocus();
+    }
+
+    private void help() {
+        String[][] all = {
+            {"البحث في الإعدادات", "Search the settings", "أول سطر في صفحة الإعدادات", "The first row of the settings page"},
+            {"خيارات تطبيق أو كارت", "Options of an app or card", "اضغط مطوّلاً على OK، أو زر القائمة في الريموت", "Hold OK, or press the remote's menu button"},
+            {"الشاشة الرئيسية", "Home button", "لو الهوم ما بيفتحش سِدرة: الجهاز والصيانة ← الصلاحيات", "If Home does not open Sidra: Device and maintenance, Permissions"},
+            {"التحكم من الموبايل", "Phone remote", "من «الريموت ومركز التحكم»، والموبايل على نفس الشبكة", "Under Remote and control centre, with the phone on the same network"},
+            {"مواقيت غير مظبوطة", "Wrong prayer times", "راجع المدينة وطريقة الحساب، أو عدّل الدقايق من صفحة الصلاة", "Check the city and method, or adjust minutes on the Prayer page"},
+            {"نقل الإعدادات", "Moving your settings", "اعمل نسخة من «النسخ الاحتياطي» ثم استرجعها", "Make a copy under Backup, then restore it"},
+        };
+        for (String[] h : all) {
+            View r = row(R.drawable.ic_book, h[ar ? 0 : 1], "", h[ar ? 2 : 3], false, false, () -> { });
+            if (list.getChildCount() == 1) r.requestFocus();
+        }
+    }
+
     /** what Sidra may do on this TV, read from the system each time; a row opens the page that grants it */
     private void permits() {
         android.net.Uri me = android.net.Uri.parse("package:" + getPackageName());
@@ -1461,7 +1510,7 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
 
     private void season(String which, int icon, String label, String about, String[] names) {
         final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
@@ -1507,7 +1556,7 @@ public class SettingsActivity extends Activity {
     public void onBackPressed() {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
-        else if (page.equals(PERMIT)) toSection();
+        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP)) toSection();
         else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
         else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
         else if (page.equals(CREDITS_LIBRARY)) { page = CREDITS; render(ar ? "مكتبة الصور والأصوات" : "Picture and sound library"); }
