@@ -6,14 +6,12 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -477,23 +475,12 @@ public class IbtihalActivity extends AddonPage {
             l.topMargin = px(14);
             box.addView(b, l);
         }
-        final EditText name = new EditText(this);
-        name.setInputType(InputType.TYPE_CLASS_TEXT);
-        name.setSingleLine(true);
-        name.setText(L.digits(this, t("قائمتي ", "My list ") + (lists().size() + 1)));
-        name.setTextColor(0xFFFFFFFF);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, (28 * u) * Fonts.k);
-        name.setGravity(Gravity.CENTER);
-        name.setBackground(Glass.fill(0x26FFFFFF, px(30)));
-        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(px(560), px(72));
-        el.topMargin = px(30);
-        box.addView(name, el);
-        TextView make = button(t("أنشئ قائمة بهذا الاسم", "Make a list with this name"), false, () -> {
-            String s = name.getText().toString().trim();
-            if (!s.isEmpty()) put(s, r, from);
-        });
+        final String suggested = L.digits(this, t("قائمتي ", "My list ") + (lists().size() + 1));
+        TextView make = button(t("قائمة جديدة", "A new list"), false, () ->
+                TextSheet.ask(this, t("اسم القائمة", "Name of the list"), new String[] {""}, new String[] {suggested}, false, 24,
+                        typed -> { if (!typed[0].isEmpty()) put(typed[0], r, from); }));
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(px(560), px(72));
-        ml.topMargin = px(14);
+        ml.topMargin = px(30);
         box.addView(make, ml);
         View go = first == null ? make : first;
         go.post(go::requestFocus);

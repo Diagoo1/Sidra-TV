@@ -1518,33 +1518,19 @@ public class SettingsActivity extends Activity {
     }
 
     private void typePlace() {
-        final LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        final android.widget.EditText[] in = new android.widget.EditText[2];
-        final String[] keys = {"lat", "lng"};
         final String[] hints = ar ? new String[] {"خط العرض، مثال 30.04", "خط الطول، مثال 31.23"} : new String[] {"Latitude, e.g. 30.04", "Longitude, e.g. 31.23"};
-        for (int i = 0; i < 2; i++) {
-            in[i] = new android.widget.EditText(this);
-            in[i].setSingleLine(true);
-            in[i].setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
-            in[i].setHint(hints[i]);
-            in[i].setText(Place.custom(this) ? Prefs.get(this, keys[i], "") : "");
-            box.addView(in[i]);
-        }
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(ar ? "موقعي" : "My location").setView(box)
-            .setPositiveButton(ar ? "حفظ" : "Save", (d, w) -> {
-                try {
-                    double lat = Double.parseDouble(in[0].getText().toString().trim()), lng = Double.parseDouble(in[1].getText().toString().trim());
-                    if (Math.abs(lat) > 65 || Math.abs(lng) > 180) throw new NumberFormatException();   // further north the sun gives no Fajr or Isha
-                    Prefs.put(this, "lat", "" + lat);
-                    Prefs.put(this, "lng", "" + lng);
-                    Prefs.put(this, "city", "custom");
-                    retime();
-                    render(null);
-                } catch (NumberFormatException e) { say(ar ? "الأرقام غير صحيحة (العرض حتى 65)" : "Those numbers are not valid (latitude up to 65)"); }
-            })
-            .setNegativeButton(ar ? "إلغاء" : "Cancel", null).show();
+        String[] now = Place.custom(this) ? new String[] {Prefs.get(this, "lat", ""), Prefs.get(this, "lng", "")} : new String[] {"", ""};
+        TextSheet.ask(this, ar ? "موقعي" : "My location", hints, now, true, 12, typed -> {
+            try {
+                double lat = Double.parseDouble(typed[0]), lng = Double.parseDouble(typed[1]);
+                if (Math.abs(lat) > 65 || Math.abs(lng) > 180) throw new NumberFormatException();   // further north the sun gives no Fajr or Isha
+                Prefs.put(this, "lat", "" + lat);
+                Prefs.put(this, "lng", "" + lng);
+                Prefs.put(this, "city", "custom");
+                retime();
+                render(null);
+            } catch (NumberFormatException e) { say(ar ? "الأرقام غير صحيحة (العرض حتى 65)" : "Those numbers are not valid (latitude up to 65)"); }
+        });
     }
 
     /** plain facts about this television and Sidra; nothing that names a person or a network */
@@ -1612,15 +1598,8 @@ public class SettingsActivity extends Activity {
     }
 
     private void typeName(final int who) {
-        final android.widget.EditText box = new android.widget.EditText(this);
-        box.setSingleLine(true);
-        box.setText(Prefs.profiles(this).get(who));
-        box.setSelectAllOnFocus(true);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(ar ? "اسم الملف" : "Profile name").setView(box)
-            .setPositiveButton(ar ? "حفظ" : "Save", (d, w) -> { Prefs.renameProfile(this, who, box.getText().toString()); render(null); })
-            .setNegativeButton(ar ? "إلغاء" : "Cancel", null).show();
-        box.requestFocus();
+        TextSheet.ask(this, ar ? "اسم الملف" : "Profile name", new String[] {""}, new String[] {Prefs.profiles(this).get(who)}, false, 24,
+                typed -> { Prefs.renameProfile(this, who, typed[0]); render(null); });
     }
 
     private boolean named;
@@ -1670,11 +1649,8 @@ public class SettingsActivity extends Activity {
     }
 
     private void typeNames() {
-        final android.widget.EditText box = new android.widget.EditText(this);
-        box.setHint(ar ? "الأسماء، بينها فاصلة" : "Names, separated by commas");
-        new android.app.AlertDialog.Builder(this).setTitle(ar ? "مين هيشارك؟" : "Who is taking part?").setView(box)
-            .setPositiveButton(ar ? "ابدأ" : "Start", (d, w) -> { if (Khatma.start(this, box.getText().toString())) render(null); })
-            .setNegativeButton(ar ? "إلغاء" : "Cancel", null).show();
+        TextSheet.ask(this, ar ? "مين هيشارك؟" : "Who is taking part?", new String[] {ar ? "الأسماء، بينها فاصلة" : "Names, separated by commas"}, new String[] {""}, false, 200,
+                typed -> { if (Khatma.start(this, typed[0])) render(null); });
     }
 
     private void credits(String[][] all) {

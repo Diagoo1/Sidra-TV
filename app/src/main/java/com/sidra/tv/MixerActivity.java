@@ -37,7 +37,6 @@ public class MixerActivity extends Activity {
     private LinearLayout list, sets;
     /** the ready mixes and what each holds, so the one playing is ticked */
     private final Map<TextView, Map<String, Integer>> chosen = new java.util.LinkedHashMap<>();
-    private final Map<TextView, String> names = new java.util.HashMap<>();
     private TextView hint;
     private String how;
 
@@ -140,9 +139,39 @@ public class MixerActivity extends Activity {
         return l;
     }
 
+    /** the app's own tick, a filled circle, on the mix that is playing; an empty space of the same size keeps the name centred */
     private void tickMixes() {
-        for (Map.Entry<TextView, Map<String, Integer>> e : chosen.entrySet())
-            e.getKey().setText((e.getValue().equals(mix) ? "✓  " : "") + names.get(e.getKey()));
+        for (Map.Entry<TextView, Map<String, Integer>> e : chosen.entrySet()) {
+            TextView t = e.getKey();
+            boolean on = e.getValue().equals(mix);
+            android.graphics.drawable.Drawable room = new android.graphics.drawable.ColorDrawable(0);
+            room.setBounds(0, 0, px(38), px(38));
+            t.setPadding(px(22), 0, px(22), 0);
+            t.setCompoundDrawablesRelative(room, null, on ? tick(t.isFocused()) : room, null);
+        }
+    }
+
+    private android.graphics.drawable.Drawable tick(boolean onWhite) {
+        int size = px(38);
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(b);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        float r = size * 0.45f, m = size / 2f;
+        p.setColor(onWhite ? SettingsLook.INK : 0xFFFFFFFF);
+        c.drawCircle(m, m, r, p);
+        android.graphics.Path mark = new android.graphics.Path();
+        mark.moveTo(m - r * 0.46f, m + r * 0.02f);
+        mark.lineTo(m - r * 0.14f, m + r * 0.34f);
+        mark.lineTo(m + r * 0.46f, m - r * 0.32f);
+        p.setStyle(android.graphics.Paint.Style.STROKE);
+        p.setStrokeWidth(size * 0.095f);
+        p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+        p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        p.setColor(onWhite ? 0xFFFFFFFF : 0xFF1D2A4A);
+        c.drawPath(mark, p);
+        android.graphics.drawable.BitmapDrawable d = new android.graphics.drawable.BitmapDrawable(getResources(), b);
+        d.setBounds(0, 0, size, size);
+        return d;
     }
 
     private void rows(JSONObject cat) {
@@ -182,6 +211,7 @@ public class MixerActivity extends Activity {
             t.setBackground(SettingsLook.pill(f, px(36)));
             t.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
             t.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(250).start();
+            if (chosen.containsKey(t)) tickMixes();
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(72));
         lp.bottomMargin = px(11);
@@ -221,7 +251,6 @@ public class MixerActivity extends Activity {
         });
         sets.addView(made);
         chosen.put(made, levels);
-        names.put(made, name);
     }
 
     private final class Row extends LinearLayout {

@@ -10,7 +10,6 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -76,14 +75,11 @@ public class QuizActivity extends AddonPage {
 
     private void ask() {
         if (names.size() == players) { begin(); return; }
-        final EditText box = new EditText(this);
         final int n = names.size() + 1;
-        new android.app.AlertDialog.Builder(this).setTitle(t("اسم المتسابق " + n, "Player " + n)).setView(box)
-                .setPositiveButton(t("تمام", "OK"), (d, w) -> {
-                    String name = box.getText().toString().replaceAll("[\\t\\n]", " ").trim();
-                    names.add(name.isEmpty() ? t("متسابق " + n, "Player " + n) : name);
-                    ask();
-                }).setNegativeButton(t("إلغاء", "Cancel"), null).show();
+        TextSheet.ask(this, t("اسم المتسابق " + n, "Player " + n), new String[] {""}, new String[] {""}, false, 20, typed -> {
+            names.add(typed[0].isEmpty() ? t("متسابق " + n, "Player " + n) : typed[0]);
+            ask();
+        });
     }
 
     private void begin() {

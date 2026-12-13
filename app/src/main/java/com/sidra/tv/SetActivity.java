@@ -13,7 +13,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.inputmethod.EditorInfo;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -51,7 +50,7 @@ public class SetActivity extends Activity {
     private boolean ar, saving, sure;
     private float u;
     private String id, section = CHOSEN;
-    private EditText name;
+    private TextView name;
     private TextView save, hint;
     private LinearLayout photos;
     private ScrollView scroll;
@@ -108,19 +107,13 @@ public class SetActivity extends Activity {
         head.setLayoutDirection(L.dir(this));
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(px(80), px(44), px(80), px(20));
-        name = new EditText(this);
+        name = text("", 34, 0xFFFFFFFF, Fonts.bold(this));
         name.setSingleLine(true);
         name.setText(fresh ? L.digits(this, t("مجموعتي ", "My set ") + (PhotoSets.all(this).size() + 1)) : PhotoSets.name(this, id));
-        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, (34 * u) * Fonts.k);
-        name.setTextColor(0xFFFFFFFF);
-        name.setTypeface(Fonts.bold(this));
-        name.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        name.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(24)});
-        name.setShowSoftInputOnFocus(false);   // the keyboard comes when OK is pressed, not just by passing over
-        name.setOnClickListener(v -> {
-            android.view.inputmethod.InputMethodManager k = (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (k != null) k.showSoftInput(name, 0);
-        });
+        name.setFocusable(true);
+        name.setClickable(true);
+        name.setOnClickListener(v -> TextSheet.ask(this, t("اسم المجموعة", "Name of the set"), new String[] {""}, new String[] {name.getText().toString()}, false, 24,
+                typed -> { if (!typed[0].isEmpty()) name.setText(typed[0]); }));
         name.setPadding(px(30), px(10), px(30), px(14));
         name.setBackground(Glass.fill(SettingsLook.GLASS, px(30)));
         name.setOnFocusChangeListener((v, f) -> name.setForeground(f ? Glass.frame(px(30), px(7)) : null));
