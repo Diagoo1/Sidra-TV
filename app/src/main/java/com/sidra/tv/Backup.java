@@ -132,15 +132,26 @@ final class Backup {
                     throw new IOException("cannot save");
                 }
             }
-            File mine = Library.mine(c);
-            File[] old = mine.listFiles();
-            if (old != null) for (File f : old) f.delete();
-            move(new File(stage, "photos"), mine);
-            File[] sets = new File(stage, "sets").listFiles();
-            if (sets != null) for (File set : sets) {
-                File to = PhotoSets.dir(c, set.getName());
-                to.mkdirs();
-                move(set, to);
+            // the old pictures are set aside, not deleted, until every new one is in place
+            java.util.List<File[]> moved = new java.util.ArrayList<>();
+            try {
+                File mine = Library.mine(c), aside = new File(stage, "old");
+                aside.mkdirs();
+                move(mine, aside, moved);
+                move(new File(stage, "photos"), mine, moved);
+                File[] sets = new File(stage, "sets").listFiles();
+                if (sets != null) for (File set : sets) {
+                    File to = PhotoSets.dir(c, set.getName()), was = new File(aside, "set_" + set.getName());
+                    to.mkdirs();
+                    was.mkdirs();
+                    File[] incoming = set.listFiles();
+                    if (incoming != null) for (File f : incoming) if (new File(to, f.getName()).exists()) step(new File(to, f.getName()), new File(was, f.getName()), moved);
+                    move(set, to, moved);
+                }
+            } catch (IOException e) {
+                for (int i = moved.size() - 1; i >= 0; i--) moved.get(i)[1].renameTo(moved.get(i)[0]);
+                for (Map.Entry<String, Map<String, ?>> was : before.entrySet()) put(c, was.getKey(), was.getValue());
+                throw e;
             }
         } finally {
             wipe(stage);
@@ -219,9 +230,14 @@ final class Backup {
         }
     }
 
-    private static void move(File from, File to) throws IOException {
+    private static void move(File from, File to, java.util.List<File[]> moved) throws IOException {
         File[] all = from.listFiles();
-        if (all != null) for (File f : all) if (!f.renameTo(new File(to, f.getName()))) throw new IOException("cannot move");
+        if (all != null) for (File f : all) if (f.isFile()) step(f, new File(to, f.getName()), moved);
+    }
+
+    private static void step(File from, File to, java.util.List<File[]> moved) throws IOException {
+        if (!from.renameTo(to)) throw new IOException("cannot move");
+        moved.add(new File[] {from, to});
     }
 
     private static void wipe(File f) {

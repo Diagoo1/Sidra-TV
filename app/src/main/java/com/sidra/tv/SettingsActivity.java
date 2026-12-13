@@ -1064,6 +1064,14 @@ public class SettingsActivity extends Activity {
             });
             if (PhoneService.running) {
                 row(R.drawable.ic_globe, ar ? "العنوان" : "Address", PhoneService.address().replace("http://", ""), ar ? "افتح هذا العنوان في متصفح الهاتف (نفس شبكة الواي فاي)" : "Open this address in the phone's browser (same Wi-Fi)", false, false, () -> { });
+                final String al = ar ? "نسخ الإعدادات من الموبايل" : "Settings copies from the phone";
+                final int open = PhoneService.adminLeft();
+                row(R.drawable.ic_lock, al, open > 0 ? L.digits(this, ar ? "مسموح " + open + " د" : "Open " + open + " min") : (ar ? "مقفول" : "Locked"),
+                        ar ? "تنزيل نسخة الإعدادات أو إرسالها من الموبايل. يفتح عشر دقايق، وبريموت التلفزيون فقط" : "Downloading or sending a settings copy from a phone. Opens for ten minutes, from the TV's remote only", false, false, () -> {
+                    if (android.os.SystemClock.elapsedRealtime() - PhoneService.phoneKeyAt < 1500) { say(ar ? "استخدم ريموت التلفزيون لفتحها" : "Use the TV's own remote to open this"); return; }
+                    if (PhoneService.adminLeft() > 0) { PhoneService.admin(false); render(al); return; }
+                    Guard.ask(this, () -> { PhoneService.admin(true); render(al); });
+                });
                 row(R.drawable.ic_lock, ar ? "رمز الاقتران" : "Pairing code", L.digits(this, PhoneService.code), ar ? "اكتبه مرة واحدة في الهاتف" : "Type it once on the phone", false, false, () -> { });
             }
             row(R.drawable.ic_book, ar ? "جسر سِدرة" : "Sidra bridge", "", ar ? "رمز تصوّره بالموبايل تكمّل عليه الأذكار" : "A code for the phone's camera: carry the adhkar on there", true, false, () -> startActivity(new android.content.Intent(this, BridgeActivity.class).putExtra("what", "adhkar")));
@@ -1502,6 +1510,7 @@ public class SettingsActivity extends Activity {
                 Backup.restore(this, file);
                 DhikrAlarm.schedule(this);
                 PrayerAlarm.schedule(this);
+                Routines.schedule(this);
                 say(ar ? "تم استرجاع الإعدادات" : "Settings restored");
                 recreate();
             } catch (java.io.IOException e) {

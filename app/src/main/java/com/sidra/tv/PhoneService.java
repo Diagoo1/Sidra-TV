@@ -47,6 +47,14 @@ public final class PhoneService extends Service {
     static final int PORT = 8765;
     static volatile boolean running;
     static volatile String code = "";
+    /** copies of the settings leave or enter only while someone at the TV has opened this window */
+    private static volatile long adminUntil;
+    /** when the phone last pressed a key, so that a phone cannot walk to that switch and press it itself */
+    static volatile long phoneKeyAt;
+    static final int ADMIN_MINUTES = 10;
+
+    static int adminLeft() { return (int) Math.max(0, (adminUntil - android.os.SystemClock.elapsedRealtime() + 59_999) / 60_000); }
+    static void admin(boolean open) { adminUntil = open ? android.os.SystemClock.elapsedRealtime() + ADMIN_MINUTES * 60_000L : 0; }
 
     private ServerSocket server;
     private final ExecutorService pool = Executors.newFixedThreadPool(4);
@@ -92,6 +100,7 @@ public final class PhoneService extends Service {
     @Override public void onDestroy() {
         running = false;
         code = "";
+        adminUntil = 0;
         try { if (server != null) server.close(); } catch (IOException ignored) { }
         pool.shutdownNow();
         super.onDestroy();
@@ -145,7 +154,12 @@ public final class PhoneService extends Service {
             if (path.equals("/api/pair")) { send(out, "application/json", pair(a.get("code")).getBytes()); return; }
             if (!tokens.contains(a.get("t"))) { send(out, "application/json", "{\"ok\":false,\"auth\":true}".getBytes()); return; }
             String body = "{\"ok\":true}";
+            if ((path.equals("/api/backup") || path.equals("/api/restore") || path.equals("/api/admin")) && (adminLeft() == 0 || Scenes.guests(this))) {
+                send(out, "application/json", "{\"ok\":false,\"admin\":true}".getBytes());
+                return;
+            }
             switch (path) {
+                case "/api/admin": break;
                 case "/api/backup": backup(out); return;
                 case "/api/restore": if (!p[0].equals("POST") || !receive(in, length)) body = "{\"ok\":false}"; break;
                 case "/api/photo": if (!p[0].equals("POST") || !photo(in, length)) body = "{\"ok\":false}"; break;
@@ -196,6 +210,7 @@ public final class PhoneService extends Service {
     /** every phone has to type the code again */
     static void forget(Context c) {
         tokens.clear();
+        adminUntil = 0;
         Messages.forget(c);
         c.getSharedPreferences("sidra_phone", MODE_PRIVATE).edit().clear().apply();
     }
@@ -274,7 +289,8 @@ public final class PhoneService extends Service {
     }
 
     private void key(String k) {
-        if (k == null) return;
+        if (k == null || k.equals("none")) return;
+        phoneKeyAt = android.os.SystemClock.elapsedRealtime();
         if (k.equals("home") && SidraApp.top() == null && RemoteAccess.live != null) { RemoteAccess.press("home"); return; }
         if (k.equals("home")) { try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { } return; }
         // Sidra's own screens are steered directly; any other app through the accessibility service, if the person switched it on

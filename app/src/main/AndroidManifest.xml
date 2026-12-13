@@ -73,7 +73,7 @@
 
         <activity
             android:name=".SaverPreview"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Sidra" />
 
         <!-- brought back by the system after a force stop, to set the alarms again -->
@@ -105,7 +105,7 @@
                 <action android:name="com.sidra.tv.DHIKR" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".DhikrBoot" android:exported="true">
+        <receiver android:name=".DhikrBoot" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

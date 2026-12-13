@@ -34,24 +34,55 @@ public class Routines extends BroadcastReceiver {
         return PendingIntent.getBroadcast(c, 41, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    /** the ones that each take over the screen or the sound, first come first: only one of them can start at a time */
+    private static final String[] SCREENS = {"morning", "evening", "quran", "sleep"};
+    private static final int LATER = 15;
+
+    /** the next time a routine's chosen quarter comes round */
+    private static long next(int quarter, long now) {
+        Calendar t = Calendar.getInstance();   // the time the television shows
+        t.set(Calendar.HOUR_OF_DAY, quarter * STEP / 60);
+        t.set(Calendar.MINUTE, quarter * STEP % 60);
+        t.set(Calendar.SECOND, 0);
+        t.set(Calendar.MILLISECOND, 0);
+        if (t.getTimeInMillis() <= now + 1000) t.add(Calendar.DAY_OF_MONTH, 1);
+        return t.getTimeInMillis();
+    }
+
+    /** those put off because another one had the screen: kind to the time it comes back */
+    private static java.util.Map<String, Long> waiting(Context c, long now) {
+        java.util.Map<String, Long> out = new java.util.LinkedHashMap<>();
+        for (String one : Prefs.get(c, "routine_wait", "").split(";")) {
+            String[] p = one.split("@");
+            if (p.length != 2) continue;
+            try { long at = Long.parseLong(p[1]); if (at > now + 1000 && at(c, p[0]) >= 0) out.put(p[0], at); } catch (NumberFormatException ignored) { }
+        }
+        return out;
+    }
+
+    private static void keep(Context c, java.util.Map<String, Long> waits) {
+        StringBuilder s = new StringBuilder();
+        for (java.util.Map.Entry<String, Long> e : waits.entrySet()) s.append(e.getKey()).append('@').append(e.getValue()).append(';');
+        Prefs.put(c, "routine_wait", s.toString());
+    }
+
     static void schedule(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         am.cancel(intent(c, "", 0));
         long now = System.currentTimeMillis(), best = Long.MAX_VALUE;
-        String which = null;
+        java.util.Map<String, Long> due = waiting(c, now);
         for (String kind : KINDS) {
             int q = at(c, kind);
             if (q < 0) continue;
-            Calendar t = Calendar.getInstance();   // the time the television shows
-            t.set(Calendar.HOUR_OF_DAY, q * STEP / 60);
-            t.set(Calendar.MINUTE, q * STEP % 60);
-            t.set(Calendar.SECOND, 0);
-            t.set(Calendar.MILLISECOND, 0);
-            if (t.getTimeInMillis() <= now + 1000) t.add(Calendar.DAY_OF_MONTH, 1);
-            if (t.getTimeInMillis() < best) { best = t.getTimeInMillis(); which = kind; }
+            long t = next(q, now);
+            if (!due.containsKey(kind) || t < due.get(kind)) due.put(kind, t);
         }
-        if (which == null) return;
-        PendingIntent pi = intent(c, which, best);
+        for (long t : due.values()) best = Math.min(best, t);
+        if (due.isEmpty()) return;
+        // every routine of that minute rides the one alarm: two at the same time are both honoured
+        StringBuilder kinds = new StringBuilder();
+        for (java.util.Map.Entry<String, Long> e : due.entrySet()) if (e.getValue() - best < 60_000L) kinds.append(kinds.length() == 0 ? "" : ",").append(e.getKey());
+        PendingIntent pi = intent(c, kinds.toString(), best);
         if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi);
         else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi);
     }
@@ -60,17 +91,31 @@ public class Routines extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         String kind = i.getStringExtra("kind");
         boolean due = kind != null && Math.abs(System.currentTimeMillis() - i.getLongExtra("at", 0)) < 3 * 60_000L;
-        if (due && ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive() && !Scenes.cinema(c) && !Scenes.guests(c)) run(c, kind);
+        if (due && ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive() && !Scenes.cinema(c) && !Scenes.guests(c))
+            run(c, java.util.Arrays.asList(kind.split(",")));
         schedule(c);
     }
 
-    private static void run(Context c, String kind) {
+    /** quiet is only a setting, so it always applies; of the screens one starts now and the others come a quarter of an hour later */
+    private static void run(Context c, java.util.List<String> kinds) {
         try {
-            if (kind.equals("quiet")) Scenes.setHush(c, 1);
-            else if (!Settings.canDrawOverlays(c)) return;   // Android lets nothing open a screen from the background without it
-            else if (kind.equals("quran")) Scenes.quran(c);
-            else if (kind.equals("sleep")) Scenes.sleep(c);
+            if (kinds.contains("quiet")) Scenes.setHush(c, 1);
+            if (!Settings.canDrawOverlays(c)) return;   // Android lets nothing open a screen from the background without it
+            String first = null;
+            java.util.Map<String, Long> waits = waiting(c, System.currentTimeMillis());
+            for (String k : SCREENS) {
+                if (!kinds.contains(k)) continue;
+                if (first == null) first = k;
+                // morning and evening adhkar are the same page: once is enough
+                else if (!(isAdhkar(first) && isAdhkar(k))) waits.put(k, System.currentTimeMillis() + LATER * 60_000L);
+            }
+            keep(c, waits);
+            if (first == null) return;
+            if (first.equals("quran")) Scenes.quran(c);
+            else if (first.equals("sleep")) Scenes.sleep(c);
             else c.startActivity(new Intent(c, AdhkarActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (RuntimeException ignored) { }
     }
+
+    private static boolean isAdhkar(String kind) { return kind.equals("morning") || kind.equals("evening"); }
 }
