@@ -78,6 +78,11 @@ final class Atmosphere {
     /** the person's own photo set for an atmosphere, or "" */
     static String photos(Context c, String id) { return Prefs.get(c, "atmo_set_" + id, ""); }
 
+    /** the pictures made for an occasion, inside the app; none for the hours, which have their own among the backgrounds */
+    static String[] pictures(String id) {
+        return id.equals("friday") || id.equals("ramadan") || id.equals("eid") || id.equals("hajj") ? new String[] {"atmosphere/" + id + "-1.jpg", "atmosphere/" + id + "-2.jpg"} : new String[0];
+    }
+
     /** something was switched or picked: take it into use at once */
     static void changed(Context c) {
         inkAt = 0;

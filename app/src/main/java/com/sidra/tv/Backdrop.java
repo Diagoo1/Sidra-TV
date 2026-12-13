@@ -41,6 +41,7 @@ final class Backdrop extends FrameLayout {
     private boolean running, loading;
     private int last = -1;
     private final long everyMs;
+    private long changedAt;   // when the photo on show arrived
 
     /** the same photo, lightly blurred by scaling it down: what the glass cards show behind their text (made once per photo, off the main thread) */
     Bitmap blurOld, blurNew;
@@ -94,6 +95,7 @@ final class Backdrop extends FrameLayout {
         if (!time.isEmpty()) {
             if (!own.isEmpty()) for (java.io.File f : PhotoSets.files(c, own)) files.add(f.getPath());
             String shown = Atmosphere.on(c) && (mood.equals("dawn") || mood.equals("day") || mood.equals("sunset") || mood.equals("night")) ? mood : time;
+            if (files.isEmpty()) for (String f : Atmosphere.pictures(mood)) files.add("asset:" + f);
             if (files.isEmpty()) for (String f : byTime(shown)) files.add("asset:" + f);
             return;
         }
@@ -180,7 +182,34 @@ final class Backdrop extends FrameLayout {
         if (live != null) live.play(true);
         ImageView shown = front ? b : a;
         if (shown.getDrawable() != null) drift(shown);   // coming back to a photo that is already there
-        main.post(next);
+        // coming back to the home keeps the photo that was there: changing it on arrival reads as a flicker
+        ImageView now = front ? b : a;
+        String before = String.valueOf(loaded);
+        load();
+        if (now.getDrawable() == null && atOnce()) main.postDelayed(next, period());
+        else if (now.getDrawable() == null) main.post(next);
+        else if (!before.equals(String.valueOf(loaded))) main.post(next);
+        else main.postDelayed(next, Math.max(20_000, period() - (android.os.SystemClock.elapsedRealtime() - changedAt)));
+    }
+
+    /** the home was closed by the TV to make room and is opening again: the photo it had is put up before anything is drawn */
+    private boolean atOnce() {
+        if (!allowLive || forced != null || live != null) return false;
+        String was = getContext().getSharedPreferences("backdrop", 0).getString("on_show", "");
+        int at = files.indexOf(was);
+        if (at < 0) return false;
+        Bitmap bm = decode(getContext(), was, getResources().getDisplayMetrics().widthPixels);
+        if (bm == null) return false;
+        a.setImageBitmap(shaded(bm));
+        a.setAlpha(1f);
+        blurOld = blurNew = blur(bm);
+        veiled = dimmed(blurNew);
+        front = false;   // `a` is the one on show
+        last = at;
+        changedAt = android.os.SystemClock.elapsedRealtime();
+        if (firstPhoto != null) { a.post(firstPhoto); firstPhoto = null; }
+        repaintGlass();
+        return true;
     }
 
     void stop() {
@@ -255,8 +284,18 @@ final class Backdrop extends FrameLayout {
                 va.setDuration(1400);
                 va.addUpdateListener(a -> { blurMix = (Float) a.getAnimatedValue(); repaintGlass(); });
                 va.start();
-                in.animate().alpha(1f).setDuration(1400).start();
-                out.animate().alpha(0f).setDuration(1400).withEndAction(() -> out.setImageDrawable(null)).start();
+                changedAt = android.os.SystemClock.elapsedRealtime();
+                if (allowLive && forced == null) c.getSharedPreferences("backdrop", 0).edit().putString("on_show", all[first]).apply();
+                // only the upper of the two ever changes its strength, over a whole one: fading both let the black behind show through
+                out.animate().cancel();
+                in.animate().cancel();
+                if (indexOfChild(in) > indexOfChild(out) || out.getDrawable() == null) {
+                    in.setAlpha(0f);
+                    in.animate().alpha(1f).setDuration(1400).withEndAction(() -> { out.setAlpha(0f); out.setImageDrawable(null); }).start();
+                } else {
+                    in.setAlpha(1f);
+                    out.animate().alpha(0f).setDuration(1400).withEndAction(() -> out.setImageDrawable(null)).start();
+                }
             });
         }, "backdrop").start();
     }
@@ -318,7 +357,7 @@ final class Backdrop extends FrameLayout {
     }
 
     private static InputStream open(Context c, String file) throws IOException {
-        return file.startsWith("asset:") ? c.getAssets().open("backgrounds/" + file.substring(6)) : new java.io.FileInputStream(file);
+        return file.startsWith("asset:") ? c.getAssets().open(file.indexOf('/') > 0 && file.startsWith("asset:atmosphere/") ? file.substring(6) : "backgrounds/" + file.substring(6)) : new java.io.FileInputStream(file);
     }
 
     private static Bitmap decode(Context c, String file, int target) {

@@ -152,11 +152,11 @@ public class AtmosphereActivity extends AddonPage {
             java.util.List<java.io.File> mine = PhotoSets.files(this, set);
             if (!mine.isEmpty()) return android.graphics.BitmapFactory.decodeFile(mine.get(0).getPath(), small);
         }
-        // a picture that says what the atmosphere is: the minaret at first light, the Mushaf for Friday, Ramadan's lantern
-        String file = id.equals("dawn") ? "cards/adhan.jpg" : id.equals("day") ? "backgrounds/7vOpzRF33Zo.jpg" : id.equals("sunset") ? "backgrounds/9hWJs7iblh8.jpg"
-                : id.equals("night") ? "backgrounds/cyt-twilight-01-fuji-twilight.jpg" : id.equals("friday") ? "cards/quran.jpg" : id.equals("ramadan") ? "cards/ramadan.jpg"
-                : id.equals("eid") ? "cards/ibtihal.jpg" : id.equals("hajj") ? "cards/adhkar.jpg" : "cards/husn.jpg";
-        small.inSampleSize = file.startsWith("cards/") ? 2 : 8;
+        // a picture that says what the atmosphere is, and for the occasions the very one the home will show
+        String[] made = Atmosphere.pictures(id);
+        String file = made.length > 0 ? made[0] : id.equals("dawn") ? "cards/adhan.jpg" : id.equals("day") ? "backgrounds/7vOpzRF33Zo.jpg"
+                : id.equals("sunset") ? "backgrounds/9hWJs7iblh8.jpg" : id.equals("night") ? "backgrounds/cyt-twilight-01-fuji-twilight.jpg" : "cards/husn.jpg";
+        small.inSampleSize = file.startsWith("cards/") ? 2 : file.startsWith("atmosphere/") ? 4 : 8;
         try (java.io.InputStream in = getAssets().open(file)) {
             return android.graphics.BitmapFactory.decodeStream(in, null, small);
         } catch (java.io.IOException e) { return null; }
