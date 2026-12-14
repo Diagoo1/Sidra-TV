@@ -7,7 +7,7 @@
 **A premium, light Arabic launcher for Android TV.**
 Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds, a screensaver and a phone remote, in a calm glass design.
 
-[![English](https://img.shields.io/badge/README-English-2f81f7?style=for-the-badge&labelColor=555555)](README.md) [![العربية](docs/readme/lang-ar.svg)](README.ar.md)
+<p><a href="README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/lang-en-on.png" alt="English" height="32"></a><a href="README.ar.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/lang-ar-off.png" alt="العربية" height="32"></a></p>
 
 <p>
   <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest/download/Sidra.apk"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/get-apk-en.png" alt="Download the APK" height="58"></a>

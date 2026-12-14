@@ -143,6 +143,24 @@ function store(mark, small, big, rtl) {
   return c.toDataURL();
 }
 
+// one half of the language switch, shaped like the two halves of a split badge
+function half(word, left, on) {
+  const w = 104, h = 32, r = 16, soft = 6;
+  const [c, g] = canvas(w, h);
+  // the space between the halves is drawn into the pictures, as the links touch
+  const x = left ? 0 : 2, hw = left ? w - 1 : w - 2;
+  g.beginPath();
+  g.roundRect(x + .5, .5, hw - 1, h - 1, left ? [r, soft, soft, r] : [soft, r, r, soft]);
+  g.fillStyle = on ? fade(g, h, M.key) : Q.value;
+  g.fill();
+  if (!on) {
+    g.strokeStyle = Q.edge;
+    g.stroke();
+  }
+  write(g, word, x + hw / 2, 21, 13.5, on ? M.keyText : Q.text, 'center', /[\u0600-\u06ff]/.test(word));
+  return c.toDataURL();
+}
+
 document.fonts.load('700 14px Cairo', 'ابجد Sidra').then(() => {
   const out = {};
   for (const [lang, t] of Object.entries(WORDS)) {
@@ -163,6 +181,11 @@ document.fonts.load('700 14px Cairo', 'ابجد Sidra').then(() => {
     out[`signed-${lang}`] = split('signed', t.signed, 'SHA-256', rtl);
     colour('website');
     out[`website-${lang}`] = split('website', t.website, t.visit, rtl);
+  }
+  for (const on of [true, false]) {
+    const state = on ? 'on' : 'off';
+    out[`lang-en-${state}`] = half('English', true, on);
+    out[`lang-ar-${state}`] = half('العربية', false, on);
   }
   document.getElementById('out').textContent = JSON.stringify(out);
 });

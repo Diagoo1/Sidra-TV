@@ -7,7 +7,7 @@
 **لانشر عربي فاخر وخفيف لتلفزيون أندرويد.**
 مواقيت الصلاة والأذكار، معرض خلفيات، أجواء وأصوات للراحة، شاشة توقف وتحكم من الهاتف، في تصميم زجاجي هادئ.
 
-[![English](https://img.shields.io/badge/README-English-2f81f7?style=for-the-badge&labelColor=555555)](README.md) [![العربية](docs/readme/lang-ar.svg)](README.ar.md)
+<p><a href="README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/lang-en-off.png" alt="English" height="32"></a><a href="README.ar.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/lang-ar-on.png" alt="العربية" height="32"></a></p>
 
 <p>
   <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest/download/Sidra.apk"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/get-apk-ar.png" alt="تحميل APK" height="58"></a>
