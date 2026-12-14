@@ -111,7 +111,7 @@ final class Guard {
     }
 
     static void addProfile(Context c, Runnable done) {
-        Runnable go = () -> { Prefs.addProfile(c); done.run(); };
+        Runnable go = () -> { Prefs.addProfile(c); Brain.profileChanged(c); done.run(); };   // the new profile is the one in use: its alarms are set, not the old one's
         if (limited(c, Prefs.profile(c))) ask(c, go); else go.run();
     }
 
