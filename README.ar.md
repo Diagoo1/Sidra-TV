@@ -9,11 +9,19 @@
 
 [![English](https://img.shields.io/badge/README-English-2f81f7?style=for-the-badge&labelColor=555555)](README.md) [![العربية](docs/readme/lang-ar.svg)](README.ar.md)
 
-[![تحميل](docs/readme/download-ar.svg)](https://github.com/Diagoo1/Sidra-TV/releases/latest)
-
-[![Release](https://img.shields.io/github/v/release/Diagoo1/Sidra-TV?color=d9b25f)](https://github.com/Diagoo1/Sidra-TV/releases)
-[![Platform](https://img.shields.io/badge/platform-Android%20TV%208%2B-3ddc84.svg)](#التثبيت-اختر-طريقة)
-[![Website](https://img.shields.io/badge/site-diagoo1.github.io%2FSidra--TV-d9b25f.svg)](https://diagoo1.github.io/Sidra-TV/)
+<p>
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest/download/Sidra.apk"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/get-apk-ar.png" alt="تحميل APK" height="58"></a>
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/get-github-ar.png" alt="حمّله من GitHub" height="58"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Diagoo1/Sidra-TV"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/get-obtainium-ar.png" alt="حمّله من Obtainium" height="58"></a>
+</p>
+<p>
+  <img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/android-ar.png" alt="أندرويد TV 8.0 فأحدث" height="32">
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/release-ar.png" alt="آخر إصدار" height="32"></a>
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/downloads-ar.png" alt="عدد التحميلات" height="32"></a>
+  <br>
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/signed-ar.png" alt="ملف موقّع، SHA-256" height="32"></a>
+  <a href="https://diagoo1.github.io/Sidra-TV/"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/website-ar.png" alt="الموقع" height="32"></a>
+</p>
 
 </div>
 
