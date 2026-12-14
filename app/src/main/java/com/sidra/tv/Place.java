@@ -96,7 +96,10 @@ final class Place {
     static City city(Context c) {
         if (!custom(c)) return CITIES[cityIndex(c)];
         double lat = number(c, "lat"), lng = number(c, "lng");
-        return new City("custom:" + lat + "," + lng, "موقعي", "My location", lat, lng, TimeZone.getDefault().getID(), MWL);
+        // a city found by search carries its name, country and time zone; typed coordinates have none
+        String ar = Prefs.get(c, "city_ar", ""), en = Prefs.get(c, "city_en", ""), zone = Prefs.get(c, "city_zone", ""), cc = Prefs.get(c, "city_cc", "");
+        return new City("custom:" + lat + "," + lng, ar.isEmpty() ? "موقعي" : ar, en.isEmpty() ? "My location" : en, lat, lng,
+                zone.isEmpty() ? TimeZone.getDefault().getID() : Cities.zone(zone), cc.isEmpty() ? MWL : Cities.method(cc));
     }
 
     static boolean custom(Context c) { return Prefs.get(c, "city", "makkah").equals("custom"); }

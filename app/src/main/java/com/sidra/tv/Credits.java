@@ -86,6 +86,7 @@ final class Credits {
     };
 
     static final String[][] LIBRARY = {
+        {"أسماء المدن ومواقعها", "City names and places", "CC BY 4.0", "CC BY 4.0", "GeoNames · geonames.org", "GeoNames · geonames.org"},
         {"ramadan-1.jpg", "ramadan-1.jpg", "CC BY 3.0", "CC BY 3.0", "Guillaume Paumier · commons.wikimedia.org/wiki/File:Ramadan_decorations._Jerusalem_by_night_045_-_Aug_2011.jpg", "Guillaume Paumier · commons.wikimedia.org/wiki/File:Ramadan_decorations._Jerusalem_by_night_045_-_Aug_2011.jpg"},
         {"ramadan-2.jpg", "ramadan-2.jpg", "CC BY 3.0", "CC BY 3.0", "Guillaume Paumier · commons.wikimedia.org/wiki/File:Ramadan_decorations._Jerusalem_by_night_060_-_Aug_2011.jpg", "Guillaume Paumier · commons.wikimedia.org/wiki/File:Ramadan_decorations._Jerusalem_by_night_060_-_Aug_2011.jpg"},
         {"friday-1.jpg", "friday-1.jpg", "CC0", "CC0", "SHAHID SIDDIQI · commons.wikimedia.org/wiki/File:Masjid_Al_Nabawi_(17948287651).jpg", "SHAHID SIDDIQI · commons.wikimedia.org/wiki/File:Masjid_Al_Nabawi_(17948287651).jpg"},

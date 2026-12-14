@@ -30,7 +30,7 @@ public class SettingsActivity extends Activity {
     private int permWho = 1;
     private boolean proven, only;
     static final String SAVERREC = "saverrec";
-    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr", PICK = "pick", BUTTONS = "buttons", SOURCES = "sources", UPDATES = "updates", WEATHER = "wx";
+    private static final String HOME = "home", CARDS = "cards", ABOUT = "about", PLACE = "place", HIDDEN = "hidden", PROFILES = "profiles", CITY = "city", METHOD = "method", ALERT = "alert", QURAN = "quran", RECITER = "reciter", SURAH = "surah", RADIO = "radio", PARENT = "parent", LOCKED = "locked", MODES = "modes", SAVER = "saver", SAVERST = "saverst", PHONE = "phone", DHIKR = "dhikr", PICK = "pick", BUTTONS = "buttons", SOURCES = "sources", UPDATES = "updates", WEATHER = "wx", FOUND = "found", COUNTRIES = "countries", REGIONS = "regions", TOWNS = "towns";
     private String updateText;
     private boolean updating;
     private String pickTitle, pickBack, pickLabel;
@@ -1428,9 +1428,19 @@ public class SettingsActivity extends Activity {
         } else if (page.equals(CITY)) {
             title.setText(ar ? "المدينة" : "City");
             int cur = Place.custom(this) ? -1 : Place.cityIndex(this);
-            row(R.drawable.ic_h_pin2, ar ? "موقع بالإحداثيات" : "My own coordinates", Place.custom(this) ? Prefs.get(this, "lat", "") + " , " + Prefs.get(this, "lng", "") : "",
-                    ar ? "لو مدينتك مش في القايمة: اكتب خط العرض والطول. التوقيت هو توقيت التلفزيون" : "If your city is not listed: type latitude and longitude. The TV's own time zone is used", true, Place.custom(this), this::typePlace);
-            for (int i = 0; i < Place.CITIES.length; i++) {
+            boolean found = Place.custom(this) && !Prefs.get(this, "city_en", "").isEmpty(), typed = Place.custom(this) && !found;
+            boolean ready = Cities.ready(this);
+            if (ready) {
+                first = row(R.drawable.ic_h_pin2, ar ? "اختر البلد" : "Choose the country", Place.name(this),
+                        ar ? "البلد، ثم المحافظة أو المنطقة، ثم المدينة" : "Country, then governorate, then city", true, false, this::openCountries);
+                row(R.drawable.ic_h_pin2, ar ? "ابحث بالاسم" : "Search by name", "", ar ? "اكتب اسم المدينة بالعربي أو الإنجليزي" : "Type the city's name in Arabic or English", true, false, this::searchCity);
+            } else {
+                first = row(R.drawable.ic_h_pin2, ar ? "تنزيل مدن العالم" : "Download the world's cities", fetching ? (ar ? "جارٍ التنزيل" : "Downloading") : (ar ? "أقل من ١ ميجا" : "Under 1 MB"),
+                        ar ? "مرة واحدة: كل البلاد بمحافظاتها ومدنها، وتعمل بعدها بلا إنترنت" : "Once: every country with its governorates and cities, then works offline", true, false, this::fetchCities);
+            }
+            row(R.drawable.ic_h_pin2, ar ? "موقع بالإحداثيات" : "My own coordinates", typed ? Prefs.get(this, "lat", "") + " , " + Prefs.get(this, "lng", "") : "",
+                    ar ? "اكتب خط العرض والطول. التوقيت هو توقيت التلفزيون" : "Type latitude and longitude. The TV's own time zone is used", true, typed, this::typePlace);
+            if (!ready) for (int i = 0; i < Place.CITIES.length; i++) {   // a short list until the full one is here
                 final Place.City k = Place.CITIES[i];
                 View c = row(R.drawable.ic_h_pin2, ar ? k.ar : k.en, ar ? k.en : k.ar, ar ? "اضغط لاختيار المدينة" : "Select to use this city", false, i == cur, () -> {
                     Prefs.put(this, "city", k.id);
@@ -1438,7 +1448,35 @@ public class SettingsActivity extends Activity {
                     page = PLACE;
                     render(null);
                 });
-                if (first == null || i == cur) first = c;
+                if (i == cur) first = c;
+            }
+        } else if (page.equals(COUNTRIES)) {
+            title.setText(ar ? "اختر البلد" : "Country");
+            for (final String cc : countryList) {
+                View c = row(R.drawable.ic_h_pin2, Cities.country(cc, ar), "", ar ? "محافظاته ومناطقه" : "Its governorates and regions", true, false, () -> openRegions(cc));
+                if (first == null || cc.equals(pickCc)) first = c;
+            }
+        } else if (page.equals(REGIONS)) {
+            title.setText(Cities.country(pickCc, ar));
+            for (final Cities.Found g : regionList) {
+                View c = row(R.drawable.ic_h_pin2, ar ? g.ar : g.en, "", ar ? "مدنها" : "Its cities", true, false, () -> { pickRegion = g; openTowns(g.code); });
+                if (first == null || (pickRegion != null && g.code.equals(pickRegion.code))) first = c;
+            }
+        } else if (page.equals(TOWNS)) {
+            title.setText(pickRegion == null ? Cities.country(pickCc, ar) : ar ? pickRegion.ar : pickRegion.en);
+            for (final Cities.Found k : townList) {
+                View c = row(R.drawable.ic_h_pin2, ar ? k.ar : k.en, "", ar ? "اضغط لاختيار المدينة" : "Select to use this city", false, false, () -> useCity(k));
+                if (first == null) first = c;
+            }
+        } else if (page.equals(FOUND)) {
+            title.setText(ar ? "نتائج البحث" : "Search results");
+            first = row(R.drawable.ic_h_pin2, ar ? "بحث جديد" : "Search again", cityTyped,
+                    cityFound.isEmpty() ? (ar ? "مفيش مدينة بالاسم ده. جرّب كتابة تانية أو أقرب مدينة كبيرة" : "No city by that name. Try another spelling or the nearest larger city")
+                            : (ar ? "لو مدينتك مش ظاهرة" : "If your city is not here"), true, false, this::searchCity);
+            boolean chosen = false;
+            for (final Cities.Found k : cityFound) {
+                View c = row(R.drawable.ic_h_pin2, ar ? k.ar : k.en, Cities.country(k.cc, ar), ar ? "اضغط لاختيار المدينة" : "Select to use this city", false, false, () -> useCity(k));
+                if (!chosen) { first = c; chosen = true; }
             }
         } else if (page.equals(METHOD)) {
             title.setText(ar ? "طريقة الحساب" : "Method");
@@ -1529,6 +1567,73 @@ public class SettingsActivity extends Activity {
         PrayerAlarm.schedule(this);
     }
 
+    private String cityTyped = "", pickCc = "";
+    private boolean fetching;
+    private Cities.Found pickRegion;
+    private java.util.List<Cities.Found> cityFound = new java.util.ArrayList<>(), regionList = new java.util.ArrayList<>(), townList = new java.util.ArrayList<>();
+    private java.util.List<String> countryList = new java.util.ArrayList<>();
+
+    /** reading thirty thousand names, or the network: not on the screen's thread; the page follows if the person is still here */
+    private void later(Runnable work, Runnable then) {
+        final String from = page;
+        new Thread(() -> {
+            work.run();
+            runOnUiThread(() -> { if (!isDestroyed() && page.equals(from)) then.run(); });
+        }).start();
+    }
+
+    private void fetchCities() {
+        if (fetching) return;
+        fetching = true;
+        render(null);
+        final boolean[] ok = {false};
+        later(() -> {
+            try { Library.get(getApplicationContext(), Cities.FILE); ok[0] = true; } catch (java.io.IOException ignored) { }
+            fetching = false;
+        }, () -> {
+            if (!ok[0]) say(ar ? "لم يتم التنزيل. تأكد من الإنترنت وحاول لاحقاً" : "Not downloaded. Check the internet and try again");
+            render(null);
+        });
+    }
+
+    private void openCountries() {
+        later(() -> countryList = Cities.countries(getApplicationContext(), ar), () -> { page = COUNTRIES; render(null); });
+    }
+
+    private void openRegions(String cc) {
+        pickCc = cc;
+        pickRegion = null;
+        later(() -> {
+            regionList = Cities.regions(getApplicationContext(), cc, ar);
+            if (regionList.size() < 2) townList = Cities.towns(getApplicationContext(), cc, null);
+        }, () -> { page = regionList.size() < 2 ? TOWNS : REGIONS; render(null); });
+    }
+
+    private void openTowns(String code) {
+        later(() -> townList = Cities.towns(getApplicationContext(), pickCc, code), () -> { page = TOWNS; render(null); });
+    }
+
+    private void useCity(Cities.Found k) {
+        Prefs.put(this, "lat", "" + k.lat);
+        Prefs.put(this, "lng", "" + k.lng);
+        Prefs.put(this, "city_ar", k.ar);
+        Prefs.put(this, "city_en", k.en);
+        Prefs.put(this, "city_cc", k.cc);
+        Prefs.put(this, "city_zone", k.zone);
+        Prefs.put(this, "city", "custom");
+        retime();
+        page = PLACE;
+        render(null);
+    }
+
+    private void searchCity() {
+        TextSheet.ask(this, ar ? "ابحث عن مدينتك" : "Search for your city", new String[] {""}, new String[] {""}, false, 30, typed -> {
+            cityTyped = typed[0].trim();
+            if (cityTyped.length() < 2) return;
+            later(() -> cityFound = Cities.search(getApplicationContext(), cityTyped, 12), () -> { page = FOUND; render(null); });
+        });
+    }
+
     private void typePlace() {
         final String[] hints = ar ? new String[] {"خط العرض، مثال 30.04", "خط الطول، مثال 31.23"} : new String[] {"Latitude, e.g. 30.04", "Longitude, e.g. 31.23"};
         String[] now = Place.custom(this) ? new String[] {Prefs.get(this, "lat", ""), Prefs.get(this, "lng", "")} : new String[] {"", ""};
@@ -1538,6 +1643,7 @@ public class SettingsActivity extends Activity {
                 if (Math.abs(lat) > 65 || Math.abs(lng) > 180) throw new NumberFormatException();   // further north the sun gives no Fajr or Isha
                 Prefs.put(this, "lat", "" + lat);
                 Prefs.put(this, "lng", "" + lng);
+                for (String k : new String[] {"city_ar", "city_en", "city_cc", "city_zone"}) Prefs.put(this, k, "");
                 Prefs.put(this, "city", "custom");
                 retime();
                 render(null);
@@ -1713,6 +1819,9 @@ public class SettingsActivity extends Activity {
         else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
         else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
         else if (page.equals(CREDITS_LIBRARY)) { page = CREDITS; render(ar ? "مكتبة الصور والأصوات" : "Picture and sound library"); }
+        else if (page.equals(FOUND) || page.equals(COUNTRIES)) { page = CITY; render(null); }
+        else if (page.equals(REGIONS)) { page = COUNTRIES; render(null); }
+        else if (page.equals(TOWNS)) { page = pickRegion == null ? COUNTRIES : REGIONS; render(null); }
         else if (page.equals(CITY) || page.equals(METHOD)) { page = PLACE; render(null); }
         else if (only) finish();
         else if (page.equals("profile")) { if (outside) finish(); else { page = PROFILES; render(null); } }

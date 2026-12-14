@@ -23,6 +23,14 @@ public class TestHook extends BroadcastReceiver {
             return;
         }
         if ("get".equals(what)) { android.util.Log.i("SidraBrain", "get " + k + "=" + Prefs.get(app, k, "(unset)")); return; }
+        // --es what places: the cities file pushed to the app's outside folder, taken as if it had been downloaded
+        if ("places".equals(what)) {
+            java.io.File to = Library.file(app, Cities.FILE);
+            to.getParentFile().mkdirs();
+            try { java.nio.file.Files.copy(new java.io.File(app.getExternalFilesDir(null), "places.dat").toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+            catch (java.io.IOException e) { android.util.Log.i("SidraBrain", "places " + e); }
+            return;
+        }
         if ("calm".equals(what)) { Scenes.setHush(app, 0); return; }
         if ("slow".equals(what)) { MushafActivity.ribbonStretch = i.getIntExtra("n", 1); return; }
         if ("journal".equals(what)) { android.util.Log.i("SidraBrain", Brain.journal(app)); return; }
