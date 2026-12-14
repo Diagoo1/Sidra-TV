@@ -199,12 +199,21 @@ final class Backdrop extends FrameLayout {
         String was = getContext().getSharedPreferences("backdrop", 0).getString("on_show", "");
         int at = files.indexOf(was);
         if (at < 0) return false;
-        Bitmap bm = decode(getContext(), was, getResources().getDisplayMetrics().widthPixels);
-        if (bm == null) return false;
-        a.setImageBitmap(shaded(bm));
+        final String key = keptKey(was);
+        Bitmap[] ready = kept(getContext(), key);
+        if (ready == null) {   // not kept (the first time, or another photo): made here as before, and kept for the next time
+            Bitmap bm = decode(getContext(), was, getResources().getDisplayMetrics().widthPixels);
+            if (bm == null) return false;
+            final Bitmap[] made = {shaded(bm), blur(bm), null};
+            made[2] = dimmed(made[1]);
+            ready = made;
+            final Context app = getContext().getApplicationContext();
+            new Thread(() -> keep(app, key, made[0], made[1], made[2]), "backdrop-keep").start();
+        }
+        a.setImageBitmap(ready[0]);
         a.setAlpha(1f);
-        blurOld = blurNew = blur(bm);
-        veiled = dimmed(blurNew);
+        blurOld = blurNew = ready[1];
+        veiled = ready[2];
         front = false;   // `a` is the one on show
         last = at;
         changedAt = android.os.SystemClock.elapsedRealtime();
@@ -276,6 +285,7 @@ final class Backdrop extends FrameLayout {
             final Bitmap soft = bm == null ? null : blur(bm);
             final Bitmap seen = bm == null ? null : shaded(bm);
             final Bitmap dim = soft == null ? null : dimmed(soft);
+            final String key = bm != null && allowLive && forced == null ? keptKey(all[first]) : null;
             main.post(() -> {
                 loading = false;
                 if (bm == null || !isAttachedToWindow()) { last = -1; return; }
@@ -307,7 +317,66 @@ final class Backdrop extends FrameLayout {
                     out.animate().alpha(0f).setDuration(1400).withEndAction(() -> out.setImageDrawable(null)).start();
                 }
             });
+            if (key != null) keep(c, key, seen, soft, dim);   // after it is handed over, so the photo is not held back by the writing
         }, "backdrop").start();
+    }
+
+    // ---------- the photo on show, kept ready ----------
+    // When the TV closes the home to make room (it does, whenever its own media browser opens) the home starts from nothing on
+    // the way back, and preparing the photo again (the shade over it, the soft copy, the dark copy) held the first picture back
+    // by half a second. The three prepared pictures of the photo on show are kept in a file, and read back in a few thousandths.
+
+    private String keptKey(String file) {
+        long stamp = file.startsWith("asset:") ? BuildConfig.VERSION_CODE : new java.io.File(file).lastModified();
+        return "1|" + file + "|" + stamp + "|" + getResources().getDisplayMetrics().widthPixels + "|" + java.util.Arrays.toString(shade) + "|" + (live != null);
+    }
+
+    private static java.io.File keptFile(Context c) { return new java.io.File(c.getCacheDir(), "backdrop.keep"); }
+
+    private static synchronized void keep(Context c, String key, Bitmap... pics) {
+        java.io.File tmp = new java.io.File(c.getCacheDir(), "backdrop.keep.tmp");
+        try (java.io.FileOutputStream fo = new java.io.FileOutputStream(tmp); java.nio.channels.FileChannel ch = fo.getChannel()) {
+            byte[] k = key.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            java.nio.ByteBuffer head = java.nio.ByteBuffer.allocate(8 + k.length + pics.length * 16);
+            head.putInt(k.length).put(k).putInt(pics.length);
+            for (Bitmap b : pics) head.putInt(b.getWidth()).putInt(b.getHeight()).putInt(b.getConfig() == Bitmap.Config.RGB_565 ? 565 : 8888).putInt(b.hasAlpha() ? 1 : 0);
+            head.flip();
+            ch.write(head);
+            for (Bitmap b : pics) {
+                if (b.getConfig() != Bitmap.Config.RGB_565 && b.getConfig() != Bitmap.Config.ARGB_8888) throw new IOException("config");
+                java.nio.ByteBuffer px = java.nio.ByteBuffer.allocate(b.getByteCount());
+                b.copyPixelsToBuffer(px);
+                px.flip();
+                while (px.hasRemaining()) ch.write(px);
+            }
+        } catch (IOException | RuntimeException | OutOfMemoryError e) { tmp.delete(); return; }
+        if (!tmp.renameTo(keptFile(c))) tmp.delete();
+    }
+
+    /** the three pictures kept under this key, or null (nothing kept, another photo, another shade, a damaged file) */
+    private static synchronized Bitmap[] kept(Context c, String key) {
+        java.io.File f = keptFile(c);
+        if (!f.exists()) return null;
+        try (java.io.RandomAccessFile in = new java.io.RandomAccessFile(f, "r")) {
+            java.nio.ByteBuffer m = in.getChannel().map(java.nio.channels.FileChannel.MapMode.READ_ONLY, 0, in.length());
+            byte[] k = new byte[m.getInt()];
+            m.get(k);
+            if (!key.equals(new String(k, java.nio.charset.StandardCharsets.UTF_8))) return null;
+            int n = m.getInt();
+            int[][] of = new int[n][4];
+            for (int i = 0; i < n; i++) for (int j = 0; j < 4; j++) of[i][j] = m.getInt();
+            Bitmap[] out = new Bitmap[n];
+            for (int i = 0; i < n; i++) {
+                Bitmap b = Bitmap.createBitmap(of[i][0], of[i][1], of[i][2] == 565 ? Bitmap.Config.RGB_565 : Bitmap.Config.ARGB_8888);
+                java.nio.ByteBuffer part = m.slice();
+                part.limit(b.getByteCount());
+                b.copyPixelsFromBuffer(part);
+                m.position(m.position() + b.getByteCount());
+                if (of[i][2] != 565) b.setHasAlpha(of[i][3] == 1);
+                out[i] = b;
+            }
+            return out;
+        } catch (IOException | RuntimeException | OutOfMemoryError e) { return null; }
     }
 
     /** almost no light or almost nothing to see in it */

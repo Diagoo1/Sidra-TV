@@ -106,7 +106,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
-        PrayerAlarm.schedule(this);   // one cheap alarm call; a no-op when the reminder is off
+        final Context app = getApplicationContext();
+        bg.execute(() -> PrayerAlarm.schedule(app));   // off the main thread: working out the prayer times loads the Hijri calendar, a twentieth of a second the first picture need not wait for
         super.onCreate(b);
         Reciters.replaceRemoved(this);
         boolean welcome = WelcomeActivity.due(this);
