@@ -33,27 +33,17 @@ public class GuestWifiActivity extends AddonPage {
         title(t("واي فاي الضيوف", "Guest Wi-Fi"), said != null ? said : name.isEmpty() ? t("اكتب اسم شبكة الضيوف اللي عاملها في الراوتر", "Type the name of the guest network made on your router")
                 : code == null ? t("الاسم وكلمة السر أطول من اللي يسعه الرمز", "Too long to fit in a code") : t("أهلاً بالضيف: وجّه كاميرا الموبايل على الرمز", "Welcome: point the phone's camera at the code"));
 
-        LinearLayout both = row();
-        // the code, on a card of the home's own glass
-        GlassCard left = glass(false);
-        left.setOrientation(LinearLayout.VERTICAL);
-        left.setGravity(Gravity.CENTER);
-        left.setPadding(px(34), px(34), px(34), px(34));
-        if (code != null) left.addView(BridgeActivity.plate(this, code), new LinearLayout.LayoutParams(px(400), px(400)));
-        else left.addView(chip(R.drawable.ic_wifi, 200), new LinearLayout.LayoutParams(px(200), px(200)));
-        both.addView(left, size(468, 468, 16));
-
-        LinearLayout fields = stack();
-        fields.setClipChildren(false);
-        fields.addView(field("name", R.drawable.ic_wifi, t("اسم الشبكة", "Network name"), name, () ->
-                TextSheet.exact(this, t("اسم الشبكة", "Network name"), name, 32, typed -> save("guest_wifi_name", typed[0]))), size(820, 222, 0));
-        LinearLayout.LayoutParams second = size(820, 222, 0);
-        second.topMargin = px(24);
-        fields.addView(field("pass", R.drawable.ic_lock, t("كلمة السر", "Password"), pass.isEmpty() ? (name.isEmpty() ? "" : t("من غير كلمة سر", "No password")) : pass, () ->
-                TextSheet.exact(this, t("كلمة السر (٨ حروف على الأقل)", "Password (8 characters or more)"), pass, 63, typed -> save("guest_wifi_pass", typed[0]))), second);
-        both.addView(fields, size(820, 468, 16));
-        add(both, -1, -2, 48);
-        space(1.3f);
+        // one quiet column: the code in its frame, and under it two small frames of the same width
+        GlassCard card = glass(false);
+        card.setGravity(Gravity.CENTER);
+        if (code != null) card.addView(BridgeActivity.plate(this, code), new LinearLayout.LayoutParams(px(360), px(360)));
+        else card.addView(chip(R.drawable.ic_wifi, 160), new LinearLayout.LayoutParams(px(160), px(160)));
+        add(card, px(560), px(420), 34);
+        add(field("name", R.drawable.ic_wifi, t("الشبكة", "Network"), name, () ->
+                TextSheet.exact(this, t("اسم الشبكة", "Network name"), name, 32, typed -> save("guest_wifi_name", typed[0]))), px(560), px(92), 16);
+        add(field("pass", R.drawable.ic_lock, t("كلمة السر", "Password"), pass.isEmpty() ? (name.isEmpty() ? "" : t("من غير كلمة سر", "No password")) : pass, () ->
+                TextSheet.exact(this, t("كلمة السر (٨ حروف على الأقل)", "Password (8 characters or more)"), pass, 63, typed -> save("guest_wifi_pass", typed[0]))), px(560), px(92), 12);
+        space(1.2f);
 
         final View to = column.findViewWithTag(focus);
         if (to != null) to.post(to::requestFocus);
@@ -65,32 +55,42 @@ public class GuestWifiActivity extends AddonPage {
         show(null);
     }
 
-    private LinearLayout.LayoutParams size(int w, int h, int side) {
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(w), px(h));
-        l.setMargins(px(side), 0, px(side), 0);
-        return l;
-    }
-
+    /** a slim frame of glass: the sign and what it is on one side, the value on the other */
     private View field(final String tag, int icon, String label, String value, final Runnable edit) {
-        final GlassCard g = glass(true);
+        final GlassCard g = new GlassCard(this, px(30));
+        g.source = photo;
+        g.setFocusable(true);
+        g.setClickable(true);
         g.setTag(tag);
         g.setLayoutDirection(L.dir(this));
         g.setOrientation(LinearLayout.HORIZONTAL);
         g.setGravity(Gravity.CENTER_VERTICAL);
-        g.setPadding(px(44), 0, px(44), 0);
-        g.addView(chip(icon, 100), new LinearLayout.LayoutParams(px(100), px(100)));
-        LinearLayout words = stack();
-        words.addView(line(label, 24, 0xB0FFFFFF, false), spaced(0));
+        g.setPadding(px(18), 0, px(30), 0);
+        g.setPaddingRelative(px(18), 0, px(30), 0);
+        g.addView(chip(icon, 58), new LinearLayout.LayoutParams(px(58), px(58)));
+        TextView l = line(label, 23, 0xB8FFFFFF, false);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-2, -2);
+        ll.setMarginStart(px(18));
+        g.addView(l, ll);
         // shown exactly as typed: a password with its digits turned Arabic is a wrong password
-        TextView v = line("", 46, 0xFFFFFFFF, true);
+        TextView v = line("", 30, 0xFFFFFFFF, true);
         v.setText(value.isEmpty() ? t("اضغط للكتابة", "Press to type") : value);
         v.setSingleLine(true);
         v.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        words.addView(v, spaced(14));
-        LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, -2, 1f);
-        wl.setMarginStart(px(34));
-        g.addView(words, wl);
-        press(g, () -> {
+        v.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
+        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(0, -2, 1f);
+        vl.setMarginStart(px(20));
+        g.addView(v, vl);
+        // a calm focus: the glass brightens a little and takes a fine white edge
+        g.setOnFocusChangeListener((x, on) -> {
+            g.tintColor = on ? 0x66FFFFFF : 0x4D1A1C24;
+            android.graphics.drawable.GradientDrawable edge = new android.graphics.drawable.GradientDrawable();
+            edge.setCornerRadius(px(30));
+            edge.setStroke(Math.max(2, px(3)), 0xE6FFFFFF);
+            g.setForeground(on ? edge : null);
+            g.invalidate();
+        });
+        g.setOnClickListener(x -> {
             if (Scenes.guests(this)) return;   // a guest may join, not rename
             focus = tag;
             edit.run();
@@ -113,31 +113,6 @@ public class GuestWifiActivity extends AddonPage {
         return g;
     }
 
-    private void press(final GlassCard g, Runnable does) {
-        g.setOnClickListener(v -> does.run());
-        g.setOnFocusChangeListener((v, on) -> {
-            g.solid = on;
-            g.tintColor = on ? 0xFFFFFFFF : 0x4D1A1C24;
-            g.animate().scaleX(on ? 1.012f : 1f).scaleY(on ? 1.012f : 1f).setDuration(160).start();
-            ink(g, on);
-            g.invalidate();
-        });
-    }
-
-    private void ink(View v, boolean dark) {
-        if (v instanceof TextView) {
-            TextView w = (TextView) v;
-            int alpha = w.getCurrentTextColor() >>> 24;
-            w.setTextColor((alpha << 24) | (dark ? SettingsLook.INK & 0xFFFFFF : 0xFFFFFF));
-        } else if (v instanceof ImageView && !"photo".equals(v.getTag())) {   // a picture is not a sign: never tinted
-            ((ImageView) v).setImageTintList(ColorStateList.valueOf(dark ? SettingsLook.INK : 0xFFFFFFFF));
-            v.setBackgroundTintList(ColorStateList.valueOf(dark ? 0x221D1D1F : 0x2BFFFFFF));
-        } else if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup all = (android.view.ViewGroup) v;
-            for (int i = 0; i < all.getChildCount(); i++) ink(all.getChildAt(i), dark);
-        }
-    }
-
     /** one of the project's own signs in a round of glass */
     private ImageView chip(int icon, int size) {
         ImageView i = new ImageView(this);
@@ -158,18 +133,5 @@ public class GuestWifiActivity extends AddonPage {
         v.setGravity(Gravity.START);
         v.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         return v;
-    }
-
-    private LinearLayout stack() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        l.setLayoutDirection(L.dir(this));
-        return l;
-    }
-
-    private LinearLayout.LayoutParams spaced(int top) {
-        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
-        l.topMargin = px(top);
-        return l;
     }
 }
