@@ -22,6 +22,7 @@ final class TextSheet {
     private static final String AR = "ابتثجحخدذرزسشصضطظعغفقكلمنهويةىأإآءئؤ";
     private static final String EN = "abcdefghijklmnopqrstuvwxyz";
     private static final String NUM = "1234567890.-";
+    private static final String SIGNS = "1234567890!@#$%&*?-_.+=/:;,'\"()";
 
     private final Context c;
     private final boolean ar, numbers;
@@ -32,10 +33,19 @@ final class TextSheet {
     private final TextView[] boxes;
     private LinearLayout keys;
     private int active, mode;   // 0 Arabic, 1 English, 2 digits
+    private boolean exact, capital;   // a password or a network's name: English, both cases and signs, kept as typed
     private boolean fresh = true;   // the first letter replaces a suggested name, like a selected field
 
     static void ask(Context c, String title, String[] labels, String[] values, boolean numbers, int max, Done done) {
         new TextSheet(c, labels, values, numbers, max).show(title, done);
+    }
+
+    /** for a password or a network's name */
+    static void exact(Context c, String title, String value, int max, Done done) {
+        TextSheet s = new TextSheet(c, new String[] {""}, new String[] {value}, false, max);
+        s.exact = true;
+        s.mode = 1;
+        s.show(title, done);
     }
 
     private TextSheet(Context c, String[] labels, String[] values, boolean numbers, int max) {
@@ -136,8 +146,8 @@ final class TextSheet {
 
     private void keyboard() {
         keys.removeAllViews();
-        String letters = mode == 0 ? AR : mode == 1 ? EN : NUM;
-        int across = mode == 2 ? 6 : 12;
+        String letters = mode == 0 ? AR : mode == 1 ? (capital ? EN.toUpperCase(java.util.Locale.ROOT) : EN) : exact ? SIGNS : NUM;
+        int across = mode == 2 && !exact ? 6 : 12;
         LinearLayout row = null;
         View first = null;
         for (int i = 0; i < letters.length(); i++) {
@@ -153,13 +163,17 @@ final class TextSheet {
         LinearLayout tools = new LinearLayout(c);
         tools.setLayoutDirection(L.dir(c));
         keys.addView(tools);
-        if (!numbers) {
+        if (exact) {
+            key(tools, capital ? "abc" : "ABC", 140, () -> { capital = !capital; mode = 1; keyboard(); });
+            key(tools, mode == 2 ? "abc…" : "123 #@", 180, () -> { mode = mode == 2 ? 1 : 2; keyboard(); });
+            key(tools, ar ? "مسافة" : "Space", 240, () -> add(' '));
+        } else if (!numbers) {
             key(tools, ar ? "مسافة" : "Space", 240, () -> add(' '));
             key(tools, "،", 80, () -> add(mode == 0 ? '،' : ','));
         }
         key(tools, "⌫", 120, this::erase);
         key(tools, ar ? "مسح" : "Clear", 140, () -> { typed[active].setLength(0); paint(); });
-        if (!numbers) {
+        if (!numbers && !exact) {
             key(tools, mode == 0 ? "EN" : "عربي", 140, () -> { mode = mode == 0 ? 1 : 0; keyboard(); });
             key(tools, "123", 120, () -> { mode = mode == 2 ? (ar ? 0 : 1) : 2; keyboard(); });
         }
