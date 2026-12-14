@@ -19,6 +19,7 @@ public class SendActivity extends Activity {
     private static final long WAIT = 30_000;
     private final android.os.Handler wait = new android.os.Handler(android.os.Looper.getMainLooper());
     private float u;
+    private LinearLayout buttons;
 
     @Override
     protected void onDestroy() {
@@ -54,6 +55,7 @@ public class SendActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setLayoutDirection(L.dir(this));
         row.setGravity(Gravity.CENTER);
+        buttons = row;
         row.addView(button(ar ? "افتح" : "Open", () -> open(address)));
         View reject = button(ar ? "ارفض" : "Reject", this::finish);
         row.addView(reject);
@@ -70,15 +72,37 @@ public class SendActivity extends Activity {
         wait.postDelayed(this::finish, WAIT);
     }
 
-    private void open(String address) {
+    private void open(final String address) {
         Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(address)).addCategory(Intent.CATEGORY_BROWSABLE);
-        ResolveInfo to = getPackageManager().resolveActivity(view, 0);
-        if (to == null) {
+        java.util.List<ResolveInfo> apps = getPackageManager().queryIntentActivities(view, 0);
+        if (apps.isEmpty()) {
             Toast.makeText(this, L.ar(this) ? "مفيش تطبيق على التلفزيون يفتح الرابط ده" : "No app on this TV opens that link", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
-        Guard.open(this, to.activityInfo.packageName, view);   // a locked app still asks for the PIN
+        ResolveInfo to = getPackageManager().resolveActivity(view, 0);
+        // one app, or one the person already chose as the usual: it opens there. With several and no usual one, they are offered by name
+        boolean usual = to != null && to.activityInfo != null && !"android".equals(to.activityInfo.packageName) && !to.activityInfo.packageName.equals("com.android.internal.app");
+        if (apps.size() == 1 || usual) {
+            ResolveInfo use = apps.size() == 1 ? apps.get(0) : to;
+            Guard.open(this, use.activityInfo.packageName, view);   // a locked app still asks for the PIN, for the app that really opens it
+            return;
+        }
+        buttons.removeAllViews();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        View first = null;
+        for (final ResolveInfo r : apps) {
+            if (!seen.add(r.activityInfo.packageName) || seen.size() > 3) continue;
+            final Intent one = new Intent(view).setPackage(r.activityInfo.packageName);
+            View b = button(String.valueOf(r.loadLabel(getPackageManager())), () -> Guard.open(this, r.activityInfo.packageName, one));
+            buttons.addView(b);
+            if (first == null) first = b;
+        }
+        View reject = button(L.ar(this) ? "ارفض" : "Reject", this::finish);
+        buttons.addView(reject);
+        reject.requestFocus();   // still starts on Reject
+        wait.removeCallbacksAndMessages(null);
+        wait.postDelayed(this::finish, WAIT);
     }
 
     /** the other app is up: nothing left to ask */
