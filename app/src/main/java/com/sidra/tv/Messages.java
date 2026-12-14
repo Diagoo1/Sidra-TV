@@ -58,12 +58,127 @@ final class Messages {
         if (!allowed(c, token)) return "wait";
         if (!Settings.canDrawOverlays(c) && SidraApp.top() == null) return "perm";
         minutes = Math.max(0, Math.min(24 * 60, minutes));
+        if (repeated(c, token, text)) return "ok";   // the same words from the same phone a moment ago: once is enough
+        if (tooMany(c, token)) return "busy";
         if (minutes == 0) { show(c, name, text); return "ok"; }
         long at = System.currentTimeMillis() + minutes * 60_000L;
-        Intent i = new Intent(c, MessageReceiver.class).putExtra("name", name).putExtra("text", text);
-        PendingIntent later = PendingIntent.getBroadcast(c, (int) (at / 1000), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, later);
+        int id = sp(c).getInt("seq", 0) + 1;   // a number of its own, so two for the same minute never take each other's place
+        try {
+            sp(c).edit().putInt("seq", id).putString("q_" + id, new org.json.JSONObject().put("t", token).put("n", name).put("x", text).put("at", at).toString()).apply();
+        } catch (org.json.JSONException e) { return "bad"; }
+        arm(c, id, at);
         return "ok";
+    }
+
+    private static void arm(Context c, int id, long at) {
+        PendingIntent later = PendingIntent.getBroadcast(c, id, new Intent(c, MessageReceiver.class).putExtra("id", id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (android.os.Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, later);
+        else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, later);
+    }
+
+    private static final long SAME = 2 * 60_000L, SPAN = 10 * 60_000L, WAITED_MOST = 6 * 3_600_000L;
+    private static final int MOST_IN_SPAN = 6, HISTORY = 30;
+
+    private static boolean repeated(Context c, String token, String text) {
+        String was = sp(c).getString("last_" + token, "");
+        long now = System.currentTimeMillis();
+        boolean same = was.startsWith(text.hashCode() + "@") && now - Long.parseLong(was.substring(was.indexOf('@') + 1)) < SAME;
+        if (!same) sp(c).edit().putString("last_" + token, text.hashCode() + "@" + now).apply();
+        return same;
+    }
+
+    /** one phone cannot fill the screen: a few in ten minutes */
+    private static boolean tooMany(Context c, String token) {
+        long now = System.currentTimeMillis();
+        StringBuilder keep = new StringBuilder();
+        int n = 0;
+        for (String s : sp(c).getString("rate_" + token, "").split(",")) {
+            if (s.isEmpty()) continue;
+            try { if (now - Long.parseLong(s) < SPAN) { keep.append(s).append(','); n++; } } catch (NumberFormatException ignored) { }
+        }
+        if (n >= MOST_IN_SPAN) return true;
+        sp(c).edit().putString("rate_" + token, keep.append(now).toString()).apply();
+        return false;
+    }
+
+    /** one that was set for later has come due: it is checked again, because the phone may have been stopped since */
+    static void due(Context c, int id) {
+        String q = sp(c).getString("q_" + id, null);
+        if (q == null) return;   // it was cancelled
+        sp(c).edit().remove("q_" + id).remove("at_" + id).apply();
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(q);
+            String name = o.getString("n"), text = o.getString("x");
+            if (!on(c)) { note(c, name, text, "dropped"); return; }
+            if (!allowed(c, o.getString("t"))) { note(c, name, text, "stopped"); return; }
+            if (System.currentTimeMillis() - o.getLong("at") > WAITED_MOST) { note(c, name, text, "expired"); return; }   // the TV was off for hours
+            show(c, name, text);
+        } catch (org.json.JSONException ignored) { }
+    }
+
+    /** after a reboot the alarms are gone: set again the ones still waiting */
+    static void reschedule(Context c) {
+        long now = System.currentTimeMillis();
+        for (int[] w : waiting(c)) arm(c, w[0], Math.max(now + 3000, sp(c).getLong("at_" + w[0], 0)));
+    }
+
+    /** the ones set for later: {id}, with the time through at(), soonest first */
+    private static List<int[]> waiting(Context c) {
+        List<int[]> out = new ArrayList<>();
+        for (String k : sp(c).getAll().keySet()) if (k.startsWith("q_")) {
+            try {
+                int id = Integer.parseInt(k.substring(2));
+                sp(c).edit().putLong("at_" + id, new org.json.JSONObject(sp(c).getString(k, "{}")).getLong("at")).apply();
+                out.add(new int[] {id});
+            } catch (NumberFormatException | org.json.JSONException ignored) { }
+        }
+        java.util.Collections.sort(out, (x, y) -> Long.compare(sp(c).getLong("at_" + x[0], 0), sp(c).getLong("at_" + y[0], 0)));
+        return out;
+    }
+
+    static final class Line { int id; String name, text; long at; }
+
+    static List<Line> scheduled(Context c) {
+        List<Line> out = new ArrayList<>();
+        for (int[] w : waiting(c)) {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(sp(c).getString("q_" + w[0], "{}"));
+                Line l = new Line();
+                l.id = w[0]; l.name = o.getString("n"); l.text = o.getString("x"); l.at = o.getLong("at");
+                out.add(l);
+            } catch (org.json.JSONException ignored) { }
+        }
+        return out;
+    }
+
+    static void cancel(Context c, int id) {
+        String q = sp(c).getString("q_" + id, null);
+        sp(c).edit().remove("q_" + id).remove("at_" + id).apply();
+        ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(PendingIntent.getBroadcast(c, id, new Intent(c, MessageReceiver.class).putExtra("id", id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        try { if (q != null) { org.json.JSONObject o = new org.json.JSONObject(q); note(c, o.getString("n"), o.getString("x"), "cancelled"); } } catch (org.json.JSONException ignored) { }
+    }
+
+    /** what came and what became of it, newest first; kept on the TV only, and cleared with the phones' list */
+    private static void note(Context c, String name, String text, String what) {
+        try {
+            org.json.JSONArray all = new org.json.JSONArray(sp(c).getString("hist", "[]")), out = new org.json.JSONArray();
+            out.put(new org.json.JSONObject().put("t", System.currentTimeMillis()).put("n", name).put("x", text).put("s", what));
+            for (int i = 0; i < all.length() && out.length() < HISTORY; i++) out.put(all.get(i));
+            sp(c).edit().putString("hist", out.toString()).apply();
+        } catch (org.json.JSONException ignored) { }
+    }
+
+    static List<String[]> history(Context c) {
+        List<String[]> out = new ArrayList<>();
+        try {
+            org.json.JSONArray all = new org.json.JSONArray(sp(c).getString("hist", "[]"));
+            for (int i = 0; i < all.length(); i++) {
+                org.json.JSONObject o = all.getJSONObject(i);
+                out.add(new String[] {o.getString("n"), o.getString("x"), o.getString("s"), String.valueOf(o.getLong("t"))});
+            }
+        } catch (org.json.JSONException ignored) { }
+        return out;
     }
 
     /** the same banner for the app's own quiet words */
@@ -73,9 +188,9 @@ final class Messages {
     static void show(Context c, String name, String text) {
         final Context app = c.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {   // one thread for the brain
-            if (GatheringActivity.take(name, text)) return;   // said during the sitting's pause: it goes on that page
-            if (Brain.decide(app, Brain.MESSAGE) == Brain.LATER) Brain.later(() -> show(app, name, text));
-            else say(app, name, text);
+            if (GatheringActivity.take(name, text)) { note(app, name, text, "shown"); return; }   // said during the sitting's pause: it goes on that page
+            if (Brain.decide(app, Brain.MESSAGE) == Brain.LATER) { note(app, name, text, "held"); Brain.later(() -> show(app, name, text)); }
+            else { note(app, name, text, "shown"); say(app, name, text); }
         });
     }
 

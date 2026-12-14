@@ -928,6 +928,18 @@ public class SettingsActivity extends Activity {
                 final String who = Messages.name(this, t);
                 row(R.drawable.ic_h_person2, who, "", ar ? "اضغط علشان تسمح أو تمنع. الموبايل بيظهر هنا بعد أول رسالة" : "Press to allow or stop. A phone appears here after its first message", false, Messages.allowed(this, t), () -> { Messages.allow(this, t, !Messages.allowed(this, t)); render(who); });
             }
+            java.text.DateFormat when = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT);
+            for (final Messages.Line m : Messages.scheduled(this)) {
+                final String lbl = (ar ? "مجدولة: " : "Scheduled: ") + m.name + " · " + L.digits(this, when.format(new java.util.Date(m.at)));
+                row(R.drawable.ic_clock, lbl, "", m.text + (ar ? "  (اضغط علشان تلغيها)" : "  (press to cancel)"), true, false, () ->
+                        pick(lbl, new String[] {ar ? "إلغاء الرسالة" : "Cancel the message"}, -1, i -> Messages.cancel(this, m.id)));
+            }
+            java.text.DateFormat day = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT);
+            for (String[] h : Messages.history(this)) {
+                String st = h[2].equals("shown") ? (ar ? "ظهرت" : "Shown") : h[2].equals("held") ? (ar ? "اتأجلت للصلاة أو النوم" : "Held for prayer or sleep") : h[2].equals("expired") ? (ar ? "انتهت صلاحيتها" : "Expired")
+                        : h[2].equals("cancelled") ? (ar ? "اتلغت" : "Cancelled") : h[2].equals("stopped") ? (ar ? "المرسل اتوقف قبل ما توصل" : "Sender stopped before it arrived") : (ar ? "ما ظهرتش" : "Not shown");
+                row(R.drawable.ic_bell, h[0] + " · " + L.digits(this, day.format(new java.util.Date(Long.parseLong(h[3])))), st, h[1], false, false, () -> { });
+            }
         } else if (page.equals(KHATMA)) {
             title.setText(ar ? "ختمة البيت" : "Household khatma");
             first = khatma(focusLabel);

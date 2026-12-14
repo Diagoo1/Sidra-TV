@@ -48,9 +48,10 @@ public class TestHook extends BroadcastReceiver {
         }
         // a message set for later, rung in a few seconds through the real receiver
         if ("message".equals(what)) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, android.app.PendingIntent.getBroadcast(app, 7,
-                    new Intent(app, MessageReceiver.class).putExtra("name", "Test").putExtra("text", "Scheduled message"),
-                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+            Prefs.put(app, "messages", "1");
+            Messages.allow(app, "test", true);
+            // --ei secs n (default 5): goes through the real send path, so the queue, the id and the history are all exercised
+            Messages.send(app, "test", "Test", "Scheduled message " + (System.currentTimeMillis() % 1000), 0 == i.getIntExtra("secs", 5) ? 0 : 1);
             return;
         }
         if ("routine".equals(i.getStringExtra("what"))) {
