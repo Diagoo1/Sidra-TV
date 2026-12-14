@@ -445,7 +445,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_moon, ar ? "الأوضاع الخاصة" : "Special Modes", ar ? "الجمعة ورمضان والعيد" : "Friday, Ramadan and Eid", ar ? "تغييرات تلقائية في الشاشة الرئيسية يوم الجمعة وفي رمضان" : "Automatic changes to the home on Fridays and in Ramadan", true, false, () -> go(MODES));
             } else if (section == 2) {
                 row(R.drawable.ic_book, ar ? "المصحف الشريف" : "The Mushaf", "", ar ? "افتح المصحف وكمّل من آخر صفحة" : "Open the Mushaf where you left it", true, false, () -> startActivity(new Intent(this, MushafActivity.class)));
-                row(R.drawable.ic_h_person2, ar ? "ختمة البيت" : "Household khatma", Khatma.running(this) ? L.digits(this, Khatma.finished(this) + (ar ? " من ٣٠" : " of 30")) : "", ar ? "وزّع الأجزاء على أهل البيت وعلّم اللي اتقرا" : "Share the juz among the family and mark what was read", true, false, () -> go(KHATMA));
+                row(R.drawable.ic_h_person2, ar ? "ختمة البيت" : "Household khatma", Khatma.running(this) ? L.digits(this, Khatma.title(this, Khatma.cur(this)) + " · " + Khatma.finished(this) + (ar ? " من ٣٠" : " of 30")) : "", ar ? "ختمة للبيت أو لشخص، وأرشيف للختمات" : "Share the juz among the family and mark what was read", true, false, () -> go(KHATMA));
                 row(R.drawable.ic_h_person2, ar ? "المجلس" : "The family session", "", ar ? "قراءة وتدبر وذكر وقصص وسؤال وجواب مع أهل البيت" : "Reading, reflection, dhikr, stories and a quiz together", true, false, () -> startActivity(new Intent(this, MajlisActivity.class)));
                 row(R.drawable.ic_clock, ar ? "اللحظات" : "Moments", "", SmartCard.on(this) ? (ar ? "سطر في الكارت الذكي قرب المغرب وبعد الفجر ويوم الجمعة، ومش بيشتغل غير بضغطك" : "A line in the smart card near Maghrib, after Fajr and on Friday; nothing starts unless you press") : (ar ? "بيظهر في الكارت الذكي: اختاره من «كروت الرئيسية» الأول" : "Shown in the smart card: choose it under Home cards first"), false, Moments.on(this), () -> { Prefs.put(this, "moments", Moments.on(this) ? "0" : "1"); Prefs.bump(this); render(ar ? "اللحظات" : "Moments"); });
                 if (Moments.on(this)) {
@@ -1742,18 +1742,22 @@ public class SettingsActivity extends Activity {
     }
 
     private View khatma(String focusLabel) {
-        if (!Khatma.running(this)) {
-            View r = row(R.drawable.ic_book, ar ? "ابدأ ختمة" : "Start a khatma", "", ar ? "اكتب أسماء أهل البيت، والأجزاء تتوزع عليهم بالدور" : "Type the names; the thirty juz are dealt out among them", true, false, this::typeNames);
-            return r;
+        if (Khatma.cur(this).isEmpty()) {
+            return row(R.drawable.ic_book, ar ? "ابدأ ختمة" : "Start a khatma", "", ar ? "ختمة للبيت توزَّع أجزاؤها على أهله، أو ختمة لشخص واحد" : "A household khatma shared among the family, or one for a single person", true, false, this::newKhatma);
         }
+        final String id = Khatma.cur(this);
+        final boolean mine = Khatma.self(this, id), shelved = Khatma.archived(this, id);
         final int read = Khatma.finished(this);
-        final String top = ar ? "التقدم" : "Progress";
-        View first = row(R.drawable.ic_check, top, L.digits(this, read + (ar ? " من ٣٠" : " of 30")), read == Khatma.JUZ ? (ar ? "تمت الختمة، تقبل الله منكم" : "The khatma is complete") : (ar ? "الأجزاء اللي اتقرت" : "Juz read so far"), false, false, () -> { });
+        final String top = Khatma.title(this, id) + (shelved ? (ar ? " (مؤرشفة)" : " (archived)") : "");
+        java.text.DateFormat df = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM);
+        String when = Khatma.closed(this, id) > 0 ? (ar ? "تمت في " : "Completed ") + df.format(new java.util.Date(Khatma.closed(this, id)))
+                : Khatma.made(this, id) > 0 ? (ar ? "بدأت في " : "Started ") + df.format(new java.util.Date(Khatma.made(this, id))) : "";
+        View first = row(R.drawable.ic_check, top, L.digits(this, read + (ar ? " من ٣٠" : " of 30")), read == Khatma.JUZ ? (ar ? "تمت الختمة، تقبل الله منكم" : "The khatma is complete") : L.digits(this, when.isEmpty() ? (ar ? "الأجزاء اللي اتقرت" : "Juz read so far") : when), false, false, () -> { });
         for (int j = 1; j <= Khatma.JUZ; j++) {
             final int juz = j;
             final String name = L.digits(this, (ar ? "الجزء " : "Juz ") + juz) + " · " + Khatma.who(this, juz);
-            View r = row(R.drawable.ic_book, name, Khatma.done(this, juz) ? (ar ? "تمت" : "Read") : "", ar ? "اضغط علشان تأكد القراءة أو تغيّر القارئ" : "Press to confirm it was read, or give it to someone else", true, Khatma.done(this, juz), () -> {
-                final java.util.List<String> who = Khatma.names(this);
+            View r = row(R.drawable.ic_book, name, Khatma.done(this, juz) ? (ar ? "تمت" : "Read") : "", mine ? (ar ? "اضغط علشان تأكد القراءة" : "Press to confirm it was read") : (ar ? "اضغط علشان تأكد القراءة أو تغيّر القارئ" : "Press to confirm it was read, or give it to someone else"), true, Khatma.done(this, juz), () -> {
+                final java.util.List<String> who = mine ? new java.util.ArrayList<>() : Khatma.names(this);
                 String[] choices = new String[who.size() + 1];
                 choices[0] = Khatma.done(this, juz) ? (ar ? "رجّعه «لسه»" : "Mark as not read") : (ar ? "أيوه، اتقرا" : "Yes, it was read");
                 for (int i = 0; i < who.size(); i++) choices[i + 1] = (ar ? "يقرأه: " : "Give to: ") + who.get(i);
@@ -1763,21 +1767,36 @@ public class SettingsActivity extends Activity {
             });
             if (focusLabel != null && (name.equals(focusLabel) || name.startsWith(focusLabel + " ·"))) first = r;
         }
-        final String fresh = ar ? "ختمة جديدة" : "New khatma";
-        final boolean armed = sure.equals(fresh);
-        View last = row(R.drawable.ic_bin, fresh, armed ? (ar ? "اضغط ثانية للتأكيد" : "Press again") : "", ar ? "تمسح التقدم والأسماء" : "Clears the progress and the names", false, false, () -> {
-            if (!sure.equals(fresh)) { sure = fresh; render(fresh); return; }
+        // the other khatmas, a new one, the archive, and the way out
+        final String other = ar ? "ختمة أخرى" : "Another khatma";
+        row(R.drawable.ic_h_person2, other, L.digits(this, Khatma.running(this, false) + (ar ? " جارية" : " running") + (Khatma.running(this, true) > 0 ? (ar ? "، " + Khatma.running(this, true) + " في الأرشيف" : ", " + Khatma.running(this, true) + " archived") : "")), ar ? "اختر ختمة تانية، أو شوف الأرشيف" : "Choose another one, or look in the archive", true, false, () -> {
+            final java.util.List<String> all = Khatma.ids(this);
+            String[] labels = new String[all.size()];
+            for (int i = 0; i < labels.length; i++) labels[i] = Khatma.title(this, all.get(i)) + " · " + L.digits(this, Khatma.finished(this, all.get(i)) + (ar ? "/٣٠" : "/30")) + (Khatma.archived(this, all.get(i)) ? (ar ? " · أرشيف" : " · archive") : "");
+            pick(other, labels, all.indexOf(id), i -> Khatma.select(this, all.get(i)));
+        });
+        row(R.drawable.ic_h_person2, ar ? "ختمة جديدة" : "New khatma", "", ar ? "ختمة تانية بجانب اللي موجودة، من غير ما تتمسح" : "Another one beside these; nothing is cleared", true, false, this::newKhatma);
+        row(R.drawable.ic_check, shelved ? (ar ? "إرجاع من الأرشيف" : "Bring back from the archive") : (ar ? "أرشفة هذه الختمة" : "Archive this khatma"), "", shelved ? (ar ? "ترجع للختمات الجارية" : "Back among the running ones") : (ar ? "تروح للأرشيف وتفضل محفوظة" : "Goes to the archive and stays saved"), false, false, () -> Khatma.archive(this, !shelved));
+        final String drop = ar ? "حذف هذه الختمة" : "Delete this khatma";
+        final boolean armed = sure.equals(drop);
+        View last = row(R.drawable.ic_bin, drop, armed ? (ar ? "اضغط ثانية للتأكيد" : "Press again") : "", ar ? "تمسح هذه الختمة وحدها، والباقي كما هو" : "Removes this one only; the others stay", false, false, () -> {
+            if (!sure.equals(drop)) { sure = drop; render(drop); return; }
             sure = "";
             Khatma.end(this);
             render(null);
         });
-        if (fresh.equals(focusLabel)) first = last;
+        if (drop.equals(focusLabel)) first = last;
         return first;
     }
 
-    private void typeNames() {
-        TextSheet.ask(this, ar ? "مين هيشارك؟" : "Who is taking part?", new String[] {ar ? "الأسماء، بينها فاصلة" : "Names, separated by commas"}, new String[] {""}, false, 200,
-                typed -> { if (Khatma.start(this, typed[0])) render(null); });
+    /** a khatma for the home, or for one person; then its name and the names that share it */
+    private void newKhatma() {
+        final String[] kinds = {ar ? "ختمة البيت (توزيع على أهله)" : "Household khatma (shared out)", ar ? "ختمة لشخص واحد" : "A khatma for one person"};
+        pick(ar ? "نوع الختمة" : "Kind of khatma", kinds, 0, i -> {
+            final boolean mine = i == 1;
+            TextSheet.ask(this, ar ? "ختمة جديدة" : "New khatma", new String[] {ar ? "اسم الختمة (اختياري)" : "A name for it (optional)", mine ? (ar ? "اسم القارئ" : "The reader") : (ar ? "الأسماء، بينها فاصلة" : "Names, separated by commas")}, new String[] {"", ""}, false, 200,
+                    typed -> { if (Khatma.create(this, typed[0], typed[1], mine)) render(null); });
+        });
     }
 
     private void credits(String[][] all) {
