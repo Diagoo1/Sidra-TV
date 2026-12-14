@@ -17,7 +17,7 @@ public class MajlisActivity extends AddonPage {
     private static final Handler clock = new Handler(Looper.getMainLooper());
     /** the stories: name, surah, first and last ayah */
     /** the Quran's stories, the prophets' first in their order: picture, names, surah and ayahs; written as the ayat and their tafsir, nothing is retold in our words */
-    private static final Object[][] STORIES = {
+    static final Object[][] STORIES = {
             {"adam", "آدم عليه السلام", "Adam", 2, 30, 39},
             {"sons", "ابنا آدم", "The two sons of Adam", 5, 27, 31},
             {"nuh", "نوح عليه السلام", "Nuh", 11, 25, 48},
@@ -74,6 +74,8 @@ public class MajlisActivity extends AddonPage {
                 final int n = i;
                 put(times, button(L.digits(this, MINUTES[i] + t(" دقايق", " min")), n == minutes, () -> { minutes = n; show(); }), 240);
             }
+            // the whole sitting in order, beside the lengths
+            put(times, button(t("مجلس متكامل", "Guided sitting"), false, () -> startActivity(new Intent(this, GatheringActivity.class))), 300);
             add(times, -1, -2, 0);
             space(0.2f);
             cards.add(card("cards/quran", R.drawable.ic_book, t("نقرأ معًا", "Read together"), t("من المصحف", "From the Mushaf"), () -> start(new Intent(this, MushafActivity.class))));

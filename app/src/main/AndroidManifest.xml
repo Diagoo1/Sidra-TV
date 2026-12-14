@@ -120,6 +120,7 @@
         <receiver android:name=".MessageReceiver" android:exported="false" />
         <activity android:name=".AtmosphereActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".GuestWifiActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".GatheringActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".FixActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".StoryActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".MajlisActivity" android:exported="false" android:screenOrientation="landscape" />

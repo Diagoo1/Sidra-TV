@@ -83,7 +83,7 @@ public class GuestWifiActivity extends AddonPage {
         g.addView(v, vl);
         // a calm focus: the glass brightens a little and takes a fine white edge
         g.setOnFocusChangeListener((x, on) -> {
-            g.tintColor = on ? 0x66FFFFFF : 0x4D1A1C24;
+            g.tintColor = on ? 0x33FFFFFF : 0x4D1A1C24;
             android.graphics.drawable.GradientDrawable edge = new android.graphics.drawable.GradientDrawable();
             edge.setCornerRadius(px(30));
             edge.setStroke(Math.max(2, px(3)), 0xE6FFFFFF);
