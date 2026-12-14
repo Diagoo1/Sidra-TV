@@ -2,6 +2,14 @@
 
 [Back](../../../README.md) · [عربي](../ar/README.md)
 
+### New in 0.15: Atmosphere
+
+![Atmosphere](atmosphere.jpg)
+
+### New in 0.15: Ready rules
+
+![Ready rules](set-recipes.jpg)
+
 ### Home screen
 
 ![Home screen](home.jpg)

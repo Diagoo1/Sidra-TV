@@ -102,6 +102,19 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 
 **[See more: every screen →](docs/screenshots/en/README.md)**
 
+## What's new in 0.15.0 (beta)
+- **Faster home:** up from a cold start in about 1.1 s instead of 1.9 s, with smoother motion.
+- **The family session and Quran stories:** a guided sitting around one story, and the remaining stories as told by Ibn Kathir.
+- **Guest Wi-Fi, Fix it, a new city picker** by country and governorate, and several khatmas with an archive.
+- **Atmosphere:** photos, glass tint, lighting and nature sound that follow dawn, day, sunset, night, Friday, Ramadan and Eid, or your own mood.
+- **Ready rules:** easier nights, calm sleep, Friday, morning and evening adhkar; one press on, one press back.
+- **Sidra's brain:** notices and sounds respect what is on screen and stay out of the adhan's way.
+- **House messages:** send now or later from your phone, with history, cancel and a repeat limit.
+- **Accessibility:** reduced motion, higher contrast and spoken labels.
+- **Clearer settings:** a fuller Settings search, and TV settings shared across profiles.
+
+<p align="center"><img src="docs/screenshots/en/atmosphere.jpg" alt="Atmosphere" width="420"> <img src="docs/screenshots/en/set-recipes.jpg" alt="Ready rules" width="420"></p>
+
 ## What's new in 0.14.0
 - **Sound mixer** in two columns: ready mixes on one side, single sounds on the other, with the playing mix ticked.
 - **Search in Settings** is now a button at the top that opens a search box with its keyboard.
