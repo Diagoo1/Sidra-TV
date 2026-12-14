@@ -1116,6 +1116,13 @@ public class MainActivity extends Activity {
     }
 
     private boolean active;
+
+    /** the tiles' pictures are kept while the person is away, and given up only when the television asks for the memory */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_BACKGROUND) AppIcons.drop();
+    }
     private View cover;
 
     private void uncover() {
@@ -1157,7 +1164,6 @@ public class MainActivity extends Activity {
             backdrop.stop();
             cards.stop();
             try { unregisterReceiver(tick); } catch (RuntimeException ignored) { }
-            AppIcons.drop();
         }
         super.onStop();
     }

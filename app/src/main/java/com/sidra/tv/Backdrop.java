@@ -181,7 +181,8 @@ final class Backdrop extends FrameLayout {
         load();
         if (live != null) live.play(true);
         ImageView shown = front ? b : a;
-        if (shown.getDrawable() != null) drift(shown);   // coming back to a photo that is already there
+        // coming back to a photo that is already there: the zoom goes on from where it was, after the arrival has been drawn
+        if (shown.getDrawable() != null) { if (zoomed == shown) main.postDelayed(resume, ARRIVE_MS); else drift(shown); }
         // coming back to the home keeps the photo that was there: changing it on arrival reads as a flicker
         ImageView now = front ? b : a;
         String before = String.valueOf(loaded);
@@ -216,11 +217,14 @@ final class Backdrop extends FrameLayout {
         running = false;
         main.removeCallbacks(next);
         if (live != null) live.play(false);
+        if (zoomed != null) zoomPhase = android.os.SystemClock.uptimeMillis() - zoomFrom;
+        main.removeCallbacks(resume);
         main.removeCallbacks(zoom);
     }
 
     /** a slow zoom on one photo (40 seconds in, 40 out). Only the picture's size on screen changes, nothing is decoded again */
     private void drift(ImageView v) {
+        main.removeCallbacks(resume);
         main.removeCallbacks(zoom);
         v.setScaleX(1f);
         v.setScaleY(1f);
@@ -234,7 +238,13 @@ final class Backdrop extends FrameLayout {
     private boolean resting;
     /** hold the slow zoom for a moment (it carries on from where the clock says): the page is moving and needs the frames */
     void rest(boolean on) { resting = on; }
-    private long zoomFrom;
+    private long zoomFrom, zoomPhase;
+    private static final long ARRIVE_MS = 2500;
+    private final Runnable resume = () -> {
+        if (!running || "off".equals(Prefs.get(getContext(), "saver_zoom", "on"))) return;
+        zoomFrom = android.os.SystemClock.uptimeMillis() - zoomPhase;
+        main.post(this.zoom);
+    };
     /** twenty small steps a second: at this speed the eye sees one smooth move, and the TV draws a third as often */
     private final Runnable zoom = new Runnable() {
         @Override public void run() {

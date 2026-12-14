@@ -523,17 +523,24 @@ final class CardsRow {
         main.postDelayed(nextDhikr, DHIKR_MS);
     }
 
+    private long stoppedAt;
+
     void start() {
         if (running) return;
         running = true;
         refreshPrayer();
         if (verses == null) load();
-        else { rotateVerse(); rotateDhikr(); scheduleRotations(); }
+        else {
+            // back after a moment: what was on the cards is still there, nothing is written again
+            if (android.os.SystemClock.elapsedRealtime() - stoppedAt > 5 * 60_000L) { rotateVerse(); rotateDhikr(); }
+            scheduleRotations();
+        }
         showPane();
     }
 
     void stop() {
         running = false;
+        stoppedAt = android.os.SystemClock.elapsedRealtime();
         main.removeCallbacks(nextVerse);
         main.removeCallbacks(nextDhikr);
     }
