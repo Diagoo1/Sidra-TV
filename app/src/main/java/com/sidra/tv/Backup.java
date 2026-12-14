@@ -42,7 +42,7 @@ final class Backup {
         return d != null ? d : c.getFilesDir();
     }
 
-    private static boolean ours(String name) { return name.equals("sidra") || name.equals("sidra_meta") || name.equals("sidra_guard") || name.equals("sidra_buttons") || name.matches("sidra_p\\d{1,2}") || name.startsWith("sidra_khatma"); }
+    private static boolean ours(String name) { return name.equals("sidra") || name.equals("sidra_meta") || name.equals("sidra_guard") || name.equals("sidra_buttons") || name.equals("sidra_device") || name.matches("sidra_p\\d{1,2}") || name.startsWith("sidra_khatma"); }
 
     private static boolean secret(String file, String key) { return file.equals("sidra_guard") && (key.equals("salt") || key.equals("hash") || key.equals("until")); }
 
@@ -50,7 +50,7 @@ final class Backup {
         try (ZipOutputStream zip = new ZipOutputStream(to)) {
             JSONObject all = new JSONObject();
             java.util.List<String> names = new java.util.ArrayList<>();
-            java.util.Collections.addAll(names, "sidra_meta", "sidra", "sidra_guard", "sidra_buttons");
+            java.util.Collections.addAll(names, "sidra_meta", "sidra", "sidra_guard", "sidra_buttons", "sidra_device");
             for (int i = 1; i < Prefs.profiles(c).size(); i++) names.add("sidra_p" + i);
             for (String f : Khatma.files(c)) if (!c.getSharedPreferences(f, Context.MODE_PRIVATE).getAll().isEmpty()) names.add(f);   // the khatmas, only the ones that hold something, so a restore never empties one
             try {

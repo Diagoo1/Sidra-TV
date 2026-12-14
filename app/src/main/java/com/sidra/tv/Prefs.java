@@ -180,6 +180,19 @@ final class Prefs {
     static int rev(Context c) { return sp(c).getInt("rev", 0); }
     static void bump(Context c) { sp(c).edit().putInt("rev", rev(c) + 1).apply(); }
 
-    static String get(Context c, String k, String def) { return sp(c).getString(k, def); }
-    static void put(Context c, String k, String v) { sp(c).edit().putString(k, v).apply(); }
+    /** one per television, whoever is on: the phone server and what rides on it, the DNS in use, the guests' Wi-Fi */
+    private static final java.util.List<String> DEVICE = java.util.Arrays.asList("phone", "messages", "send", "dns", "dns_before", "guest_wifi_name", "guest_wifi_pass");
+
+    /** these were kept per profile before: the first read brings the old value across (the profile on now, then the others) and leaves it where it was */
+    private static SharedPreferences device(Context c, String k) {
+        SharedPreferences d = c.getSharedPreferences("sidra_device", Context.MODE_PRIVATE);
+        if (d.contains(k)) return d;
+        String v = sp(c).getString(k, null);
+        for (int i = 0; v == null && i < profiles(c).size(); i++) v = c.getSharedPreferences(i == 0 ? "sidra" : "sidra_p" + i, Context.MODE_PRIVATE).getString(k, null);
+        if (v != null) d.edit().putString(k, v).apply();
+        return d;
+    }
+
+    static String get(Context c, String k, String def) { return (DEVICE.contains(k) ? device(c, k) : sp(c)).getString(k, def); }
+    static void put(Context c, String k, String v) { (DEVICE.contains(k) ? device(c, k) : sp(c)).edit().putString(k, v).apply(); }
 }

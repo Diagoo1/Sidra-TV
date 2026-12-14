@@ -74,8 +74,20 @@ final class Storage {
         add(out, ar ? "تلاوة المصحف المحفوظة" : "Kept ayah recitations", ar ? "تشتغل أونلاين بعد المسح" : "They will still play online", new File(files, "recite_kept"), null);
         add(out, ar ? "صفحات المصحف المطبوع" : "Printed Mushaf pages", ar ? "هتحتاج تنزّلها تاني علشان تشوف الطبعة" : "You will need to download them again", new File(files, "mushaf-print"), null);
         add(out, ar ? "التفسير" : "Tafsir", ar ? "يتنزّل تاني لما تفتحه" : "Fetched again when you open it", new File(files, "tafsir"), null);
+        // the library's own folders (backgrounds, sounds, cities): what the person imported is elsewhere and is not listed
+        File[] library = new File(files, "library").listFiles();
+        if (library != null) for (File dir : library) if (dir.isDirectory())
+            add(out, (ar ? "المكتبة" : "Library") + " · " + section(dir.getName(), ar), ar ? "تتنزّل تاني من المكتبة لما تحتاجها" : "Fetch it again from the library when needed", dir, null);
         Collections.sort(out, (a, b) -> Long.compare(b.bytes, a.bytes));
         return out;
+    }
+
+    private static String section(String folder, boolean ar) {
+        if (folder.startsWith("wall") || folder.startsWith("background")) return ar ? "الخلفيات" : "Backgrounds";
+        if (folder.startsWith("live") || folder.startsWith("video")) return ar ? "الخلفيات المتحركة" : "Live backgrounds";
+        if (folder.startsWith("sound")) return ar ? "الأصوات" : "Sounds";
+        if (folder.equals("places")) return ar ? "مدن العالم" : "World cities";
+        return folder;
     }
 
     private static void add(List<Item> out, String name, String note, File dir, String ending) {
