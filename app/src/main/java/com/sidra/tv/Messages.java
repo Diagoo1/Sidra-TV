@@ -73,6 +73,7 @@ final class Messages {
     static void show(Context c, String name, String text) {
         final Context app = c.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {   // one thread for the brain
+            if (GatheringActivity.take(name, text)) return;   // said during the sitting's pause: it goes on that page
             if (Brain.decide(app, Brain.MESSAGE) == Brain.LATER) Brain.later(() -> show(app, name, text));
             else say(app, name, text);
         });

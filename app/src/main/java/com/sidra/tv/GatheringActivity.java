@@ -29,6 +29,45 @@ public class GatheringActivity extends AddonPage {
     private int opened = -1;   // the stage now on another screen
     private String focus = "s0";
 
+    private static GatheringActivity pausing;   // the page is in its pause and takes what the phones send
+    private final java.util.List<String[]> shared = new java.util.ArrayList<>();
+
+    /** on the main thread: a phone's message that arrives while the family is in the pause */
+    static boolean take(String name, String text) {
+        GatheringActivity g = pausing;
+        if (g == null) return false;
+        g.shared.add(new String[] {name, text});
+        if (g.shared.size() > 4) g.shared.remove(0);
+        g.pause();
+        return true;
+    }
+
+    /** the pause on its own: what was sent from the phones, and one frame to move on */
+    private void pause() {
+        pausing = this;
+        column.removeAllViews();
+        space(1f);
+        title(t("وقفة", "A pause"), t("كل واحد يشارك آية أو معنى وقف عنده", "Each shares a verse or a thought that stayed"));
+        for (int i = 0; i < shared.size(); i++)
+            add(frame("m" + i, null, shared.get(i)[0], shared.get(i)[1], () -> { }), px(980), px(84), i == 0 ? 30 : 10);
+        TextView how = text(Messages.on(this) ? t("ومن حب، يبعت من صفحة الموبايل (رسائل البيت) وتظهر هنا", "Or send it from the phone page (House messages) and it appears here")
+                : t("للمشاركة من الموبايل فعّل «رسائل البيت» من الإعدادات", "To share from a phone, turn on House messages in Settings"), 22, 0xB8FFFFFF, Fonts.medium(this));
+        add(how, -2, -2, 24);
+        View go = frame("go", null, t("تمّت الوقفة", "Done"), t("على الختام بالذكر", "On to the closing"), () -> {
+            pausing = null;
+            done = Math.max(done, 4);
+            focus = "s4";
+            show();
+        });
+        add(go, px(980), px(84), 24);
+        space(1.2f);
+        go.post(go::requestFocus);
+    }
+
+    @Override public void onBackPressed() {
+        if (pausing == this) { pausing = null; show(); } else super.onBackPressed();
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         android.view.ViewGroup root = (android.view.ViewGroup) column.getParent();
@@ -55,6 +94,7 @@ public class GatheringActivity extends AddonPage {
 
     @Override protected void onDestroy() {
         if (isFinishing()) clock.removeCallbacksAndMessages(null);
+        if (pausing == this) pausing = null;
         super.onDestroy();
     }
 
@@ -103,10 +143,8 @@ public class GatheringActivity extends AddonPage {
         final Object[] s = story();
         final boolean ar = L.ar(this);
         if (stage == 3) {   // the pause stays on this page: it is for talking
-            Messages.notice(this, t("وقفة", "A pause"), t("كل واحد يشارك آية أو معنى وقف عنده", "Each shares a verse or a thought that stayed"));
-            done = Math.max(done, stage + 1);
-            focus = "s4";
-            show();
+            focus = "s3";
+            pause();
             return;
         }
         Intent to;
@@ -156,7 +194,7 @@ public class GatheringActivity extends AddonPage {
         bl.setMarginStart(px(24));
         g.addView(b, bl);
         g.setOnFocusChangeListener((v, on) -> {
-            g.tintColor = on ? 0x33FFFFFF : 0x4D1A1C24;
+            g.animate().scaleX(on ? 1.025f : 1f).scaleY(on ? 1.025f : 1f).setDuration(140).start();   // the glass stays dark, so the words stay readable
             android.graphics.drawable.GradientDrawable edge = new android.graphics.drawable.GradientDrawable();
             edge.setCornerRadius(px(30));
             edge.setStroke(Math.max(2, px(3)), 0xE6FFFFFF);
