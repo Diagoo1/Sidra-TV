@@ -182,6 +182,7 @@ public class MainActivity extends Activity {
             }
         };
         veil.setAlpha(0f);
+        veil.setVisibility(View.INVISIBLE);   // a clear full-screen picture is still drawn by the TV on every frame, unless hidden
         root.addView(veil, new FrameLayout.LayoutParams(-1, -1));
         scroll = new GlideScroll(this);
         scroll.setVerticalScrollBarEnabled(false);
@@ -206,7 +207,7 @@ public class MainActivity extends Activity {
             int at = allLabel == null ? 0 : allLabel.getTop();
             float a = at <= 0 ? 0f : Math.max(0f, Math.min(1f, (y - (at - px(440))) / (float) px(180)));
             if (drawn[0] != backdrop.blurNew) { drawn[0] = backdrop.blurNew; veil.invalidate(); }
-            if (a != veil.getAlpha() && (Math.abs(a - veil.getAlpha()) > 0.01f || a == 0f || a == 1f)) veil.setAlpha(a);
+            if (a != veil.getAlpha() && (Math.abs(a - veil.getAlpha()) > 0.01f || a == 0f || a == 1f)) { veil.setAlpha(a); veil.setVisibility(a > 0f ? View.VISIBLE : View.INVISIBLE); }
             // fully covered: what is under the veil need not be drawn
             int under = a >= 1f && backdrop.blurNew != null ? View.INVISIBLE : View.VISIBLE;
             int dark = backdrop.playsVideo() ? under : View.GONE;   // a photo carries the darkening in itself
