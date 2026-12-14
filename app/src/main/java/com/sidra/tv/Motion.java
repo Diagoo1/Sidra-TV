@@ -10,6 +10,21 @@ final class Motion {
 
     private Motion() { }
 
+    private static volatile long quietUntil;
+
+    /**
+     * The remote was just pressed. The small motions that never end (the sun's rays, the sound bars) wait this long, so the
+     * move the person asked for has the screen to itself: the TV paints one box around everything that changed in a frame,
+     * and a ray turning far from the dock would stretch that box over most of the screen.
+     */
+    static void hold(long ms) { quietUntil = Math.max(quietUntil, android.os.SystemClock.uptimeMillis() + ms); }
+
+    /** how long a motion that never ends waits before its next step: its usual pace, or until the remote has been at rest */
+    static long next(long usual) {
+        long left = quietUntil - android.os.SystemClock.uptimeMillis();
+        return left > 0 ? left + usual : usual;
+    }
+
     /** @param swap puts the new words in, while nothing of the old ones can be seen
      *  @param parts the views whose words change, top one first */
     static void words(final Runnable swap, final View... parts) {

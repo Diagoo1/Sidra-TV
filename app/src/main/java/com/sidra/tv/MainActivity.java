@@ -87,6 +87,8 @@ public class MainActivity extends Activity {
     private TextView greeting, weatherLine, sunLine, time, period, date, banner, dockLabel, cpuV, ramV, diskV;
     private View cpuBar, ramBar, diskBar;
     private LinearLayout dock;
+    /** holds the dock and the name above it: what moves in there is drawn again in there only, not over the whole screen */
+    private FrameLayout dockZone;
     private ControlLayer control;
     private FrameLayout rootView;
     private NowPlaying nowBar;
@@ -187,15 +189,20 @@ public class MainActivity extends Activity {
         scroll = new GlideScroll(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        content = new GlideList(this);
+        // the plate of the rows is a small view under them: it slides without the page being painted again
+        final Glider.Plate rowsPlate = new Glider.Plate(this);
+        content = new GlideList(this, rowsPlate);
         content.setOrientation(LinearLayout.VERTICAL);
         // each block is drawn once into a picture of its own and then only moved; the photo holds still while the page glides
         content.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
-            @Override public void onChildViewAdded(View p, View child) { if (((ViewGroup) p).indexOfChild(child) == 0 && child instanceof ViewGroup) { child.post(() -> { ViewGroup home = (ViewGroup) child; for (int i = 0; i < home.getChildCount(); i++) if (home.getChildAt(i) != dock) home.getChildAt(i).setLayerType(View.LAYER_TYPE_HARDWARE, null); }); return; } child.setLayerType(View.LAYER_TYPE_HARDWARE, null); }
+            @Override public void onChildViewAdded(View p, View child) { if (((ViewGroup) p).indexOfChild(child) == 0 && child instanceof ViewGroup) { child.post(() -> { ViewGroup home = (ViewGroup) child; for (int i = 0; i < home.getChildCount(); i++) if (home.getChildAt(i) != dockZone) home.getChildAt(i).setLayerType(View.LAYER_TYPE_HARDWARE, null); }); return; } child.setLayerType(View.LAYER_TYPE_HARDWARE, null); }
             @Override public void onChildViewRemoved(View p, View child) { }
         });
         scroll.gliding = backdrop::rest;
-        scroll.addView(content, new ViewGroup.LayoutParams(-1, -2));
+        FrameLayout sheet = new FrameLayout(this);
+        sheet.addView(rowsPlate, new FrameLayout.LayoutParams(0, 0));
+        sheet.addView(content, new FrameLayout.LayoutParams(-1, -2));
+        scroll.addView(sheet, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         final boolean[] top = {true};
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
@@ -533,14 +540,20 @@ public class MainActivity extends Activity {
             dockLabel.setGravity(Gravity.CENTER_HORIZONTAL);
             dockLabel.setAlpha(0f);
             float shelfH = sizes()[3], shelfY = 660 - shelfH;
-            place(page, dockLabel, 85, shelfY - 25, 1110, -1);
+            // The page lets its parts reach past their edges, and a part like that makes the TV paint the whole screen again
+            // whenever it changes. The dock and its name change on every press, so they live in a holder that keeps to its edges.
+            dockZone = new FrameLayout(this);
+            dockZone.addView(dockLabel, new FrameLayout.LayoutParams(-1, -2));
             GlassCard shelf = glass(26);
             shelf.setGravity(Gravity.CENTER);
             shelf.setClipChildren(false);
             shelf.setClipToPadding(false);
             dock = shelf;
-            place(page, dock, 85, shelfY, 1110, shelfH);
-        } else dock = null;
+            FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(px(1110), px(shelfH));
+            sl.topMargin = px(25);
+            dockZone.addView(dock, sl);
+            place(page, dockZone, 85, shelfY - 25, 1110, shelfH + 25);
+        } else { dock = null; dockZone = null; }
 
         content.addView(page, new LinearLayout.LayoutParams(-1, px(H)));
     }
@@ -581,10 +594,9 @@ public class MainActivity extends Activity {
 
     /** the page of rows; the gliding plate is drawn under all of them */
     private static final class GlideList extends LinearLayout implements Glider.Host {
-        private final Glider glider = new Glider(this);
-        GlideList(android.content.Context c) { super(c); }
+        private final Glider glider;
+        GlideList(android.content.Context c, Glider.Plate plate) { super(c); glider = new Glider(this, plate); }
         @Override public Glider glider() { return glider; }
-        @Override protected void dispatchDraw(android.graphics.Canvas c) { glider.draw(c); super.dispatchDraw(c); }
     }
 
     private void buildApps() {
@@ -608,7 +620,7 @@ public class MainActivity extends Activity {
             int n0 = fav.size();
             FrameLayout.LayoutParams shelf = (FrameLayout.LayoutParams) dock.getLayoutParams();
             shelf.width = n0 * tw + Math.max(0, n0 - 1) * gap + 2 * px(22);
-            shelf.leftMargin = (px(W) - shelf.width) / 2;
+            shelf.leftMargin = (px(1110) - shelf.width) / 2;   // in the middle of its holder, which is in the middle of the screen
             dock.setLayoutParams(shelf);
             dock.setVisibility(n0 == 0 ? View.GONE : View.VISIBLE);
             for (int i = 0; i < fav.size(); i++) {
@@ -1180,14 +1192,22 @@ public class MainActivity extends Activity {
     private void armIdle() {
         idle.removeCallbacks(goSaver);
         int after = SaverSettings.afterMins(this);
-        if (after > 0) {
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            idle.postDelayed(goSaver, after * 60000L);
-        } else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        keepAwake(after > 0);
+        if (after > 0) idle.postDelayed(goSaver, after * 60000L);
+    }
+
+    private boolean awake;
+
+    /** Only when it changes: setting the window's flag again, even to the same value, makes the TV lay the window out and paint the whole screen, and this is asked on every press of the remote. */
+    private void keepAwake(boolean on) {
+        if (awake == on) return;
+        awake = on;
+        if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @Override public void onUserInteraction() { super.onUserInteraction(); armIdle(); }
-    @Override protected void onPause() { atmoSound.stop(); idle.removeCallbacks(goSaver); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onPause(); }
+    @Override protected void onPause() { atmoSound.stop(); idle.removeCallbacks(goSaver); keepAwake(false); super.onPause(); }
 
     @Override
     protected void onResume() {
@@ -1267,6 +1287,7 @@ public class MainActivity extends Activity {
     /** the remote's Menu button does what holding OK does: the options of whatever is focused */
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) Motion.hold(700);
         if (mover != null) { mover.key(e); return true; }
         if (cardHint != null) { cardKey(e); return true; }
         if (e.getKeyCode() == KeyEvent.KEYCODE_SEARCH) {

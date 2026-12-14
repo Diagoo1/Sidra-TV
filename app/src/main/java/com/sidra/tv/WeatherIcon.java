@@ -112,7 +112,7 @@ final class WeatherIcon extends View {
             }
         }
         c.restore();
-        if (moving && isShown()) postInvalidateDelayed(66);
+        if (moving && isShown()) postInvalidateDelayed(Motion.next(66));
     }
 
     private void sun(Canvas c, float x, float y, float r, float t) {
