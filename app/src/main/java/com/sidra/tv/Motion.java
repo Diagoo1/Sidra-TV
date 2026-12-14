@@ -10,6 +10,44 @@ final class Motion {
 
     private Motion() { }
 
+    private static volatile long quietUntil;
+
+    /**
+     * The remote was just pressed. The small motions that never end (the sun's rays, the sound bars) wait this long, so the
+     * move the person asked for has the screen to itself: the TV paints one box around everything that changed in a frame,
+     * and a ray turning far from the dock would stretch that box over most of the screen.
+     */
+    static void hold(long ms) { quietUntil = Math.max(quietUntil, android.os.SystemClock.uptimeMillis() + ms); }
+
+    private static volatile long arriveUntil;
+
+    /**
+     * The home is coming back onto the screen. For this long nothing on it glides: what would have moved is simply in its
+     * place when the home appears, so the TV spends these frames on bringing the home in and not on a second motion under it.
+     */
+    static void arrive(long ms) { arriveUntil = android.os.SystemClock.uptimeMillis() + ms; hold(ms); }
+
+    static boolean arriving() { return android.os.SystemClock.uptimeMillis() < arriveUntil; }
+
+    private static final android.graphics.Rect SEEN = new android.graphics.Rect();
+
+    /**
+     * The next step of a motion that never ends, asked for at the end of each paint. Scrolled out of sight it paints nothing
+     * and only looks again later: a step up there would still stretch the box the TV paints, from the app that moved on the
+     * screen to the top edge.
+     */
+    static void tick(final View v, final long usual) {
+        if (!v.isShown()) return;   // the view asks again itself when it is shown
+        if (v.getGlobalVisibleRect(SEEN)) v.postInvalidateDelayed(next(usual));
+        else v.postDelayed(() -> tick(v, usual), 500);
+    }
+
+    /** how long a motion that never ends waits before its next step: its usual pace, or until the remote has been at rest */
+    private static long next(long usual) {
+        long left = quietUntil - android.os.SystemClock.uptimeMillis();
+        return left > 0 ? left + usual : usual;
+    }
+
     /** @param swap puts the new words in, while nothing of the old ones can be seen
      *  @param parts the views whose words change, top one first */
     static void words(final Runnable swap, final View... parts) {

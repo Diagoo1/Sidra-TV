@@ -30,14 +30,26 @@ final class GlideScroll extends ScrollView {
         target = y;
         if (y == getScrollY()) return;
         if (!Glider.on(getContext())) { scrollTo(0, y); return; }   // the plain way: the page is simply there
+        // The TV's own "animation speed" setting stretches or shrinks every animation. At half speed this glide crossed a whole
+        // screen in fourteen frames, the first three of them a fifth of the screen each: one frame the TV could not make in
+        // time then showed as a jump. The glide keeps the time it was drawn for, whatever that setting says (off stays off).
+        float speed = android.provider.Settings.Global.getFloat(getContext().getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+        if (speed <= 0f) { scrollTo(0, y); return; }
         run = ObjectAnimator.ofInt(this, "scrollY", getScrollY(), y);
-        run.setDuration(460);
-        run.setInterpolator(new PathInterpolator(0.22f, 0.9f, 0.3f, 1f));   // quick to leave, long to settle
+        run.setDuration(Math.round(460 / speed));
+        run.setInterpolator(new PathInterpolator(0.3f, 0.12f, 0.2f, 1f));   // leaves at once but gently, never more than a small step in one frame, long to settle
         removeCallbacks(rest);
         busy = true;
         if (!moving) { moving = true; if (gliding != null) gliding.accept(true); }
         postDelayed(rest, 760);   // after the glide, and long enough that a held key doesn't switch back and forth
         run.start();
+    }
+
+    /** there at once, with no glide: the home is coming back onto the screen */
+    void jump(int y) {
+        if (run != null && run.isRunning()) run.cancel();
+        target = y;
+        scrollTo(0, y);
     }
 
     // the framework would jump (or use its own short scroll) to show the focused tile; glide there instead

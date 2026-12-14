@@ -48,20 +48,55 @@ final class AppRepo {
             all.addAll(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0));
         Set<String> seen = new HashSet<>();
         List<App> out = new ArrayList<>();
+        final android.content.SharedPreferences names = c.getSharedPreferences("app_names", 0);
+        final java.util.Map<String, String> fresh = new java.util.HashMap<>();
         for (ResolveInfo ri : all) {
             String pkg = ri.activityInfo.packageName;
             if (hide.contains(pkg)) continue;   // Sidra itself is listed too, so its icon shows with the others
             if (!seen.add(pkg)) continue;   // one entry for each app
-            out.add(new App(pkg, ri.activityInfo.name, String.valueOf(ri.loadLabel(pm))));
+            out.add(new App(pkg, ri.activityInfo.name, label(c, pm, ri, names, fresh)));
+        }
+        if (!fresh.isEmpty()) {
+            android.content.SharedPreferences.Editor e = names.edit();
+            for (String old : names.getAll().keySet()) for (String key : fresh.keySet()) if (old.startsWith(key.substring(0, key.indexOf('@') + 1))) e.remove(old);   // the name it had before the update
+            for (java.util.Map.Entry<String, String> n : fresh.entrySet()) e.putString(n.getKey(), n.getValue());
+            e.apply();
         }
         // the add-ons that are on, and the page that turns them on, stand among the apps
         for (Addons.Addon a : Addons.ALL) if (Addons.on(c, a) && !hide.contains(Addons.pkg(a))) out.add(new App(Addons.pkg(a), a.id, a.name(c)));
         if (!hide.contains(Addons.pkg(Addons.STORE))) out.add(new App(Addons.pkg(Addons.STORE), Addons.STORE.id, Addons.STORE.name(c)));
-        final Collator col = Collator.getInstance(new Locale(L.lang(c)));
         // the order the person arranged comes first; whatever they never moved follows by name
-        final List<String> mine = java.util.Arrays.asList(Prefs.get(c, "order", "").split(","));
+        final String order = Prefs.get(c, "order", "");
+        // The same apps with the same names in the same language sort the same way: the order found last time is used again.
+        // Sorting by name needs the language's sorting tables, which the TV takes a twelfth of a second to load on each cold start.
+        List<String> plain = new ArrayList<>();
+        for (App a : out) plain.add(a.pkg + "=" + a.label);
+        java.util.Collections.sort(plain);
+        String same = L.lang(c) + "|" + order + "|" + plain;
+        String had = names.getString("#sorted_for", null), was = names.getString("#sorted", null);
+        if (same.equals(had) && was != null) {
+            final List<String> at = java.util.Arrays.asList(was.split(","));
+            out.sort(Comparator.comparingInt(a -> at.indexOf(a.pkg)));
+            return out;
+        }
+        final Collator col = Collator.getInstance(new Locale(L.lang(c)));
+        final List<String> mine = java.util.Arrays.asList(order.split(","));
         out.sort(Comparator.<App>comparingInt(a -> { int i = mine.indexOf(a.pkg); return i < 0 ? Integer.MAX_VALUE : i; }).thenComparing(a -> a.label, col));
+        StringBuilder sorted = new StringBuilder();
+        for (App a : out) sorted.append(a.pkg).append(',');
+        names.edit().putString("#sorted_for", same).putString("#sorted", sorted.toString()).apply();
         return out;
+    }
+
+    /**
+     * An app's name. Asking the TV for it opens that app's package, a few thousandths for each app and a tenth of a second for
+     * all of them on every cold start: so a name is asked once, and asked again only when the app is updated or the language changes.
+     */
+    private static String label(Context c, PackageManager pm, ResolveInfo ri, android.content.SharedPreferences names, java.util.Map<String, String> fresh) {
+        String key = ri.activityInfo.packageName + "/" + ri.activityInfo.name + "@" + Integer.toHexString((ri.activityInfo.applicationInfo.sourceDir + '|' + android.os.Build.VERSION.INCREMENTAL + '|' + Locale.getDefault().toLanguageTag()).hashCode());   // where it is installed changes with every update
+        String name = names.getString(key, null);
+        if (name == null) { name = String.valueOf(ri.loadLabel(pm)); fresh.put(key, name); }
+        return name;
     }
 
     /** the favourites: the saved order, else the best known streaming apps, else the first of the list */

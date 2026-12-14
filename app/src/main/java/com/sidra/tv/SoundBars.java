@@ -28,7 +28,7 @@ final class SoundBars extends View {
             float x = i * bar * 2f;
             cv.drawRoundRect(x, h - h * k, x + bar, h, bar / 2f, bar / 2f, p);
         }
-        if (moving && isShown()) postInvalidateDelayed(66);
+        if (moving) Motion.tick(this, 66);
     }
 
     @Override

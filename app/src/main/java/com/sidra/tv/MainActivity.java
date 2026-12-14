@@ -87,10 +87,94 @@ public class MainActivity extends Activity {
     private TextView greeting, weatherLine, sunLine, time, period, date, banner, dockLabel, cpuV, ramV, diskV;
     private View cpuBar, ramBar, diskBar;
     private LinearLayout dock;
+    /** holds the dock and the name above it: what moves in there is drawn again in there only, not over the whole screen */
+    private FrameLayout dockZone;
+    /** the dock itself: its glass, the plate, and the row of apps (which is {@link #dock}) one over the other */
+    private FrameLayout dockBox;
     private ControlLayer control;
     private FrameLayout rootView;
     private NowPlaying nowBar;
     private View veil, allLabel;
+
+    // ---------- the other way to change pages: each page carries its own background ----------
+    // The usual way holds the photo still and lets the home's cards travel over it while the soft copy fades in: three
+    // whole screens laid one over another on every frame, on a TV whose chip manages about two. This way the home, photo
+    // and all, is one finished picture that slides away, and the soft copy slides in under the apps: one screen a frame.
+    // Standing still, either page looks exactly as it does the usual way.
+    /** which way: the usual one, unless {@code --es page_glide slide} came on the home's intent ({@code still} goes back), kept until changed */
+    private boolean slidePages;
+    private View.OnScrollChangeListener pageLook;
+    /** the photo the home page is carrying while it is off its place, or null when the page stands as usual */
+    private android.graphics.Bitmap carried;
+    private final android.graphics.Rect seam = new android.graphics.Rect();
+    private static final android.graphics.Paint LAID = new android.graphics.Paint();
+    static { LAID.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC)); }
+
+    /** called with every step of the scroll; true when the page's background was looked after here */
+    private boolean carry(int y, int appsTop) {
+        if (page == null) return false;
+        if (y <= 0 || !slidePages || appsTop <= 0) {
+            if (carried != null) {   // back in its place: the photo behind it shows again, and the page is plain glass over it
+                carried = null;
+                page.setBackground(null);
+                page.setClipBounds(null);
+                page.setLayerType(View.LAYER_TYPE_NONE, null);
+                veil.setTranslationY(0f);
+                veil.setAlpha(0f);
+                veil.setVisibility(View.INVISIBLE);
+                backdrop.setVisibility(View.VISIBLE);
+            }
+            return false;
+        }
+        if (carried == null) {
+            android.graphics.Bitmap photo = backdrop.still();
+            if (photo == null || backdrop.veiled == null) return false;   // a video, or between two photos: the usual way this time
+            carried = photo;
+            page.setBackground(new Filled(photo));
+            veil.setAlpha(1f);
+            veil.setVisibility(View.VISIBLE);
+            backdrop.setVisibility(View.INVISIBLE);   // wholly covered from here on
+        } else if (y < page.getHeight()) {
+            android.graphics.Bitmap photo = backdrop.still();   // the photo changed while the apps were up
+            if (photo != null && photo != carried) { carried = photo; page.setBackground(new Filled(photo)); }
+        }
+        // Where the scroll stands when the apps are up, less a little: the focus brings the page to rest a few steps short of
+        // that when it comes to the first row from below, and no sliver of the home may show above the apps then.
+        int h = page.getHeight(), rest = Math.max(1, Math.min(h, appsTop - px(36)) - px(64));
+        // the line between the two backgrounds: at the bottom of the screen when the home is in place, at its top when the apps are
+        int line = y >= rest ? 0 : Math.round(h * (1f - y / (float) rest));
+        veil.setTranslationY(line);
+        boolean seen = line > 0;
+        if (seen) { seam.set(0, 0, page.getWidth(), line + y); page.setClipBounds(seam); }
+        // Kept as one picture for as long as it is carried (making it again as it comes back into sight cost the first frames
+        // of the way up), and laid down in place of what is under it rather than mixed with it: nothing shows through a page
+        // that has its own photo, and mixing a whole screen is what this TV's chip is slowest at.
+        if (page.getLayerType() != View.LAYER_TYPE_HARDWARE) page.setLayerType(View.LAYER_TYPE_HARDWARE, LAID);
+        return true;
+    }
+
+    /** a photo filling its bounds the way the home's background shows it: scaled to cover, cut evenly */
+    private static final class Filled extends android.graphics.drawable.Drawable {
+        private final android.graphics.Bitmap photo;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+        private final android.graphics.Matrix fit = new android.graphics.Matrix();
+        Filled(android.graphics.Bitmap photo) { this.photo = photo; }
+        @Override protected void onBoundsChange(android.graphics.Rect b) {
+            float s = Math.max(b.width() / (float) photo.getWidth(), b.height() / (float) photo.getHeight());
+            fit.setScale(s, s);
+            fit.postTranslate(Math.round((b.width() - photo.getWidth() * s) / 2f), Math.round((b.height() - photo.getHeight() * s) / 2f));
+        }
+        @Override public void draw(android.graphics.Canvas c) { c.drawBitmap(photo, fit, paint); }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+    }
+
+    private void lab(Intent i) {
+        android.content.SharedPreferences lab = getSharedPreferences("lab", 0);
+        if (i != null && i.hasExtra("page_glide")) lab.edit().putString("page_glide", String.valueOf(i.getStringExtra("page_glide"))).apply();
+        slidePages = "slide".equals(lab.getString("page_glide", "still"));
+    }
     private ImageView wifi;
 
     private final SaverSound atmoSound = new SaverSound();
@@ -102,8 +186,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
-        PrayerAlarm.schedule(this);   // one cheap alarm call; a no-op when the reminder is off
+        final Context app = getApplicationContext();
+        bg.execute(() -> PrayerAlarm.schedule(app));   // off the main thread: working out the prayer times loads the Hijri calendar, a twentieth of a second the first picture need not wait for
         super.onCreate(b);
+        lab(getIntent());
         Reciters.replaceRemoved(this);
         boolean welcome = WelcomeActivity.due(this);
         if (welcome) startActivity(new Intent(this, WelcomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
@@ -187,26 +273,32 @@ public class MainActivity extends Activity {
         scroll = new GlideScroll(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        content = new GlideList(this);
+        // the plate of the rows is a small view under them: it slides without the page being painted again
+        final Glider.Plate rowsPlate = new Glider.Plate(this);
+        content = new GlideList(this, rowsPlate);
         content.setOrientation(LinearLayout.VERTICAL);
         // each block is drawn once into a picture of its own and then only moved; the photo holds still while the page glides
         content.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
-            @Override public void onChildViewAdded(View p, View child) { if (((ViewGroup) p).indexOfChild(child) == 0 && child instanceof ViewGroup) { child.post(() -> { ViewGroup home = (ViewGroup) child; for (int i = 0; i < home.getChildCount(); i++) if (home.getChildAt(i) != dock) home.getChildAt(i).setLayerType(View.LAYER_TYPE_HARDWARE, null); }); return; } child.setLayerType(View.LAYER_TYPE_HARDWARE, null); }
+            @Override public void onChildViewAdded(View p, View child) { if (((ViewGroup) p).indexOfChild(child) == 0 && child instanceof ViewGroup) { child.post(() -> { ViewGroup home = (ViewGroup) child; for (int i = 0; i < home.getChildCount(); i++) if (home.getChildAt(i) != dockZone) home.getChildAt(i).setLayerType(View.LAYER_TYPE_HARDWARE, null); }); return; } child.setLayerType(View.LAYER_TYPE_HARDWARE, null); }
             @Override public void onChildViewRemoved(View p, View child) { }
         });
         scroll.gliding = backdrop::rest;
-        scroll.addView(content, new ViewGroup.LayoutParams(-1, -2));
+        FrameLayout sheet = new FrameLayout(this);
+        sheet.addView(rowsPlate, new FrameLayout.LayoutParams(0, 0));
+        sheet.addView(content, new FrameLayout.LayoutParams(-1, -2));
+        scroll.addView(sheet, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         final boolean[] top = {true};
-        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+        scroll.setOnScrollChangeListener(pageLook = (v, x, y, ox, oy) -> {
             if (top[0] != y < px(30)) {   // only when it changes, not on every frame of a glide
                 top[0] = y < px(30);
                 if (control != null) control.pillShown(top[0]);
                 if (nowBar != null) nowBar.animate().alpha(top[0] ? 1f : 0f).setDuration(150).start();
             }
             int at = allLabel == null ? 0 : allLabel.getTop();
-            float a = at <= 0 ? 0f : Math.max(0f, Math.min(1f, (y - (at - px(440))) / (float) px(180)));
             if (drawn[0] != backdrop.blurNew) { drawn[0] = backdrop.blurNew; veil.invalidate(); }
+            if (carry(y, at)) return;
+            float a = at <= 0 ? 0f : Math.max(0f, Math.min(1f, (y - (at - px(440))) / (float) px(180)));
             if (a != veil.getAlpha() && (Math.abs(a - veil.getAlpha()) > 0.01f || a == 0f || a == 1f)) { veil.setAlpha(a); veil.setVisibility(a > 0f ? View.VISIBLE : View.INVISIBLE); }
             // fully covered: what is under the veil need not be drawn
             int under = a >= 1f && backdrop.blurNew != null ? View.INVISIBLE : View.VISIBLE;
@@ -360,6 +452,7 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         page = new FrameLayout(this);
         page.setClipChildren(false);
+        carried = null;   // a new page has not been given the photo yet
 
         if (show("banner")) {   // a small piece of the same glass at the top; it comes for a while and goes
             GlassCard pill = new GlassCard(this, px(15));
@@ -533,14 +626,31 @@ public class MainActivity extends Activity {
             dockLabel.setGravity(Gravity.CENTER_HORIZONTAL);
             dockLabel.setAlpha(0f);
             float shelfH = sizes()[3], shelfY = 660 - shelfH;
-            place(page, dockLabel, 85, shelfY - 25, 1110, -1);
+            // The page lets its parts reach past their edges, and a part like that makes the TV paint the whole screen again
+            // whenever it changes. The dock and its name change on every press, so they live in a holder that keeps to its edges.
+            dockZone = new FrameLayout(this);
+            // as wide as its holder on purpose: a name of another length then needs no new layout of the screen (which paints all of it)
+            dockZone.addView(dockLabel, new FrameLayout.LayoutParams(-1, -2));
+            // Three sheets: the glass (painted once per photo and kept as a picture), the plate (a picture that is only moved)
+            // and the apps. A move on the dock then paints again just the two apps and the plate between them.
+            dockBox = new FrameLayout(this);
             GlassCard shelf = glass(26);
-            shelf.setGravity(Gravity.CENTER);
-            shelf.setClipChildren(false);
-            shelf.setClipToPadding(false);
-            dock = shelf;
-            place(page, dock, 85, shelfY, 1110, shelfH);
-        } else dock = null;
+            shelf.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            dockBox.addView(shelf, new FrameLayout.LayoutParams(-1, -1));
+            Glider.Plate plate = new Glider.Plate(this);
+            dockBox.addView(plate, new FrameLayout.LayoutParams(0, 0));
+            Shelf row = new Shelf(this, plate);
+            row.setLayoutDirection(L.dir(this));
+            row.setGravity(Gravity.CENTER);
+            row.setClipChildren(Glider.on(this));   // the plain frame reaches past its app; with the plate nothing does
+            row.setClipToPadding(false);
+            dockBox.addView(row, new FrameLayout.LayoutParams(-1, -1));
+            dock = row;
+            FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(px(1110), px(shelfH));
+            sl.topMargin = px(25);
+            dockZone.addView(dockBox, sl);
+            place(page, dockZone, 85, shelfY - 25, 1110, shelfH + 25);
+        } else { dock = null; dockZone = null; dockBox = null; }
 
         content.addView(page, new LinearLayout.LayoutParams(-1, px(H)));
     }
@@ -580,11 +690,17 @@ public class MainActivity extends Activity {
     }
 
     /** the page of rows; the gliding plate is drawn under all of them */
-    private static final class GlideList extends LinearLayout implements Glider.Host {
-        private final Glider glider = new Glider(this);
-        GlideList(android.content.Context c) { super(c); }
+    /** the row of apps on the dock; its plate is a view lying under it */
+    private static final class Shelf extends LinearLayout implements Glider.Host {
+        private final Glider glider;
+        Shelf(android.content.Context c, Glider.Plate plate) { super(c); glider = new Glider(this, plate); }
         @Override public Glider glider() { return glider; }
-        @Override protected void dispatchDraw(android.graphics.Canvas c) { glider.draw(c); super.dispatchDraw(c); }
+    }
+
+    private static final class GlideList extends LinearLayout implements Glider.Host {
+        private final Glider glider;
+        GlideList(android.content.Context c, Glider.Plate plate) { super(c); glider = new Glider(this, plate); }
+        @Override public Glider glider() { return glider; }
     }
 
     private void buildApps() {
@@ -606,11 +722,11 @@ public class MainActivity extends Activity {
             if (fav.size() > size[0]) fav = fav.subList(0, size[0]);   // bigger tiles, fewer places; the rest are kept for later
             // the shelf is only as wide as what stands on it, with the same room at both ends, in the middle of the screen
             int n0 = fav.size();
-            FrameLayout.LayoutParams shelf = (FrameLayout.LayoutParams) dock.getLayoutParams();
+            FrameLayout.LayoutParams shelf = (FrameLayout.LayoutParams) dockBox.getLayoutParams();
             shelf.width = n0 * tw + Math.max(0, n0 - 1) * gap + 2 * px(22);
-            shelf.leftMargin = (px(W) - shelf.width) / 2;
-            dock.setLayoutParams(shelf);
-            dock.setVisibility(n0 == 0 ? View.GONE : View.VISIBLE);
+            shelf.leftMargin = (px(1110) - shelf.width) / 2;   // in the middle of its holder, which is in the middle of the screen
+            dockBox.setLayoutParams(shelf);
+            dockBox.setVisibility(n0 == 0 ? View.GONE : View.VISIBLE);
             for (int i = 0; i < fav.size(); i++) {
                 final AppTile t = tile(fav.get(i), tw, th, i == fav.size() - 1 ? 0 : gap);
                 t.setOnFocusChangeListener((v, f) -> {
@@ -618,7 +734,7 @@ public class MainActivity extends Activity {
                     if (f) scroll.glide(0);
                     if (f && dockLabel != null) {
                         dockLabel.setText(t.app.label);
-                        final View tv = t; dock.post(() -> { float at = tv.getLeft() + tv.getWidth() / 2f - dock.getWidth() / 2f; if (dockLabel.getAlpha() == 0f) dockLabel.setTranslationX(at); else dockLabel.animate().translationX(at).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start(); });
+                        final View tv = t; dock.post(() -> { float at = tv.getLeft() + tv.getWidth() / 2f - dock.getWidth() / 2f; if (dockLabel.getAlpha() == 0f || Motion.arriving()) { dockLabel.animate().cancel(); dockLabel.setTranslationX(at); } else dockLabel.animate().translationX(at).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start(); });
                         dockLabel.setAlpha(1f);
                     }
                 });
@@ -653,6 +769,9 @@ public class MainActivity extends Activity {
         find.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
         head.addView(find);
         allLabel = head;
+        // The backgrounds are placed from where this label stands. Built anew (an app set down, an app installed), it has no
+        // place until it is laid out: what was placed in between is put right as soon as it has one.
+        head.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (t != ot && pageLook != null) pageLook.onScrollChange(scroll, 0, scroll.getScrollY(), 0, scroll.getScrollY()); });
         recentBox = new LinearLayout(this);
         recentBox.setOrientation(LinearLayout.VERTICAL);
         recentBox.setClipChildren(false);
@@ -667,7 +786,7 @@ public class MainActivity extends Activity {
             if (n % perRow == 0) {
                 row = new LinearLayout(this);
                 row.setLayoutDirection(L.dir(this));
-                row.setClipChildren(false);
+                row.setClipChildren(Glider.on(this));   // an app that grows then paints its own patch again, not the whole row
                 row.setClipToPadding(false);
                 row.setPadding(px(52), px(14), px(52), px(26));
                 content.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -696,7 +815,7 @@ public class MainActivity extends Activity {
         recentBox.addView(label, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout row = new LinearLayout(this);
         row.setLayoutDirection(L.dir(this));
-        row.setClipChildren(false);
+        row.setClipChildren(Glider.on(this));
         row.setClipToPadding(false);
         row.setPadding(px(52), px(14), px(52), px(22));
         for (AppRepo.App a : found) {
@@ -733,7 +852,10 @@ public class MainActivity extends Activity {
         sky();
         paintTime();
         final String want = focusPkg;
+        final boolean later = focusLater;   // whoever asked for this will place the focus itself
+        focusLater = false;
         content.post(() -> {
+            if (later) return;
             View f = want == null ? null : findTile(content, want);
             if (f == null && dock != null && dock.getChildCount() > 0) f = dock.getChildAt(0);
             if (f != null) f.requestFocus();
@@ -886,6 +1008,7 @@ public class MainActivity extends Activity {
     // ---------- carrying an app to a new place ----------
 
     private Mover mover;
+    private boolean focusLater;
     private TextView moveHint;
 
     private void startMove(final AppTile held) {
@@ -896,6 +1019,11 @@ public class MainActivity extends Activity {
         if (!tiles.contains(held)) return;
         held.requestFocus();
         content.setClipChildren(false);
+        for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(false);   // the carried app rides over its neighbours
+        // A row kept as one picture ends at its own edges: an app carried into another row was cut off whole, and only the
+        // empty plate went with it. While an app is carried, the row it belongs to is drawn as it is; the others stay pictures.
+        final java.util.List<View> kept = new java.util.ArrayList<>();
+        if (!inDock && ((View) held.getParent()).getLayerType() == View.LAYER_TYPE_HARDWARE) { kept.add((View) held.getParent()); ((View) held.getParent()).setLayerType(View.LAYER_TYPE_NONE, null); }
         if (dockLabel != null) dockLabel.setAlpha(0f);
         moveHint = text(15, 0xFF1B1710, Fonts.medium(this));
         moveHint.setText(ar ? "حرّك بالأسهم  ·  OK للتثبيت  ·  رجوع للإلغاء" : "Arrows move  ·  OK sets it down  ·  Back cancels");
@@ -907,16 +1035,24 @@ public class MainActivity extends Activity {
         mover = new Mover(content, tiles, held, inDock ? 0 : perRow, ar, order -> {
             mover = null;
             rootView.removeView(moveHint);
-            if (order == null) { held.requestFocus(); return; }
+            for (View row : kept) row.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            if (order == null) { for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(Glider.on(this)); held.requestFocus(); return; }
             if (inDock) {   // those that do not fit at this size stay saved after the ones on screen
                 java.util.List<String> whole = new java.util.ArrayList<>(order);
                 for (String p : Prefs.favourites(this)) if (!whole.contains(p)) whole.add(p);
                 Prefs.setFavourites(this, whole);
             } else Prefs.put(this, "order", android.text.TextUtils.join(",", order));
+            // Set down among the apps, the page stays with the apps. (The rebuilt home used to take the focus to the dock first,
+            // which started the page on its way up; the app set down was then focused out of sight, the home on the screen.)
+            final int stay = inDock || allLabel == null ? 0 : Math.max(scroll.getScrollY(), allLabel.getTop() - px(36));
+            focusLater = !inDock;
             refreshHome(null);
             content.post(() -> {
                 if (inDock) { View v = findTile(dock, held.app.pkg); if (v != null) v.requestFocus(); }
-                else for (AppTile t : gridTiles) if (t.app.pkg.equals(held.app.pkg)) t.requestFocus();
+                else {
+                    for (AppTile t : gridTiles) if (t.app.pkg.equals(held.app.pkg)) t.requestFocus();
+                    scroll.post(() -> scroll.jump(stay));
+                }
             });
         }, slot -> scroll.glide(inDock ? 0 : slot.centerY() - scroll.getHeight() / 2));
     }
@@ -1114,6 +1250,7 @@ public class MainActivity extends Activity {
         if (label != null && !text.contentEquals(label.getText())) label.setText(text);
         float to = Math.max(0f, Math.min(1f, frac));
         if (Math.abs(fill.getScaleX() - to) < 0.015f) return;   // a change too small to see is not drawn
+        if (Motion.arriving()) { fill.animate().cancel(); fill.setScaleX(to); return; }   // coming back to the home: the bars are simply right
         fill.animate().scaleX(to).setDuration(700).start();     // GPU: no re-layout
     }
 
@@ -1137,9 +1274,11 @@ public class MainActivity extends Activity {
         super.onStart();
         if (builtRev != Prefs.rev(this) || !builtLang.equals(L.lang(this))) { recreate(); return; }
         active = true;
+        Motion.arrive(700);
         if (control != null) control.badge();
-        Health.tidy(this);
-        Updater.peek(this, () -> { if (control != null) control.badge(); });
+        // what the eye does not need for the first picture waits until the home is on the screen
+        main.postDelayed(afterShown, 700);
+        if (recentBox != null && recentBox.getChildCount() == 0 && !Prefs.on(this, "recent")) builtRecent = android.text.TextUtils.join(",", Prefs.recent(this));   // the row is off: nothing to fill, so the apps are not read again
         if (!builtRecent.equals(android.text.TextUtils.join(",", Prefs.recent(this)))) {
             View had = getCurrentFocus();
             String pkg = had instanceof AppTile && recentBox != null && had.getParent() != null && had.getParent().getParent() == recentBox ? ((AppTile) had).app.pkg : null;
@@ -1153,7 +1292,45 @@ public class MainActivity extends Activity {
         backdrop.start();
         cards.start();
         sky();
+    }
+
+    private final Runnable afterShown = () -> {
+        if (!active) return;
+        Health.tidy(this);
+        Updater.peek(this, () -> { if (control != null) control.badge(); });
+        main.removeCallbacks(poll);
         main.post(poll);
+        pictures(true);
+    };
+
+    /** every block of the home that is kept as a finished picture (a hardware layer): the cards, the dock's glass, the rows of apps */
+    private java.util.List<View> blocks() {
+        java.util.List<View> all = new java.util.ArrayList<>();
+        if (dockBox != null) all.add(dockBox.getChildAt(0));
+        if (content.getChildCount() > 0 && content.getChildAt(0) instanceof ViewGroup) {
+            ViewGroup home = (ViewGroup) content.getChildAt(0);
+            for (int i = 0; i < home.getChildCount(); i++) if (home.getChildAt(i) != dockZone) all.add(home.getChildAt(i));
+        }
+        for (int i = 1; i < content.getChildCount(); i++) all.add(content.getChildAt(i));
+        return all;
+    }
+
+    private final Runnable nextPicture = new Runnable() {
+        @Override public void run() {
+            if (!active) return;
+            for (View v : blocks()) if (v.getLayerType() != View.LAYER_TYPE_HARDWARE) { v.setLayerType(View.LAYER_TYPE_HARDWARE, null); main.postDelayed(this, 34); return; }
+        }
+    };
+
+    /**
+     * The TV throws the finished pictures away whenever the home leaves the screen. Making them all again in the first frame
+     * of coming back (the rows of apps too, which are not even in sight) was most of the wait before the home appeared: so the
+     * home comes back painted directly, and takes its pictures again one a frame once it is up.
+     */
+    private void pictures(boolean on) {
+        main.removeCallbacks(nextPicture);
+        if (on) main.post(nextPicture);
+        else for (View v : blocks()) v.setLayerType(View.LAYER_TYPE_NONE, null);
     }
 
     @Override
@@ -1163,6 +1340,8 @@ public class MainActivity extends Activity {
         if (active) {
             active = false;
             main.removeCallbacks(poll);
+            main.removeCallbacks(afterShown);
+            pictures(false);
             backdrop.stop();
             cards.stop();
             try { unregisterReceiver(tick); } catch (RuntimeException ignored) { }
@@ -1179,15 +1358,35 @@ public class MainActivity extends Activity {
     /** (re)arm the idle timer: the home keeps the screen awake while a saver is wanted, and the saver ends by itself */
     private void armIdle() {
         idle.removeCallbacks(goSaver);
+        idle.removeCallbacks(sleepy);
         int after = SaverSettings.afterMins(this);
-        if (after > 0) {
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            idle.postDelayed(goSaver, after * 60000L);
-        } else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        keepAwake(after > 0);
+        if (after > 0) idle.postDelayed(goSaver, after * 60000L);
+    }
+
+    private boolean awake;
+
+    /** Only when it changes: setting the window's flag again, even to the same value, makes the TV lay the window out and paint the whole screen, and this is asked on every press of the remote. */
+    private void keepAwake(boolean on) {
+        if (awake == on) return;
+        awake = on;
+        if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @Override public void onUserInteraction() { super.onUserInteraction(); armIdle(); }
-    @Override protected void onPause() { atmoSound.stop(); idle.removeCallbacks(goSaver); getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onPause(); }
+    private boolean resumed;
+    private final Runnable sleepy = () -> keepAwake(false);
+
+    @Override protected void onPause() {
+        resumed = false;
+        atmoSound.stop();
+        idle.removeCallbacks(goSaver);
+        // not in this very moment: changing the window now costs a whole-screen frame just as the app that was asked for is starting
+        idle.postDelayed(sleepy, 1500);
+        Motion.hold(1500);
+        super.onPause();
+    }
 
     @Override
     protected void onResume() {
@@ -1197,6 +1396,7 @@ public class MainActivity extends Activity {
             atmoSound.volume(0.35f);
         } else atmoSound.stop();
         super.onResume();
+        resumed = true;
         if (Prefs.get(this, "smart_edit", "0").equals("1")) {   // asked for in the settings: once the page has settled
             Prefs.put(this, "smart_edit", "0");
             main.postDelayed(this::editCard, 700);
@@ -1259,14 +1459,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {   // Home pressed on the home: back to the top
         super.onNewIntent(i);
+        lab(i);
         if (mover != null) mover.finish(false);
-        scroll.glide(0);
+        if (resumed) scroll.glide(0);
+        else { Motion.arrive(700); scroll.jump(0); }   // coming back from an app: the home is at its top when it appears, it does not travel there
         if (dock != null && dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
     }
 
     /** the remote's Menu button does what holding OK does: the options of whatever is focused */
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) Motion.hold(700);
         if (mover != null) { mover.key(e); return true; }
         if (cardHint != null) { cardKey(e); return true; }
         if (e.getKeyCode() == KeyEvent.KEYCODE_SEARCH) {

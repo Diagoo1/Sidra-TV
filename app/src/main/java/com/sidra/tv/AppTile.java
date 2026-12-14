@@ -101,7 +101,7 @@ final class AppTile extends FrameLayout {
         Glider plate = glider();
         if (plate != null) { if (has) plate.aim(this, 0, 0); else plate.release(this); }
         float frame = plate == null && has ? 1f : 0f;
-        if (GlideScroll.busy || !Glider.on(getContext())) {   // the plain way, or moving between rows: the page and the plate move, the tile takes its size at once
+        if (GlideScroll.busy || Motion.arriving() || !Glider.on(getContext())) {   // the plain way, or moving between rows: the page and the plate move, the tile takes its size at once
             animate().cancel(); ring.animate().cancel();
             setScaleX(has ? 1.07f : 1f); setScaleY(has ? 1.07f : 1f); ring.setAlpha(frame);
             return;
