@@ -106,6 +106,7 @@ public class SettingsActivity extends Activity {
         // search is a button at the top, not one more row among the sections
         find = new ImageView(this);
         find.setImageResource(R.drawable.ic_search);
+        find.setContentDescription(L.ar(this) ? "بحث في الإعدادات" : "Search the settings");
         find.setPadding(px(22), px(22), px(22), px(22));
         find.setId(View.generateViewId());
         find.setFocusable(true);

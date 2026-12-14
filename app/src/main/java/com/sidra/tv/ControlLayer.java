@@ -164,6 +164,8 @@ final class ControlLayer extends FrameLayout {
     /** the profile's white symbol; the glass under it belongs to whatever holds it */
     private void paintFace(ImageView v, int index) {
         v.setImageResource(Prefs.FACES[index % Prefs.FACES.length]);
+        java.util.List<String> names = Prefs.profiles(v.getContext());
+        if (index < names.size()) v.setContentDescription(names.get(index));
         v.setColorFilter(0xFFFFFFFF);
         v.setScaleType(ImageView.ScaleType.FIT_CENTER);
         // the symbol takes the middle half of the circle, whatever its size
@@ -270,6 +272,7 @@ final class ControlLayer extends FrameLayout {
             card.source = backdrop;
             card.even = true;
             card.tintColor = tile;
+            card.setContentDescription(t);   // the round ones show a sign only; a screen reader says their name
             big = kind == BIG;
             card.setLayoutDirection(L.dir(c));
             card.setFocusable(true);
