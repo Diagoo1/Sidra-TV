@@ -245,7 +245,7 @@ final class Backdrop extends FrameLayout {
         main.removeCallbacks(zoom);
         v.setScaleX(1f);
         v.setScaleY(1f);
-        if (!drift || !running || "off".equals(Prefs.get(getContext(), "saver_zoom", "on"))) return;
+        if (!drift || !running || Access.reduced(getContext()) || "off".equals(Prefs.get(getContext(), "saver_zoom", "on"))) return;
         zoomed = v;
         zoomFrom = android.os.SystemClock.uptimeMillis();
         main.post(zoom);

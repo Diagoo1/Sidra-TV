@@ -104,6 +104,7 @@ class GlassCard extends LinearLayout implements Glider.Host {
             veil = (a << 24) | (tintColor & 0xFFFFFF);
         }
         // «أجواء حية»: the home's charcoal takes the hour's colour, a little stronger so that it is seen
+        if (Access.contrast(getContext())) veil = (Math.max(0xC8, veil >>> 24) << 24) | (veil & 0xFFFFFF);   // asked for: the glass is stronger behind the words
         int ink = photo && !solid && (veil & 0xFFFFFF) == 0x1A1C24 ? Atmosphere.ink(getContext()) : -1;
         if (ink >= 0) veil = (Math.min(0xDD, (veil >>> 24) + 0x2A) << 24) | ink;
         if (together) {

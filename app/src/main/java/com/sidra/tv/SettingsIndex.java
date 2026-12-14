@@ -49,6 +49,8 @@ final class SettingsIndex {
         new SettingsIndex(7, "section", "اللغة", "Language", "عربي انجليزي", null, null),
         new SettingsIndex(7, "section", "نظام الساعة", "Clock format", "24 12", null, null),
         new SettingsIndex(7, "section", "شكل الأرقام", "Numbers", "123", null, null),
+        new SettingsIndex(7, "section", "تقليل الحركة", "Reduce motion", "حركه animation انيميشن motion", null, null),
+        new SettingsIndex(7, "section", "تباين عالٍ", "High contrast", "وضوح تباين contrast", null, null),
         new SettingsIndex(7, "section", "الموقع", "Location", "مدينه احداثيات", null, null),
         new SettingsIndex(7, "section", "شكل الطقس", "Weather look", "weather", null, null),
         new SettingsIndex(7, "section", "حجم الخط", "Text size", "font خط تكبير", null, null),

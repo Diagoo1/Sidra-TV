@@ -53,6 +53,11 @@ final class Motion {
     static void words(final Runnable swap, final View... parts) {
         final float rise = 10 * parts[0].getResources().getDisplayMetrics().density;
         for (View v : parts) v.animate().cancel();
+        if (Access.reduced(parts[0].getContext())) {   // asked for: the new words simply replace the old
+            swap.run();
+            for (View v : parts) { v.setAlpha(1f); v.setTranslationY(0); }
+            return;
+        }
         if (parts[0].getWindowToken() == null || parts[0].getAlpha() < 0.1f) {   // not on show yet: nothing to take away first
             swap.run();
             arrive(rise, parts);
