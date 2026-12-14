@@ -234,6 +234,7 @@ public class MainActivity extends Activity {
         cl.topMargin = px(22);
         root.addView(nowBar, cl);
         setContentView(root);
+        getWindow().getDecorView().setBackground(null);   // the theme's black would otherwise be painted under the photo on every frame
     }
 
     /** a view placed at x,y with size w,h in grid units; the grid is mirrored for English so the layout flips with the language */

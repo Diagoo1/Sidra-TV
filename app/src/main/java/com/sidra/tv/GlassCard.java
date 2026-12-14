@@ -20,6 +20,7 @@ class GlassCard extends LinearLayout implements Glider.Host {
     private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG), pic = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final android.graphics.Matrix fit = new android.graphics.Matrix();
     private BitmapShader shOld, shNew;
+    private int filtered;   // the tint the picture paint carries, 0 for none
     private Bitmap ofOld, ofNew;
     private final RectF rect = new RectF();
     private final int[] at = new int[2];
@@ -81,7 +82,10 @@ class GlassCard extends LinearLayout implements Glider.Host {
         rect.set(0, 0, w, h);
         // every coat is itself a rounded shape: cutting the card out with a path costs this TV far more on each redraw
         if (source != null && photo && !solid) place(w, h);
-        if (source != null && photo && !solid && frosted) {
+        // once the photo has settled, the blur and its tint go down in one pass: the same colour, the screen painted once less
+        final boolean together = source != null && photo && !solid && frosted && source.blurMix >= 1f && source.blurNew != null;
+        if (source != null && photo && !solid && frosted && !together) {
+            if (filtered != 0) { pic.setColorFilter(null); filtered = 0; }
             int sw = getResources().getDisplayMetrics().widthPixels, sh = getResources().getDisplayMetrics().heightPixels;
             if (source.blurMix < 1f || source.blurNew == null) {
                 if (ofOld != source.blurOld) shOld = shade(ofOld = source.blurOld);
@@ -102,8 +106,15 @@ class GlassCard extends LinearLayout implements Glider.Host {
         // «أجواء حية»: the home's charcoal takes the hour's colour, a little stronger so that it is seen
         int ink = photo && !solid && (veil & 0xFFFFFF) == 0x1A1C24 ? Atmosphere.ink(getContext()) : -1;
         if (ink >= 0) veil = (Math.min(0xDD, (veil >>> 24) + 0x2A) << 24) | ink;
-        tint.setColor(veil);
-        cv.drawRoundRect(rect, radius, radius, tint);
+        if (together) {
+            if (ofNew != source.blurNew) shNew = shade(ofNew = source.blurNew);
+            if (veil != filtered) pic.setColorFilter(new android.graphics.PorterDuffColorFilter(filtered = veil, android.graphics.PorterDuff.Mode.SRC_OVER));
+            paintBlur(cv, shNew, ofNew, 255, at[0], at[1], getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
+        } else {
+            if (filtered != 0) { pic.setColorFilter(null); filtered = 0; }
+            tint.setColor(veil);
+            cv.drawRoundRect(rect, radius, radius, tint);
+        }
         if (!solid) { shaders(w, h); cv.drawRoundRect(rect, radius, radius, sheen); }
         if (!solid) { float r = rim.getStrokeWidth() / 2f; rect.inset(r, r); cv.drawRoundRect(rect, radius - r, radius - r, rim); }
         if (glider != null) glider.draw(cv);   // behind what stands on the card
