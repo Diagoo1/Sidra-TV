@@ -31,6 +31,18 @@ public class TestHook extends BroadcastReceiver {
             catch (java.io.IOException e) { android.util.Log.i("SidraBrain", "places " + e); }
             return;
         }
+        // --es what send --es kind "a link or words": the question «from a phone» as it would come
+        if ("send".equals(what)) { String to = Send.target(k); android.util.Log.i("SidraBrain", "send " + to + " " + (to != null && Send.ask(app, to, k))); return; }
+        // --es what bridge --es kind mushaf|tafsir|hadith [--es at n] [--es ayah n]: the page a phone would get, written to the app's outside folder
+        if ("bridge".equals(what)) {
+            new Thread(() -> {
+                try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(new java.io.File(app.getExternalFilesDir(null), "bridge.html")), "UTF-8")) {
+                    w.write(String.valueOf(Bridge.page(app, k, i.getStringExtra("at"), i.getStringExtra("ayah"))));
+                    android.util.Log.i("SidraBrain", "bridge written");
+                } catch (Exception e) { android.util.Log.i("SidraBrain", "bridge " + e); }
+            }).start();
+            return;
+        }
         if ("calm".equals(what)) { Scenes.setHush(app, 0); return; }
         if ("slow".equals(what)) { MushafActivity.ribbonStretch = i.getIntExtra("n", 1); return; }
         if ("journal".equals(what)) { android.util.Log.i("SidraBrain", Brain.journal(app)); return; }

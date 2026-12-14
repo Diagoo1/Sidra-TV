@@ -510,7 +510,7 @@ final class CardsRow {
             dhikrText.setTypeface(p.quran ? Fonts.quran(ctx) : Fonts.regular(ctx));
             dhikrText.setText(words);
             dhikrText.write(250);
-            dhikrRef.setText(p.source);
+            dhikrRef.setText(L.digits(dhikrRef.getContext(), p.source));
             dhikrCount.setText((p.count > 1 ? (ar ? L.digits(ctx, p.count + " مرات") : p.count + " times") : (ar ? "مرة واحدة" : "Once")) + which);
             dots.setIndex(pos);
         }, dhikrText, dhikrRef, dhikrCount);

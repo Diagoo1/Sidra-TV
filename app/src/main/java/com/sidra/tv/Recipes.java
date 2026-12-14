@@ -26,8 +26,8 @@ final class Recipes {
                 : "When: 9 pm to 6 am (or your own hours). Then: the screen dims. Needs Display over apps";
         if (id.equals("sleep")) return ar ? "متى: ١٠ مساءً والشاشة شغالة. يحصل: النوم الهادئ. الوقت يتغير من «الروتين اليومي»"
                 : "When: 10 pm with the screen on. Then: calm sleep. Change the time under Daily routines";
-        if (id.equals("friday")) return ar ? "متى: ليلة الجمعة ويومها. يحصل: اقتراح الكهف، وألوان الزجاج تاخد لون الجمعة (وباقي الأيام تتبع الوقت)"
-                : "When: Thursday night and Friday. Then: Al-Kahf is suggested and the glass takes Friday's colour (other days it follows the hour)";
+        if (id.equals("friday")) return ar ? "متى: ليلة الجمعة ويومها. يحصل: اقتراح الكهف (بيظهر في «الكارت الذكي» بس)، وألوان الزجاج تاخد لون الجمعة (وباقي الأيام تتبع الوقت)"
+                : "When: Thursday night and Friday. Then: Al-Kahf is suggested (seen on the smart card only) and the glass takes Friday's colour (other days it follows the hour)";
         return ar ? "متى: ٦ صباحاً و٥:٣٠ مساءً. يحصل: أذكار الصباح والمساء. الوقت يتغير من «الروتين اليومي»"
                 : "When: 6 am and 5:30 pm. Then: the morning and evening adhkar. Change the times under Daily routines";
     }
