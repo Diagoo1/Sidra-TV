@@ -37,7 +37,7 @@ final class Glider {
      */
     static final class Plate extends View {
         private Glider owner;
-        Plate(android.content.Context c) { super(c); setVisibility(INVISIBLE); }
+        Plate(android.content.Context c) { super(c); setVisibility(INVISIBLE); setLayerType(LAYER_TYPE_HARDWARE, null); }   // kept as one finished picture: moving it costs one draw
         @Override public boolean hasOverlappingRendering() { return false; }   // fades without an off-screen buffer
         @Override protected void onDraw(Canvas c) { if (owner != null) owner.paint(c, 0, 0, getWidth(), getHeight(), 1f); }
     }

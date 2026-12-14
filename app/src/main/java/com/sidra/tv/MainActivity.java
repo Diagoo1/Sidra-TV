@@ -89,6 +89,8 @@ public class MainActivity extends Activity {
     private LinearLayout dock;
     /** holds the dock and the name above it: what moves in there is drawn again in there only, not over the whole screen */
     private FrameLayout dockZone;
+    /** the dock itself: its glass, the plate, and the row of apps (which is {@link #dock}) one over the other */
+    private FrameLayout dockBox;
     private ControlLayer control;
     private FrameLayout rootView;
     private NowPlaying nowBar;
@@ -543,17 +545,28 @@ public class MainActivity extends Activity {
             // The page lets its parts reach past their edges, and a part like that makes the TV paint the whole screen again
             // whenever it changes. The dock and its name change on every press, so they live in a holder that keeps to its edges.
             dockZone = new FrameLayout(this);
+            // as wide as its holder on purpose: a name of another length then needs no new layout of the screen (which paints all of it)
             dockZone.addView(dockLabel, new FrameLayout.LayoutParams(-1, -2));
+            // Three sheets: the glass (painted once per photo and kept as a picture), the plate (a picture that is only moved)
+            // and the apps. A move on the dock then paints again just the two apps and the plate between them.
+            dockBox = new FrameLayout(this);
             GlassCard shelf = glass(26);
-            shelf.setGravity(Gravity.CENTER);
-            shelf.setClipChildren(false);
-            shelf.setClipToPadding(false);
-            dock = shelf;
+            shelf.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            dockBox.addView(shelf, new FrameLayout.LayoutParams(-1, -1));
+            Glider.Plate plate = new Glider.Plate(this);
+            dockBox.addView(plate, new FrameLayout.LayoutParams(0, 0));
+            Shelf row = new Shelf(this, plate);
+            row.setLayoutDirection(L.dir(this));
+            row.setGravity(Gravity.CENTER);
+            row.setClipChildren(!Glider.on(this));   // the plain frame reaches past its app; with the plate nothing does
+            row.setClipToPadding(false);
+            dockBox.addView(row, new FrameLayout.LayoutParams(-1, -1));
+            dock = row;
             FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(px(1110), px(shelfH));
             sl.topMargin = px(25);
-            dockZone.addView(dock, sl);
+            dockZone.addView(dockBox, sl);
             place(page, dockZone, 85, shelfY - 25, 1110, shelfH + 25);
-        } else { dock = null; dockZone = null; }
+        } else { dock = null; dockZone = null; dockBox = null; }
 
         content.addView(page, new LinearLayout.LayoutParams(-1, px(H)));
     }
@@ -593,6 +606,13 @@ public class MainActivity extends Activity {
     }
 
     /** the page of rows; the gliding plate is drawn under all of them */
+    /** the row of apps on the dock; its plate is a view lying under it */
+    private static final class Shelf extends LinearLayout implements Glider.Host {
+        private final Glider glider;
+        Shelf(android.content.Context c, Glider.Plate plate) { super(c); glider = new Glider(this, plate); }
+        @Override public Glider glider() { return glider; }
+    }
+
     private static final class GlideList extends LinearLayout implements Glider.Host {
         private final Glider glider;
         GlideList(android.content.Context c, Glider.Plate plate) { super(c); glider = new Glider(this, plate); }
@@ -618,11 +638,11 @@ public class MainActivity extends Activity {
             if (fav.size() > size[0]) fav = fav.subList(0, size[0]);   // bigger tiles, fewer places; the rest are kept for later
             // the shelf is only as wide as what stands on it, with the same room at both ends, in the middle of the screen
             int n0 = fav.size();
-            FrameLayout.LayoutParams shelf = (FrameLayout.LayoutParams) dock.getLayoutParams();
+            FrameLayout.LayoutParams shelf = (FrameLayout.LayoutParams) dockBox.getLayoutParams();
             shelf.width = n0 * tw + Math.max(0, n0 - 1) * gap + 2 * px(22);
             shelf.leftMargin = (px(1110) - shelf.width) / 2;   // in the middle of its holder, which is in the middle of the screen
-            dock.setLayoutParams(shelf);
-            dock.setVisibility(n0 == 0 ? View.GONE : View.VISIBLE);
+            dockBox.setLayoutParams(shelf);
+            dockBox.setVisibility(n0 == 0 ? View.GONE : View.VISIBLE);
             for (int i = 0; i < fav.size(); i++) {
                 final AppTile t = tile(fav.get(i), tw, th, i == fav.size() - 1 ? 0 : gap);
                 t.setOnFocusChangeListener((v, f) -> {
@@ -679,7 +699,7 @@ public class MainActivity extends Activity {
             if (n % perRow == 0) {
                 row = new LinearLayout(this);
                 row.setLayoutDirection(L.dir(this));
-                row.setClipChildren(false);
+                row.setClipChildren(!Glider.on(this));   // an app that grows then paints its own patch again, not the whole row
                 row.setClipToPadding(false);
                 row.setPadding(px(52), px(14), px(52), px(26));
                 content.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -708,7 +728,7 @@ public class MainActivity extends Activity {
         recentBox.addView(label, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout row = new LinearLayout(this);
         row.setLayoutDirection(L.dir(this));
-        row.setClipChildren(false);
+        row.setClipChildren(!Glider.on(this));
         row.setClipToPadding(false);
         row.setPadding(px(52), px(14), px(52), px(22));
         for (AppRepo.App a : found) {
@@ -908,6 +928,7 @@ public class MainActivity extends Activity {
         if (!tiles.contains(held)) return;
         held.requestFocus();
         content.setClipChildren(false);
+        for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(false);   // the carried app rides over its neighbours
         if (dockLabel != null) dockLabel.setAlpha(0f);
         moveHint = text(15, 0xFF1B1710, Fonts.medium(this));
         moveHint.setText(ar ? "حرّك بالأسهم  ·  OK للتثبيت  ·  رجوع للإلغاء" : "Arrows move  ·  OK sets it down  ·  Back cancels");
@@ -919,7 +940,7 @@ public class MainActivity extends Activity {
         mover = new Mover(content, tiles, held, inDock ? 0 : perRow, ar, order -> {
             mover = null;
             rootView.removeView(moveHint);
-            if (order == null) { held.requestFocus(); return; }
+            if (order == null) { for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(!Glider.on(this)); held.requestFocus(); return; }
             if (inDock) {   // those that do not fit at this size stay saved after the ones on screen
                 java.util.List<String> whole = new java.util.ArrayList<>(order);
                 for (String p : Prefs.favourites(this)) if (!whole.contains(p)) whole.add(p);
