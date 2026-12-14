@@ -456,6 +456,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_book, ar ? "التلاوة" : "Recitation", Addons.quranLibrary(this) ? (ar ? "مكتبة القرآن" : "Quran library") : Prefs.get(this, "reciter_name", "").isEmpty() ? (ar ? "اختر قارئاً" : "Choose a reciter") : Prefs.get(this, "reciter_name", ""), ar ? "استمع إلى القرآن الكريم من الإنترنت بصوت القارئ الذي تختاره" : "Listen to the Quran, streamed in the voice of the reciter you pick", true, false, () -> go(QURAN));
             } else if (section == 3) {
                 row(R.drawable.ic_h_photos, ar ? "أجواء الطبيعة" : "Nature scenes", "", ar ? "مشاهد كاملة بصوتها" : "Full-screen scenes with their sound", true, false, () -> startActivity(new Intent(this, GalleryActivity.class)));
+                row(R.drawable.ic_shapes, ar ? "قواعد جاهزة" : "Ready rules", "", ar ? "قواعد بسيطة تشغّلها أو تطفيها: متى، وإيه اللي يحصل" : "Simple rules to switch on or off: when, and what happens", true, false, () -> go(RECIPES));
                 row(R.drawable.ic_clock, ar ? "الروتين اليومي" : "Daily routines", "", ar ? "أذكار أو قرآن أو نوم هادئ في وقت تختاره كل يوم" : "Adhkar, Quran or calm sleep at a time you choose, every day", true, false, () -> go(ROUTINES));
                 row(R.drawable.ic_bell, ar ? "مازج الأصوات" : "Sound mixer", "", ar ? "اخلط المطر والبحر والطيور والنار على ذوقك" : "Blend rain, sea, birds and fire the way you like", true, false, () -> startActivity(new Intent(this, MixerActivity.class)));
                 row(R.drawable.ic_moon, ar ? "النوم الهادئ" : "Calm sleep", "", ar ? "صوت هادئ يخفت وشاشة تعتم تدريجياً حتى تنام" : "A quiet sound that fades and a screen that darkens while you fall asleep", true, false, () -> startActivity(new Intent(this, SleepActivity.class)));
@@ -883,6 +884,13 @@ public class SettingsActivity extends Activity {
                     render(ap.label);
                 });
                 if (first == null || ap.label.equals(focusLabel)) first = r;
+            }
+        } else if (page.equals(RECIPES)) {
+            title.setText(ar ? "قواعد جاهزة" : "Ready rules");
+            for (final String id : Recipes.IDS) {
+                final String name = Recipes.name(this, id);
+                View r = row(R.drawable.ic_shapes, name, "", Recipes.about(this, id), false, Recipes.on(this, id), () -> { Recipes.set(this, id, !Recipes.on(this, id)); render(name); });
+                if (first == null || name.equals(focusLabel)) first = r;
             }
         } else if (page.equals(ROUTINES)) {
             title.setText(ar ? "الروتين اليومي" : "Daily routines");
@@ -1750,7 +1758,7 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", PANEL = "panel", KHATMA = "khatma", MSGS = "msgs", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", RECIPES = "recipes", PANEL = "panel", KHATMA = "khatma", MSGS = "msgs", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
 
     private void season(String which, int icon, String label, String about, String[] names) {
         final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
@@ -1854,7 +1862,7 @@ public class SettingsActivity extends Activity {
     public void onBackPressed() {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
-        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES) || page.equals(PANEL) || page.equals(KHATMA)) toSection();
+        else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES) || page.equals(RECIPES) || page.equals(PANEL) || page.equals(KHATMA)) toSection();
         else if (page.equals(MSGS)) { page = PHONE; render(ar ? "رسائل البيت" : "House messages"); }
         else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
         else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
