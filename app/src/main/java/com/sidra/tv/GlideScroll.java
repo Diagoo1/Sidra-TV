@@ -40,6 +40,13 @@ final class GlideScroll extends ScrollView {
         run.start();
     }
 
+    /** there at once, with no glide: the home is coming back onto the screen */
+    void jump(int y) {
+        if (run != null && run.isRunning()) run.cancel();
+        target = y;
+        scrollTo(0, y);
+    }
+
     // the framework would jump (or use its own short scroll) to show the focused tile; glide there instead
     @Override
     protected int computeScrollDeltaToGetChildRectOnScreen(Rect rect) {

@@ -19,6 +19,16 @@ final class Motion {
      */
     static void hold(long ms) { quietUntil = Math.max(quietUntil, android.os.SystemClock.uptimeMillis() + ms); }
 
+    private static volatile long arriveUntil;
+
+    /**
+     * The home is coming back onto the screen. For this long nothing on it glides: what would have moved is simply in its
+     * place when the home appears, so the TV spends these frames on bringing the home in and not on a second motion under it.
+     */
+    static void arrive(long ms) { arriveUntil = android.os.SystemClock.uptimeMillis() + ms; hold(ms); }
+
+    static boolean arriving() { return android.os.SystemClock.uptimeMillis() < arriveUntil; }
+
     private static final android.graphics.Rect SEEN = new android.graphics.Rect();
 
     /**

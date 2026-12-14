@@ -650,7 +650,7 @@ public class MainActivity extends Activity {
                     if (f) scroll.glide(0);
                     if (f && dockLabel != null) {
                         dockLabel.setText(t.app.label);
-                        final View tv = t; dock.post(() -> { float at = tv.getLeft() + tv.getWidth() / 2f - dock.getWidth() / 2f; if (dockLabel.getAlpha() == 0f) dockLabel.setTranslationX(at); else dockLabel.animate().translationX(at).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start(); });
+                        final View tv = t; dock.post(() -> { float at = tv.getLeft() + tv.getWidth() / 2f - dock.getWidth() / 2f; if (dockLabel.getAlpha() == 0f || Motion.arriving()) { dockLabel.animate().cancel(); dockLabel.setTranslationX(at); } else dockLabel.animate().translationX(at).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start(); });
                         dockLabel.setAlpha(1f);
                     }
                 });
@@ -1147,6 +1147,7 @@ public class MainActivity extends Activity {
         if (label != null && !text.contentEquals(label.getText())) label.setText(text);
         float to = Math.max(0f, Math.min(1f, frac));
         if (Math.abs(fill.getScaleX() - to) < 0.015f) return;   // a change too small to see is not drawn
+        if (Motion.arriving()) { fill.animate().cancel(); fill.setScaleX(to); return; }   // coming back to the home: the bars are simply right
         fill.animate().scaleX(to).setDuration(700).start();     // GPU: no re-layout
     }
 
@@ -1170,9 +1171,11 @@ public class MainActivity extends Activity {
         super.onStart();
         if (builtRev != Prefs.rev(this) || !builtLang.equals(L.lang(this))) { recreate(); return; }
         active = true;
+        Motion.arrive(700);
         if (control != null) control.badge();
-        Health.tidy(this);
-        Updater.peek(this, () -> { if (control != null) control.badge(); });
+        // what the eye does not need for the first picture waits until the home is on the screen
+        main.postDelayed(afterShown, 700);
+        if (recentBox != null && recentBox.getChildCount() == 0 && !Prefs.on(this, "recent")) builtRecent = android.text.TextUtils.join(",", Prefs.recent(this));   // the row is off: nothing to fill, so the apps are not read again
         if (!builtRecent.equals(android.text.TextUtils.join(",", Prefs.recent(this)))) {
             View had = getCurrentFocus();
             String pkg = had instanceof AppTile && recentBox != null && had.getParent() != null && had.getParent().getParent() == recentBox ? ((AppTile) had).app.pkg : null;
@@ -1186,7 +1189,45 @@ public class MainActivity extends Activity {
         backdrop.start();
         cards.start();
         sky();
+    }
+
+    private final Runnable afterShown = () -> {
+        if (!active) return;
+        Health.tidy(this);
+        Updater.peek(this, () -> { if (control != null) control.badge(); });
+        main.removeCallbacks(poll);
         main.post(poll);
+        pictures(true);
+    };
+
+    /** every block of the home that is kept as a finished picture (a hardware layer): the cards, the dock's glass, the rows of apps */
+    private java.util.List<View> blocks() {
+        java.util.List<View> all = new java.util.ArrayList<>();
+        if (dockBox != null) all.add(dockBox.getChildAt(0));
+        if (content.getChildCount() > 0 && content.getChildAt(0) instanceof ViewGroup) {
+            ViewGroup home = (ViewGroup) content.getChildAt(0);
+            for (int i = 0; i < home.getChildCount(); i++) if (home.getChildAt(i) != dockZone) all.add(home.getChildAt(i));
+        }
+        for (int i = 1; i < content.getChildCount(); i++) all.add(content.getChildAt(i));
+        return all;
+    }
+
+    private final Runnable nextPicture = new Runnable() {
+        @Override public void run() {
+            if (!active) return;
+            for (View v : blocks()) if (v.getLayerType() != View.LAYER_TYPE_HARDWARE) { v.setLayerType(View.LAYER_TYPE_HARDWARE, null); main.postDelayed(this, 34); return; }
+        }
+    };
+
+    /**
+     * The TV throws the finished pictures away whenever the home leaves the screen. Making them all again in the first frame
+     * of coming back (the rows of apps too, which are not even in sight) was most of the wait before the home appeared: so the
+     * home comes back painted directly, and takes its pictures again one a frame once it is up.
+     */
+    private void pictures(boolean on) {
+        main.removeCallbacks(nextPicture);
+        if (on) main.post(nextPicture);
+        else for (View v : blocks()) v.setLayerType(View.LAYER_TYPE_NONE, null);
     }
 
     @Override
@@ -1196,6 +1237,8 @@ public class MainActivity extends Activity {
         if (active) {
             active = false;
             main.removeCallbacks(poll);
+            main.removeCallbacks(afterShown);
+            pictures(false);
             backdrop.stop();
             cards.stop();
             try { unregisterReceiver(tick); } catch (RuntimeException ignored) { }
@@ -1212,6 +1255,7 @@ public class MainActivity extends Activity {
     /** (re)arm the idle timer: the home keeps the screen awake while a saver is wanted, and the saver ends by itself */
     private void armIdle() {
         idle.removeCallbacks(goSaver);
+        idle.removeCallbacks(sleepy);
         int after = SaverSettings.afterMins(this);
         keepAwake(after > 0);
         if (after > 0) idle.postDelayed(goSaver, after * 60000L);
@@ -1228,7 +1272,18 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onUserInteraction() { super.onUserInteraction(); armIdle(); }
-    @Override protected void onPause() { atmoSound.stop(); idle.removeCallbacks(goSaver); keepAwake(false); super.onPause(); }
+    private boolean resumed;
+    private final Runnable sleepy = () -> keepAwake(false);
+
+    @Override protected void onPause() {
+        resumed = false;
+        atmoSound.stop();
+        idle.removeCallbacks(goSaver);
+        // not in this very moment: changing the window now costs a whole-screen frame just as the app that was asked for is starting
+        idle.postDelayed(sleepy, 1500);
+        Motion.hold(1500);
+        super.onPause();
+    }
 
     @Override
     protected void onResume() {
@@ -1238,6 +1293,7 @@ public class MainActivity extends Activity {
             atmoSound.volume(0.35f);
         } else atmoSound.stop();
         super.onResume();
+        resumed = true;
         if (Prefs.get(this, "smart_edit", "0").equals("1")) {   // asked for in the settings: once the page has settled
             Prefs.put(this, "smart_edit", "0");
             main.postDelayed(this::editCard, 700);
@@ -1301,7 +1357,8 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {   // Home pressed on the home: back to the top
         super.onNewIntent(i);
         if (mover != null) mover.finish(false);
-        scroll.glide(0);
+        if (resumed) scroll.glide(0);
+        else { Motion.arrive(700); scroll.jump(0); }   // coming back from an app: the home is at its top when it appears, it does not travel there
         if (dock != null && dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
     }
 

@@ -58,7 +58,7 @@ final class Glider {
         edge.setStyle(Paint.Style.STROKE);
     }
 
-    private final Runnable leave = () -> { held = null; alphaTo = 0f; run(); };
+    private final Runnable leave = () -> { held = null; alphaTo = 0f; if (Motion.arriving()) alpha = 0f; run(); };
 
     /** slide to this tile; dx and dy are where it is about to be moved to (the reorder mode) */
     void aim(View tile, float dx, float dy) {
@@ -75,8 +75,10 @@ final class Glider {
         to[3] = h * 1.07f + 2 * pad;
         float round = h * 0.14f * 1.07f + pad;
         if (round != radius) { radius = round; if (plate != null) plate.invalidate(); }
-        if (alpha <= 0.02f) { System.arraycopy(to, 0, now, 0, 4); java.util.Arrays.fill(speed, 0f); }   // arriving from elsewhere: appear in place
+        boolean atOnce = Motion.arriving();   // the home is coming back: the plate is simply there
+        if (alpha <= 0.02f || atOnce) { System.arraycopy(to, 0, now, 0, 4); java.util.Arrays.fill(speed, 0f); }   // arriving from elsewhere: appear in place
         alphaTo = 1f;
+        if (atOnce) alpha = 1f;
         run();
     }
 
