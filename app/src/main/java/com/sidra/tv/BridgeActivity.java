@@ -33,7 +33,7 @@ public class BridgeActivity extends AddonPage {
     }
 
     /** dark on a pale plate with a clear margin, which is what a camera needs */
-    private static View plate(Context c, final boolean[][] code) {
+    static View plate(Context c, final boolean[][] code) {
         return new View(c) {
             private final Paint p = new Paint();
             @Override protected void onDraw(Canvas canvas) {

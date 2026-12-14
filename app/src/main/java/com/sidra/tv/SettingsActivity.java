@@ -1077,6 +1077,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_lock, ar ? "رمز الاقتران" : "Pairing code", L.digits(this, PhoneService.code), ar ? "اكتبه مرة واحدة في الهاتف" : "Type it once on the phone", false, false, () -> { });
             }
             row(R.drawable.ic_book, ar ? "جسر سِدرة" : "Sidra bridge", "", ar ? "رمز تصوّره بالموبايل تكمّل عليه الأذكار" : "A code for the phone's camera: carry the adhkar on there", true, false, () -> startActivity(new android.content.Intent(this, BridgeActivity.class).putExtra("what", "adhkar")));
+            row(R.drawable.ic_globe, ar ? "واي فاي الضيوف" : "Guest Wi-Fi", Prefs.get(this, "guest_wifi_name", ""), ar ? "رمز على الشاشة يتصل بيه موبايل الضيف بشبكة الضيوف" : "A code on screen that joins a guest's phone to the guest network", true, false, () -> startActivity(new android.content.Intent(this, GuestWifiActivity.class)));
             row(R.drawable.ic_bell, ar ? "رسائل البيت" : "House messages", "", ar ? "رسائل قصيرة من موبايلات البيت المسموح لها" : "Short messages from the phones you allow", true, false, () -> go(MSGS));
             final String sl = ar ? "استقبال روابط من الموبايل" : "Links from a phone";
             row(R.drawable.ic_phone, sl, Send.on(this) ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "من صفحة الموبايل تبعت رابط أو كلمة بحث (تتفتح في YouTube). التلفزيون بيسأل دايماً قبل الفتح" : "Send a link or words (searched on YouTube) from the phone page. The TV always asks before opening", false, false, () -> {
