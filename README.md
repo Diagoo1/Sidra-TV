@@ -7,14 +7,21 @@
 **A premium, light Arabic launcher for Android TV.**
 Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds, a screensaver and a phone remote, in a calm glass design.
 
-[![English](https://img.shields.io/badge/README-English-2f81f7?style=for-the-badge&labelColor=555555)](README.md) [![العربية](docs/readme/lang-ar.svg)](README.ar.md)
+<p><a href="README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/lang-en-on.png" alt="English" height="32"></a><a href="README.ar.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/lang-ar-off.png" alt="العربية" height="32"></a></p>
 
-[![Download](https://img.shields.io/badge/Download-APK-e8710a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Diagoo1/Sidra-TV/releases/latest)
-
-[![Release](https://img.shields.io/github/v/release/Diagoo1/Sidra-TV?color=d9b25f)](https://github.com/Diagoo1/Sidra-TV/releases)
-[![Platform](https://img.shields.io/badge/platform-Android%20TV%208%2B-3ddc84.svg)](#install-pick-a-way)
-[![Languages](https://img.shields.io/badge/UI-Arabic%20%7C%20English-555.svg)](#)
-[![Website](https://img.shields.io/badge/site-diagoo1.github.io%2FSidra--TV-d9b25f.svg)](https://diagoo1.github.io/Sidra-TV/)
+<p>
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest/download/Sidra.apk"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/get-apk-en.png" alt="Download the APK" height="58"></a>
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/get-github-en.png" alt="Get it on GitHub" height="58"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Diagoo1/Sidra-TV"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/get-obtainium-en.png" alt="Get it on Obtainium" height="58"></a>
+</p>
+<p>
+  <img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/android-en.png" alt="Android TV 8.0+" height="32">
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/release-en.png" alt="Latest release" height="32"></a>
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/downloads-en.png" alt="Downloads" height="32"></a>
+  <br>
+  <a href="https://github.com/Diagoo1/Sidra-TV/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/signed-en.png" alt="Signed APK, SHA-256" height="32"></a>
+  <a href="https://diagoo1.github.io/Sidra-TV/"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/website-en.png" alt="Website" height="32"></a>
+</p>
 
 </div>
 
@@ -189,4 +196,4 @@ Edit `VERSION` first (the version code comes from it). Releases are signed with 
 Parts of Sidra come from open-source projects, and their rights belong to their authors. [View sources](NOTICE.md)
 
 ---
-<p align="center"><a href="https://github.com/Diagoo1"><img src="docs/readme/signature-en.svg" alt="Made with love by Tarek Sadek" height="34"></a></p>
+<p align="center"><a href="https://github.com/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/signature-en.png" alt="Made with love by Tarek Sadek" height="58"></a></p>
