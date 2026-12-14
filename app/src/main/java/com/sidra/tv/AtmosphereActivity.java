@@ -184,7 +184,7 @@ public class AtmosphereActivity extends AddonPage {
         g.addView(n, spaced(12));
         g.addView(a, spaced(6));
         press(g, does);
-        into.addView(g, gap(212, 200, 8));
+        into.addView(g, gap(176, 200, 5));   // ten of them have to fit the screen
     }
 
     private GlassCard glass(boolean focusable) {
