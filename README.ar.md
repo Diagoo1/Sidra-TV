@@ -187,4 +187,4 @@
 </div>
 
 ---
-<p align="center"><a href="https://github.com/Diagoo1"><img src="docs/readme/signature-ar.svg" alt="صُنع بكل حب بواسطة طارق صادق" height="34"></a></p>
+<p align="center"><a href="https://github.com/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/signature-ar.png" alt="صُنع بكل حب بواسطة طارق صادق" height="58"></a></p>

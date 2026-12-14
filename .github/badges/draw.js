@@ -134,6 +134,12 @@ function store(mark, small, big, rtl) {
     g.fillStyle = P.ink;
     g.fill(new Path2D(GITHUB));
     g.restore();
+  } else if (mark === 'heart') {
+    g.save();
+    g.translate(cx - 12, cy - 12);
+    g.fillStyle = '#e8606f';
+    g.fill(new Path2D('M12 20.5C5.5 16 2.8 12.6 2.8 8.9 2.8 6.2 4.900 4.2 7.500 4.200c1.800 0 3.500 1 4.500 2.600 1-1.600 2.700-2.600 4.500-2.600 2.600 0 4.700 2 4.700 4.700 0 3.700-2.700 7.100-9.200 11.600Z'));
+    g.restore();
   } else {
     icon(g, ICONS[mark], cx - 12, cy - 12, 24, P.ink);
   }
@@ -182,6 +188,9 @@ document.fonts.load('700 14px Cairo', 'ابجد Sidra').then(() => {
     colour('website');
     out[`website-${lang}`] = split('website', t.website, t.visit, rtl);
   }
+  P = {...Q, seal: M.seal, ink: M.ink};
+  out['signature-en'] = store('heart', 'Made with love by', 'Tarek Sadek', false);
+  out['signature-ar'] = store('heart', 'صُنع بكل حب بواسطة', 'طارق صادق', true);
   for (const on of [true, false]) {
     const state = on ? 'on' : 'off';
     out[`lang-en-${state}`] = half('English', true, on);

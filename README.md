@@ -196,4 +196,4 @@ Edit `VERSION` first (the version code comes from it). Releases are signed with 
 Parts of Sidra come from open-source projects, and their rights belong to their authors. [View sources](NOTICE.md)
 
 ---
-<p align="center"><a href="https://github.com/Diagoo1"><img src="docs/readme/signature-en.svg" alt="Made with love by Tarek Sadek" height="34"></a></p>
+<p align="center"><a href="https://github.com/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/signature-en.png" alt="Made with love by Tarek Sadek" height="58"></a></p>
