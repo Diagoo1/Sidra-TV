@@ -18,7 +18,7 @@ import java.util.function.Predicate;
 final class Brain {
     private Brain() { }
 
-    static final String PRAYER = "prayer", DHIKR = "dhikr", MESSAGE = "message", SCREEN = "routine", QUIET = "quiet";
+    static final String PRAYER = "prayer", DHIKR = "dhikr", MESSAGE = "message", SCREEN = "routine", QUIET = "quiet", MOMENT = "moment";
     static final int RUN = 0, LATER = 1, DROP = 2;
 
     /** a sound of Sidra's own that can step aside and come back */
@@ -43,6 +43,10 @@ final class Brain {
             new Rule(SCREEN, "guests", Scenes::guests, DROP),
             new Rule(SCREEN, "sleeping", c -> Brain.asleep, DROP),
             new Rule(SCREEN, "prayer-now", c -> praying(), LATER),
+            new Rule(MOMENT, "cinema", Scenes::cinema, DROP),
+            new Rule(MOMENT, "prayer-now", c -> praying(), DROP),
+            new Rule(MOMENT, "sleeping", c -> Brain.asleep, DROP),
+            new Rule(MOMENT, "quiet-hours", c -> Scenes.hush(c) != 0, DROP),
             new Rule(QUIET, "screen-off", c -> !((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive(), DROP),
             new Rule(QUIET, "cinema", Scenes::cinema, DROP),
             new Rule(QUIET, "guests", Scenes::guests, DROP),
@@ -70,6 +74,12 @@ final class Brain {
             said = thing + (did.equals("later") ? (ar ? " اتأجل: " : " held: ") : (ar ? " اتمنع: " : " left out: ")) + because;
         } else return null;
         return L.digits(c, p[1].substring(0, 5) + " · " + said);
+    }
+
+    /** whether a rule keeps this event back right now, asked without writing in the journal (the smart card asks all the time) */
+    static boolean holds(Context c, String event) {
+        for (Rule r : RULES) if (r.when.equals(event) && r.condition.test(c)) return true;
+        return false;
     }
 
     static int decide(Context c, String event) {

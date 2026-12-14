@@ -131,9 +131,11 @@ final class SmartCard extends GlassCard {
         setFocusable(true);
         setClickable(true);
         setLongClickable(true);
-        setOnClickListener(v -> getContext().startActivity(current != null && current.go != null ? current.go
+        setOnClickListener(v -> getContext().startActivity(current != null && current.go != null ? started(current.go)
                 : new Intent(getContext(), SettingsActivity.class).putExtra("page", "cardset")));
     }
+
+    private Intent started(Intent go) { Moments.started(getContext(), go); return go; }
 
     private int px(float v) { return Math.round(v * u); }
 
