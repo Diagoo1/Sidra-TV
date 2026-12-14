@@ -103,6 +103,7 @@ public class MainActivity extends Activity {
     // Standing still, either page looks exactly as it does the usual way.
     /** which way; this one unless {@code --es page_glide still} came on the home's intent ({@code slide} brings it back), kept until changed */
     private boolean slidePages;
+    private View.OnScrollChangeListener pageLook;
     /** the photo the home page is carrying while it is off its place, or null when the page stands as usual */
     private android.graphics.Bitmap carried;
     private final android.graphics.Rect seam = new android.graphics.Rect();
@@ -137,7 +138,9 @@ public class MainActivity extends Activity {
             android.graphics.Bitmap photo = backdrop.still();   // the photo changed while the apps were up
             if (photo != null && photo != carried) { carried = photo; page.setBackground(new Filled(photo)); }
         }
-        int h = page.getHeight(), rest = Math.max(1, Math.min(h, appsTop - px(36)));   // where the scroll stands when the apps are up
+        // Where the scroll stands when the apps are up, less a little: the focus brings the page to rest a few steps short of
+        // that when it comes to the first row from below, and no sliver of the home may show above the apps then.
+        int h = page.getHeight(), rest = Math.max(1, Math.min(h, appsTop - px(36)) - px(64));
         // the line between the two backgrounds: at the bottom of the screen when the home is in place, at its top when the apps are
         int line = y >= rest ? 0 : Math.round(h * (1f - y / (float) rest));
         veil.setTranslationY(line);
@@ -286,7 +289,7 @@ public class MainActivity extends Activity {
         scroll.addView(sheet, new ViewGroup.LayoutParams(-1, -2));
         root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         final boolean[] top = {true};
-        scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+        scroll.setOnScrollChangeListener(pageLook = (v, x, y, ox, oy) -> {
             if (top[0] != y < px(30)) {   // only when it changes, not on every frame of a glide
                 top[0] = y < px(30);
                 if (control != null) control.pillShown(top[0]);
@@ -449,6 +452,7 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         page = new FrameLayout(this);
         page.setClipChildren(false);
+        carried = null;   // a new page has not been given the photo yet
 
         if (show("banner")) {   // a small piece of the same glass at the top; it comes for a while and goes
             GlassCard pill = new GlassCard(this, px(15));
@@ -765,6 +769,9 @@ public class MainActivity extends Activity {
         find.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
         head.addView(find);
         allLabel = head;
+        // The backgrounds are placed from where this label stands. Built anew (an app set down, an app installed), it has no
+        // place until it is laid out: what was placed in between is put right as soon as it has one.
+        head.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (t != ot && pageLook != null) pageLook.onScrollChange(scroll, 0, scroll.getScrollY(), 0, scroll.getScrollY()); });
         recentBox = new LinearLayout(this);
         recentBox.setOrientation(LinearLayout.VERTICAL);
         recentBox.setClipChildren(false);
@@ -845,7 +852,10 @@ public class MainActivity extends Activity {
         sky();
         paintTime();
         final String want = focusPkg;
+        final boolean later = focusLater;   // whoever asked for this will place the focus itself
+        focusLater = false;
         content.post(() -> {
+            if (later) return;
             View f = want == null ? null : findTile(content, want);
             if (f == null && dock != null && dock.getChildCount() > 0) f = dock.getChildAt(0);
             if (f != null) f.requestFocus();
@@ -998,6 +1008,7 @@ public class MainActivity extends Activity {
     // ---------- carrying an app to a new place ----------
 
     private Mover mover;
+    private boolean focusLater;
     private TextView moveHint;
 
     private void startMove(final AppTile held) {
@@ -1009,6 +1020,10 @@ public class MainActivity extends Activity {
         held.requestFocus();
         content.setClipChildren(false);
         for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(false);   // the carried app rides over its neighbours
+        // A row kept as one picture ends at its own edges: an app carried into another row was cut off whole, and only the
+        // empty plate went with it. While an app is carried, the row it belongs to is drawn as it is; the others stay pictures.
+        final java.util.List<View> kept = new java.util.ArrayList<>();
+        if (!inDock && ((View) held.getParent()).getLayerType() == View.LAYER_TYPE_HARDWARE) { kept.add((View) held.getParent()); ((View) held.getParent()).setLayerType(View.LAYER_TYPE_NONE, null); }
         if (dockLabel != null) dockLabel.setAlpha(0f);
         moveHint = text(15, 0xFF1B1710, Fonts.medium(this));
         moveHint.setText(ar ? "حرّك بالأسهم  ·  OK للتثبيت  ·  رجوع للإلغاء" : "Arrows move  ·  OK sets it down  ·  Back cancels");
@@ -1020,16 +1035,24 @@ public class MainActivity extends Activity {
         mover = new Mover(content, tiles, held, inDock ? 0 : perRow, ar, order -> {
             mover = null;
             rootView.removeView(moveHint);
+            for (View row : kept) row.setLayerType(View.LAYER_TYPE_HARDWARE, null);
             if (order == null) { for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(Glider.on(this)); held.requestFocus(); return; }
             if (inDock) {   // those that do not fit at this size stay saved after the ones on screen
                 java.util.List<String> whole = new java.util.ArrayList<>(order);
                 for (String p : Prefs.favourites(this)) if (!whole.contains(p)) whole.add(p);
                 Prefs.setFavourites(this, whole);
             } else Prefs.put(this, "order", android.text.TextUtils.join(",", order));
+            // Set down among the apps, the page stays with the apps. (The rebuilt home used to take the focus to the dock first,
+            // which started the page on its way up; the app set down was then focused out of sight, the home on the screen.)
+            final int stay = inDock || allLabel == null ? 0 : Math.max(scroll.getScrollY(), allLabel.getTop() - px(36));
+            focusLater = !inDock;
             refreshHome(null);
             content.post(() -> {
                 if (inDock) { View v = findTile(dock, held.app.pkg); if (v != null) v.requestFocus(); }
-                else for (AppTile t : gridTiles) if (t.app.pkg.equals(held.app.pkg)) t.requestFocus();
+                else {
+                    for (AppTile t : gridTiles) if (t.app.pkg.equals(held.app.pkg)) t.requestFocus();
+                    scroll.post(() -> scroll.jump(stay));
+                }
             });
         }, slot -> scroll.glide(inDock ? 0 : slot.centerY() - scroll.getHeight() / 2));
     }
