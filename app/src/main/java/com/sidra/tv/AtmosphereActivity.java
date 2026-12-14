@@ -62,6 +62,14 @@ public class AtmosphereActivity extends AddonPage {
             TextView under = (TextView) ((LinearLayout) last).getChildAt(2);
             under.setText(L.digits(this, hours.replace("-", t(" إلى ", " to "))));
         }
+        part(parts, "restore", R.drawable.ic_refresh, t("الشكل الأصلي", "Original look"), false, () -> {
+            if (!sure) { sure = true; show(t("اضغط تاني علشان ترجّع كل الأجواء لأصلها (الخلفيات والصور بتاعتك ما بتتمسحش)", "Press again to put every atmosphere setting back (your own backgrounds and photos stay)")); return; }
+            sure = false;
+            for (String k : new String[] {"atmo", "bg_time", "atmo_glass", "atmo_dim", "atmo_accent", "atmo_weather", "atmo_sound", "atmo_mine_time", "atmo_now"}) Prefs.put(this, k, k.equals("atmo_mine_time") || k.equals("atmo_now") ? "" : "0");
+            for (String id : Atmosphere.IDS) Prefs.put(this, "atmo_set_" + id, "");
+            Atmosphere.changed(this);
+            recreateLook();
+        });
         add(parts, -1, -2, 46);
         space(1);
 
@@ -161,6 +169,8 @@ public class AtmosphereActivity extends AddonPage {
             return android.graphics.BitmapFactory.decodeStream(in, null, small);
         } catch (java.io.IOException e) { return null; }
     }
+
+    private boolean sure;
 
     private void part(LinearLayout into, String tag, int icon, String name, boolean on, Runnable does) {
         GlassCard g = glass(true);
