@@ -558,7 +558,7 @@ public class MainActivity extends Activity {
             Shelf row = new Shelf(this, plate);
             row.setLayoutDirection(L.dir(this));
             row.setGravity(Gravity.CENTER);
-            row.setClipChildren(!Glider.on(this));   // the plain frame reaches past its app; with the plate nothing does
+            row.setClipChildren(Glider.on(this));   // the plain frame reaches past its app; with the plate nothing does
             row.setClipToPadding(false);
             dockBox.addView(row, new FrameLayout.LayoutParams(-1, -1));
             dock = row;
@@ -699,7 +699,7 @@ public class MainActivity extends Activity {
             if (n % perRow == 0) {
                 row = new LinearLayout(this);
                 row.setLayoutDirection(L.dir(this));
-                row.setClipChildren(!Glider.on(this));   // an app that grows then paints its own patch again, not the whole row
+                row.setClipChildren(Glider.on(this));   // an app that grows then paints its own patch again, not the whole row
                 row.setClipToPadding(false);
                 row.setPadding(px(52), px(14), px(52), px(26));
                 content.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -728,7 +728,7 @@ public class MainActivity extends Activity {
         recentBox.addView(label, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout row = new LinearLayout(this);
         row.setLayoutDirection(L.dir(this));
-        row.setClipChildren(!Glider.on(this));
+        row.setClipChildren(Glider.on(this));
         row.setClipToPadding(false);
         row.setPadding(px(52), px(14), px(52), px(22));
         for (AppRepo.App a : found) {
@@ -940,7 +940,7 @@ public class MainActivity extends Activity {
         mover = new Mover(content, tiles, held, inDock ? 0 : perRow, ar, order -> {
             mover = null;
             rootView.removeView(moveHint);
-            if (order == null) { for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(!Glider.on(this)); held.requestFocus(); return; }
+            if (order == null) { for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(Glider.on(this)); held.requestFocus(); return; }
             if (inDock) {   // those that do not fit at this size stay saved after the ones on screen
                 java.util.List<String> whole = new java.util.ArrayList<>(order);
                 for (String p : Prefs.favourites(this)) if (!whole.contains(p)) whole.add(p);
