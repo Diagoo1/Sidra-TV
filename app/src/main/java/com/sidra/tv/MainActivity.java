@@ -1098,8 +1098,14 @@ public class MainActivity extends Activity {
         @Override public void onReceive(Context c, Intent i) { paintTime(); cards.refreshPrayer(); sky(); }
     };
 
+    private String paintedFor = "";
+
     private void paintTime() {
         Calendar now = Calendar.getInstance();
+        // the same minute with the same settings reads the same: writing the words again only makes the TV measure them again
+        String key = now.getTimeInMillis() / 60_000L + "|" + Prefs.rev(this) + "|" + Scenes.guests(this) + "|" + L.lang(this);
+        if (key.equals(paintedFor)) return;
+        paintedFor = key;
         if (time != null) { String[] t = Dates.clock(this, now); 
             android.text.SpannableString clock = new android.text.SpannableString(t[0]);
             int colon = t[0].indexOf(':');   // the two dots in the same gold as AM/PM
