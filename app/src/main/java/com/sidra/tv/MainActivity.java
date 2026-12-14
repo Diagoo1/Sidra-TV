@@ -95,6 +95,83 @@ public class MainActivity extends Activity {
     private FrameLayout rootView;
     private NowPlaying nowBar;
     private View veil, allLabel;
+
+    // ---------- the other way to change pages: each page carries its own background ----------
+    // The usual way holds the photo still and lets the home's cards travel over it while the soft copy fades in: three
+    // whole screens laid one over another on every frame, on a TV whose chip manages about two. This way the home, photo
+    // and all, is one finished picture that slides away, and the soft copy slides in under the apps: one screen a frame.
+    // Standing still, either page looks exactly as it does the usual way.
+    /** which way; this one unless {@code --es page_glide still} came on the home's intent ({@code slide} brings it back), kept until changed */
+    private boolean slidePages;
+    /** the photo the home page is carrying while it is off its place, or null when the page stands as usual */
+    private android.graphics.Bitmap carried;
+    private final android.graphics.Rect seam = new android.graphics.Rect();
+    private static final android.graphics.Paint LAID = new android.graphics.Paint();
+    static { LAID.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC)); }
+
+    /** called with every step of the scroll; true when the page's background was looked after here */
+    private boolean carry(int y, int appsTop) {
+        if (page == null) return false;
+        if (y <= 0 || !slidePages || appsTop <= 0) {
+            if (carried != null) {   // back in its place: the photo behind it shows again, and the page is plain glass over it
+                carried = null;
+                page.setBackground(null);
+                page.setClipBounds(null);
+                page.setLayerType(View.LAYER_TYPE_NONE, null);
+                veil.setTranslationY(0f);
+                veil.setAlpha(0f);
+                veil.setVisibility(View.INVISIBLE);
+                backdrop.setVisibility(View.VISIBLE);
+            }
+            return false;
+        }
+        if (carried == null) {
+            android.graphics.Bitmap photo = backdrop.still();
+            if (photo == null || backdrop.veiled == null) return false;   // a video, or between two photos: the usual way this time
+            carried = photo;
+            page.setBackground(new Filled(photo));
+            veil.setAlpha(1f);
+            veil.setVisibility(View.VISIBLE);
+            backdrop.setVisibility(View.INVISIBLE);   // wholly covered from here on
+        } else if (y < page.getHeight()) {
+            android.graphics.Bitmap photo = backdrop.still();   // the photo changed while the apps were up
+            if (photo != null && photo != carried) { carried = photo; page.setBackground(new Filled(photo)); }
+        }
+        int h = page.getHeight(), rest = Math.max(1, Math.min(h, appsTop - px(36)));   // where the scroll stands when the apps are up
+        // the line between the two backgrounds: at the bottom of the screen when the home is in place, at its top when the apps are
+        int line = y >= rest ? 0 : Math.round(h * (1f - y / (float) rest));
+        veil.setTranslationY(line);
+        boolean seen = line > 0;
+        if (seen) { seam.set(0, 0, page.getWidth(), line + y); page.setClipBounds(seam); }
+        // Kept as one picture for as long as it is carried (making it again as it comes back into sight cost the first frames
+        // of the way up), and laid down in place of what is under it rather than mixed with it: nothing shows through a page
+        // that has its own photo, and mixing a whole screen is what this TV's chip is slowest at.
+        if (page.getLayerType() != View.LAYER_TYPE_HARDWARE) page.setLayerType(View.LAYER_TYPE_HARDWARE, LAID);
+        return true;
+    }
+
+    /** a photo filling its bounds the way the home's background shows it: scaled to cover, cut evenly */
+    private static final class Filled extends android.graphics.drawable.Drawable {
+        private final android.graphics.Bitmap photo;
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+        private final android.graphics.Matrix fit = new android.graphics.Matrix();
+        Filled(android.graphics.Bitmap photo) { this.photo = photo; }
+        @Override protected void onBoundsChange(android.graphics.Rect b) {
+            float s = Math.max(b.width() / (float) photo.getWidth(), b.height() / (float) photo.getHeight());
+            fit.setScale(s, s);
+            fit.postTranslate(Math.round((b.width() - photo.getWidth() * s) / 2f), Math.round((b.height() - photo.getHeight() * s) / 2f));
+        }
+        @Override public void draw(android.graphics.Canvas c) { c.drawBitmap(photo, fit, paint); }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+    }
+
+    private void lab(Intent i) {
+        android.content.SharedPreferences lab = getSharedPreferences("lab", 0);
+        if (i != null && i.hasExtra("page_glide")) lab.edit().putString("page_glide", String.valueOf(i.getStringExtra("page_glide"))).apply();
+        slidePages = !"still".equals(lab.getString("page_glide", "slide"));
+    }
     private ImageView wifi;
 
     private final SaverSound atmoSound = new SaverSound();
@@ -109,6 +186,7 @@ public class MainActivity extends Activity {
         final Context app = getApplicationContext();
         bg.execute(() -> PrayerAlarm.schedule(app));   // off the main thread: working out the prayer times loads the Hijri calendar, a twentieth of a second the first picture need not wait for
         super.onCreate(b);
+        lab(getIntent());
         Reciters.replaceRemoved(this);
         boolean welcome = WelcomeActivity.due(this);
         if (welcome) startActivity(new Intent(this, WelcomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
@@ -215,8 +293,9 @@ public class MainActivity extends Activity {
                 if (nowBar != null) nowBar.animate().alpha(top[0] ? 1f : 0f).setDuration(150).start();
             }
             int at = allLabel == null ? 0 : allLabel.getTop();
-            float a = at <= 0 ? 0f : Math.max(0f, Math.min(1f, (y - (at - px(440))) / (float) px(180)));
             if (drawn[0] != backdrop.blurNew) { drawn[0] = backdrop.blurNew; veil.invalidate(); }
+            if (carry(y, at)) return;
+            float a = at <= 0 ? 0f : Math.max(0f, Math.min(1f, (y - (at - px(440))) / (float) px(180)));
             if (a != veil.getAlpha() && (Math.abs(a - veil.getAlpha()) > 0.01f || a == 0f || a == 1f)) { veil.setAlpha(a); veil.setVisibility(a > 0f ? View.VISIBLE : View.INVISIBLE); }
             // fully covered: what is under the veil need not be drawn
             int under = a >= 1f && backdrop.blurNew != null ? View.INVISIBLE : View.VISIBLE;
@@ -1357,6 +1436,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {   // Home pressed on the home: back to the top
         super.onNewIntent(i);
+        lab(i);
         if (mover != null) mover.finish(false);
         if (resumed) scroll.glide(0);
         else { Motion.arrive(700); scroll.jump(0); }   // coming back from an app: the home is at its top when it appears, it does not travel there

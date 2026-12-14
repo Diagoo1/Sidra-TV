@@ -32,6 +32,14 @@ final class Backdrop extends FrameLayout {
     /** run once, when the first photo is on screen */
     Runnable firstPhoto;
     boolean playsVideo() { return live != null; }
+
+    /** the one photo on show, when it is simply there (no video, not half-way into the next photo, not zoomed); else null */
+    Bitmap still() {
+        if (live != null) return null;
+        ImageView on = front ? this.b : this.a, off = front ? this.a : this.b;
+        if (off.getDrawable() != null || on.getAlpha() != 1f || on.getScaleX() != 1f) return null;
+        return on.getDrawable() instanceof android.graphics.drawable.BitmapDrawable ? ((android.graphics.drawable.BitmapDrawable) on.getDrawable()).getBitmap() : null;
+    }
     /** for pages that show the photo blurred behind them: pass over one that is nearly black or plain, the page would look shut */
     boolean clear;
     boolean allowLive;   // only the screens that really show the picture play the video
