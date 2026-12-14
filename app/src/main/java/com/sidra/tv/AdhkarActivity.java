@@ -44,7 +44,7 @@ public class AdhkarActivity extends AddonPage {
         LinearLayout.LayoutParams far = new LinearLayout.LayoutParams(px(340), px(72));
         far.setMargins(px(10), 0, px(10), 0);
         row.addView(button(t("كمّل على الموبايل", "Continue on the phone"), false,
-                () -> startActivity(new android.content.Intent(this, BridgeActivity.class).putExtra("what", "adhkar").putExtra("at", tab == 1 ? 1 : 0))), far);
+                () -> startActivity(new android.content.Intent(this, BridgeActivity.class).putExtra("what", tab == HADITH ? "hadith" : "adhkar").putExtra("at", tab == HADITH ? at : tab == 1 ? 1 : 0))), far);
         add(row, -1, -2, 30);
 
         LinearLayout sheet = new LinearLayout(this);

@@ -22,7 +22,7 @@ public class BridgeActivity extends AddonPage {
         space(1f);
         String address = PhoneService.address();
         String what = getIntent().getStringExtra("what");
-        boolean[][] code = address.isEmpty() ? null : Qr.make(address + "/r?k=" + what + "&p=" + getIntent().getIntExtra("at", 0));
+        boolean[][] code = address.isEmpty() ? null : Qr.make(address + "/r?k=" + what + "&p=" + getIntent().getIntExtra("at", 0) + (getIntent().getIntExtra("ayah", 0) > 0 ? "&a=" + getIntent().getIntExtra("ayah", 0) : ""));
         if (code != null) add(plate(this, code), px(560), px(560), 50);
         TextView how = text(code == null ? t("التلفزيون مش على شبكة البيت", "The TV is not on the home network")
                 : t("صوّر الرمز بكاميرا الموبايل، وهو على نفس شبكة الواي فاي", "Point the phone's camera at it, on the same Wi-Fi"), 30, 0xFFFFFFFF, Fonts.medium(this));
