@@ -9,3 +9,7 @@ local.properties
 
 # Quran page data and fonts from QUL: their licence is not confirmed yet, so they stay off the public repository
 app/src/main/assets/mushaf/
+
+# The owner's SIDRA-MIX font: digits not cleared for distribution, kept off the public repository
+fonts/
+**/SIDRA-MIX*

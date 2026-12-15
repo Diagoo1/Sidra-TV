@@ -33,6 +33,12 @@ public class AtmosphereActivity extends AddonPage {
         title(t("أجواء حية", "Atmosphere"), said != null ? said : !on ? t("متوقفة: كل حاجة على اختيارك", "Off: everything is as you chose it")
                 : t("الجو الآن: ", "Now: ") + Atmosphere.name(this, now) + (picked.isEmpty() ? t("  ·  تلقائي", "  ·  automatic") : t("  ·  باختيارك", "  ·  your pick")));
 
+        // a depth scene is its own picture and clock: an atmosphere never changes it. Said here, with the way to stop it
+        final boolean deep = DepthScenes.active(this, DepthScenes.HOME) != null || DepthScenes.active(this, DepthScenes.SAVER) != null;
+        if (deep) {
+            add(text(t("مشهد عمق شغّال: صورته وساعته ما بتتغيرش بالأجواء. الأجواء بتشتغل معاه في الصوت والألوان والإضاءة بس. لو عايز صور الأجواء، وقّف المشهد",
+                    "A depth scene is on: its picture and clock are never changed by an atmosphere. The atmosphere still works with it for sound, colours and lighting. For the atmosphere's pictures, stop the scene"), 21, 0xFFFFFFFF, Fonts.medium(this)), -2, -2, 14);
+        }
         LinearLayout moods = row();
         for (int i = 0; i < Atmosphere.IDS.length; i++) moods.addView(mood(Atmosphere.IDS[i], on && Atmosphere.IDS[i].equals(now)), gap(190, 270, 7));
         add(moods, -1, -2, 40);
@@ -40,6 +46,12 @@ public class AtmosphereActivity extends AddonPage {
                 "Press to try an atmosphere, again for automatic. Hold to give it photos from your sets"), 21, 0xB0FFFFFF, Fonts.medium(this)), -2, -2, 22);
 
         LinearLayout parts = row();
+        if (deep) part(parts, "stopdeep", R.drawable.ic_image, t("مشهد العمق", "Depth scene"), true, t("اضغط للإيقاف", "Press to stop"), () -> {
+            Prefs.put(this, "depth_home", "");
+            Prefs.put(this, "depth_saver", "");
+            Prefs.bump(this);
+            recreateLook();
+        });
         part(parts, "master", R.drawable.ic_shapes, t("أجواء حية", "Atmosphere"), on, () -> flip("atmo"));
         part(parts, "bg", R.drawable.ic_image, t("الخلفية", "Background"), Backdrop.followsTime(this), () -> flip("bg_time"));
         part(parts, "glass", R.drawable.ic_tune, t("لون الزجاج", "Glass colour"), Prefs.get(this, "atmo_glass", "0").equals("1"), () -> flip("atmo_glass"));
