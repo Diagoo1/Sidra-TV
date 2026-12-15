@@ -105,14 +105,12 @@ Two scenes, "golden" and "night", are in SIDRA's own library (branch `library`, 
 
 The glass clock is drawn natively. Its layering (background, glass clock, cut-out foreground), the glass-through-glyphs technique, the scene-lifecycle idea and the asset recipe follow couch-tv, https://github.com/Seagey/couch-tv at commit 993f111f22b094c428cef5383d5ffc36ade7e549, MIT licence, Copyright (c) 2026 Seagey. No code was copied; the logic was re-written in Java.
 
-## SIDRA-MIX font (not in the APK, not published)
+## SIDRA-MIX font (in the APK and in this repository)
 
-A font the owner designed from Cairo (SIL OFL), Onest (SIL OFL) and F37 Moon Arabic **Trial** (F37 EULA, fsType 8). The trial digits are not licensed for redistribution, so SIDRA-MIX must not be bundled in the APK, pushed to the library branch or released until a full F37 licence covering embedding and distribution is held (or those digits are replaced). The app only reads `library/fonts/SIDRA-MIX-<weight>.ttf` when it exists on the device and falls back to Cairo Medium otherwise.
+SIDRA-MIX is the owner's font: Cairo and Onest letters (SIL OFL 1.1) with digits drawn by the owner, released under OFL 1.1 (`app/src/main/assets/fonts/SIDRA-MIX-OFL.txt`). Anyone may use it, naming SIDRA-MIX and its author as the source.
+
+Provenance note, recorded on the owner's instruction and responsibility (15 Dec 2026): a comparison of the digit outlines found proportions very close to the trial font F37 Moon Arabic Trial (F37 EULA), and the font builder's report lists that trial font as the source of its digit roles. The owner states the digits are his own drawing, inspired by that design, and takes responsibility for releasing them. If F37 or anyone objects, the digits will be redrawn or the font withdrawn.
 
 ## Depth scenes licence (golden, night)
 
 The owner states the scene pictures come from the open source project https://github.com/Seagey/couch-tv (MIT, Copyright (c) 2026 Seagey, pinned commit 993f111f22b094c428cef5383d5ffc36ade7e549). The MIT notice stays with them; they are not part of the APK.
-
-## SIDRA-MIX digits (finding, 15 Dec 2026)
-
-Comparing outlines, the digits of SIDRA-MIX-Regular have the same proportions as F37 Moon Arabic Trial (for example the width/height of "1" is 0.282 in both, "8" 0.686 in both), not Cairo's or Onest's. The Builder's own report lists F37 Moon Arabic Trial as the source of its Number AR / Number EN roles. Until that is settled, the font is not published.

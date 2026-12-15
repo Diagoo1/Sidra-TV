@@ -35,15 +35,13 @@ final class Fonts {
     private static Typeface clockFace;
     private static String clockKey = "";
 
-    /** the face of the scene clock: SIDRA-MIX from the library folder when it is there (weight chosen in "clock_weight"), else Cairo Medium */
+    /** the face of the scene clock: a SIDRA-MIX weight (pref "clock_weight", Regular by default), else the app's medium */
     static Typeface clock(Context c) {
-        String w = Prefs.get(c, "clock_weight", "Medium");
-        java.io.File f = Library.file(c, "fonts/SIDRA-MIX-" + w + ".ttf");
-        String key = f.getPath() + f.length();
-        if (clockFace != null && key.equals(clockKey)) return clockFace;
+        String w = Prefs.get(c, "clock_weight", "Regular");
+        if (clockFace != null && w.equals(clockKey)) return clockFace;
         Typeface t = null;
-        if (f.length() > 0) { try { t = Typeface.createFromFile(f); } catch (RuntimeException ignored) { } }
-        clockKey = key;
+        try { t = Typeface.createFromAsset(c.getAssets(), "fonts/SIDRA-MIX-" + w + ".ttf"); } catch (RuntimeException ignored) { }
+        clockKey = w;
         return clockFace = t != null ? t : medium(c);
     }
 
@@ -53,7 +51,11 @@ final class Fonts {
     static Typeface bold(Context c) { return bold != null ? bold : (bold = load(c, "Bold")); }
 
     private static Typeface load(Context c, String w) {
-        try { return Typeface.createFromAsset(c.getAssets(), "fonts/Cairo-" + w + ".ttf"); }
-        catch (RuntimeException e) { return Typeface.DEFAULT; }
+        // SIDRA-MIX is the app's face (Arabic and Latin letters, Arabic and Latin digits); Cairo stays as the fallback
+        try { return Typeface.createFromAsset(c.getAssets(), "fonts/SIDRA-MIX-" + w + ".ttf"); }
+        catch (RuntimeException e) {
+            try { return Typeface.createFromAsset(c.getAssets(), "fonts/Cairo-" + w + ".ttf"); }
+            catch (RuntimeException e2) { return Typeface.DEFAULT; }
+        }
     }
 }
