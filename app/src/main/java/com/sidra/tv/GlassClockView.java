@@ -140,11 +140,11 @@ final class GlassClockView extends View {
         rim.setStyle(Paint.Style.FILL);
         rim.setColor((sc.rim & 0x00FFFFFF) | 0x1A000000);
         drawTime(cv, rim, left, base);
-        if (!period.isEmpty()) { small.setStyle(Paint.Style.FILL); small.setColor(rim.getColor()); cv.drawText(period, px, py, small); }
+        if (!period.isEmpty()) { small.setStyle(Paint.Style.FILL); small.setColor(0x73FFFFFF); cv.drawText(period, px, py, small); }   // the small letter is lifted so it reads clearly
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(line);
         rim.setColor((sc.rim & 0x00FFFFFF) | (Math.round(255 * sc.rimA) << 24));
         drawTime(cv, rim, left, base);
-        if (!period.isEmpty()) { small.setStyle(Paint.Style.STROKE); small.setStrokeWidth(line * 0.7f); small.setColor(rim.getColor()); cv.drawText(period, px, py, small); }
+        if (!period.isEmpty()) { small.setStyle(Paint.Style.STROKE); small.setStrokeWidth(line * 1.4f); small.setColor((sc.rim & 0x00FFFFFF) | 0xE6000000); cv.drawText(period, px, py, small); }
     }
 }

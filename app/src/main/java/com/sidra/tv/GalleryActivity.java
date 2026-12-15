@@ -187,6 +187,12 @@ public class GalleryActivity extends Activity {
         List<DepthScenes.Scene> deep = DepthScenes.list(this);
         if (!deep.isEmpty()) {
             heading(t("مشاهد العمق", "Depth scenes"), t("OK للرئيسية · ضغطة مطوّلة لشاشة التوقف · أقل عدد من الكروت أجمل", "OK for the home screen · hold for the screensaver · fewer cards looks best"), null, null);
+            LinearLayout cardsPick = chips(new String[] {"none", "prayer", "verse", "prayer,verse", "prayer,verse,adhkar"},
+                new String[] {t("بدون كروت", "No cards"), t("الصلاة", "Prayer"), t("آية", "Verse"), t("الصلاة وآية", "Prayer + verse"), t("ثلاثة كروت", "Three cards")},
+                () -> Prefs.get(this, "depth_cards", "prayer,verse"), v -> { Prefs.put(this, "depth_cards", v); Prefs.bump(this); }, 22);
+            cardsPick.setGravity(Gravity.END);
+            cardsPick.setPadding(px(86), px(8), px(86), px(8));
+            page.addView(cardsPick, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout depth = grid();
             for (final DepthScenes.Scene sc : deep) {
                 final Card c = new Card(depth, sc.name(ar), null);
