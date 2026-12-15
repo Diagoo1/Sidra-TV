@@ -27,6 +27,32 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 
 <p align="center"><img src="docs/screenshots/en/home.jpg" alt="Sidra home screen" width="860"></p>
 
+## What you get
+
+| | |
+|---|---|
+| 📖 **The Mushaf** | Reading, index, ayah-by-ayah recitation and tafsir, all with the remote. |
+| 🌤️ **Atmosphere** | Photos, glass tint, lighting and nature sound that follow dawn, day, sunset, night, Friday, Ramadan and Eid, or your own mood. |
+| 🕌 **Prayer & adhkar** | Times for your city, the Madinah adhan, a reminder before it, iqama. Morning and evening adhkar, and light salawat and tasbeeh reminders that stay out of the way while media plays. |
+| 👨‍👩‍👧 **Family session** | Read or reflect together, dhikr, 34 Quran stories with a drawing each, short lessons on wudu, prayer and manners, a family quiz, and a household khatma (several khatmas, with an archive). |
+| 🧠 **Sidra's brain** | Notices and sounds respect what is on screen and stay out of the adhan's way. Ready rules (easier nights, calm sleep, Friday, morning and evening adhkar): one press on, one press back. |
+| 🖼️ **Backgrounds** | Photo library, live wallpaper, your own photos, random mix. |
+| 🎧 **Relax and sleep** | Scenes, a sound mixer and a sleep timer. |
+| 🌙 **Screensaver** | Starts after a time you choose, with nature, Quran or radio sound, and ends by itself. |
+| ⛅ **Weather** | Now and the week ahead. |
+| 📱 **Phone remote** | A page on your home network with a pairing code: arrows, OK, back, home, sending photos and links, house messages (now or later, with history and cancel), and a code to continue the Mushaf on the phone. |
+| 🔄 **In-app updates** | Settings, Updates. |
+| 🧰 **TV setup** | Permissions, default home, arrows service, faster animations and turning unwanted apps off (reversible) and Fix it, all from the TV. |
+| 🧒 **Profiles and locks** | Profiles, parental control, locked and hidden apps, guest mode and guest Wi-Fi. |
+| ♿ **Accessibility** | Reduced motion, higher contrast and spoken labels. |
+| 🕐 **Clock and language** | 12 / 24-hour clock, Arabic and English. |
+
+> The quiz questions, the lesson pages and the Eid takbeer and Arafah texts have **not been reviewed yet**; the quiz and lesson screens say so.
+
+> **Permissions you may be asked for:** *location*, only so Android lets Sidra show your Wi-Fi network's name; *photos*, only when you open the page that adds photos from the TV. Both are optional.
+
+<p align="center"><img src="docs/screenshots/en/dev.jpg" alt="Developer card" width="420"></p>
+
 ## Set up your TV in one press
 
 After installing the app: **Sidra → Settings → Device and maintenance → TV setup**
@@ -81,6 +107,10 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 
 | | |
 |---|---|
+| <img src="docs/screenshots/en/atmosphere.jpg" alt="Atmosphere" width="100%"> | <img src="docs/screenshots/en/majlis.jpg" alt="The family session" width="100%"> |
+| **Atmosphere**: photos, glass and sound that follow dawn, day, sunset, night, Friday, Ramadan and Eid | **The family session**: read, reflect or remember together, for 5, 10 or 15 minutes |
+| <img src="docs/screenshots/en/stories.jpg" alt="Quran stories" width="100%"> | <img src="docs/screenshots/en/kids.jpg" alt="Kids" width="100%"> |
+| **Quran stories**: 34 stories recited from the Mushaf, each with a drawing | **Kids' memorising**: hear the verse, then repeat it |
 | <img src="docs/screenshots/en/mushaf.jpg" alt="The Mushaf" width="100%"> | <img src="docs/screenshots/en/mushaf-index.jpg" alt="Mushaf index" width="100%"> |
 | **The Mushaf**: the Madinah pages as they are, turned like a book, with recitation | **Index**: surahs and juz, then the book opens where you chose |
 | <img src="docs/screenshots/en/mushaf-tafsir.jpg" alt="Tafsir" width="100%"> | <img src="docs/screenshots/en/settings.jpg" alt="settings" width="100%"> |
@@ -97,8 +127,6 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 | **Player**: a picture, a seek line, next and repeat | **Space and cleanup**: where the room went, and a safe clean-up |
 | <img src="docs/screenshots/en/husn.jpg" alt="Adhkar" width="100%"> | <img src="docs/screenshots/en/ramadan.jpg" alt="Ramadan" width="100%"> |
 | **Adhkar and hadith**: morning, evening and the hadith of the day | **Ramadan**: the days left and the imsak and iftar table |
-| <img src="docs/screenshots/en/kids.jpg" alt="Kids" width="100%"> | |
-| **Kids' memorising**: hear the verse, then repeat it | |
 
 **[See more: every screen →](docs/screenshots/en/README.md)**
 
@@ -113,84 +141,7 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 - **Accessibility:** reduced motion, higher contrast and spoken labels.
 - **Clearer settings:** a fuller Settings search, and TV settings shared across profiles.
 
-<p align="center"><img src="docs/screenshots/en/atmosphere.jpg" alt="Atmosphere" width="420"> <img src="docs/screenshots/en/set-recipes.jpg" alt="Ready rules" width="420"></p>
-
-## What's new in 0.14.0
-- **Sound mixer** in two columns: ready mixes on one side, single sounds on the other, with the playing mix ticked.
-- **Search in Settings** is now a button at the top that opens a search box with its keyboard.
-- **Typing** (quiz and khatma names, location, profile, list and photo set names) happens in Sidra's own window and keyboard instead of Android's.
-
-## What's new in 0.13.0
-- **The family session:** read or reflect together, dhikr, **34 Quran stories** (recited from the Mushaf, each with a drawing), short lesson pages on wudu, prayer and manners, and a family quiz with a timer. Add it from Apps and add-ons.
-- **Household khatma:** the thirty juz shared among the family.
-- **From your phone:** send a link or words to the TV, leave a house message, or scan a code to continue the Mushaf on the phone.
-- **Daily routines, guest mode, a sound mixer, Eid and Dhul Hijjah modes**, and moments on the home card with a background that follows the time.
-- **Settings** in ten clear sections, with diagnostics, help and a sources page. The home clock can have hands.
-- The date under the clock is no longer cut in English.
-
-The quiz questions, the lesson pages and the Eid takbeer and Arafah texts have **not been reviewed yet**; the quiz and lesson screens say so.
-
-## What's new in 0.12.0
-- **Text size:** make the words smaller or larger, 85% to 110%, with a bar you move by the remote (Settings, Appearance, Home Screen, Look).
-- **Removed apps disappear at once** from the dock and the app list.
-- **The welcome screen comes first** after the TV starts, then the home.
-- **Iqama banner** in the same glass, shown for a short while at the start and again in the last two minutes.
-- Two backgrounds that were nearly black are gone.
-
-<p align="center"><img src="docs/screenshots/en/text-size.jpg" alt="Text size" width="420"> <img src="docs/screenshots/en/welcome.jpg" alt="Welcome screen" width="420"></p>
-
-## What's new in 0.11.0
-- **One glass everywhere:** the settings, the control centre and the inner screens wear the home cards' glass, and the home cards no longer turn flat after scrolling.
-- **Reminders over other apps:** the adhan and dhikr now arrive over YouTube on TVs that force-stop background apps, on the exact minute, in a new glass notice. Run TV setup once to allow it, and try it with "Try the adhan".
-- **Two ways to move:** the gliding capsule or the classic frame.
-- **Welcome screen** with a picture and your own words, on for new installs.
-- **Smart card:** one card that takes turns between verses, adhkar, hadiths, prayers and weather.
-- **Your own DNS server:** typed with the remote and tested before the TV is pointed at it.
-- **Settings tidied:** "Screen elements" holds what shows on the home; settings pages skip photos too dark to see.
-- "Quran offline" left the add-ons; the Quran library's downloads do its job.
-
-## What's new in 0.10.0
-- **Add-ons:** a page to add or remove what you want on the home screen: Ramadan, adhan voices, live wallpapers, adhkar and hadith, voiced adhkar, Quran offline, kids' memorising, Ibtihalat, the Quran library and Space and cleanup.
-- **Quran library:** 48 reciters with their pictures, whole Mushafs or rare recordings, a player with a seek line, playlists, and downloads you can delete. Any reciter can be the screensaver's sound.
-- **Ibtihalat:** six munshids with their recordings, to play or download.
-- **Space and cleanup:** see where the room went, clear temporary files in one press, and remove Sidra downloads, old installers or apps.
-- **Ramadan, adhan voices, adhkar and hadith, kids' memorising, Quran offline** as add-ons you switch on.
-
-## What's new in 0.9.6
-- **A professional Mushaf look:** the Madinah print's lettering and decorated surah frames, with the surah, juz and hizb at the head of the page.
-- **Your choice:** on first opening the Mushaf you pick Professional (a 138 MB download, once; 210 MB of room) or Simple with nothing to download, and you can change it from the Mushaf's menu.
-
-## What's new in 0.9.5
-- **The Mushaf** inside the launcher: pages laid out as the Madinah Mushaf, turning like a book, an index of surahs and juz, six paper themes and a bookmark.
-- **Ayah-by-ayah recitation** by six reciters, with repeat for memorising.
-- **Tafsir** beside the page: Al-Muyassar or Al-Mukhtasar.
-- **A notice when a new version is out**, on the home screen and in the control centre (from this version on).
-- **Limits per profile:** choose what a child may open, what asks for the PIN and what they never see.
-- **Backup:** save your settings and bring them back, or move them to another TV.
-- **App search** with a keyboard made for the remote, Arabic included.
-- **Scenes:** one press for sleep, Quran, cinema or guests.
-- **Your own backgrounds:** sets you pick photo by photo, and your own video as a live wallpaper.
-- **Settings** in eight clear sections.
-
-## What you get
-
-| | |
-|---|---|
-| 📖 **The Mushaf** | Reading, index, ayah-by-ayah recitation and tafsir, all with the remote. |
-| 🕌 **Prayer & adhkar** | Times for your city, the Madinah adhan, a reminder before it, iqama. Morning and evening adhkar, and light salawat and tasbeeh reminders that stay out of the way while media plays. |
-| 🖼️ **Backgrounds** | Photo library, live wallpaper, your own photos, random mix. |
-| 🎧 **Relax and sleep** | Scenes, a sound mixer and a sleep timer. |
-| 🌙 **Screensaver** | Starts after a time you choose, with nature, Quran or radio sound, and ends by itself. |
-| ⛅ **Weather** | Now and the week ahead. |
-| 📱 **Phone remote** | A page on your home network with a pairing code: arrows, OK, back, home, and sending photos. |
-| 🔄 **In-app updates** | Settings, Updates. |
-| 🧰 **TV setup** | Permissions, default home, arrows service, faster animations and turning unwanted apps off (reversible), all from the TV. |
-| 🧒 **Profiles and locks** | Profiles, parental control, locked and hidden apps. |
-| 🕐 **Clock and language** | 12 / 24-hour clock, Arabic and English. |
-
-> **Permissions you may be asked for:** *location*, only so Android lets Sidra show your Wi-Fi network's name; *photos*, only when you open the page that adds photos from the TV. Both are optional.
-
-<p align="center"><img src="docs/screenshots/en/dev.jpg" alt="Developer card" width="420"></p>
+**[Every release's notes →](CHANGELOG.md)**
 
 ## Build
 ```
