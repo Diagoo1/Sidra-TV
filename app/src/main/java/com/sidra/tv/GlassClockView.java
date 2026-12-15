@@ -34,7 +34,7 @@ final class GlassClockView extends View {
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         for (Paint p : new Paint[] {edge, fill, sheen, rim, small}) {
             p.setTypeface(Fonts.medium(c));
-            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextAlign(Paint.Align.LEFT);
         }
         edge.setStyle(Paint.Style.STROKE);
         rim.setStyle(Paint.Style.STROKE);
@@ -55,6 +55,26 @@ final class GlassClockView extends View {
         invalidate();
     }
 
+    private final android.graphics.RectF dot = new android.graphics.RectF();
+    private float dotSize, topY, heightY;
+
+    /** the time with the same paint everywhere; the colon is two square dots drawn by hand (fill or line follows the paint's style) */
+    private void drawTime(Canvas cv, Paint p, float x0, float base) {
+        int ci = digits.indexOf(':');
+        if (ci < 0) { cv.drawText(digits, x0, base, p); return; }
+        String a = digits.substring(0, ci), b = digits.substring(ci + 1);
+        float wa = p.measureText(a), wc = colonAdvance;
+        cv.drawText(a, x0, base, p);
+        cv.drawText(b, x0 + wa + wc, base, p);
+        float mx = x0 + wa + wc / 2f, r = dotSize * 0.12f;
+        for (float f : new float[] {0.33f, 0.67f}) {
+            dot.set(mx - dotSize / 2, topY + heightY * f - dotSize / 2, mx + dotSize / 2, topY + heightY * f + dotSize / 2);
+            cv.drawRoundRect(dot, r, r, p);
+        }
+    }
+
+    private float colonAdvance;
+
     @Override protected void onDraw(Canvas cv) {
         if (sc == null || glass == null || digits.isEmpty()) return;
         int w = getWidth(), h = getHeight();
@@ -71,20 +91,36 @@ final class GlassClockView extends View {
             p.setLetterSpacing(-0.02f);
         }
         float base = top - box.top * k;   // the baseline that puts the top of the digits at `top`
-        fill.getTextBounds(digits, 0, digits.length(), box);
-        float half = fill.measureText(digits) / 2f;
+        String plain = digits.replace(":", "");
+        colonAdvance = size * 0.30f;
+        float half = (fill.measureText(plain) + (digits.contains(":") ? colonAdvance : 0f)) / 2f;
         float left = cx - half, right = cx + half, bottom = top + dh;
+        dotSize = dh * 0.13f;
+        topY = top;
+        heightY = dh;
         float line = Math.max(1.5f, h / 700f);
+        // am/pm: small, on the line of the digits' foot; in Arabic it reads after the number, so it stands on the left, in English on the right
+        final boolean arabic = !period.isEmpty() && period.charAt(0) >= 0x0600;
+        float px = 0, py = bottom;
+        if (!period.isEmpty()) {
+            small.setTextSize(size * 0.16f);
+            small.setTextScaleX(1f);
+            small.setLetterSpacing(0f);
+            small.setTextAlign(arabic ? Paint.Align.RIGHT : Paint.Align.LEFT);
+            px = arabic ? left - size * 0.06f : right + size * 0.06f;
+        }
 
         edge.setStrokeWidth(line * 5);
         edge.setColor(0x29000000);
-        cv.drawText(digits, cx, base, edge);
+        drawTime(cv, edge, left, base);
+        if (!period.isEmpty()) { small.setStyle(Paint.Style.STROKE); small.setStrokeWidth(line * 3); small.setColor(0x29000000); cv.drawText(period, px, py, small); }
 
         // the digits filled with the scenery behind them
         int layer = cv.saveLayer(left - line * 10, top - line * 10, right + line * 10, bottom + line * 10, null);
         fill.setColor(0xFFFFFFFF);
         fill.setXfermode(null);
-        cv.drawText(digits, cx, base, fill);
+        drawTime(cv, fill, left, base);
+        if (!period.isEmpty()) { small.setStyle(Paint.Style.FILL); small.setXfermode(null); small.setColor(0xFFFFFFFF); cv.drawText(period, px, py, small); }
         ColorMatrix m = new ColorMatrix();
         m.setSaturation(sc.sat);
         ColorMatrix b = new ColorMatrix();
@@ -103,18 +139,12 @@ final class GlassClockView extends View {
         // the rim: a faint fill and a fine line round every digit
         rim.setStyle(Paint.Style.FILL);
         rim.setColor((sc.rim & 0x00FFFFFF) | 0x1A000000);
-        cv.drawText(digits, cx, base, rim);
+        drawTime(cv, rim, left, base);
+        if (!period.isEmpty()) { small.setStyle(Paint.Style.FILL); small.setColor(rim.getColor()); cv.drawText(period, px, py, small); }
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(line);
         rim.setColor((sc.rim & 0x00FFFFFF) | (Math.round(255 * sc.rimA) << 24));
-        cv.drawText(digits, cx, base, rim);
-
-        if (!period.isEmpty()) {   // am / pm: small, beside the last digit, on the line of the digits' foot
-            small.setTextSize(size * 0.16f);
-            small.setTextScaleX(1f);
-            small.setTextAlign(Paint.Align.LEFT);
-            small.setColor(0xB3FFFFFF);
-            cv.drawText(period, right + size * 0.06f, bottom, small);
-        }
+        drawTime(cv, rim, left, base);
+        if (!period.isEmpty()) { small.setStyle(Paint.Style.STROKE); small.setStrokeWidth(line * 0.7f); small.setColor(rim.getColor()); cv.drawText(period, px, py, small); }
     }
 }
