@@ -199,7 +199,7 @@ final class SaverView extends FrameLayout {
             middle = both;
         }
         boolean held = DepthScenes.active(getContext(), DepthScenes.SAVER) != null;   // the clock of a scene owns the middle: the verse stands under it
-        placeRaw(root, middle, 0, held ? 262 : 104, W, held ? 300 : 466);   // between the top corners and the line above the bottom row
+        placeRaw(root, middle, 0, held ? 345 : 104, W, held ? 200 : 466);   // between the top corners and the line above the bottom row
 
         View line = new View(getContext());
         line.setBackgroundColor(0x33FFFFFF);
