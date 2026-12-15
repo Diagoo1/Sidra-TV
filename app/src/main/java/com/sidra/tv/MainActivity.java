@@ -862,6 +862,12 @@ public class MainActivity extends Activity {
         });
     }
 
+    private int colourAt(String pkg) {
+        String own = Prefs.get(this, "appcolor_" + pkg, "");
+        for (int i = 0; i < AppIcons.COLOURS.length; i++) if (AppIcons.COLOURS[i].equals(own)) return i;
+        return 0;
+    }
+
     /** a window that has just closed takes the focus back after the home has asked for it: asked again a moment later */
     private void refocus(final String pkg) {
         main.postDelayed(() -> { View f = findTile(content, pkg); if (f != null && !isFinishing()) f.requestFocus(); }, 400);
@@ -954,6 +960,19 @@ public class MainActivity extends Activity {
         if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_info2, ar ? "معلومات التطبيق" : "App details", () -> showInfo(app, trusted));
         if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_edit, ar ? "تغيير الاسم" : "Rename", () -> guarded(trusted, () ->
                 TextSheet.ask(this, ar ? "اسم التطبيق" : "App name", new String[] {""}, new String[] {app.label}, false, 24, typed -> { AppRepo.rename(this, app.pkg, typed[0]); refreshHome(app.pkg); refocus(app.pkg); })));
+        if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_edit, ar ? "لون البطاقة: " + AppIcons.COLOUR_NAMES[colourAt(app.pkg)][0] : "Tile colour: " + AppIcons.COLOUR_NAMES[colourAt(app.pkg)][1], () -> guarded(trusted, () -> {
+            int next = (colourAt(app.pkg) + 1) % AppIcons.COLOURS.length;
+            if (next == 0) Prefs.remove(this, "appcolor_" + app.pkg); else Prefs.put(this, "appcolor_" + app.pkg, AppIcons.COLOURS[next]);
+            AppIcons.drop();
+            refreshHome(app.pkg);
+            refocus(app.pkg);
+        }));
+        if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_edit, Prefs.get(this, "appicon_" + app.pkg, "").equals("1") ? (ar ? "رجّع الصورة الأصلية" : "Use its own picture") : (ar ? "الأيقونة بدل الصورة العريضة" : "Icon instead of the wide picture"), () -> guarded(trusted, () -> {
+            if (Prefs.get(this, "appicon_" + app.pkg, "").equals("1")) Prefs.remove(this, "appicon_" + app.pkg); else Prefs.put(this, "appicon_" + app.pkg, "1");
+            AppIcons.drop();
+            refreshHome(app.pkg);
+            refocus(app.pkg);
+        }));
         if (!Addons.is(app.pkg) && !AppRepo.custom(this, app.pkg).isEmpty()) menuRow(box, dlg, R.drawable.ic_remove, ar ? "الاسم الأصلي" : "Original name", () -> guarded(trusted, () -> { AppRepo.rename(this, app.pkg, ""); refreshHome(app.pkg); refocus(app.pkg); }));
         menuRow(box, dlg, R.drawable.ic_h_hide, ar ? "إخفاء من القائمة" : "Hide from the list", () -> guarded(trusted, () -> {
             java.util.Set<String> h = Prefs.hidden(this);

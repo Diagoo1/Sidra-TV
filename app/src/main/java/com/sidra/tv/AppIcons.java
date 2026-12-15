@@ -30,7 +30,7 @@ final class AppIcons {
     };
 
     static void get(final Context app, final String pkg, final String label, final int w, final int h, final Done done) {
-        final String key = pkg + "@" + w + "x" + h;
+        final String key = pkg + "@" + w + "x" + h + "|" + Prefs.get(app, "appcolor_" + pkg, "") + Prefs.get(app, "appicon_" + pkg, "");
         Bitmap hit = CACHE.get(key);
         if (hit != null) { done.got(hit); return; }
         POOL.execute(() -> {
@@ -40,6 +40,10 @@ final class AppIcons {
             MAIN.post(() -> done.got(out));
         });
     }
+
+    /** the tile colours a person can give an app: none of them yellow */
+    static final String[] COLOURS = {"", "2F6DB5", "2E8B6A", "7A4FB0", "B04A4A", "5A6470"};
+    static final String[][] COLOUR_NAMES = {{"الأصلي", "Original"}, {"أزرق", "Blue"}, {"أخضر", "Green"}, {"بنفسجي", "Purple"}, {"أحمر", "Red"}, {"رمادي", "Grey"}};
 
     static void drop() { CACHE.evictAll(); }
 
@@ -55,6 +59,7 @@ final class AppIcons {
             Drawable banner = pm.getApplicationBanner(pkg);
             int bw = banner == null ? 1 : Math.max(1, banner.getIntrinsicWidth()), bh = banner == null ? 1 : Math.max(1, banner.getIntrinsicHeight());
             // a real banner is wide; an almost square one is an icon in disguise and would fill the whole tile, so it is framed like any icon
+            if (Prefs.get(c, "appicon_" + pkg, "").equals("1")) banner = null;   // the person asked for the icon in place of the banner
             if (banner != null && bw >= 1.5f * bh) {   // made for this shape: fill the tile with it, centred
                 float s = Math.max(w / (float) bw, h / (float) bh);
                 int dw = Math.round(bw * s), dh = Math.round(bh * s);
@@ -64,6 +69,7 @@ final class AppIcons {
             }
             Drawable icon = pm.getApplicationIcon(pkg);
             int base = dominant(icon);
+            try { String own = Prefs.get(c, "appcolor_" + pkg, ""); if (!own.isEmpty()) base = Color.parseColor("#" + own); } catch (IllegalArgumentException ignored) { }
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setShader(new LinearGradient(0, 0, w, h, shade(base, 1.0f), shade(base, 0.55f), Shader.TileMode.CLAMP));
             cv.drawRect(0, 0, w, h, p);
