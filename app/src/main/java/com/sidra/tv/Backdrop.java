@@ -92,7 +92,7 @@ final class Backdrop extends FrameLayout {
         DepthScenes.Scene deep = depthUse == null || forced != null ? null : DepthScenes.active(getContext(), depthUse);
         if (deep != null) {   // one picture that holds still, with the clock between its two layers
             boolean hi = DepthScenes.hi(getContext(), deep);
-            String stampDeep = "depth#" + deep.id + "#" + hi;
+            String stampDeep = "depth#" + deep.id + "#" + hi + "#" + java.util.Arrays.toString(DepthScenes.placed(getContext(), deep, depthUse));
             if (stampDeep.equals(loaded)) return;
             loaded = stampDeep;
             files.clear();
@@ -322,9 +322,9 @@ final class Backdrop extends FrameLayout {
             addView(deepFront, new LayoutParams(1, 1));
             deepKey = "";
         }
-        deepClock.scene(scene, "saver".equals(depthUse));
+        deepClock.scene(scene, DepthScenes.placed(c, scene, depthUse));
         final boolean hi = DepthScenes.hi(c, scene);
-        final String key = scene.id + "#" + hi + "#" + java.util.Arrays.toString(shade);
+        final String key = scene.id + "#" + hi + "#" + java.util.Arrays.toString(shade) + "#" + java.util.Arrays.toString(DepthScenes.placed(c, scene, depthUse));
         if (!key.equals(deepKey)) {   // the layers are prepared once for a scene and a darkening, off the main thread; they are kept while it stays
             deepKey = key;
             final DepthScenes.Scene sc = scene;
@@ -352,8 +352,8 @@ final class Backdrop extends FrameLayout {
 
     /** where the clock can be, as parts of the screen: wide enough for the widest time and the am/pm letter */
     private android.graphics.RectF depthZone(DepthScenes.Scene sc) {
-        boolean saver = "saver".equals(depthUse);
-        float cx = saver ? sc.sCx : sc.cx, top = saver ? sc.sTop : sc.top, dh = saver ? sc.sH : sc.h;
+        float[] at = DepthScenes.placed(getContext(), sc, depthUse);
+        float cx = at[0], top = at[1], dh = at[2];
         return new android.graphics.RectF(Math.max(0f, cx - 0.34f), Math.max(0f, top - 0.04f), Math.min(1f, cx + 0.34f), Math.min(1f, top + dh + 0.07f));
     }
 

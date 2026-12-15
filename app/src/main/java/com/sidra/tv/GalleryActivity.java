@@ -193,6 +193,23 @@ public class GalleryActivity extends Activity {
             cardsPick.setGravity(Gravity.END);
             cardsPick.setPadding(px(86), px(8), px(86), px(8));
             page.addView(cardsPick, new LinearLayout.LayoutParams(-1, -2));
+            for (final String use : new String[] {DepthScenes.HOME, DepthScenes.SAVER}) {   // the clock, for each place apart: its size and where it stands
+                final boolean home = use.equals(DepthScenes.HOME);
+                final String who = home ? t("الرئيسية", "Home") : t("شاشة التوقف", "Screensaver");
+                heading(t("الساعة · ", "Clock · ") + who, null, t("الحجم", "Size"), chips(new String[] {"80", "100", "120"},
+                    new String[] {t("أصغر", "Smaller"), t("الأصلي", "Original"), t("أكبر", "Larger")},
+                    () -> Prefs.get(this, "depth_" + use + "_size", "100"), v -> { Prefs.put(this, "depth_" + use + "_size", v); Prefs.bump(this); }, 22));
+                LinearLayout vertical = chips(new String[] {"-4", "0", "4"}, new String[] {t("أعلى", "Higher"), t("الأصلي", "Original"), t("أسفل", "Lower")},
+                    () -> Prefs.get(this, "depth_" + use + "_dy", "0"), v -> { Prefs.put(this, "depth_" + use + "_dy", v); Prefs.bump(this); }, 22);
+                vertical.setGravity(Gravity.END);
+                vertical.setPadding(px(86), px(4), px(86), px(4));
+                page.addView(vertical, new LinearLayout.LayoutParams(-1, -2));
+                LinearLayout sideways = chips(new String[] {"-10", "0", "10"}, new String[] {t("يسار", "Left"), t("الوسط", "Centre"), t("يمين", "Right")},
+                    () -> Prefs.get(this, "depth_" + use + "_dx", "0"), v -> { Prefs.put(this, "depth_" + use + "_dx", v); Prefs.bump(this); }, 22);
+                sideways.setGravity(Gravity.END);
+                sideways.setPadding(px(86), px(4), px(86), px(8));
+                page.addView(sideways, new LinearLayout.LayoutParams(-1, -2));
+            }
             LinearLayout depth = grid();
             for (final DepthScenes.Scene sc : deep) {
                 final Card c = new Card(depth, sc.name(ar), null);

@@ -22,7 +22,6 @@ import android.view.View;
 final class GlassClockView extends View {
     private Bitmap glass;
     private DepthScenes.Scene sc;
-    private boolean saver;
     private String digits = "", period = "";
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG), tex = new Paint(Paint.FILTER_BITMAP_FLAG),
         sheen = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -40,7 +39,10 @@ final class GlassClockView extends View {
         rim.setStyle(Paint.Style.STROKE);
     }
 
-    void scene(DepthScenes.Scene s, boolean forSaver) { sc = s; saver = forSaver; invalidate(); }
+    private float[] at = {0.5f, 0.17f, 0.27f};
+
+    /** the scene and where its clock stands (see DepthScenes.placed) */
+    void scene(DepthScenes.Scene s, float[] place) { sc = s; at = place; invalidate(); }
 
     private android.graphics.RectF part = new android.graphics.RectF(0, 0, 1, 1);
 
@@ -85,7 +87,7 @@ final class GlassClockView extends View {
     @Override protected void onDraw(Canvas cv) {
         if (sc == null || glass == null || digits.isEmpty()) return;
         int w = getWidth(), h = getHeight();
-        float cx = (saver ? sc.sCx : sc.cx) * w, top = (saver ? sc.sTop : sc.top) * h, dh = (saver ? sc.sH : sc.h) * h;
+        float cx = at[0] * w, top = at[1] * h, dh = at[2] * h;
         // the size that gives the digits their height
         fill.setTextSize(100);
         fill.setTextScaleX(sc.wide);

@@ -125,6 +125,22 @@ final class DepthScenes {
         return s != null && ready(c, s) ? s : null;
     }
 
+    /** where the clock stands for this use ("home" / "saver"): the scene's own place, moved and sized by what the person chose. {centre x, top, digit height}, as parts of the screen */
+    static float[] placed(Context c, Scene s, String use) {
+        boolean saver = SAVER.equals(use);
+        float cx = saver ? s.sCx : s.cx, top = saver ? s.sTop : s.top, h = saver ? s.sH : s.h;
+        float size = number(c, "depth_" + use + "_size", 100) / 100f, dy = number(c, "depth_" + use + "_dy", 0) / 100f, dx = number(c, "depth_" + use + "_dx", 0) / 100f;
+        size = Math.max(0.6f, Math.min(1.4f, size));
+        float nh = h * size;
+        float ntop = Math.max(0.04f, Math.min(0.5f, top + (h - nh) / 2f + Math.max(-0.2f, Math.min(0.2f, dy))));
+        ntop = Math.min(ntop, 0.49f - nh);   // the digits never reach the row of cards below
+        return new float[] {Math.max(0.3f, Math.min(0.7f, cx + Math.max(-0.2f, Math.min(0.2f, dx)))), ntop, nh};
+    }
+
+    private static int number(Context c, String key, int def) {
+        try { return Integer.parseInt(Prefs.get(c, key, String.valueOf(def))); } catch (NumberFormatException e) { return def; }
+    }
+
     interface Progress { void at(int done, int total); }
 
     /** downloads what is missing, each file checked against its SHA-256 and tried three times; the scene is used only when all of it is here. Blocks */
