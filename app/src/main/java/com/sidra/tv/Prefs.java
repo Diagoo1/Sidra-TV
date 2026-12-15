@@ -194,5 +194,6 @@ final class Prefs {
     }
 
     static String get(Context c, String k, String def) { return (DEVICE.contains(k) ? device(c, k) : sp(c)).getString(k, def); }
+    static void remove(Context c, String k) { (DEVICE.contains(k) ? device(c, k) : sp(c)).edit().remove(k).apply(); }
     static void put(Context c, String k, String v) { (DEVICE.contains(k) ? device(c, k) : sp(c)).edit().putString(k, v).apply(); }
 }

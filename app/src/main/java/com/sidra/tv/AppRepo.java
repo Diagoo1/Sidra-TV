@@ -36,6 +36,16 @@ final class AppRepo {
         "com.disney.disneyplus", "com.shahid.tv", "com.spotify.tv.android"
     };
 
+    /** the name the person gave an app, or "" */
+    static String custom(Context c, String pkg) { return Prefs.get(c, "appname_" + pkg, ""); }
+
+    /** an empty name gives the app its own name back */
+    static void rename(Context c, String pkg, String name) {
+        name = name == null ? "" : name.trim();
+        if (name.isEmpty()) Prefs.remove(c, "appname_" + pkg); else Prefs.put(c, "appname_" + pkg, name);
+        Prefs.bump(c);
+    }
+
     /** every app, hidden ones too (for the screen that gives them back) */
     static List<App> load(Context c) { return load(c, true); }
 
@@ -54,7 +64,8 @@ final class AppRepo {
             String pkg = ri.activityInfo.packageName;
             if (hide.contains(pkg)) continue;   // Sidra itself is listed too, so its icon shows with the others
             if (!seen.add(pkg)) continue;   // one entry for each app
-            out.add(new App(pkg, ri.activityInfo.name, label(c, pm, ri, names, fresh)));
+            String own = custom(c, pkg);   // the name the person gave it, if any
+            out.add(new App(pkg, ri.activityInfo.name, own.isEmpty() ? label(c, pm, ri, names, fresh) : own));
         }
         if (!fresh.isEmpty()) {
             android.content.SharedPreferences.Editor e = names.edit();

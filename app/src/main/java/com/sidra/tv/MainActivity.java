@@ -862,6 +862,11 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** a window that has just closed takes the focus back after the home has asked for it: asked again a moment later */
+    private void refocus(final String pkg) {
+        main.postDelayed(() -> { View f = findTile(content, pkg); if (f != null && !isFinishing()) f.requestFocus(); }, 400);
+    }
+
     private View findTile(ViewGroup g, String pkg) {
         for (int i = 0; i < g.getChildCount(); i++) {
             View v = g.getChildAt(i);
@@ -947,6 +952,9 @@ public class MainActivity extends Activity {
             });
         }
         if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_info2, ar ? "معلومات التطبيق" : "App details", () -> showInfo(app, trusted));
+        if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_edit, ar ? "تغيير الاسم" : "Rename", () -> guarded(trusted, () ->
+                TextSheet.ask(this, ar ? "اسم التطبيق" : "App name", new String[] {""}, new String[] {app.label}, false, 24, typed -> { AppRepo.rename(this, app.pkg, typed[0]); refreshHome(app.pkg); refocus(app.pkg); })));
+        if (!Addons.is(app.pkg) && !AppRepo.custom(this, app.pkg).isEmpty()) menuRow(box, dlg, R.drawable.ic_remove, ar ? "الاسم الأصلي" : "Original name", () -> guarded(trusted, () -> { AppRepo.rename(this, app.pkg, ""); refreshHome(app.pkg); refocus(app.pkg); }));
         menuRow(box, dlg, R.drawable.ic_h_hide, ar ? "إخفاء من القائمة" : "Hide from the list", () -> guarded(trusted, () -> {
             java.util.Set<String> h = Prefs.hidden(this);
             h.add(app.pkg);
