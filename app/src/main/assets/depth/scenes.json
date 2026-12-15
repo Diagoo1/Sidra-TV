@@ -1,1 +1,6 @@
-[]
+[
+ {"id": "depth-mountain-storm", "ar": "جبل قبل العاصفة", "en": "Mountain before the storm", "cx": 0.495, "cy": 0.072, "size": 0.085, "color": "FFFFFF"},
+ {"id": "depth-desert-dunes", "ar": "كثبان الصحراء", "en": "Desert dunes", "cx": 0.545, "cy": 0.088, "size": 0.085, "color": "FFFFFF"},
+ {"id": "depth-snow-dusk", "ar": "ثلج عند الغروب", "en": "Snow at dusk", "cx": 0.50, "cy": 0.072, "size": 0.085, "color": "FFFFFF"},
+ {"id": "depth-snow-peak", "ar": "قمة ثلجية", "en": "Snow peak", "cx": 0.50, "cy": 0.072, "size": 0.085, "color": "2B3550"}
+]

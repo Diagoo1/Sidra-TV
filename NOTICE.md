@@ -98,3 +98,7 @@ Hadith texts and grades are quoted from HadeethEnc (hadeethenc.com), each with i
 ## Card drawings (assets/art)
 
 The cartoon drawings of the stories, lesson topics and quiz choices are Sidra's own, drawn by script; no people are drawn.
+
+## Depth backgrounds (assets/depth)
+
+Four nature photographs (a mountain before a storm, desert dunes, snow at dusk, a snow peak), taken from Wikimedia Commons pages marked CC0 (public domain dedication), as supplied by the project owner. Each is cropped and scaled to 16:9; the front layer next to each is cut from the same photograph. The exact file pages and authors are still to be listed here before release.

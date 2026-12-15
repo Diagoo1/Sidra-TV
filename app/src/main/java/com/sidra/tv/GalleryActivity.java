@@ -182,6 +182,20 @@ public class GalleryActivity extends Activity {
         make.status = () -> t("من أي قسم في المكتبة", "From any section");
         make.setOnClickListener(v -> { picking = true; startActivity(new Intent(this, SetActivity.class)); });
 
+        List<DepthScenes.Scene> deep = DepthScenes.list(this);
+        if (!deep.isEmpty()) {
+            heading(t("خلفيات ذات عمق", "Depth backgrounds"), t("الساعة تقف بين الجبل وما أمامه، وتنتقل من مكانها في الرئيسية", "The clock stands between the scenery and the land in front; on the home screen it leaves its usual place"), null, null);
+            LinearLayout depth = grid();
+            for (final DepthScenes.Scene sc : deep) {
+                final String key = "depth:" + sc.id;
+                Card c = new Card(depth, sc.name(ar), null);
+                c.key = key;
+                c.picture.addView(c.photo("depth/" + sc.id + ".jpg", true), new FrameLayout.LayoutParams(-1, -1));
+                c.status = () -> t("ساعة رقمية بين الطبقات", "A digital clock between the layers");
+                c.setOnClickListener(v -> choose(key));
+            }
+        }
+
         List<JSONObject> sections = new ArrayList<>();
         for (JSONObject g : Library.list(cat, "groups"))
             for (JSONObject s : Library.list(cat, "categories"))
@@ -556,7 +570,7 @@ public class GalleryActivity extends Activity {
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inPreferredConfig = Bitmap.Config.RGB_565;
                 o.inSampleSize = 4;
-                try (InputStream in = asset ? app.getAssets().open("backgrounds/" + name) : new FileInputStream(name)) {
+                try (InputStream in = asset ? app.getAssets().open(name.startsWith("depth/") ? name : "backgrounds/" + name) : new FileInputStream(name)) {
                     final Bitmap bm = BitmapFactory.decodeStream(in, null, o);
                     main.post(() -> v.setImageBitmap(bm));
                 } catch (IOException ignored) { }

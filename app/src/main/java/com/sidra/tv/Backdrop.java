@@ -314,7 +314,7 @@ final class Backdrop extends FrameLayout {
         if (deepFront == null) {
             deepClock = new TextView(c);
             deepClock.setTypeface(Fonts.bold(c));
-            deepClock.setTextColor(0xF2FFFFFF);
+            deepClock.setTextColor(0xFFFFFFFF);
             deepClock.setIncludeFontPadding(false);
             deepClock.setLayoutDirection(LAYOUT_DIRECTION_LTR);
             deepFront = new ImageView(c);
@@ -359,6 +359,8 @@ final class Backdrop extends FrameLayout {
             text.setSpan(new android.text.style.RelativeSizeSpan(0.22f), t[0].length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             text.setSpan(new android.text.style.ForegroundColorSpan(0xB3FFFFFF), t[0].length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
+        deepClock.setTextColor(scene.color);
+        deepClock.setShadowLayer(8, 0, 2, scene.color == 0xFFFFFFFF ? 0x66000000 : 0x00000000);
         deepClock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, scene.size * getHeight() / 0.7f);   // a digit stands about 0.7 of the text size tall
         deepClock.setText(text);
         deepClock.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);

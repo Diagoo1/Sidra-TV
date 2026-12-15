@@ -125,12 +125,15 @@ final class SaverView extends FrameLayout {
         if (analog) {
             if (!side) size = Math.min(size, 100);
             clockBox.setVisibility(GONE);
-            middle.addView(new ClockFace(getContext(), true), new LinearLayout.LayoutParams(px(3 * size), px(3 * size)));
+            dial = new ClockFace(getContext(), true);
+            middle.addView(dial, new LinearLayout.LayoutParams(px(3 * size), px(3 * size)));
         } else {
             LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(px(260), Math.max(3, px(4)));
             line.topMargin = px(18);
-            middle.addView(new ClockFace(getContext(), false), line);
+            dial = new ClockFace(getContext(), false);
+            middle.addView(dial, line);
         }
+        depthClock(DepthScenes.active(getContext()) != null);
         tzLine = tv(14, 0xE6FFFFFF, Fonts.medium(getContext()));
         tzLine.setText(ar ? "بتوقيت " + Place.name(getContext()) : Place.name(getContext()) + " time");
         tzLine.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -232,7 +235,19 @@ final class SaverView extends FrameLayout {
     /** someone else is already making the sound: the Quran scene */
     boolean quiet;
 
+    private View dial;   // the dial, or the line under the digits: the clock's own pieces
+
+    /** a depth scene carries a digital clock of its own between its layers: the saver's clock steps aside */
+    private void depthClock(boolean deep) {
+        if (!analog) clockBox.setVisibility(deep ? GONE : VISIBLE);
+        if (dial != null) dial.setVisibility(deep ? GONE : VISIBLE);
+        FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) soundRow.getLayoutParams();   // the clock owns the top edge: what is playing stands under it
+        sp.topMargin = px(deep ? 150 : 30);
+        soundRow.setLayoutParams(sp);
+    }
+
     void scene(String source, String mix, boolean radio) {
+        depthClock(false);
         backdrop.use(source);
         sceneMix = MixPlayer.parse(mix);
         sceneRadio = radio;

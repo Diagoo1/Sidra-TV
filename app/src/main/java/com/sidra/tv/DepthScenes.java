@@ -17,6 +17,7 @@ final class DepthScenes {
 
     static final class Scene {
         String id, ar, en;
+        int color = 0xFFFFFFFF;
         float cx, cy, size;   // the clock's centre, as parts of the screen, and how tall its digits are
         String name(boolean arabic) { return arabic ? ar : en; }
     }
@@ -36,6 +37,7 @@ final class DepthScenes {
                 Scene s = new Scene();
                 s.id = o.getString("id"); s.ar = o.getString("ar"); s.en = o.getString("en");
                 s.cx = (float) o.getDouble("cx"); s.cy = (float) o.getDouble("cy"); s.size = (float) o.getDouble("size");
+                s.color = 0xFF000000 | Integer.parseInt(o.optString("color", "FFFFFF"), 16);
                 out.add(s);
             }
         } catch (java.io.IOException | org.json.JSONException ignored) { }

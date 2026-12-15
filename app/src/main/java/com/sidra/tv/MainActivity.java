@@ -490,7 +490,8 @@ public class MainActivity extends Activity {
             place(page, g, colX, 16, colW, 34);
         }
         // a dial takes more height than digits: what is under it moves down by the difference
-        final boolean dial = show("clock") && "analog".equals(Prefs.get(this, "home_clock", "digital"));
+        final boolean deep = DepthScenes.active(this) != null;   // the picture holds the clock: it leaves its place here
+        final boolean dial = !deep && show("clock") && "analog".equals(Prefs.get(this, "home_clock", "digital"));
         final float across = 110 * Prefs.number(this, "home_clock_size", 100, 80, 200) / 100f;
         final float lower = dial ? across - 82 : 0;
         time = null;
@@ -501,7 +502,7 @@ public class MainActivity extends Activity {
             face.face = 0x52000000;
             // clear of the greeting above: a dial's rim reads as touching where digits would not
             place(page, face, colX + (colW - across) / 2, 56, across, across);
-        } else if (show("clock")) {
+        } else if (show("clock") && !deep) {
             LinearLayout row = new LinearLayout(this);
             row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             row.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
@@ -521,7 +522,7 @@ public class MainActivity extends Activity {
             date.setMaxLines(1);
             date.setAutoSizeTextTypeUniformWithConfiguration(px(9), px(16), 1, android.util.TypedValue.COMPLEX_UNIT_PX);   // a long month name shrinks instead of being cut (a single LINE would switch the shrinking off)
             lift(date);
-            place(page, date, colX, 140 + lower, colW, 30);
+            place(page, date, colX, deep ? 60 : 140 + lower, colW, 30);
         }
         wxIcon = null;
         wxTemp = null;
