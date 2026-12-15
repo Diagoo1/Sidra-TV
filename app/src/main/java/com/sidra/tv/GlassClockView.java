@@ -76,13 +76,9 @@ final class GlassClockView extends View {
     }
 
     private float colonAdvance;
-    /** 0 the digits and the letter, 1 the digits alone, 2 the letter alone (stood in front of the scenery so the letter always reads) */
-    int only = 0;
-
-    private void time(Canvas cv, Paint p, float x, float base) { if (only != 2) drawTime(cv, p, x, base); }
 
     private void drawPeriod(Canvas cv, Paint p, float x, float base, float psize, float size) {
-        if (period.isEmpty() || only == 1) return;
+        if (period.isEmpty()) return;
         p.setTextSize(psize);
         cv.drawText(period, x, base, p);
         p.setTextSize(size);
@@ -116,28 +112,28 @@ final class GlassClockView extends View {
         // in Arabic it reads after the number, so it stands on the left, in English on the right
         final boolean arabic = !period.isEmpty() && period.charAt(0) >= 0x0600;
         final float psize = size * 0.30f;
-        float px = 0, lx = left, rx = right, pbase = base;
+        float px = 0, lx = left, rx = right, pbase = base - psize * 0.5f;   // a little above the digits' baseline, so its tail clears the trees and the letter can be told
         if (!period.isEmpty()) {
             Paint m = fill;
             m.setTextSize(psize);
             float pw = m.measureText(period);
             m.setTextSize(size);
             px = arabic ? left - size * 0.08f - pw : right + size * 0.08f;
-            lx = only == 2 ? px : Math.min(left, px);
-            rx = only == 2 ? px + pw : Math.max(right, px + pw);
+            lx = Math.min(left, px);
+            rx = Math.max(right, px + pw);
         }
 
         final float low = bottom + (period.isEmpty() ? 0f : psize * 0.6f);   // the tail of the letter hangs under the digits' baseline: the glass fill must reach it too
         edge.setStrokeWidth(line * 5);
         edge.setColor(0x29000000);
-        time(cv, edge, left, base);
+        drawTime(cv, edge, left, base);
         drawPeriod(cv, edge, px, pbase, psize, size);
 
         // the digits filled with the scenery behind them
         int layer = cv.saveLayer(lx - line * 10, top - line * 10, rx + line * 10, low + line * 10, null);
         fill.setColor(0xFFFFFFFF);
         fill.setXfermode(null);
-        time(cv, fill, left, base);
+        drawTime(cv, fill, left, base);
         drawPeriod(cv, fill, px, pbase, psize, size);
         ColorMatrix m = new ColorMatrix();
         m.setSaturation(sc.sat);
@@ -157,12 +153,12 @@ final class GlassClockView extends View {
         // the rim: a faint fill and a fine line round every digit
         rim.setStyle(Paint.Style.FILL);
         rim.setColor((sc.rim & 0x00FFFFFF) | 0x1A000000);
-        time(cv, rim, left, base);
+        drawTime(cv, rim, left, base);
         drawPeriod(cv, rim, px, pbase, psize, size);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(line);
         rim.setColor((sc.rim & 0x00FFFFFF) | (Math.round(255 * sc.rimA) << 24));
-        time(cv, rim, left, base);
+        drawTime(cv, rim, left, base);
         drawPeriod(cv, rim, px, pbase, psize, size);
     }
 }

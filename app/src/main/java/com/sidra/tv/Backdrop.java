@@ -299,7 +299,6 @@ final class Backdrop extends FrameLayout {
     private DepthScenes.Scene scene;
     private GlassClockView deepClock;
     private ImageView deepFront;
-    private GlassClockView deepLetter;   // the am/pm letter alone, in front of the layer in front
     private int[] deepShade;
     private String deepKey = "";
     private final Runnable deepTick = new Runnable() {
@@ -310,7 +309,7 @@ final class Backdrop extends FrameLayout {
     private void syncDepth() {
         main.removeCallbacks(deepTick);
         if (scene == null) {
-            if (deepClock != null) { removeView(deepClock); removeView(deepFront); removeView(deepLetter); deepClock = null; deepFront = null; deepLetter = null; }
+            if (deepClock != null) { removeView(deepClock); removeView(deepFront); deepClock = null; deepFront = null; }
             deepKey = "";
             return;
         }
@@ -321,14 +320,9 @@ final class Backdrop extends FrameLayout {
             deepFront.setScaleType(ImageView.ScaleType.FIT_XY);
             addView(deepClock, new LayoutParams(-1, -1));   // order: photo, glass clock, the layer in front
             addView(deepFront, new LayoutParams(1, 1));
-            deepLetter = new GlassClockView(c);
-            deepLetter.only = 2;
-            addView(deepLetter, new LayoutParams(-1, -1));
-            deepClock.only = 1;
             deepKey = "";
         }
         deepClock.scene(scene, DepthScenes.placed(c, scene, depthUse));
-        deepLetter.scene(scene, DepthScenes.placed(c, scene, depthUse));
         final boolean hi = DepthScenes.hi(c, scene);
         final String key = scene.id + "#" + hi + "#" + java.util.Arrays.toString(shade) + "#" + java.util.Arrays.toString(DepthScenes.placed(c, scene, depthUse));
         if (!key.equals(deepKey)) {   // the layers are prepared once for a scene and a darkening, off the main thread; they are kept while it stays
@@ -347,7 +341,6 @@ final class Backdrop extends FrameLayout {
                     if (deepFront != null && scene != null && scene.id.equals(sc.id) && key.equals(deepKey)) {
                         deepFront.setImageBitmap(f2);
                         deepClock.glass(g2, zone);
-                        deepLetter.glass(g2, zone);
                         placeFront();
                     }
                 });
@@ -402,7 +395,6 @@ final class Backdrop extends FrameLayout {
         if (deepFront == null) return;
         deepFront.setImageDrawable(null);
         deepClock.glass(null, null);
-        deepLetter.glass(null, null);
         deepKey = "";
     }
 
@@ -410,7 +402,6 @@ final class Backdrop extends FrameLayout {
         if (scene == null || deepClock == null) return;
         String[] t = Dates.clock(getContext(), java.util.Calendar.getInstance());
         deepClock.time(t[0], t[1]);
-        deepLetter.time(t[0], t[1]);
     }
 
     private void show() {
