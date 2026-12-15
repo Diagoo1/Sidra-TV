@@ -1,0 +1,108 @@
+{
+ "version": 1,
+ "group": "nature",
+ "scenes": [
+  {
+   "id": "golden",
+   "ar": "منظر ذهبي",
+   "en": "Golden",
+   "thumb": {
+    "f": "depth/thumb-golden.jpg",
+    "sha": "0cfabe8973122c75a2741db39a9f1bae3e03250d7bcb7efa205ef70e80add5c2",
+    "size": 31948
+   },
+   "bg": {
+    "f": "depth/scene-golden.jpg",
+    "sha": "c134080d8fb9ab0a3b20a3a6aefcd73f6e6fb7a94108c409bf079a2991c50035",
+    "size": 195798
+   },
+   "bg2": {
+    "f": "depth/scene-golden@2x.jpg",
+    "sha": "210b44a3de9173d48939b53e3e7b745562fd52f257c2913547bdfaa93f8d1e24",
+    "size": 898735
+   },
+   "fg": {
+    "f": "depth/scene-golden-fg.webp",
+    "sha": "434b0b260d78769e51f5254dbbdb488e4eb03d27ea65c074cbf13acb1f672b02",
+    "size": 154334
+   },
+   "fg2": {
+    "f": "depth/scene-golden-fg@2x.webp",
+    "sha": "13f77ea7e2f348979df80d86c54e0b3404ff5bfa33bc035f58da1cb521448b34",
+    "size": 441344
+   },
+   "glass": {
+    "f": "depth/scene-golden-glass.jpg",
+    "sha": "86de4a3c74532d34b61e7e487604d4b67d90650fe063954c74bd627c20b92cb5",
+    "size": 59630
+   },
+   "clock": {
+    "cx": 0.5,
+    "top": 0.17,
+    "h": 0.27,
+    "bright": 1.15,
+    "sat": 1.12,
+    "fill": 0.88,
+    "rim": "FFFFFF",
+    "rimA": 0.55,
+    "wide": 0.8,
+    "saver": {
+     "cx": 0.5,
+     "top": 0.17,
+     "h": 0.27
+    }
+   }
+  },
+  {
+   "id": "night",
+   "ar": "منظر ليلي",
+   "en": "Night",
+   "thumb": {
+    "f": "depth/thumb-night.jpg",
+    "sha": "105d120d8e01501ce4b33df96ac5a616fdf7235ebcd8ce54e3e7d66c30d38931",
+    "size": 35019
+   },
+   "bg": {
+    "f": "depth/scene-night.jpg",
+    "sha": "0a896b2ba859f7310b0f7cf6d1304d444f27223b7255f09d7949313e11e866a5",
+    "size": 205247
+   },
+   "bg2": {
+    "f": "depth/scene-night@2x.jpg",
+    "sha": "5916d70c2078d9e28fcfe3778bdb95cf492a2fd9dd174eb774800a5a1c49abf7",
+    "size": 986996
+   },
+   "fg": {
+    "f": "depth/scene-night-fg.webp",
+    "sha": "034b3525f3f405c1458304932aec05ffc9791782fdbc76b5592b60173556ae8e",
+    "size": 180306
+   },
+   "fg2": {
+    "f": "depth/scene-night-fg@2x.webp",
+    "sha": "4c510c190465177e05c3895c77ce9f2049f524802b131fa9241a8df7d1841084",
+    "size": 573352
+   },
+   "glass": {
+    "f": "depth/scene-night-glass.jpg",
+    "sha": "4a852ba319a280e69f7cc69357c6dfc2ee33084bf86d8bbec5b080a390893ce0",
+    "size": 73630
+   },
+   "clock": {
+    "cx": 0.5,
+    "top": 0.17,
+    "h": 0.27,
+    "bright": 1.15,
+    "sat": 1.2,
+    "fill": 0.9,
+    "rim": "FFD7E1",
+    "rimA": 0.5,
+    "wide": 0.8,
+    "saver": {
+     "cx": 0.5,
+     "top": 0.17,
+     "h": 0.27
+    }
+   }
+  }
+ ]
+}
