@@ -990,6 +990,16 @@ public class MainActivity extends Activity {
             refreshHome(app.pkg);
             refocus(app.pkg);
         }));
+        if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_edit, Prefs.get(this, "appimg_" + app.pkg, "").isEmpty() ? (ar ? "صورة من صوري" : "A picture from my photos") : (ar ? "الصورة التالية من صوري" : "Next photo of mine"), () -> guarded(trusted, () -> {
+            java.util.List<String> mine = new java.util.ArrayList<>();
+            for (String set : PhotoSets.all(this)) for (java.io.File f : PhotoSets.files(this, set)) mine.add(f.getPath());
+            if (mine.isEmpty()) { Toast.makeText(this, ar ? "مفيش صور: ضيف ألبوم من «الخلفيات والصور»" : "No photos yet: add a set under Backgrounds and photos", Toast.LENGTH_LONG).show(); return; }
+            int at = mine.indexOf(Prefs.get(this, "appimg_" + app.pkg, ""));
+            if (at + 1 < mine.size()) Prefs.put(this, "appimg_" + app.pkg, mine.get(at + 1)); else Prefs.remove(this, "appimg_" + app.pkg);
+            AppIcons.drop();
+            refreshHome(app.pkg);
+            refocus(app.pkg);
+        }));
         if (!Addons.is(app.pkg) && !AppRepo.custom(this, app.pkg).isEmpty()) menuRow(box, dlg, R.drawable.ic_remove, ar ? "الاسم الأصلي" : "Original name", () -> guarded(trusted, () -> { AppRepo.rename(this, app.pkg, ""); refreshHome(app.pkg); refocus(app.pkg); }));
         menuRow(box, dlg, R.drawable.ic_h_hide, ar ? "إخفاء من القائمة" : "Hide from the list", () -> guarded(trusted, () -> {
             java.util.Set<String> h = Prefs.hidden(this);
@@ -1550,7 +1560,7 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(px(30), px(22), px(30), px(22));
         TextView head = text(22, Glass.TEXT, Fonts.bold(this));
-        head.setText((ar ? "ما الجديد في " : "What is new in ") + L.digits(this, BuildConfig.VERSION_NAME));
+        head.setText((ar ? "ما الجديد في " : "What is new in ") + "\u200E" + L.digits(this, BuildConfig.VERSION_NAME) + "\u200E");
         head.setGravity(Gravity.CENTER);
         box.addView(head, new LinearLayout.LayoutParams(-1, -2));
         for (String line : WhatsNew.lines(ar)) {

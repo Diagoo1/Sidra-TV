@@ -108,3 +108,11 @@ The glass clock is drawn natively. Its layering (background, glass clock, cut-ou
 ## SIDRA-MIX font (not in the APK, not published)
 
 A font the owner designed from Cairo (SIL OFL), Onest (SIL OFL) and F37 Moon Arabic **Trial** (F37 EULA, fsType 8). The trial digits are not licensed for redistribution, so SIDRA-MIX must not be bundled in the APK, pushed to the library branch or released until a full F37 licence covering embedding and distribution is held (or those digits are replaced). The app only reads `library/fonts/SIDRA-MIX-<weight>.ttf` when it exists on the device and falls back to Cairo Medium otherwise.
+
+## Depth scenes licence (golden, night)
+
+The owner states the scene pictures come from the open source project https://github.com/Seagey/couch-tv (MIT, Copyright (c) 2026 Seagey, pinned commit 993f111f22b094c428cef5383d5ffc36ade7e549). The MIT notice stays with them; they are not part of the APK.
+
+## SIDRA-MIX digits (finding, 15 Dec 2026)
+
+Comparing outlines, the digits of SIDRA-MIX-Regular have the same proportions as F37 Moon Arabic Trial (for example the width/height of "1" is 0.282 in both, "8" 0.686 in both), not Cairo's or Onest's. The Builder's own report lists F37 Moon Arabic Trial as the source of its Number AR / Number EN roles. Until that is settled, the font is not published.

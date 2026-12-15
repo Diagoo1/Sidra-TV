@@ -95,6 +95,11 @@ final class Notice {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         lp.y = px(TOP);
+        // what is behind the glass is blurred where the device can (so a page's own words do not run through the notice's)
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
+            if (wm != null && wm.isCrossWindowBlurEnabled()) { lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND; lp.setBlurBehindRadius(px(34)); }
+        }
         return lp;
     }
 

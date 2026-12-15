@@ -202,6 +202,7 @@ final class Messages {
 
     private static void say(Context c, String name, String text) {
         banner(c, (L.ar(c) ? "رسالة من " : "A message from ") + name, text);
+        Chime.play(c);   // it came from outside
     }
 
     private static void banner(final Context context, final String title, final String text) {
@@ -212,6 +213,19 @@ final class Messages {
             final Activity a = SidraApp.top();
             if (!over && a == null) return;
             final Notice n = new Notice(c, title, text);
+            if (a != null) {   // over Sidra's own screen: the page behind is copied small and goes under the glass
+                try {
+                    android.view.View page = a.getWindow().getDecorView();
+                    int sw = page.getWidth(), sh = page.getHeight();
+                    if (sw > 0 && sh > 0) {
+                        android.graphics.Bitmap soft = android.graphics.Bitmap.createBitmap(Math.max(1, sw / 14), Math.max(1, sh / 14), android.graphics.Bitmap.Config.ARGB_8888);
+                        android.graphics.Canvas cv = new android.graphics.Canvas(soft);
+                        cv.scale(soft.getWidth() / (float) sw, soft.getHeight() / (float) sh);
+                        page.draw(cv);
+                        Glass.frost(n.box, soft, (sw - Notice.WIDTH * u) / 2f, (Notice.TOP + 20) * u, sw, sh);
+                    }
+                } catch (RuntimeException ignored) { }
+            }
             final Runnable away;
             if (over) {
                 final WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);

@@ -62,7 +62,7 @@ public class AtmosphereActivity extends AddonPage {
             TextView under = (TextView) ((LinearLayout) last).getChildAt(2);
             under.setText(L.digits(this, hours.replace("-", t(" إلى ", " to "))));
         }
-        part(parts, "restore", R.drawable.ic_refresh, t("الشكل الأصلي", "Original look"), false, () -> {
+        part(parts, "restore", R.drawable.ic_refresh, t("الشكل الأصلي", "Original look"), false, sure ? t("اضغط تاني للتأكيد", "Press again") : t("رجّع الأصل", "Reset"), () -> {
             if (!sure) { sure = true; show(t("اضغط تاني علشان ترجّع كل الأجواء لأصلها (الخلفيات والصور بتاعتك ما بتتمسحش)", "Press again to put every atmosphere setting back (your own backgrounds and photos stay)")); return; }
             sure = false;
             for (String k : new String[] {"atmo", "bg_time", "atmo_glass", "atmo_dim", "atmo_accent", "atmo_weather", "atmo_sound", "atmo_mine_time", "atmo_now"}) Prefs.put(this, k, k.equals("atmo_mine_time") || k.equals("atmo_now") ? "" : "0");
@@ -172,13 +172,16 @@ public class AtmosphereActivity extends AddonPage {
 
     private boolean sure;
 
-    private void part(LinearLayout into, String tag, int icon, String name, boolean on, Runnable does) {
+    private void part(LinearLayout into, String tag, int icon, String name, boolean on, Runnable does) { part(into, tag, icon, name, on, null, does); }
+
+    /** {@code status} replaces the on/off word for a card that is a button, not a switch */
+    private void part(LinearLayout into, String tag, int icon, String name, boolean on, String status, Runnable does) {
         GlassCard g = glass(true);
         g.setTag(tag);
         g.setOrientation(LinearLayout.VERTICAL);
         g.setGravity(Gravity.CENTER);
         g.addView(chip(icon, 72), new LinearLayout.LayoutParams(px(72), px(72)));
-        TextView n = line(name, 25, 0xFFFFFFFF, true), a = line(on ? t("مفعّل", "On") : t("متوقف", "Off"), 19, on ? 0xFFFFFFFF : 0x80FFFFFF, false);
+        TextView n = line(name, 25, 0xFFFFFFFF, true), a = line(status != null ? status : on ? t("مفعّل", "On") : t("متوقف", "Off"), 19, on || status != null ? 0xFFFFFFFF : 0x80FFFFFF, false);
         n.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         a.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         g.addView(n, spaced(12));

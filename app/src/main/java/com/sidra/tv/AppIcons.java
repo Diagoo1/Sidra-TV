@@ -30,7 +30,7 @@ final class AppIcons {
     };
 
     static void get(final Context app, final String pkg, final String label, final int w, final int h, final Done done) {
-        final String key = pkg + "@" + w + "x" + h + "|" + Prefs.get(app, "appcolor_" + pkg, "") + Prefs.get(app, "appicon_" + pkg, "");
+        final String key = pkg + "@" + w + "x" + h + "|" + Prefs.get(app, "appcolor_" + pkg, "") + Prefs.get(app, "appicon_" + pkg, "") + Prefs.get(app, "appimg_" + pkg, "");
         Bitmap hit = CACHE.get(key);
         if (hit != null) { done.got(hit); return; }
         POOL.execute(() -> {
@@ -52,6 +52,26 @@ final class AppIcons {
         if (Addons.is(pkg)) {
             Addons.Addon a = Addons.of(pkg);
             return a == null ? null : Addons.tile(c, a, w, h);
+        }
+        String mineImg = Prefs.get(c, "appimg_" + pkg, "");
+        if (!mineImg.isEmpty()) {   // a picture the person chose from their own photos fills the tile
+            java.io.File f = new java.io.File(mineImg);
+            if (f.isFile()) {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeFile(mineImg, o);
+                o.inSampleSize = Math.max(1, Math.min(o.outWidth / Math.max(1, w), o.outHeight / Math.max(1, h)));
+                o.inJustDecodeBounds = false;
+                Bitmap src = android.graphics.BitmapFactory.decodeFile(mineImg, o);
+                if (src != null) {
+                    Bitmap done = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                    float k = Math.max(w / (float) src.getWidth(), h / (float) src.getHeight());
+                    float dw = src.getWidth() * k, dh = src.getHeight() * k;
+                    new Canvas(done).drawBitmap(src, null, new android.graphics.RectF((w - dw) / 2f, (h - dh) / 2f, (w + dw) / 2f, (h + dh) / 2f), new Paint(Paint.FILTER_BITMAP_FLAG));
+                    src.recycle();
+                    return done;
+                }
+            }
         }
         try {
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);

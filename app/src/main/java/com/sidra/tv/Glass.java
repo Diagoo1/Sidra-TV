@@ -61,6 +61,11 @@ final class Glass {
         return card;
     }
 
+    /** over Sidra's own screen the page behind can be seen: a small soft copy of it goes under the glass, so its words do not run through the notice's */
+    static void frost(android.view.View card, android.graphics.Bitmap soft, float left, float top, int w, int h) {
+        if (card.getBackground() instanceof NoticeGlass) ((NoticeGlass) card.getBackground()).setSoft(soft, new android.graphics.RectF(-left, -top, w - left, h - top));
+    }
+
     /** words on see-through glass: a soft dark shadow keeps them readable over a bright picture */
     static void readable(android.widget.TextView t) {
         float u = t.getResources().getDisplayMetrics().widthPixels / 1920f;
@@ -107,6 +112,12 @@ final class Glass {
         private final int clarity;
         private final boolean light;
 
+        private android.graphics.Bitmap soft;
+        private android.graphics.RectF softAt;
+        private final android.graphics.Paint softPaint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+
+        void setSoft(android.graphics.Bitmap b, android.graphics.RectF at) { soft = b; softAt = at; invalidateSelf(); }
+
         NoticeGlass(float radius, float u, int clarity, boolean light) { this.radius = radius; this.u = u; this.clarity = clarity; this.light = light; }
 
         @Override public void draw(android.graphics.Canvas k) {
@@ -122,7 +133,13 @@ final class Glass {
             k.drawPath(pane, paint);
             paint.clearShadowLayer();
             k.restore();
-            // nothing behind an overlay can be blurred, so how much shows through is the tint alone
+            if (soft != null) {   // the page behind, blurred by being small
+                k.save();
+                k.clipPath(pane);
+                k.drawBitmap(soft, null, softAt, softPaint);
+                k.restore();
+            }
+            // nothing behind an overlay can be blurred (but a copy of Sidra's own page can), so the rest is the tint
             paint.setColor(clarity == 2 ? 0xD0283750 : clarity == 1 ? 0x80283750 : 0x38283750);
             k.drawPath(pane, paint);
             // the sheen, falling at 160 degrees

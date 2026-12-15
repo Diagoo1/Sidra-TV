@@ -50,6 +50,7 @@ public class SendActivity extends Activity {
         if (address == null) { finish(); return; }
         FrameLayout root = new FrameLayout(this);
         String host = Uri.parse(address).getHost();
+        Chime.play(this);   // a link from a phone: from outside
         Notice n = new Notice(this, ar ? "من الموبايل" : "From a phone", typed.length() > 120 ? typed.substring(0, 120) + "…" : typed);
         n.under("\u200E" + host);
         LinearLayout row = new LinearLayout(this);
