@@ -75,6 +75,13 @@ final class GlassClockView extends View {
 
     private float colonAdvance;
 
+    private void drawPeriod(Canvas cv, Paint p, float x, float base, float psize, float size) {
+        if (period.isEmpty()) return;
+        p.setTextSize(psize);
+        cv.drawText(period, x, base, p);
+        p.setTextSize(size);
+    }
+
     @Override protected void onDraw(Canvas cv) {
         if (sc == null || glass == null || digits.isEmpty()) return;
         int w = getWidth(), h = getHeight();
@@ -99,28 +106,32 @@ final class GlassClockView extends View {
         topY = top;
         heightY = dh;
         float line = Math.max(1.5f, h / 700f);
-        // am/pm: small, on the line of the digits' foot; in Arabic it reads after the number, so it stands on the left, in English on the right
+        // am/pm: drawn exactly like the digits (same paints, same widening, same glass, same rim), only smaller, standing on the digits' baseline;
+        // in Arabic it reads after the number, so it stands on the left, in English on the right
         final boolean arabic = !period.isEmpty() && period.charAt(0) >= 0x0600;
-        float px = 0, py = bottom;
+        final float psize = size * 0.30f;
+        float px = 0, lx = left, rx = right;
         if (!period.isEmpty()) {
-            small.setTextSize(size * 0.16f);
-            small.setTextScaleX(1f);
-            small.setLetterSpacing(0f);
-            small.setTextAlign(arabic ? Paint.Align.RIGHT : Paint.Align.LEFT);
-            px = arabic ? left - size * 0.06f : right + size * 0.06f;
+            Paint m = fill;
+            m.setTextSize(psize);
+            float pw = m.measureText(period);
+            m.setTextSize(size);
+            px = arabic ? left - size * 0.08f - pw : right + size * 0.08f;
+            lx = Math.min(left, px);
+            rx = Math.max(right, px + pw);
         }
 
         edge.setStrokeWidth(line * 5);
         edge.setColor(0x29000000);
         drawTime(cv, edge, left, base);
-        if (!period.isEmpty()) { small.setStyle(Paint.Style.STROKE); small.setStrokeWidth(line * 3); small.setColor(0x29000000); cv.drawText(period, px, py, small); }
+        drawPeriod(cv, edge, px, base, psize, size);
 
         // the digits filled with the scenery behind them
-        int layer = cv.saveLayer(left - line * 10, top - line * 10, right + line * 10, bottom + line * 10, null);
+        int layer = cv.saveLayer(lx - line * 10, top - line * 10, rx + line * 10, bottom + line * 10, null);
         fill.setColor(0xFFFFFFFF);
         fill.setXfermode(null);
         drawTime(cv, fill, left, base);
-        if (!period.isEmpty()) { small.setStyle(Paint.Style.FILL); small.setXfermode(null); small.setColor(0xFFFFFFFF); cv.drawText(period, px, py, small); }
+        drawPeriod(cv, fill, px, base, psize, size);
         ColorMatrix m = new ColorMatrix();
         m.setSaturation(sc.sat);
         ColorMatrix b = new ColorMatrix();
@@ -133,18 +144,18 @@ final class GlassClockView extends View {
         sheen.setXfermode(atop);
         sheen.setShader(new LinearGradient(left, top, right, bottom, new int[] {0x8CFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x38FFFFFF}, new float[] {0f, 0.38f, 0.7f, 1f}, Shader.TileMode.CLAMP));
         sheen.setStyle(Paint.Style.FILL);
-        cv.drawRect(left - line * 10, top - line * 10, right + line * 10, bottom + line * 10, sheen);
+        cv.drawRect(lx - line * 10, top - line * 10, rx + line * 10, bottom + line * 10, sheen);
         cv.restoreToCount(layer);
 
         // the rim: a faint fill and a fine line round every digit
         rim.setStyle(Paint.Style.FILL);
         rim.setColor((sc.rim & 0x00FFFFFF) | 0x1A000000);
         drawTime(cv, rim, left, base);
-        if (!period.isEmpty()) { small.setStyle(Paint.Style.FILL); small.setColor(0x73FFFFFF); cv.drawText(period, px, py, small); }   // the small letter is lifted so it reads clearly
+        drawPeriod(cv, rim, px, base, psize, size);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(line);
         rim.setColor((sc.rim & 0x00FFFFFF) | (Math.round(255 * sc.rimA) << 24));
         drawTime(cv, rim, left, base);
-        if (!period.isEmpty()) { small.setStyle(Paint.Style.STROKE); small.setStrokeWidth(line * 1.4f); small.setColor((sc.rim & 0x00FFFFFF) | 0xE6000000); cv.drawText(period, px, py, small); }
+        drawPeriod(cv, rim, px, base, psize, size);
     }
 }
