@@ -54,9 +54,15 @@ public class Routines extends BroadcastReceiver {
         for (String one : Prefs.get(c, "routine_wait", "").split(";")) {
             String[] p = one.split("@");
             if (p.length != 2) continue;
-            try { long at = Long.parseLong(p[1]); if (at > now + 1000 && at(c, p[0]) >= 0) out.put(p[0], at); } catch (NumberFormatException ignored) { }
+            try { long at = Long.parseLong(p[1]); if (at > now + 1000 && (at(c, p[0]) >= 0 || mine(c, p[0]))) out.put(p[0], at); } catch (NumberFormatException ignored) { }
         }
         return out;
+    }
+
+    /** a routine put off may belong to a rule of the person's own, not to the routine of that name */
+    private static boolean mine(Context c, String kind) {
+        for (MyRules.One r : MyRules.all(c)) if (r.does.equals(kind)) return true;
+        return false;
     }
 
     private static void keep(Context c, java.util.Map<String, Long> waits) {
@@ -76,6 +82,11 @@ public class Routines extends BroadcastReceiver {
             long t = next(q, now);
             if (!due.containsKey(kind) || t < due.get(kind)) due.put(kind, t);
         }
+        java.util.List<MyRules.One> mine = MyRules.all(c);
+        for (int i = 0; i < mine.size(); i++) {
+            long t = MyRules.next(mine.get(i), now);
+            if (t != Long.MAX_VALUE) due.put("my" + i, t);
+        }
         for (long t : due.values()) best = Math.min(best, t);
         if (due.isEmpty()) return;
         // every routine of that minute rides the one alarm: two at the same time are both honoured
@@ -90,8 +101,18 @@ public class Routines extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         String kind = i.getStringExtra("kind");
         boolean due = kind != null && Math.abs(System.currentTimeMillis() - i.getLongExtra("at", 0)) < 3 * 60_000L;
-        if (due) run(c, java.util.Arrays.asList(kind.split(",")));
+        if (due) run(c, expand(c, kind.split(",")));
         schedule(c);
+    }
+
+    /** a rule of the person's own does what its routine does */
+    private static java.util.List<String> expand(Context c, String[] kinds) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String k : kinds) {
+            String does = MyRules.is(k) ? MyRules.does(c, k) : k;
+            if (does != null && !out.contains(does)) out.add(does);
+        }
+        return out;
     }
 
     /** quiet is only a setting; of the screens one starts now and the others come later; the brain says whether and when */

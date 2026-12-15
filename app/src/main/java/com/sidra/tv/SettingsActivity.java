@@ -892,6 +892,57 @@ public class SettingsActivity extends Activity {
                 View r = row(R.drawable.ic_shapes, name, "", Recipes.about(this, id), false, Recipes.on(this, id), () -> { Recipes.set(this, id, !Recipes.on(this, id)); render(name); });
                 if (first == null || name.equals(focusLabel)) first = r;
             }
+            final String mine = ar ? "قواعدي" : "My rules";
+            View mr = row(R.drawable.ic_shapes, mine, L.digits(this, String.valueOf(MyRules.all(this).size())), ar ? "اكتب قاعدتك: وقت، وأيام، وإيه اللي يحصل" : "Write your own: a time, the days, and what happens", true, false, () -> go(MYRULES));
+            if (mine.equals(focusLabel)) first = mr;
+        } else if (page.equals(MYRULES)) {
+            title.setText(ar ? "قواعدي" : "My rules");
+            final java.util.List<MyRules.One> mine = MyRules.all(this);
+            for (int i = 0; i < mine.size(); i++) {
+                final int at = i;
+                MyRules.One one = mine.get(i);
+                String when = Dates.hm(this, one.quarter * Routines.STEP / 60.0) + " · " + MyRules.daysName(ar, one.days);
+                View r = row(R.drawable.ic_clock, MyRules.doesName(ar, one.does), when, ar ? "اضغط للتعديل أو الحذف" : "Press to change or delete", true, false, () -> { ruleAt = at; go(RULE); });
+                if (first == null) first = r;
+            }
+            if (mine.size() < MyRules.MAX) {
+                final String add = ar ? "إضافة قاعدة" : "Add a rule";
+                View r = row(R.drawable.ic_plus, add, "", ar ? "بحد أقصى " + L.digits(this, "" + MyRules.MAX) + " قواعد. تحتاج إذن «الظهور فوق التطبيقات» زي الروتين اليومي" : "Up to " + MyRules.MAX + " rules. They need Display over apps, like the daily routines", false, false, () -> {
+                    java.util.List<MyRules.One> l = MyRules.all(this);
+                    l.add(new MyRules.One());
+                    MyRules.save(this, l);
+                    ruleAt = l.size() - 1;
+                    go(RULE);
+                });
+                if (first == null || add.equals(focusLabel)) first = r;
+            }
+        } else if (page.equals(RULE)) {
+            final java.util.List<MyRules.One> all = MyRules.all(this);
+            if (ruleAt < 0 || ruleAt >= all.size()) { page = MYRULES; render(null); return; }
+            final MyRules.One one = all.get(ruleAt);
+            title.setText(ar ? "قاعدة" : "Rule");
+            final String wl = ar ? "يحصل" : "Then";
+            first = row(R.drawable.ic_shapes, wl, MyRules.doesName(ar, one.does), ar ? "اللي يشتغل في الوقت ده" : "What starts at that time", true, false, () -> {
+                String[] nm = new String[MyRules.DOES.length];
+                int cu = 0;
+                for (int i = 0; i < nm.length; i++) { nm[i] = MyRules.doesName(ar, MyRules.DOES[i]); if (MyRules.DOES[i].equals(one.does)) cu = i; }
+                pick(wl, nm, cu, i -> mutate(o -> o.does = MyRules.DOES[i]));
+            });
+            barRow(R.drawable.ic_clock, ar ? "الوقت" : "Time", Dates.hm(this, one.quarter * Routines.STEP / 60.0), ar ? "يمين وشمال بربع ساعة" : "Left and right by a quarter of an hour", one.quarter, 0, 24 * 60 / Routines.STEP - 1, 1, v -> mutate(o -> o.quarter = v));
+            final String dl = ar ? "الأيام" : "Days";
+            row(R.drawable.ic_h_layout, dl, MyRules.daysName(ar, one.days), "", true, false, () -> {
+                String[] nm = new String[MyRules.DAY_SETS.length];
+                int cu = 0;
+                for (int i = 0; i < nm.length; i++) { nm[i] = MyRules.daysName(ar, MyRules.DAY_SETS[i]); if (MyRules.DAY_SETS[i] == one.days) cu = i; }
+                pick(dl, nm, cu, i -> mutate(o -> o.days = MyRules.DAY_SETS[i]));
+            });
+            row(R.drawable.ic_bin, ar ? "حذف القاعدة" : "Delete the rule", "", "", false, false, () -> {
+                java.util.List<MyRules.One> l = MyRules.all(this);
+                if (ruleAt < l.size()) l.remove(ruleAt);
+                MyRules.save(this, l);
+                page = MYRULES;
+                render(null);
+            });
         } else if (page.equals(ROUTINES)) {
             title.setText(ar ? "الروتين اليومي" : "Daily routines");
             final String[] names = ar ? new String[] {"أذكار الصباح", "أذكار المساء", "تشغيل القرآن", "النوم الهادئ", "ساعة بدون إزعاج"}
@@ -1773,7 +1824,7 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", RECIPES = "recipes", PANEL = "panel", KHATMA = "khatma", MSGS = "msgs", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", RECIPES = "recipes", MYRULES = "myrules", RULE = "rule", PANEL = "panel", KHATMA = "khatma", MSGS = "msgs", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
 
     private void season(String which, int icon, String label, String about, String[] names) {
         final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
@@ -1850,6 +1901,15 @@ public class SettingsActivity extends Activity {
         if (named) { named = false; render(page.equals("welcome") ? null : ar ? "اسمك في التحية" : "Your name in the greeting"); }
     }
 
+    private int ruleAt = -1;
+
+    private void mutate(java.util.function.Consumer<MyRules.One> change) {
+        java.util.List<MyRules.One> l = MyRules.all(this);
+        if (ruleAt < 0 || ruleAt >= l.size()) return;
+        change.accept(l.get(ruleAt));
+        MyRules.save(this, l);
+    }
+
     private void go(String p) { RemoteAccess.learner = null; page = p; render(null); }
 
     private void chooseApp(final int scan) {
@@ -1878,6 +1938,8 @@ public class SettingsActivity extends Activity {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
         else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES) || page.equals(RECIPES) || page.equals(PANEL) || page.equals(KHATMA)) toSection();
+        else if (page.equals(RULE)) { page = MYRULES; render(null); }
+        else if (page.equals(MYRULES)) { page = RECIPES; render(ar ? "قواعدي" : "My rules"); }
         else if (page.equals(MSGS)) { page = PHONE; render(ar ? "رسائل البيت" : "House messages"); }
         else if (page.equals(CREDITS)) { page = ABOUT; render(ar ? "المصادر والتراخيص" : "Sources and licences"); }
         else if (page.equals(CREDITS_PHOTOS)) { page = CREDITS; render(ar ? "صور القراء" : "Reciters' photographs"); }
