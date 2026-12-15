@@ -110,12 +110,17 @@ final class GlassClockView extends View {
         // in Arabic it reads after the number, so it stands on the left, in English on the right
         final boolean arabic = !period.isEmpty() && period.charAt(0) >= 0x0600;
         final float psize = size * 0.30f;
-        float px = 0, lx = left, rx = right;
+        float px = 0, lx = left, rx = right, pbase = base;
         if (!period.isEmpty()) {
             Paint m = fill;
             m.setTextSize(psize);
             float pw = m.measureText(period);
             m.setTextSize(size);
+            Rect e = new Rect();
+            m.setTextSize(psize);
+            m.getTextBounds("8", 0, 1, e);
+            m.setTextSize(size);
+            pbase = top - e.top;   // the letter hangs from the top of the digits: the foreground never covers the top of the clock
             px = arabic ? left - size * 0.08f - pw : right + size * 0.08f;
             lx = Math.min(left, px);
             rx = Math.max(right, px + pw);
@@ -124,14 +129,14 @@ final class GlassClockView extends View {
         edge.setStrokeWidth(line * 5);
         edge.setColor(0x29000000);
         drawTime(cv, edge, left, base);
-        drawPeriod(cv, edge, px, base, psize, size);
+        drawPeriod(cv, edge, px, pbase, psize, size);
 
         // the digits filled with the scenery behind them
         int layer = cv.saveLayer(lx - line * 10, top - line * 10, rx + line * 10, bottom + line * 10, null);
         fill.setColor(0xFFFFFFFF);
         fill.setXfermode(null);
         drawTime(cv, fill, left, base);
-        drawPeriod(cv, fill, px, base, psize, size);
+        drawPeriod(cv, fill, px, pbase, psize, size);
         ColorMatrix m = new ColorMatrix();
         m.setSaturation(sc.sat);
         ColorMatrix b = new ColorMatrix();
@@ -151,11 +156,11 @@ final class GlassClockView extends View {
         rim.setStyle(Paint.Style.FILL);
         rim.setColor((sc.rim & 0x00FFFFFF) | 0x1A000000);
         drawTime(cv, rim, left, base);
-        drawPeriod(cv, rim, px, base, psize, size);
+        drawPeriod(cv, rim, px, pbase, psize, size);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(line);
         rim.setColor((sc.rim & 0x00FFFFFF) | (Math.round(255 * sc.rimA) << 24));
         drawTime(cv, rim, left, base);
-        drawPeriod(cv, rim, px, base, psize, size);
+        drawPeriod(cv, rim, px, pbase, psize, size);
     }
 }

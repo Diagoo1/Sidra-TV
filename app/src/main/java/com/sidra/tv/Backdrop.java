@@ -354,7 +354,7 @@ final class Backdrop extends FrameLayout {
     private android.graphics.RectF depthZone(DepthScenes.Scene sc) {
         boolean saver = "saver".equals(depthUse);
         float cx = saver ? sc.sCx : sc.cx, top = saver ? sc.sTop : sc.top, dh = saver ? sc.sH : sc.h;
-        return new android.graphics.RectF(Math.max(0f, cx - 0.25f), Math.max(0f, top - 0.04f), Math.min(1f, cx + 0.25f), Math.min(1f, top + dh + 0.07f));
+        return new android.graphics.RectF(Math.max(0f, cx - 0.34f), Math.max(0f, top - 0.04f), Math.min(1f, cx + 0.34f), Math.min(1f, top + dh + 0.07f));
     }
 
     private static Bitmap regionOf(String path, android.graphics.RectF part, Bitmap.Config cfg, int[] shade, boolean alpha) {

@@ -47,6 +47,15 @@ public class TestHook extends BroadcastReceiver {
         if ("guests".equals(what)) { Scenes.setGuests(app, "on".equals(k)); return; }
         if ("pure".equals(what)) { final MainActivity m = MainActivity.front; if (m != null) m.runOnUiThread(m.goPure); return; }
         if ("lang".equals(what)) { L.setLang(app, i.getStringExtra("v")); return; }
+        if ("depthget".equals(what)) {   // the real download of a scene from the library, as the gallery does it
+            final String id = i.getStringExtra("v");
+            new Thread(() -> {
+                DepthScenes.refresh(app);
+                DepthScenes.Scene sc = DepthScenes.byId(app, id);
+                android.util.Log.i("SidraBrain", "depthget " + id + " " + (sc != null && DepthScenes.download(app, sc, null)));
+            }).start();
+            return;
+        }
         if ("calm".equals(what)) { Scenes.setHush(app, 0); return; }
         if ("slow".equals(what)) { MushafActivity.ribbonStretch = i.getIntExtra("n", 1); return; }
         if ("journal".equals(what)) { android.util.Log.i("SidraBrain", Brain.journal(app)); return; }
