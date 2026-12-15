@@ -139,7 +139,7 @@ final class SaverView extends FrameLayout {
         tzLine.setText(ar ? "بتوقيت " + Place.name(getContext()) : Place.name(getContext()) + " time");
         tzLine.setGravity(Gravity.CENTER_HORIZONTAL);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
-        tl.topMargin = px(24);
+        tl.topMargin = px(8);
         middle.addView(tzLine, tl);
 
         LinearLayout vc = new LinearLayout(getContext());
@@ -147,19 +147,38 @@ final class SaverView extends FrameLayout {
         vc.setLayoutDirection(L.dir(getContext()));
         vc.setBackground(Glass.panel(px(14)));
         vc.setPadding(px(24), px(12), px(24), px(12));
-        vTitle = tv(12, Glass.GOLD, Fonts.medium(getContext()));
+        // the same head as the cards of the home: the picture, the title, the fading line
+        vTitle = tv(13, Glass.TEXT, Fonts.medium(getContext()));
         vText = tv(20, Glass.TEXT, Fonts.quran(getContext()));
-        vText.setPadding(0, px(8), 0, px(6));
+        vText.setPadding(0, px(6), 0, px(4));
         vText.setLineSpacing(0, 1.3f);
-        vRef = tv(12, Glass.GOLD, Fonts.regular(getContext()));
+        vText.setGravity(Gravity.CENTER);
+        // a long verse shrinks to fit the room it has instead of growing the card
+        vText.setAutoSizeTextTypeUniformWithConfiguration(Math.round(12 * u), Math.round(20 * u * Fonts.k), 1, android.util.TypedValue.COMPLEX_UNIT_PX);
+        vRef = tv(12, Glass.SUB, Fonts.regular(getContext()));
         vTitle.setText(ar ? "آية كريمة" : "Verse");
-        for (TextView t : new TextView[] {vTitle, vText, vRef}) {
-            t.setGravity(Gravity.CENTER_HORIZONTAL);
-            vc.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        }
+        LinearLayout head = new LinearLayout(getContext());
+        head.setLayoutDirection(L.dir(getContext()));
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageView book = new android.widget.ImageView(getContext());
+        book.setImageResource(R.drawable.ic_book);
+        book.setColorFilter(Glass.TEXT);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(px(16), px(16));
+        bp.setMarginEnd(px(6));
+        head.addView(book, bp);
+        head.addView(vTitle);
+        View fade = new View(getContext());
+        fade.setBackground(new android.graphics.drawable.GradientDrawable(ar ? android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT : android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0x66FFFFFF, 0x00FFFFFF}));
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, Math.max(1, px(1)), 1f);
+        fp.setMarginStart(px(10));
+        head.addView(fade, fp);
+        vc.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        vc.addView(vText, new LinearLayout.LayoutParams(-1, px(66)));
+        vRef.setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
+        vc.addView(vRef, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(px(side ? 620 : VERSE_W), -2);   // as tall as the verse needs
         if (!side) {
-            vl.topMargin = px(24);
+            vl.topMargin = px(14);
             middle.addView(vc, vl);
         } else {
             ((LinearLayout.LayoutParams) tzLine.getLayoutParams()).topMargin = px(14);
@@ -180,7 +199,7 @@ final class SaverView extends FrameLayout {
             middle = both;
         }
         boolean held = DepthScenes.active(getContext(), DepthScenes.SAVER) != null;   // the clock of a scene owns the middle: the verse stands under it
-        placeRaw(root, middle, 0, held ? 372 : 104, W, held ? 198 : 466);   // between the top corners and the line above the bottom row
+        placeRaw(root, middle, 0, held ? 262 : 104, W, held ? 300 : 466);   // between the top corners and the line above the bottom row
 
         View line = new View(getContext());
         line.setBackgroundColor(0x33FFFFFF);
