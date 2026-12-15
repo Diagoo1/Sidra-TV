@@ -1408,12 +1408,34 @@ public class MainActivity extends Activity {
             main.postDelayed(this::editCard, 700);
         }
         armIdle();
+        checkApps();
         main.postDelayed(this::whatsNew, 900);
         if (cards != null) cards.mushafPlace();
         if (getCurrentFocus() == null) {
             View first = dock != null && dock.getChildCount() > 0 ? dock.getChildAt(0) : null;
             if (first != null) first.requestFocus();
         }
+    }
+
+    private String appsSeen;
+
+    /**
+     * The messages about installed and removed apps can be missed (the TV may have frozen or ended this page while another app
+     * installed or removed one). Each time the home comes back the list of apps is compared, off the main thread, with the one it
+     * was built from; a difference builds the home again.
+     */
+    private void checkApps() {
+        final android.content.pm.PackageManager pm = getPackageManager();
+        new Thread(() -> {
+            java.util.TreeSet<String> now = new java.util.TreeSet<>();
+            for (String cat : new String[] {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
+                for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) now.add(ri.activityInfo.packageName);
+            final String sig = now.toString();
+            main.post(() -> {
+                if (appsSeen == null) appsSeen = sig;
+                else if (!appsSeen.equals(sig) && !isFinishing() && !isDestroyed()) { appsSeen = sig; main.removeCallbacks(reload); main.postDelayed(reload, 300); }
+            });
+        }, "apps-check").start();
     }
 
     private android.app.Dialog news;
