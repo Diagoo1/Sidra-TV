@@ -60,31 +60,9 @@ final class Library {
 
     private static File fetch(Context c, String rel) throws IOException {
         if (rel.contains("..")) throw new IOException("bad path");
-        File f = file(c, rel), part = new File(f.getPath() + ".part" + Thread.currentThread().getId());
-        File dir = f.getParentFile();
-        if (dir != null) dir.mkdirs();
-        HttpURLConnection h = (HttpURLConnection) new URL(BASE + rel).openConnection();
-        h.setConnectTimeout(10000);
-        h.setReadTimeout(20000);
-        try {
-            if (h.getResponseCode() != 200) throw new IOException("HTTP " + h.getResponseCode());
-            long want = h.getContentLengthLong(), got = 0;
-            try (InputStream in = h.getInputStream(); OutputStream out = new FileOutputStream(part)) {
-                byte[] b = new byte[32768];
-                int n;
-                while ((n = in.read(b)) > 0) {
-                    out.write(b, 0, n);
-                    got += n;
-                    if (got > 120L << 20) throw new IOException("too big");
-                }
-            }
-            if (want > 0 && got < want && h.getContentEncoding() == null) throw new IOException("cut short");
-            if (!part.renameTo(f)) throw new IOException("cannot save");
-            return f;
-        } finally {
-            part.delete();
-            h.disconnect();
-        }
+        File f = file(c, rel);
+        Fetch.to(BASE + rel, f, 120L << 20, -1, 0, null);
+        return f;
     }
 
     static byte[] all(InputStream in) throws IOException {

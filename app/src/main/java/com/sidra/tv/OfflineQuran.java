@@ -65,36 +65,6 @@ final class OfflineQuran {
     }
 
     private static void download(String address, File f) throws IOException {
-        File dir = f.getParentFile();
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no_room");
-        File half = new File(f.getPath() + ".part");
-        HttpURLConnection h = (HttpURLConnection) new URL(address).openConnection();
-        h.setConnectTimeout(12000);
-        h.setReadTimeout(25000);
-        try {
-            if (h.getResponseCode() != 200) throw new IOException("HTTP " + h.getResponseCode());
-            long want = h.getContentLengthLong(), got = 0;
-            if (dir.getUsableSpace() < Math.max(0, want) + SPARE) throw new IOException("no_room");
-            int shown = -1;
-            try (InputStream in = h.getInputStream(); OutputStream out = new FileOutputStream(half)) {
-                byte[] b = new byte[32768];
-                for (int n; (n = in.read(b)) > 0; ) {
-                    out.write(b, 0, n);
-                    got += n;
-                    if (got > 300L << 20) throw new IOException("too big");
-                    int percent = want > 0 ? (int) (got * 100 / want) : 0;
-                    if (percent / 5 != shown / 5 || shown < 0) {
-                        shown = percent;
-                        busy.put(f.getPath(), percent);
-                        tell();
-                    }
-                }
-            }
-            if (got == 0 || want > 0 && got != want) throw new IOException("cut short");
-            if (!half.renameTo(f)) throw new IOException("not kept");
-        } finally {
-            half.delete();
-            h.disconnect();
-        }
+        Fetch.to(address, f, 300L << 20, SPARE, 5, percent -> { busy.put(f.getPath(), percent); tell(); });
     }
 }

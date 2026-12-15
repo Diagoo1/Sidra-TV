@@ -164,34 +164,7 @@ final class Ibtihal {
     private interface Percent { void at(int percent); }
 
     static void fetch(String address, File f, Percent progress) throws IOException {
-        File d = f.getParentFile();
-        if (!d.isDirectory() && !d.mkdirs()) throw new IOException("no room");
-        File half = new File(f.getPath() + ".part" + Thread.currentThread().getId());
-        HttpURLConnection h = (HttpURLConnection) new URL(address).openConnection();
-        h.setConnectTimeout(12000);
-        h.setReadTimeout(25000);
-        h.setRequestProperty("User-Agent", "Sidra-TV");
-        try {
-            if (h.getResponseCode() != 200) throw new IOException("HTTP " + h.getResponseCode());
-            long want = h.getContentLengthLong(), got = 0;
-            if (d.getUsableSpace() < Math.max(0, want) + (300L << 20)) throw new IOException("no room");
-            int shown = -10;
-            try (InputStream in = h.getInputStream(); OutputStream out = new FileOutputStream(half)) {
-                byte[] b = new byte[32768];
-                for (int n; (n = in.read(b)) > 0; ) {
-                    out.write(b, 0, n);
-                    got += n;
-                    if (got > 400L << 20) throw new IOException("too large");
-                    int p = want > 0 ? (int) (got * 100 / want) : 0;
-                    if (progress != null && p >= shown + 5) { shown = p; progress.at(p); }
-                }
-            }
-            if (got == 0 || want > 0 && got < want) throw new IOException("cut short");
-            if (!half.renameTo(f)) throw new IOException("not kept");
-        } finally {
-            half.delete();
-            h.disconnect();
-        }
+        Fetch.to(address, f, 400L << 20, 300L << 20, 5, progress == null ? null : progress::at);
     }
 
     /** a sheikh's picture, small enough for this television, or null. Blocks */
