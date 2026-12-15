@@ -58,6 +58,12 @@ From [assabile.com](https://www.assabile.com), no licence stated: محمد ال�
 
 إسلام صبحي: picture supplied by the app owner.
 
+## Home backgrounds (assets/backgrounds)
+Photographs from [Unsplash](https://unsplash.com) (Unsplash licence), credited by name in the app where the photographer is known (NEOM, Hala AlGhanim). Six pictures marked "CC0 · CleanYourTV" come from the cleanyourtv project (MIT, Copyright (c) 2026 Gathin), see Credits above.
+
+## Occasion pictures (assets/atmosphere)
+`friday-*`, `ramadan-*`, `eid-*` and `hajj-*` (two each): the source and licence of these eight pictures are not recorded yet and are being confirmed.
+
 ## Add-on card pictures
 Photographs from [Unsplash](https://unsplash.com), used under the Unsplash licence (free to use, no credit required).
 
