@@ -1376,6 +1376,58 @@ public class MainActivity extends Activity {
         int after = SaverSettings.afterMins(this);
         keepAwake(after > 0);
         if (after > 0) idle.postDelayed(goSaver, after * 60000L);
+        idle.removeCallbacks(goPure);
+        int calm = Prefs.number(this, "pure_after", 0, 0, 10);
+        if (calm > 0 && resumed) idle.postDelayed(goPure, calm * 60000L);
+    }
+
+    // «صفاء»: after a while untouched the page fades away, leaving the picture (and, if asked, the clock); the first press only brings it back
+    private boolean pureOn;
+    private LinearLayout pureBar;
+    static MainActivity front;   // the home that is in front, for the test hook
+    final Runnable goPure = () -> {
+        if (pureOn || !this.resumed || !hasWindowFocus() || mover != null || cardHint != null || (control != null && control.isOpen())) { armIdle(); return; }
+        pureOn = true;
+        if (Prefs.get(this, "pure_keep", "1").equals("1")) {
+            if (pureBar == null) {
+                pureBar = new LinearLayout(this);
+                pureBar.setOrientation(LinearLayout.VERTICAL);
+                pureBar.setGravity(Gravity.CENTER_HORIZONTAL);
+                TextView big = text(96, 0xFFFFFFFF, Fonts.bold(this));
+                big.setTag("t");
+                TextView small = text(20, Glass.TEXT, Fonts.medium(this));
+                small.setTag("d");
+                pureBar.addView(big);
+                pureBar.addView(small);
+                pureBar.setAlpha(0f);
+                ((FrameLayout) scroll.getParent()).addView(pureBar, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+            }
+            this.pureClock.run();
+            pureBar.setVisibility(View.VISIBLE);
+            pureBar.animate().alpha(0.9f).setDuration(1400).start();
+        }
+        scroll.animate().alpha(0f).setDuration(1400).start();
+        if (control != null) control.animate().alpha(0f).setDuration(1400).start();
+    };
+    private final Runnable pureClock = new Runnable() {
+        @Override public void run() {
+            if (!pureOn || pureBar == null) return;
+            Calendar now = Calendar.getInstance();
+            String[] t = Dates.clock(MainActivity.this, now);
+            ((TextView) pureBar.findViewWithTag("t")).setText(t[0]);
+            ((TextView) pureBar.findViewWithTag("d")).setText(t[1] + "  ·  " + Dates.gregorian(MainActivity.this, now) + " – " + Dates.hijri(MainActivity.this, now));
+            idle.postDelayed(this, 20000);
+        }
+    };
+
+    private void unpure() {
+        if (!pureOn) return;
+        pureOn = false;
+        idle.removeCallbacks(pureClock);
+        scroll.animate().alpha(1f).setDuration(500).start();
+        if (control != null) control.animate().alpha(1f).setDuration(500).start();
+        if (pureBar != null) pureBar.animate().alpha(0f).setDuration(400).withEndAction(() -> pureBar.setVisibility(View.GONE)).start();
+        armIdle();
     }
 
     private boolean awake;
@@ -1388,14 +1440,17 @@ public class MainActivity extends Activity {
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
-    @Override public void onUserInteraction() { super.onUserInteraction(); armIdle(); }
+    @Override public void onUserInteraction() { super.onUserInteraction(); unpure(); armIdle(); }
     private boolean resumed;
     private final Runnable sleepy = () -> keepAwake(false);
 
     @Override protected void onPause() {
         resumed = false;
+        if (front == this) front = null;
         atmoSound.stop();
         idle.removeCallbacks(goSaver);
+        idle.removeCallbacks(goPure);
+        if (pureOn) { pureOn = false; idle.removeCallbacks(pureClock); scroll.setAlpha(1f); if (control != null) control.setAlpha(1f); if (pureBar != null) pureBar.setVisibility(View.GONE); }
         // not in this very moment: changing the window now costs a whole-screen frame just as the app that was asked for is starting
         idle.postDelayed(sleepy, 1500);
         Motion.hold(1500);
@@ -1411,6 +1466,7 @@ public class MainActivity extends Activity {
         } else atmoSound.stop();
         super.onResume();
         resumed = true;
+        front = this;
         if (Prefs.get(this, "smart_edit", "0").equals("1")) {   // asked for in the settings: once the page has settled
             Prefs.put(this, "smart_edit", "0");
             main.postDelayed(this::editCard, 700);
@@ -1506,6 +1562,7 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         if (e.getAction() == KeyEvent.ACTION_DOWN) Motion.hold(700);
+        if (pureOn) { if (e.getAction() == KeyEvent.ACTION_DOWN) unpure(); return true; }   // the first press only brings the page back
         if (mover != null) { mover.key(e); return true; }
         if (cardHint != null) { cardKey(e); return true; }
         if (e.getKeyCode() == KeyEvent.KEYCODE_SEARCH) {

@@ -1145,6 +1145,21 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_h_layout, pl, places[at], ar ? "تلقائي: الساعة الكبيرة والآية جنب بعض، والصغيرة فوق الآية" : "Automatic: a large dial and the verse side by side, a small one above it", true, false,
                         () -> pick(pl, places, at, i -> Prefs.put(this, "saver_layout", keys[i])));
             }
+            final String pa = ar ? "صفاء: يبدأ بعد" : "Pure View starts after";
+            final int[] pv = {0, 1, 2, 3, 5};
+            final int pureNow = Prefs.number(this, "pure_after", 0, 0, 10);
+            row(R.drawable.ic_h_home, pa, SaverSettings.label(ar, pureNow), ar ? "تختفي الرئيسية بهدوء وتبقى الخلفية، وأول ضغطة ترجّعها من غير ما تفتح شيء" : "The home fades away and only the picture stays; the first press brings it back without opening anything", true, false, () -> {
+                String[] nm = new String[pv.length];
+                int cu = 0;
+                for (int i = 0; i < pv.length; i++) { nm[i] = SaverSettings.label(ar, pv[i]); if (pv[i] == pureNow) cu = i; }
+                pick(pa, nm, cu, i -> Prefs.put(this, "pure_after", String.valueOf(pv[i])));
+            });
+            if (pureNow > 0) {
+                final String pk = ar ? "صفاء: الساعة" : "Pure View: the clock";
+                final boolean keep = Prefs.get(this, "pure_keep", "1").equals("1");
+                row(R.drawable.ic_clock, pk, keep ? (ar ? "تبقى ظاهرة" : "Stays") : (ar ? "تختفي" : "Hidden"), ar ? "الساعة والتاريخ يبقوا على الخلفية أو يختفوا معاها" : "Keep the time and date on the picture, or hide them too", true, false, () ->
+                        pick(pk, new String[] {ar ? "تبقى ظاهرة" : "Stays", ar ? "تختفي" : "Hidden"}, keep ? 0 : 1, i -> Prefs.put(this, "pure_keep", i == 0 ? "1" : "0")));
+            }
             final String af = ar ? "تبدأ بعد" : "Starts after";
             row(R.drawable.ic_h_gear2, af, SaverSettings.label(ar, SaverSettings.afterMins(this)), ar ? "تبدأ من الشاشة الرئيسية بعد هذه المدة بلا لمس" : "Starts from the home after this long untouched", true, false, () -> {
                 final int[] aa = SaverSettings.AFTER;
