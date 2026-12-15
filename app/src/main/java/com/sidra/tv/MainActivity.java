@@ -326,8 +326,6 @@ public class MainActivity extends Activity {
         cl.topMargin = px(22);
         root.addView(nowBar, cl);
         setContentView(root);
-        // «عمق»: the picture moves a little against where the focus is, so it feels set back behind the glass (optional)
-        root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> depth(now));
         getWindow().getDecorView().setBackground(null);   // the theme's black would otherwise be painted under the photo on every frame
     }
 
@@ -868,20 +866,6 @@ public class MainActivity extends Activity {
         String own = Prefs.get(this, "appcolor_" + pkg, "");
         for (int i = 0; i < AppIcons.COLOURS.length; i++) if (AppIcons.COLOURS[i].equals(own)) return i;
         return 0;
-    }
-
-    private void depth(View focused) {
-        boolean on = Prefs.get(this, "depth", "0").equals("1");
-        float s = on ? 1.05f : 1f, tx = 0, ty = 0;
-        if (on && focused != null && focused.getWidth() > 0) {
-            int[] at = new int[2];
-            focused.getLocationOnScreen(at);
-            View top = getWindow().getDecorView();
-            float fx = (at[0] + focused.getWidth() / 2f) / Math.max(1, top.getWidth()) - 0.5f, fy = (at[1] + focused.getHeight() / 2f) / Math.max(1, top.getHeight()) - 0.5f;
-            tx = -fx * px(40);
-            ty = -fy * px(24);
-        }
-        backdrop.animate().scaleX(s).scaleY(s).translationX(tx).translationY(ty).setDuration(700).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     /** a window that has just closed takes the focus back after the home has asked for it: asked again a moment later */

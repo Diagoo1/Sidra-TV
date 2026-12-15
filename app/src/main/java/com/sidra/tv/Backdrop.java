@@ -9,6 +9,7 @@ import android.animation.ValueAnimator;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -89,6 +90,19 @@ final class Backdrop extends FrameLayout {
 
     private void load() {
         String want = forced != null ? forced : chosen(getContext());
+        DepthScenes.Scene deep = want.startsWith("depth:") ? DepthScenes.byId(getContext(), want.substring(6)) : null;
+        if (deep != null) {   // one picture that holds still, with the clock between its two layers
+            String stampDeep = "depth#" + deep.id;
+            if (stampDeep.equals(loaded)) return;
+            loaded = stampDeep;
+            files.clear();
+            last = -1;
+            dropLive();
+            files.add("asset:depth/" + deep.id + ".jpg");
+            scene = deep;
+            return;
+        }
+        scene = null;
         final String time = forced == null && followsTime(getContext()) ? timeOfDay(getContext()) : "";
         // the atmosphere's own photos, when the person gave it some
         final String mood = time.isEmpty() ? "" : Atmosphere.on(getContext()) ? Atmosphere.now(getContext()) : time;
@@ -199,6 +213,7 @@ final class Backdrop extends FrameLayout {
         else if (now.getDrawable() == null) main.post(next);
         else if (!before.equals(String.valueOf(loaded))) main.post(next);
         else main.postDelayed(next, Math.max(20_000, period() - (android.os.SystemClock.elapsedRealtime() - changedAt)));
+        syncDepth();
     }
 
     /** the home was closed by the TV to make room and is opening again: the photo it had is put up before anything is drawn */
@@ -237,6 +252,7 @@ final class Backdrop extends FrameLayout {
         if (zoomed != null) zoomPhase = android.os.SystemClock.uptimeMillis() - zoomFrom;
         main.removeCallbacks(resume);
         main.removeCallbacks(zoom);
+        main.removeCallbacks(deepTick);
     }
 
     /** a slow zoom on one photo (40 seconds in, 40 out). Only the picture's size on screen changes, nothing is decoded again */
@@ -245,6 +261,7 @@ final class Backdrop extends FrameLayout {
         main.removeCallbacks(zoom);
         v.setScaleX(1f);
         v.setScaleY(1f);
+        if (scene != null) return;   // the front layer is cut to this picture: they must not move apart
         if (!drift || !running || Access.reduced(getContext()) || "off".equals(Prefs.get(getContext(), "saver_zoom", "on"))) return;
         zoomed = v;
         zoomFrom = android.os.SystemClock.uptimeMillis();
@@ -275,6 +292,80 @@ final class Backdrop extends FrameLayout {
         }
     };
 
+    // ---------- depth: the clock between the scenery and the layer in front of it ----------
+
+    private DepthScenes.Scene scene;
+    private TextView deepClock;
+    private ImageView deepFront;
+    private int[] deepShade;
+    private Bitmap deepBitmap;
+    private final Runnable deepTick = new Runnable() {
+        @Override public void run() { paintDeep(); main.postDelayed(this, 15_000); }
+    };
+
+    /** the scene's two layers are there while a scene is the background, and gone when it is not */
+    private void syncDepth() {
+        main.removeCallbacks(deepTick);
+        if (scene == null) {
+            if (deepClock != null) { removeView(deepClock); removeView(deepFront); deepClock = null; deepFront = null; deepBitmap = null; }
+            return;
+        }
+        final Context c = getContext();
+        if (deepFront == null) {
+            deepClock = new TextView(c);
+            deepClock.setTypeface(Fonts.bold(c));
+            deepClock.setTextColor(0xF2FFFFFF);
+            deepClock.setIncludeFontPadding(false);
+            deepClock.setLayoutDirection(LAYOUT_DIRECTION_LTR);
+            deepFront = new ImageView(c);
+            deepFront.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            addView(deepClock, new LayoutParams(-2, -2));
+            addView(deepFront, new LayoutParams(-1, -1));
+        }
+        final String id = scene.id;
+        if (deepBitmap == null || !java.util.Arrays.equals(deepShade, shade)) {
+            deepShade = shade == null ? null : shade.clone();
+            final int[] shadeNow = deepShade;
+            final int target = getResources().getDisplayMetrics().widthPixels;
+            new Thread(() -> {
+                Bitmap fg = null;
+                try (InputStream in = c.getAssets().open("depth/" + id + "-fg.png")) {
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                    o.inMutable = true;
+                    fg = BitmapFactory.decodeStream(in, null, o);
+                } catch (IOException | OutOfMemoryError ignored) { }
+                if (fg != null && shadeNow != null) {   // the same darkening the photo behind it has
+                    android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
+                    p.setShader(new android.graphics.LinearGradient(0, 0, 0, fg.getHeight(), shadeNow, null, android.graphics.Shader.TileMode.CLAMP));
+                    p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
+                    new android.graphics.Canvas(fg).drawRect(0, 0, fg.getWidth(), fg.getHeight(), p);
+                }
+                final Bitmap made = fg;
+                main.post(() -> { if (deepFront != null && scene != null && scene.id.equals(id)) { deepBitmap = made; deepFront.setImageBitmap(made); } });
+            }, "backdrop-depth").start();
+        }
+        paintDeep();
+        main.postDelayed(deepTick, 15_000);
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); paintDeep(); }
+
+    private void paintDeep() {
+        if (scene == null || deepClock == null || getWidth() == 0) return;
+        String[] t = Dates.clock(getContext(), java.util.Calendar.getInstance());
+        android.text.SpannableString text = new android.text.SpannableString((t[0] + " " + t[1]).trim());
+        if (!t[1].isEmpty()) {
+            text.setSpan(new android.text.style.RelativeSizeSpan(0.22f), t[0].length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new android.text.style.ForegroundColorSpan(0xB3FFFFFF), t[0].length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        deepClock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, scene.size * getHeight() / 0.7f);   // a digit stands about 0.7 of the text size tall
+        deepClock.setText(text);
+        deepClock.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+        deepClock.setX(scene.cx * getWidth() - deepClock.getMeasuredWidth() / 2f);
+        deepClock.setY(scene.cy * getHeight() - deepClock.getMeasuredHeight() / 2f);
+    }
+
     private void show() {
         if (loading || files.isEmpty() || files.size() == 1 && last == 0) return;   // one picture only: it is already there
         loading = true;
@@ -297,6 +388,7 @@ final class Backdrop extends FrameLayout {
             main.post(() -> {
                 loading = false;
                 if (bm == null || !isAttachedToWindow()) { last = -1; return; }
+                syncDepth();
                 final ImageView in = front ? a : b, out = front ? b : a;
                 in.setImageBitmap(seen);
                 if (firstPhoto != null) { in.postDelayed(firstPhoto, 1600); firstPhoto = null; }
@@ -444,7 +536,7 @@ final class Backdrop extends FrameLayout {
     }
 
     private static InputStream open(Context c, String file) throws IOException {
-        return file.startsWith("asset:") ? c.getAssets().open(file.indexOf('/') > 0 && file.startsWith("asset:atmosphere/") ? file.substring(6) : "backgrounds/" + file.substring(6)) : new java.io.FileInputStream(file);
+        return file.startsWith("asset:") ? c.getAssets().open(file.indexOf('/') > 0 && (file.startsWith("asset:atmosphere/") || file.startsWith("asset:depth/")) ? file.substring(6) : "backgrounds/" + file.substring(6)) : new java.io.FileInputStream(file);
     }
 
     private static Bitmap decode(Context c, String file, int target) {

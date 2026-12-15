@@ -436,13 +436,6 @@ public class SettingsActivity extends Activity {
                     Prefs.bump(this);
                     render(bl);
                 });
-                final String dp = ar ? "عمق الخلفية" : "Depth";
-                final boolean deep = Prefs.get(this, "depth", "0").equals("1");
-                row(R.drawable.ic_image, dp, deep ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "الصورة تتحرك حركة خفيفة عكس مكان التركيز فتحس إنها بعيدة ورا الزجاج" : "The picture shifts slightly against the focus, so it sits far behind the glass", true, false, () -> {
-                    Prefs.put(this, "depth", deep ? "0" : "1");
-                    Prefs.bump(this);
-                    render(dp);
-                });
                 row(R.drawable.ic_h_photos, ar ? "الخلفيات والصور" : "Backgrounds and photos", "", ar ? "صور وخلفيات لايف تحمّلها حسب رغبتك، وصورك الخاصة، وأجواء راحة بصوتها" : "Photos and live wallpapers to download, your own photos, and relaxing scenes", true, false, () -> startActivity(new Intent(this, GalleryActivity.class)));
                 row(R.drawable.ic_shapes, ar ? "أجواء حية" : "Atmosphere", Atmosphere.on(this) ? Atmosphere.name(this, Atmosphere.now(this)) : (ar ? "متوقفة" : "Off"), ar ? "خلفية وزجاج وإضاءة تتغير مع الوقت والمناسبة، وكل واحد بزراره" : "Background, glass and lighting that follow the hour and the occasion, each with its own switch", true, false, () -> startActivity(new Intent(this, AtmosphereActivity.class)));
                 row(R.drawable.ic_clock, ar ? "الخلفية تتبع الوقت" : "Background follows the time", "", ar ? "صور من التطبيق للفجر والنهار والغروب والليل، بدل اختيارك ما دامت مفعّلة" : "The app's own photos for dawn, day, sunset and night, in place of your choice while on", false, Backdrop.followsTime(this), () -> { Prefs.put(this, "bg_time", Backdrop.followsTime(this) ? "0" : "1"); Prefs.bump(this); render(ar ? "الخلفية تتبع الوقت" : "Background follows the time"); });
