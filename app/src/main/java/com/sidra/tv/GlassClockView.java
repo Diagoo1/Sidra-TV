@@ -32,7 +32,7 @@ final class GlassClockView extends View {
         super(c);
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         for (Paint p : new Paint[] {edge, fill, sheen, rim, small}) {
-            p.setTypeface(Fonts.medium(c));
+            p.setTypeface(Fonts.clock(c));
             p.setTextAlign(Paint.Align.LEFT);
         }
         edge.setStyle(Paint.Style.STROKE);
@@ -123,13 +123,14 @@ final class GlassClockView extends View {
             rx = Math.max(right, px + pw);
         }
 
+        final float low = bottom + (period.isEmpty() ? 0f : psize * 0.6f);   // the tail of the letter hangs under the digits' baseline: the glass fill must reach it too
         edge.setStrokeWidth(line * 5);
         edge.setColor(0x29000000);
         drawTime(cv, edge, left, base);
         drawPeriod(cv, edge, px, pbase, psize, size);
 
         // the digits filled with the scenery behind them
-        int layer = cv.saveLayer(lx - line * 10, top - line * 10, rx + line * 10, bottom + line * 10, null);
+        int layer = cv.saveLayer(lx - line * 10, top - line * 10, rx + line * 10, low + line * 10, null);
         fill.setColor(0xFFFFFFFF);
         fill.setXfermode(null);
         drawTime(cv, fill, left, base);
@@ -146,7 +147,7 @@ final class GlassClockView extends View {
         sheen.setXfermode(atop);
         sheen.setShader(new LinearGradient(left, top, right, bottom, new int[] {0x8CFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x38FFFFFF}, new float[] {0f, 0.38f, 0.7f, 1f}, Shader.TileMode.CLAMP));
         sheen.setStyle(Paint.Style.FILL);
-        cv.drawRect(lx - line * 10, top - line * 10, rx + line * 10, bottom + line * 10, sheen);
+        cv.drawRect(lx - line * 10, top - line * 10, rx + line * 10, low + line * 10, sheen);
         cv.restoreToCount(layer);
 
         // the rim: a faint fill and a fine line round every digit

@@ -56,6 +56,13 @@ public class TestHook extends BroadcastReceiver {
             }).start();
             return;
         }
+        if ("fontin".equals(what)) {   // fonts pushed to files/fontin/ are taken into the library folder
+            java.io.File[] fs = new java.io.File(app.getExternalFilesDir(null), "fontin").listFiles();
+            try { if (fs != null) for (java.io.File f : fs) { java.io.File to = Library.file(app, "fonts/" + f.getName()); to.getParentFile().mkdirs(); java.nio.file.Files.copy(f.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } }
+            catch (java.io.IOException e) { android.util.Log.i("SidraBrain", "fontin " + e); }
+            android.util.Log.i("SidraBrain", "fontin " + (fs == null ? 0 : fs.length));
+            return;
+        }
         if ("calm".equals(what)) { Scenes.setHush(app, 0); return; }
         if ("slow".equals(what)) { MushafActivity.ribbonStretch = i.getIntExtra("n", 1); return; }
         if ("journal".equals(what)) { android.util.Log.i("SidraBrain", Brain.journal(app)); return; }

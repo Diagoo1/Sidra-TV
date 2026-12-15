@@ -32,6 +32,21 @@ final class Fonts {
         return quran;
     }
 
+    private static Typeface clockFace;
+    private static String clockKey = "";
+
+    /** the face of the scene clock: SIDRA-MIX from the library folder when it is there (weight chosen in "clock_weight"), else Cairo Medium */
+    static Typeface clock(Context c) {
+        String w = Prefs.get(c, "clock_weight", "Medium");
+        java.io.File f = Library.file(c, "fonts/SIDRA-MIX-" + w + ".ttf");
+        String key = f.getPath() + f.length();
+        if (clockFace != null && key.equals(clockKey)) return clockFace;
+        Typeface t = null;
+        if (f.length() > 0) { try { t = Typeface.createFromFile(f); } catch (RuntimeException ignored) { } }
+        clockKey = key;
+        return clockFace = t != null ? t : medium(c);
+    }
+
     static Typeface light(Context c) { return light != null ? light : (light = load(c, "Light")); }
     static Typeface regular(Context c) { return regular != null ? regular : (regular = load(c, "Regular")); }
     static Typeface medium(Context c) { return medium != null ? medium : (medium = load(c, "Medium")); }
