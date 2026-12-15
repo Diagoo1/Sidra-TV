@@ -159,6 +159,7 @@ final class Backup {
         }
         Prefs.put(c, "bg_stamp", String.valueOf(System.currentTimeMillis()));
         Prefs.rebuild(c);
+        Routines.schedule(c);   // the restored routines and rules ring from now on, not only after the next time they are touched
     }
 
     /** every value of the copy, read and typed; one that cannot be read refuses the whole file */
