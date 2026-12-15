@@ -62,7 +62,15 @@ From [assabile.com](https://www.assabile.com), no licence stated: محمد ال�
 Photographs from [Unsplash](https://unsplash.com) (Unsplash licence), credited by name in the app where the photographer is known (NEOM, Hala AlGhanim). Six pictures marked "CC0 · CleanYourTV" come from the cleanyourtv project (MIT, Copyright (c) 2026 Gathin), see Credits above.
 
 ## Occasion pictures (assets/atmosphere)
-`friday-*`, `ramadan-*`, `eid-*` and `hajj-*` (two each): the source and licence of these eight pictures are not recorded yet and are being confirmed.
+Photographs from Wikimedia Commons. Each is cropped to 16:9 and resized to 1600x900 for the television (and re-saved as JPEG); no other change. Credited in the app under Sources and licences.
+- ramadan-1: Guillaume Paumier, [source](https://commons.wikimedia.org/wiki/File:Ramadan_decorations._Jerusalem_by_night_045_-_Aug_2011.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+- ramadan-2: Guillaume Paumier, [source](https://commons.wikimedia.org/wiki/File:Ramadan_decorations._Jerusalem_by_night_060_-_Aug_2011.jpg), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+- friday-1: Shahid Siddiqi, [source](https://commons.wikimedia.org/wiki/File:Masjid_Al_Nabawi_(17948287651).jpg), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- friday-2: Konevi, [source](https://commons.wikimedia.org/wiki/File:Al-Masjid_An-Nabawi_(Bird%27s_Eye_View).jpg), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- eid-1: Bernard Spragg, [source](https://commons.wikimedia.org/wiki/File:Sultan_Omar_Ali_Saifuddien_Mosque,_Brunei;_2009.jpg), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- eid-2: Sam Garza, [source](https://commons.wikimedia.org/wiki/File:Sultan_Omar_Ali_Saifuddin_Mosque_02.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- hajj-1: Adli Wahid, [source](https://commons.wikimedia.org/wiki/File:The_Kaaba_during_Hajj.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (this picture, as adapted, is shared under the same licence)
+- hajj-2: Abdullah Shakoor (from Pixabay), [source](https://commons.wikimedia.org/wiki/File:Kiswah,_Kaaba_-_7_May_2016.jpg), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 
 ## Add-on card pictures
 Photographs from [Unsplash](https://unsplash.com), used under the Unsplash licence (free to use, no credit required).
