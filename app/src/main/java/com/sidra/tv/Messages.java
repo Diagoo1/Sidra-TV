@@ -60,6 +60,7 @@ final class Messages {
         minutes = Math.max(0, Math.min(24 * 60, minutes));
         if (repeated(c, token, text)) return "ok";   // the same words from the same phone a moment ago: once is enough
         if (tooMany(c, token)) return "busy";
+        if (minutes == 0 && Scenes.guests(c)) minutes = 1;   // guests are in the house: it waits and is shown when they are gone
         if (minutes == 0) { show(c, name, text); return "ok"; }
         long at = System.currentTimeMillis() + minutes * 60_000L;
         int id = sp(c).getInt("seq", 0) + 1;   // a number of its own, so two for the same minute never take each other's place
@@ -113,6 +114,11 @@ final class Messages {
             if (!on(c)) { note(c, name, text, "dropped"); return; }
             if (!allowed(c, o.getString("t"))) { note(c, name, text, "stopped"); return; }
             if (System.currentTimeMillis() - o.getLong("at") > WAITED_MOST) { note(c, name, text, "expired"); return; }   // the TV was off for hours
+            if (Scenes.guests(c)) {   // a message for the house is not shown over guests: tried again in five minutes, until it expires
+                sp(c).edit().putString("q_" + id, q).putLong("at_" + id, System.currentTimeMillis() + 5 * 60_000L).apply();
+                arm(c, id, System.currentTimeMillis() + 5 * 60_000L);
+                return;
+            }
             show(c, name, text);
         } catch (org.json.JSONException ignored) { }
     }

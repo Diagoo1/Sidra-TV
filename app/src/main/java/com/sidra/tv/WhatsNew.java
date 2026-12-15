@@ -24,13 +24,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "مازج الأصوات في عمودين: تشكيلات جاهزة وأصوات، والمختارة عليها علامة",
-                "البحث في الإعدادات صار أيقونة أعلى الصفحة",
-                "الكتابة في نافذة سِدرة ولوحة مفاتيحها، لا نافذة أندرويد"
+                "أجواء حية: صور ولون وإضاءة تتغير مع الفجر والنهار والغروب والليل والجمعة ورمضان والعيد",
+                "قواعد جاهزة: ليل أهدأ، ونوم هادئ، ويوم الجمعة، وأذكار الصباح والمساء",
+                "رسائل البيت من الهاتف: فورية أو مجدولة، وتنتظر لو كان عندك ضيوف"
         } : new String[] {
-                "The sound mixer in two columns: ready mixes and sounds, with the playing one ticked",
-                "Search in Settings is now a button at the top",
-                "Typing happens in Sidra's own window and keyboard, not Android's"
+                "Atmosphere: pictures, tint and lighting that follow dawn, day, sunset, night, Friday, Ramadan and Eid",
+                "Ready rules: easier nights, calm sleep, Friday, morning and evening adhkar",
+                "House messages from your phone: now or later, and they wait while you have guests"
         };
     }
 }

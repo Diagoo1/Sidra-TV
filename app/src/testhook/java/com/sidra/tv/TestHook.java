@@ -43,6 +43,8 @@ public class TestHook extends BroadcastReceiver {
             }).start();
             return;
         }
+        // --es what guests --es kind on|off: guest mode, as the scenes page switches it
+        if ("guests".equals(what)) { Scenes.setGuests(app, "on".equals(k)); return; }
         if ("calm".equals(what)) { Scenes.setHush(app, 0); return; }
         if ("slow".equals(what)) { MushafActivity.ribbonStretch = i.getIntExtra("n", 1); return; }
         if ("journal".equals(what)) { android.util.Log.i("SidraBrain", Brain.journal(app)); return; }
