@@ -106,7 +106,7 @@ final class GlassClockView extends View {
         topY = top;
         heightY = dh;
         float line = Math.max(1.5f, h / 700f);
-        // am/pm: drawn exactly like the digits (same paints, same widening, same glass, same rim), only smaller, standing on the digits' baseline;
+        // am/pm: drawn exactly like the digits (same paints, same widening, same glass, same rim), only smaller, standing on the digits' baseline (its usual place), covered by the foreground like everything else;
         // in Arabic it reads after the number, so it stands on the left, in English on the right
         final boolean arabic = !period.isEmpty() && period.charAt(0) >= 0x0600;
         final float psize = size * 0.30f;
@@ -116,11 +116,6 @@ final class GlassClockView extends View {
             m.setTextSize(psize);
             float pw = m.measureText(period);
             m.setTextSize(size);
-            Rect e = new Rect();
-            m.setTextSize(psize);
-            m.getTextBounds("8", 0, 1, e);
-            m.setTextSize(size);
-            pbase = top - e.top;   // the letter hangs from the top of the digits: the foreground never covers the top of the clock
             px = arabic ? left - size * 0.08f - pw : right + size * 0.08f;
             lx = Math.min(left, px);
             rx = Math.max(right, px + pw);
