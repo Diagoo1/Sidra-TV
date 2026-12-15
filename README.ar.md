@@ -111,26 +111,14 @@
 |---|---|
 | <img src="docs/screenshots/ar/atmosphere.jpg" alt="أجواء حية" width="100%"> | <img src="docs/screenshots/ar/majlis.jpg" alt="المجلس" width="100%"> |
 | **أجواء حية**: صور وزجاج وصوت يتبعون الفجر والنهار والغروب والليل والجمعة ورمضان والعيد | **المجلس**: نقرأ ونتدبر ونذكر معًا، لمدة ٥ أو ١٠ أو ١٥ دقيقة |
-| <img src="docs/screenshots/ar/stories.jpg" alt="قصص القرآن" width="100%"> | <img src="docs/screenshots/ar/kids.jpg" alt="تحفيظ الأطفال" width="100%"> |
-| **قصص القرآن**: ٣٤ قصة تُتلى من المصحف ولكل قصة رسمة | **تحفيظ الأطفال**: اسمع الآية ثم رددها |
-| <img src="docs/screenshots/ar/mushaf.jpg" alt="المصحف الشريف" width="100%"> | <img src="docs/screenshots/ar/mushaf-index.jpg" alt="فهرس المصحف" width="100%"> |
-| **المصحف الشريف**: صفحات مصحف المدينة كما هي، وتقليب كالكتاب، وتلاوة | **الفهرس**: السور والأجزاء، ثم يُفتح المصحف على اختيارك |
-| <img src="docs/screenshots/ar/mushaf-tafsir.jpg" alt="التفسير" width="100%"> | <img src="docs/screenshots/ar/settings.jpg" alt="settings" width="100%"> |
-| **التفسير**: بجانب الصفحة، الميسر أو المختصر | **الإعدادات**: كل شيء يُضبط بالريموت |
-| <img src="docs/screenshots/ar/screensaver.jpg" alt="شاشة التوقف" width="100%"> | <img src="docs/screenshots/ar/control.jpg" alt="مركز التحكم" width="100%"> |
-| **شاشة التوقف**: ساعة كبيرة وآية والصلاة القادمة والمناسبة القادمة | **مركز التحكم**: اسم شبكة الواي فاي والصوت والنوم الهادئ وشاشة التوقف |
-| <img src="docs/screenshots/ar/gallery.jpg" alt="معرض الخلفيات" width="100%"> | <img src="docs/screenshots/ar/relax.jpg" alt="أجواء الراحة" width="100%"> |
-| **الخلفيات**: مكتبة تحمّل منها، أو صورك، أو ميكس عشوائي | **أجواء الراحة**: مشاهد بملء الشاشة مع الصوت الذي تختاره |
-| <img src="docs/screenshots/ar/mixer.jpg" alt="مازج الأصوات" width="100%"> | <img src="docs/screenshots/ar/sleep.jpg" alt="النوم الهادئ" width="100%"> |
-| **مازج الأصوات**: مطر ورعد وموج وخرير ماء وغيرها، حتى خمسة معاً | **النوم الهادئ**: مؤقت يخفض الصوت ويعتّم الشاشة تدريجياً |
-| <img src="docs/screenshots/ar/addons.jpg" alt="الإضافات" width="100%"> | <img src="docs/screenshots/ar/quran-library.jpg" alt="مكتبة القرآن" width="100%"> |
-| **الإضافات**: أضف للشاشة الرئيسية ما تريد فقط | **مكتبة القرآن**: قرّاء بصورهم، مصحف كامل أو تسجيلات نادرة |
-| <img src="docs/screenshots/quran-player.jpg" alt="المشغّل" width="100%"> | <img src="docs/screenshots/ar/storage.jpg" alt="المساحة والتنظيف" width="100%"> |
-| **المشغّل**: صورة وشريط تقديم وتالٍ وتكرار | **المساحة والتنظيف**: أين ذهبت المساحة، وتنظيف آمن |
-| <img src="docs/screenshots/ar/husn.jpg" alt="الأذكار" width="100%"> | <img src="docs/screenshots/ar/ramadan.jpg" alt="رمضان" width="100%"> |
-| **أذكار وأحاديث**: الصباح والمساء وحديث اليوم | **رمضان**: الأيام المتبقية وجدول الإمساك والإفطار |
+| <img src="docs/screenshots/ar/mushaf.jpg" alt="المصحف الشريف" width="100%"> | <img src="docs/screenshots/ar/quran-library.jpg" alt="مكتبة القرآن" width="100%"> |
+| **المصحف الشريف**: صفحات مصحف المدينة كما هي، وتقليب كالكتاب، وتلاوة | **مكتبة القرآن**: قرّاء بصورهم، مصحف كامل أو تسجيلات نادرة |
+| <img src="docs/screenshots/ar/gallery.jpg" alt="معرض الخلفيات" width="100%"> | <img src="docs/screenshots/ar/control.jpg" alt="مركز التحكم" width="100%"> |
+| **الخلفيات**: مكتبة تحمّل منها، أو صورك، أو ميكس عشوائي | **مركز التحكم**: اسم شبكة الواي فاي والصوت والنوم الهادئ وشاشة التوقف |
+| <img src="docs/screenshots/ar/screensaver.jpg" alt="شاشة التوقف" width="100%"> | <img src="docs/screenshots/ar/stories.jpg" alt="قصص القرآن" width="100%"> |
+| **شاشة التوقف**: ساعة كبيرة وآية والصلاة القادمة والمناسبة القادمة | **قصص القرآن**: ٣٤ قصة تُتلى من المصحف ولكل قصة رسمة |
 
-**[شاهد المزيد: كل صور البرنامج ←](docs/screenshots/ar/README.md)**
+<p align="center"><a href="docs/screenshots/ar/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-ar.png" alt="كل الصور" height="58"></a></p>
 
 ## الجديد في 0.15.0 (نسخة تجريبية)
 - **الرئيسية أسرع:** تظهر من البداية في حوالي ١٫١ ثانية بدل ١٫٩، والحركة أنعم.

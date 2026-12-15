@@ -82,6 +82,10 @@
 
 ![Quran library](quran-library.jpg)
 
+### Quran player
+
+![Player](../quran-player.jpg)
+
 ### Household khatma
 
 ![Household khatma](set-khatma.jpg)

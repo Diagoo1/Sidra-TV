@@ -109,26 +109,14 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 |---|---|
 | <img src="docs/screenshots/en/atmosphere.jpg" alt="Atmosphere" width="100%"> | <img src="docs/screenshots/en/majlis.jpg" alt="The family session" width="100%"> |
 | **Atmosphere**: photos, glass and sound that follow dawn, day, sunset, night, Friday, Ramadan and Eid | **The family session**: read, reflect or remember together, for 5, 10 or 15 minutes |
-| <img src="docs/screenshots/en/stories.jpg" alt="Quran stories" width="100%"> | <img src="docs/screenshots/en/kids.jpg" alt="Kids" width="100%"> |
-| **Quran stories**: 34 stories recited from the Mushaf, each with a drawing | **Kids' memorising**: hear the verse, then repeat it |
-| <img src="docs/screenshots/en/mushaf.jpg" alt="The Mushaf" width="100%"> | <img src="docs/screenshots/en/mushaf-index.jpg" alt="Mushaf index" width="100%"> |
-| **The Mushaf**: the Madinah pages as they are, turned like a book, with recitation | **Index**: surahs and juz, then the book opens where you chose |
-| <img src="docs/screenshots/en/mushaf-tafsir.jpg" alt="Tafsir" width="100%"> | <img src="docs/screenshots/en/settings.jpg" alt="settings" width="100%"> |
-| **Tafsir**: beside the page, Al-Muyassar or Al-Mukhtasar | **Settings**: everything from the remote |
-| <img src="docs/screenshots/en/screensaver.jpg" alt="Screensaver" width="100%"> | <img src="docs/screenshots/en/control.jpg" alt="Control centre" width="100%"> |
-| **Screensaver**: a big clock, a verse, the next prayer and the next occasion | **Control centre**: Wi-Fi name, sound, calm sleep, screensaver and more |
-| <img src="docs/screenshots/en/gallery.jpg" alt="Backgrounds gallery" width="100%"> | <img src="docs/screenshots/en/relax.jpg" alt="Relaxing scenes" width="100%"> |
-| **Backgrounds**: a library you download from, your own photos, or a random mix | **Relax**: full-screen scenes with the sound you choose |
-| <img src="docs/screenshots/en/mixer.jpg" alt="Sound mixer" width="100%"> | <img src="docs/screenshots/en/sleep.jpg" alt="Calm sleep" width="100%"> |
-| **Sound mixer**: rain, thunder, waves, streams and more, up to five at once | **Calm sleep**: a timer that lowers the sound and dims the screen |
-| <img src="docs/screenshots/en/addons.jpg" alt="Add-ons" width="100%"> | <img src="docs/screenshots/en/quran-library.jpg" alt="Quran library" width="100%"> |
-| **Add-ons**: add only what you want to the home screen | **Quran library**: reciters with their pictures, whole or rare recordings |
-| <img src="docs/screenshots/quran-player.jpg" alt="Player" width="100%"> | <img src="docs/screenshots/en/storage.jpg" alt="Space and cleanup" width="100%"> |
-| **Player**: a picture, a seek line, next and repeat | **Space and cleanup**: where the room went, and a safe clean-up |
-| <img src="docs/screenshots/en/husn.jpg" alt="Adhkar" width="100%"> | <img src="docs/screenshots/en/ramadan.jpg" alt="Ramadan" width="100%"> |
-| **Adhkar and hadith**: morning, evening and the hadith of the day | **Ramadan**: the days left and the imsak and iftar table |
+| <img src="docs/screenshots/en/mushaf.jpg" alt="The Mushaf" width="100%"> | <img src="docs/screenshots/en/quran-library.jpg" alt="Quran library" width="100%"> |
+| **The Mushaf**: the Madinah pages as they are, turned like a book, with recitation | **Quran library**: reciters with their pictures, whole or rare recordings |
+| <img src="docs/screenshots/en/gallery.jpg" alt="Backgrounds gallery" width="100%"> | <img src="docs/screenshots/en/control.jpg" alt="Control centre" width="100%"> |
+| **Backgrounds**: a library you download from, your own photos, or a random mix | **Control centre**: Wi-Fi name, sound, calm sleep, screensaver and more |
+| <img src="docs/screenshots/en/screensaver.jpg" alt="Screensaver" width="100%"> | <img src="docs/screenshots/en/stories.jpg" alt="Quran stories" width="100%"> |
+| **Screensaver**: a big clock, a verse, the next prayer and the next occasion | **Quran stories**: 34 stories recited from the Mushaf, each with a drawing |
 
-**[See more: every screen →](docs/screenshots/en/README.md)**
+<p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
 ## What's new in 0.15.0 (beta)
 - **Faster home:** up from a cold start in about 1.1 s instead of 1.9 s, with smoother motion.
