@@ -9,7 +9,6 @@ import android.animation.ValueAnimator;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.TextView;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -90,15 +89,16 @@ final class Backdrop extends FrameLayout {
 
     private void load() {
         String want = forced != null ? forced : chosen(getContext());
-        DepthScenes.Scene deep = want.startsWith("depth:") ? DepthScenes.byId(getContext(), want.substring(6)) : null;
+        DepthScenes.Scene deep = depthUse == null || forced != null ? null : DepthScenes.active(getContext(), depthUse);
         if (deep != null) {   // one picture that holds still, with the clock between its two layers
-            String stampDeep = "depth#" + deep.id;
+            boolean hi = DepthScenes.hi(getContext(), deep);
+            String stampDeep = "depth#" + deep.id + "#" + hi;
             if (stampDeep.equals(loaded)) return;
             loaded = stampDeep;
             files.clear();
             last = -1;
             dropLive();
-            files.add("asset:depth/" + deep.id + ".jpg");
+            files.add(DepthScenes.file(getContext(), hi ? deep.bg2 : deep.bg).getPath());
             scene = deep;
             return;
         }
@@ -294,11 +294,13 @@ final class Backdrop extends FrameLayout {
 
     // ---------- depth: the clock between the scenery and the layer in front of it ----------
 
+    /** "home" or "saver": which of the two scene choices this backdrop follows; null for none (every other screen) */
+    String depthUse;
     private DepthScenes.Scene scene;
-    private TextView deepClock;
+    private GlassClockView deepClock;
     private ImageView deepFront;
     private int[] deepShade;
-    private Bitmap deepBitmap;
+    private String deepKey = "";
     private final Runnable deepTick = new Runnable() {
         @Override public void run() { paintDeep(); main.postDelayed(this, 15_000); }
     };
@@ -307,65 +309,99 @@ final class Backdrop extends FrameLayout {
     private void syncDepth() {
         main.removeCallbacks(deepTick);
         if (scene == null) {
-            if (deepClock != null) { removeView(deepClock); removeView(deepFront); deepClock = null; deepFront = null; deepBitmap = null; }
+            if (deepClock != null) { removeView(deepClock); removeView(deepFront); deepClock = null; deepFront = null; }
+            deepKey = "";
             return;
         }
         final Context c = getContext();
         if (deepFront == null) {
-            deepClock = new TextView(c);
-            deepClock.setTypeface(Fonts.bold(c));
-            deepClock.setTextColor(0xFFFFFFFF);
-            deepClock.setIncludeFontPadding(false);
-            deepClock.setLayoutDirection(LAYOUT_DIRECTION_LTR);
+            deepClock = new GlassClockView(c);
             deepFront = new ImageView(c);
-            deepFront.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            addView(deepClock, new LayoutParams(-2, -2));
-            addView(deepFront, new LayoutParams(-1, -1));
+            deepFront.setScaleType(ImageView.ScaleType.FIT_XY);
+            addView(deepClock, new LayoutParams(-1, -1));   // order: photo, glass clock, the layer in front
+            addView(deepFront, new LayoutParams(1, 1));
+            deepKey = "";
         }
-        final String id = scene.id;
-        if (deepBitmap == null || !java.util.Arrays.equals(deepShade, shade)) {
-            deepShade = shade == null ? null : shade.clone();
-            final int[] shadeNow = deepShade;
+        deepClock.scene(scene, "saver".equals(depthUse));
+        final boolean hi = DepthScenes.hi(c, scene);
+        final String key = scene.id + "#" + hi + "#" + java.util.Arrays.toString(shade);
+        if (!key.equals(deepKey)) {   // the layers are prepared once for a scene and a darkening, off the main thread; they are kept while it stays
+            deepKey = key;
+            final DepthScenes.Scene sc = scene;
+            final int[] shadeNow = shade == null ? null : shade.clone();
             final int target = getResources().getDisplayMetrics().widthPixels;
+            final android.graphics.RectF zone = depthZone(sc);
             new Thread(() -> {
-                Bitmap fg = null;
-                try (InputStream in = c.getAssets().open("depth/" + id + "-fg.png")) {
-                    BitmapFactory.Options o = new BitmapFactory.Options();
-                    o.inPreferredConfig = Bitmap.Config.ARGB_8888;
-                    o.inMutable = true;
-                    fg = BitmapFactory.decodeStream(in, null, o);
-                } catch (IOException | OutOfMemoryError ignored) { }
-                if (fg != null && shadeNow != null) {   // the same darkening the photo behind it has
-                    android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
-                    p.setShader(new android.graphics.LinearGradient(0, 0, 0, fg.getHeight(), shadeNow, null, android.graphics.Shader.TileMode.CLAMP));
-                    p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
-                    new android.graphics.Canvas(fg).drawRect(0, 0, fg.getWidth(), fg.getHeight(), p);
-                }
-                final Bitmap made = fg;
-                main.post(() -> { if (deepFront != null && scene != null && scene.id.equals(id)) { deepBitmap = made; deepFront.setImageBitmap(made); } });
+                // only the part of the layers the clock can touch is kept: elsewhere the layer in front is the very picture behind it,
+                // so painting it again would cost the frame and the memory for nothing
+                Bitmap fg = regionOf(DepthScenes.file(c, hi ? sc.fg2 : sc.fg).getPath(), zone, Bitmap.Config.ARGB_8888, shadeNow, true);
+                Bitmap gl = regionOf(DepthScenes.file(c, sc.glass).getPath(), zone, Bitmap.Config.RGB_565, shadeNow, false);
+                final Bitmap f2 = fg, g2 = gl;
+                main.post(() -> {
+                    if (deepFront != null && scene != null && scene.id.equals(sc.id) && key.equals(deepKey)) {
+                        deepFront.setImageBitmap(f2);
+                        deepClock.glass(g2, zone);
+                        placeFront();
+                    }
+                });
             }, "backdrop-depth").start();
         }
         paintDeep();
         main.postDelayed(deepTick, 15_000);
     }
 
-    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); paintDeep(); }
+    /** where the clock can be, as parts of the screen: wide enough for the widest time and the am/pm letter */
+    private android.graphics.RectF depthZone(DepthScenes.Scene sc) {
+        boolean saver = "saver".equals(depthUse);
+        float cx = saver ? sc.sCx : sc.cx, top = saver ? sc.sTop : sc.top, dh = saver ? sc.sH : sc.h;
+        return new android.graphics.RectF(Math.max(0f, cx - 0.25f), Math.max(0f, top - 0.04f), Math.min(1f, cx + 0.25f), Math.min(1f, top + dh + 0.07f));
+    }
+
+    private static Bitmap regionOf(String path, android.graphics.RectF part, Bitmap.Config cfg, int[] shade, boolean alpha) {
+        try {
+            android.graphics.BitmapRegionDecoder rd = android.graphics.BitmapRegionDecoder.newInstance(path, false);
+            int w = rd.getWidth(), h = rd.getHeight();
+            android.graphics.Rect r = new android.graphics.Rect(Math.round(part.left * w), Math.round(part.top * h), Math.round(part.right * w), Math.round(part.bottom * h));
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inPreferredConfig = cfg;
+            o.inMutable = true;
+            Bitmap b = rd.decodeRegion(r, o);
+            rd.recycle();
+            if (b != null && !b.isMutable()) b = b.copy(cfg, true);   // the slice may come back sealed
+            if (b != null && shade != null) {   // the same darkening the photo has, down the whole screen: this part is a slice of it
+                android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
+                p.setShader(new android.graphics.LinearGradient(0, -r.top, 0, h - r.top, shade, null, android.graphics.Shader.TileMode.CLAMP));
+                if (alpha) p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
+                new android.graphics.Canvas(b).drawRect(0, 0, b.getWidth(), b.getHeight(), p);
+            }
+            return b;
+        } catch (IOException | OutOfMemoryError | RuntimeException e) { return null; }   // a layer that cannot be made is left out; the launcher goes on
+    }
+
+    /** the layer in front covers only the clock's zone, at the same place on the screen as the picture behind it */
+    private void placeFront() {
+        if (deepFront == null || scene == null || getWidth() == 0) return;
+        android.graphics.RectF z = depthZone(scene);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(z.width() * getWidth()), Math.round(z.height() * getHeight()));
+        lp.leftMargin = Math.round(z.left * getWidth());
+        lp.topMargin = Math.round(z.top * getHeight());
+        deepFront.setLayoutParams(lp);
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); placeFront(); }
+
+    /** frees the scene's layers (the memory is short, or the screen is gone); they come back by themselves when it is shown again */
+    void trimDepth() {
+        if (deepFront == null) return;
+        deepFront.setImageDrawable(null);
+        deepClock.glass(null, null);
+        deepKey = "";
+    }
 
     private void paintDeep() {
-        if (scene == null || deepClock == null || getWidth() == 0) return;
+        if (scene == null || deepClock == null) return;
         String[] t = Dates.clock(getContext(), java.util.Calendar.getInstance());
-        android.text.SpannableString text = new android.text.SpannableString((t[0] + " " + t[1]).trim());
-        if (!t[1].isEmpty()) {
-            text.setSpan(new android.text.style.RelativeSizeSpan(0.22f), t[0].length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            text.setSpan(new android.text.style.ForegroundColorSpan(0xB3FFFFFF), t[0].length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        deepClock.setTextColor(scene.color);
-        deepClock.setShadowLayer(8, 0, 2, scene.color == 0xFFFFFFFF ? 0x66000000 : 0x00000000);
-        deepClock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, scene.size * getHeight() / 0.7f);   // a digit stands about 0.7 of the text size tall
-        deepClock.setText(text);
-        deepClock.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
-        deepClock.setX(scene.cx * getWidth() - deepClock.getMeasuredWidth() / 2f);
-        deepClock.setY(scene.cy * getHeight() - deepClock.getMeasuredHeight() / 2f);
+        deepClock.time(t[0], t[1]);
     }
 
     private void show() {

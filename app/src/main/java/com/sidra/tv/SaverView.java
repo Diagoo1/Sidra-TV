@@ -65,6 +65,7 @@ final class SaverView extends FrameLayout {
         root.setBackgroundColor(0xFF000000);
         backdrop = new Backdrop(ctx, 3 * 60_000L);
         backdrop.allowLive = true;
+        backdrop.depthUse = DepthScenes.SAVER;
         backdrop.drift = true;
         root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         View scrim = new View(getContext());
@@ -133,7 +134,7 @@ final class SaverView extends FrameLayout {
             dial = new ClockFace(getContext(), false);
             middle.addView(dial, line);
         }
-        depthClock(DepthScenes.active(getContext()) != null);
+        depthClock(DepthScenes.active(getContext(), DepthScenes.SAVER) != null);
         tzLine = tv(14, 0xE6FFFFFF, Fonts.medium(getContext()));
         tzLine.setText(ar ? "بتوقيت " + Place.name(getContext()) : Place.name(getContext()) + " time");
         tzLine.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -178,7 +179,8 @@ final class SaverView extends FrameLayout {
             }
             middle = both;
         }
-        placeRaw(root, middle, 0, 104, W, 466);   // between the top corners and the line above the bottom row
+        boolean held = DepthScenes.active(getContext(), DepthScenes.SAVER) != null;   // the clock of a scene owns the middle: the verse stands under it
+        placeRaw(root, middle, 0, held ? 372 : 104, W, held ? 198 : 466);   // between the top corners and the line above the bottom row
 
         View line = new View(getContext());
         line.setBackgroundColor(0x33FFFFFF);
@@ -242,7 +244,7 @@ final class SaverView extends FrameLayout {
         if (!analog) clockBox.setVisibility(deep ? GONE : VISIBLE);
         if (dial != null) dial.setVisibility(deep ? GONE : VISIBLE);
         FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) soundRow.getLayoutParams();   // the clock owns the top edge: what is playing stands under it
-        sp.topMargin = px(deep ? 150 : 30);
+        sp.topMargin = px(deep ? 70 : 30);
         soundRow.setLayoutParams(sp);
     }
 

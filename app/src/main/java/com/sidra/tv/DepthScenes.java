@@ -5,43 +5,82 @@ import android.content.Context;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * «مشاهد العمق»: a nature picture cut in two, the scenery behind and a layer of it in front. The clock is not on the page but
- * between the two, tucked behind the ridge, so it reads as far away. Each scene is a photo, the front layer cut from it
- * (a picture with see-through sky) and where the clock stands. The scenes are listed in assets/depth/scenes.json.
+ * «مشاهد العمق»: a nature picture with the scenery behind and a transparent layer of it in front. The clock is not on the page
+ * but between the two, a frosted-glass clock the scenery shows through. A scene is files that live in Sidra's online library
+ * (never inside the app): the picture, the cut-out in front, the soft glass texture, and the 4K pair of the first two. They are
+ * listed, with their SHA-256, in library/depth/scenes.json; a scene is downloaded once, on first choice, and then works offline.
+ * The home and the screensaver choose their scene on their own (prefs depth_home / depth_saver, "" for none).
+ * The idea and the proportions follow Seagey's couch-tv (MIT, commit 993f111); see NOTICE.md.
  */
 final class DepthScenes {
     private DepthScenes() { }
 
+    static final String HOME = "home", SAVER = "saver";
+
+    static final class Part {
+        String f, sha;
+        long size;
+    }
+
     static final class Scene {
         String id, ar, en;
-        int color = 0xFFFFFFFF;
-        float cx, cy, size;   // the clock's centre, as parts of the screen, and how tall its digits are
+        Part thumb, bg, bg2, fg, fg2, glass;
+        // the clock, as parts of the screen: its centre, where its digits start and how tall they are
+        float cx = 0.5f, top = 0.17f, h = 0.27f, bright = 1.15f, sat = 1.12f, fill = 0.88f, rimA = 0.55f, wide = 0.8f;
+        int rim = 0xFFFFFFFF;
+        float sCx = 0.5f, sTop = 0.17f, sH = 0.27f;   // the same for the screensaver
         String name(boolean arabic) { return arabic ? ar : en; }
     }
 
-    private static java.util.List<Scene> all;
+    private static List<Scene> all;
+    private static long stamp;
 
-    static synchronized java.util.List<Scene> list(Context c) {
-        if (all != null) return all;
-        java.util.List<Scene> out = new java.util.ArrayList<>();
-        try (InputStream in = c.getAssets().open("depth/scenes.json")) {
-            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
-            JSONArray a = new JSONArray(b.toString("UTF-8"));
+    private static Part part(JSONObject o, String k) {
+        JSONObject p = o.optJSONObject(k);
+        if (p == null) return null;
+        Part r = new Part();
+        r.f = p.optString("f");
+        r.sha = p.optString("sha");
+        r.size = p.optLong("size");
+        return r;
+    }
+
+    static synchronized List<Scene> list(Context c) {
+        File f = Library.file(c, "depth/scenes.json");
+        if (all != null && stamp == f.lastModified()) return all;
+        List<Scene> out = new ArrayList<>();
+        if (f.length() > 0) try (InputStream in = new FileInputStream(f)) {
+            JSONArray a = new JSONObject(new String(Library.all(in), "UTF-8")).getJSONArray("scenes");
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
                 Scene s = new Scene();
-                s.id = o.getString("id"); s.ar = o.getString("ar"); s.en = o.getString("en");
-                s.cx = (float) o.getDouble("cx"); s.cy = (float) o.getDouble("cy"); s.size = (float) o.getDouble("size");
-                s.color = 0xFF000000 | Integer.parseInt(o.optString("color", "FFFFFF"), 16);
-                out.add(s);
+                s.id = o.getString("id"); s.ar = o.optString("ar", s.id); s.en = o.optString("en", s.id);
+                s.thumb = part(o, "thumb"); s.bg = part(o, "bg"); s.bg2 = part(o, "bg2");
+                s.fg = part(o, "fg"); s.fg2 = part(o, "fg2"); s.glass = part(o, "glass");
+                JSONObject k = o.optJSONObject("clock");
+                if (k != null) {
+                    s.cx = (float) k.optDouble("cx", s.cx); s.top = (float) k.optDouble("top", s.top); s.h = (float) k.optDouble("h", s.h);
+                    s.bright = (float) k.optDouble("bright", s.bright); s.sat = (float) k.optDouble("sat", s.sat);
+                    s.fill = (float) k.optDouble("fill", s.fill); s.rimA = (float) k.optDouble("rimA", s.rimA); s.wide = (float) k.optDouble("wide", s.wide);
+                    s.rim = 0xFF000000 | Integer.parseInt(k.optString("rim", "FFFFFF"), 16);
+                    s.sCx = s.cx; s.sTop = s.top; s.sH = s.h;
+                    JSONObject v = k.optJSONObject("saver");
+                    if (v != null) { s.sCx = (float) v.optDouble("cx", s.cx); s.sTop = (float) v.optDouble("top", s.top); s.sH = (float) v.optDouble("h", s.h); }
+                }
+                if (s.bg != null && s.fg != null && s.glass != null) out.add(s);
             }
-        } catch (java.io.IOException | org.json.JSONException ignored) { }
+        } catch (IOException | org.json.JSONException | NumberFormatException ignored) { }
         all = out;
+        stamp = f.lastModified();
         return out;
     }
 
@@ -50,9 +89,79 @@ final class DepthScenes {
         return null;
     }
 
-    /** the scene the background is set to, or null */
-    static Scene active(Context c) {
-        String src = Backdrop.chosen(c);
-        return src.startsWith("depth:") ? byId(c, src.substring(6)) : null;
+    /** the newest list from the library; the one on the TV stays when there is no internet. True when a new small picture came. Blocks: not for the main thread */
+    static boolean refresh(Context c) {
+        boolean news = false;
+        try { Library.fetch(c, "depth/scenes.json"); } catch (IOException ignored) { }
+        for (Scene s : list(c)) {   // the small pictures for the gallery, a few KB each, so the cards show the scene before it is chosen
+            if (s.thumb == null || (have(c, s.thumb) && sha(file(c, s.thumb)).equals(s.thumb.sha))) continue;
+            try {
+                File f = Library.fetch(c, s.thumb.f);
+                if (f.length() == s.thumb.size && sha(f).equals(s.thumb.sha)) news = true; else f.delete();
+            } catch (IOException ignored) { }
+        }
+        return news;
+    }
+
+    private static boolean big(Context c) { return c.getResources().getDisplayMetrics().widthPixels >= 3000; }
+
+    private static boolean have(Context c, Part p) { return p != null && p.size > 0 && Library.file(c, p.f).length() == p.size; }
+
+    static File file(Context c, Part p) { return Library.file(c, p.f); }
+
+    /** every file of the scene this screen needs is on the TV, whole */
+    static boolean ready(Context c, Scene s) {
+        return have(c, s.bg) && have(c, s.fg) && have(c, s.glass) && (!big(c) || s.bg2 == null || s.fg2 == null || have(c, s.bg2) && have(c, s.fg2));
+    }
+
+    /** the 4K pair is used only where the screen is that big and the pair is on the TV */
+    static boolean hi(Context c, Scene s) { return big(c) && s.bg2 != null && s.fg2 != null && have(c, s.bg2) && have(c, s.fg2); }
+
+    /** the scene chosen for this use ("home" or "saver"), only when it is whole on the TV; otherwise null and the usual background stays */
+    static Scene active(Context c, String use) {
+        String id = Prefs.get(c, "depth_" + use, "");
+        if (id.isEmpty()) return null;
+        Scene s = byId(c, id);
+        return s != null && ready(c, s) ? s : null;
+    }
+
+    interface Progress { void at(int done, int total); }
+
+    /** downloads what is missing, each file checked against its SHA-256 and tried three times; the scene is used only when all of it is here. Blocks */
+    static boolean download(Context c, Scene s, Progress p) {
+        List<Part> need = new ArrayList<>();
+        need.add(s.thumb); need.add(s.bg); need.add(s.fg); need.add(s.glass);
+        if (big(c)) { need.add(s.bg2); need.add(s.fg2); }
+        int n = 0;
+        for (Part part : need) {
+            if (part == null) continue;
+            if (!have(c, part) || !sha(file(c, part)).equals(part.sha)) {
+                boolean ok = false;
+                for (int tries = 0; tries < 3 && !ok; tries++) {
+                    try {
+                        file(c, part).delete();
+                        File f = Library.fetch(c, part.f);
+                        ok = f.length() == part.size && sha(f).equals(part.sha);
+                        if (!ok) f.delete();
+                    } catch (IOException e) {
+                        try { Thread.sleep(1500L * (tries + 1)); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); return false; }
+                    }
+                }
+                if (!ok) return false;
+            }
+            if (p != null) p.at(++n, need.size());
+        }
+        return true;
+    }
+
+    static String sha(File f) {
+        try (InputStream in = new FileInputStream(f)) {
+            MessageDigest d = MessageDigest.getInstance("SHA-256");
+            byte[] b = new byte[32768];
+            for (int n; (n = in.read(b)) > 0; ) d.update(b, 0, n);
+            StringBuilder o = new StringBuilder();
+            for (byte x : d.digest()) o.append(String.format("%02x", x));
+            return o.toString();
+        } catch (IOException | java.security.NoSuchAlgorithmException e) { return ""; }
     }
 }

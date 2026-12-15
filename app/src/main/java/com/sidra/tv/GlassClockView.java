@@ -1,0 +1,120 @@
+package com.sidra.tv;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
+import android.graphics.Shader;
+import android.view.View;
+
+/**
+ * The frosted-glass clock of a depth scene: tall digits filled with the scenery behind them (the scene's soft glass texture,
+ * laid on the screen's own coordinates so the picture seen through the digits is the picture behind them), a faint rim and a soft
+ * sheen from the corner. It sits between the photo and the transparent layer in front. It repaints only when the minute changes.
+ * The look is that of Seagey's couch-tv glass clock (MIT): a fill of the photo through the glyphs, a 55% white rim, a 160 degree sheen.
+ */
+final class GlassClockView extends View {
+    private Bitmap glass;
+    private DepthScenes.Scene sc;
+    private boolean saver;
+    private String digits = "", period = "";
+    private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG), tex = new Paint(Paint.FILTER_BITMAP_FLAG),
+        sheen = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Rect box = new Rect();
+    private final PorterDuffXfermode in = new PorterDuffXfermode(PorterDuff.Mode.SRC_IN), atop = new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP);
+
+    GlassClockView(Context c) {
+        super(c);
+        setLayoutDirection(LAYOUT_DIRECTION_LTR);
+        for (Paint p : new Paint[] {edge, fill, sheen, rim, small}) {
+            p.setTypeface(Fonts.medium(c));
+            p.setTextAlign(Paint.Align.CENTER);
+        }
+        edge.setStyle(Paint.Style.STROKE);
+        rim.setStyle(Paint.Style.STROKE);
+    }
+
+    void scene(DepthScenes.Scene s, boolean forSaver) { sc = s; saver = forSaver; invalidate(); }
+
+    private android.graphics.RectF part = new android.graphics.RectF(0, 0, 1, 1);
+
+    /** the glass texture is only the part of the screen the clock can touch (given as parts of the screen) */
+    void glass(Bitmap b, android.graphics.RectF zone) { glass = b; part = zone == null ? new android.graphics.RectF(0, 0, 1, 1) : zone; invalidate(); }
+
+    /** the new time; nothing is repainted when it is the one already shown */
+    void time(String d, String p) {
+        if (d.equals(digits) && p.equals(period)) return;
+        digits = d;
+        period = p;
+        invalidate();
+    }
+
+    @Override protected void onDraw(Canvas cv) {
+        if (sc == null || glass == null || digits.isEmpty()) return;
+        int w = getWidth(), h = getHeight();
+        float cx = (saver ? sc.sCx : sc.cx) * w, top = (saver ? sc.sTop : sc.top) * h, dh = (saver ? sc.sH : sc.h) * h;
+        // the size that gives the digits their height
+        fill.setTextSize(100);
+        fill.setTextScaleX(sc.wide);
+        fill.setLetterSpacing(-0.02f);
+        fill.getTextBounds("8", 0, 1, box);
+        float k = dh / box.height(), size = 100 * k;
+        for (Paint p : new Paint[] {edge, fill, sheen, rim}) {
+            p.setTextSize(size);
+            p.setTextScaleX(sc.wide);
+            p.setLetterSpacing(-0.02f);
+        }
+        float base = top - box.top * k;   // the baseline that puts the top of the digits at `top`
+        fill.getTextBounds(digits, 0, digits.length(), box);
+        float half = fill.measureText(digits) / 2f;
+        float left = cx - half, right = cx + half, bottom = top + dh;
+        float line = Math.max(1.5f, h / 700f);
+
+        edge.setStrokeWidth(line * 5);
+        edge.setColor(0x29000000);
+        cv.drawText(digits, cx, base, edge);
+
+        // the digits filled with the scenery behind them
+        int layer = cv.saveLayer(left - line * 10, top - line * 10, right + line * 10, bottom + line * 10, null);
+        fill.setColor(0xFFFFFFFF);
+        fill.setXfermode(null);
+        cv.drawText(digits, cx, base, fill);
+        ColorMatrix m = new ColorMatrix();
+        m.setSaturation(sc.sat);
+        ColorMatrix b = new ColorMatrix();
+        b.setScale(sc.bright, sc.bright, sc.bright, 1f);
+        m.postConcat(b);
+        tex.setColorFilter(new ColorMatrixColorFilter(m));
+        tex.setAlpha(Math.round(255 * sc.fill));
+        tex.setXfermode(in);
+        cv.drawBitmap(glass, null, new Rect(Math.round(part.left * w), Math.round(part.top * h), Math.round(part.right * w), Math.round(part.bottom * h)), tex);
+        sheen.setXfermode(atop);
+        sheen.setShader(new LinearGradient(left, top, right, bottom, new int[] {0x8CFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x38FFFFFF}, new float[] {0f, 0.38f, 0.7f, 1f}, Shader.TileMode.CLAMP));
+        sheen.setStyle(Paint.Style.FILL);
+        cv.drawRect(left - line * 10, top - line * 10, right + line * 10, bottom + line * 10, sheen);
+        cv.restoreToCount(layer);
+
+        // the rim: a faint fill and a fine line round every digit
+        rim.setStyle(Paint.Style.FILL);
+        rim.setColor((sc.rim & 0x00FFFFFF) | 0x1A000000);
+        cv.drawText(digits, cx, base, rim);
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setStrokeWidth(line);
+        rim.setColor((sc.rim & 0x00FFFFFF) | (Math.round(255 * sc.rimA) << 24));
+        cv.drawText(digits, cx, base, rim);
+
+        if (!period.isEmpty()) {   // am / pm: small, beside the last digit, on the line of the digits' foot
+            small.setTextSize(size * 0.16f);
+            small.setTextScaleX(1f);
+            small.setTextAlign(Paint.Align.LEFT);
+            small.setColor(0xB3FFFFFF);
+            cv.drawText(period, right + size * 0.06f, bottom, small);
+        }
+    }
+}

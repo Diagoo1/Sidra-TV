@@ -243,6 +243,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(0xFF0B0A07);
         getWindow().setBackgroundDrawable(null);   // the root paints the screen; a second black under it is wasted work
         backdrop = new Backdrop(this, 5 * 60_000L);
+        backdrop.depthUse = DepthScenes.HOME;
         backdrop.allowLive = true;
         final int[] shade = {0x66000000, 0x33000000, 0x4D000000, 0xCC000000};
         backdrop.shade = shade;
@@ -490,7 +491,7 @@ public class MainActivity extends Activity {
             place(page, g, colX, 16, colW, 34);
         }
         // a dial takes more height than digits: what is under it moves down by the difference
-        final boolean deep = DepthScenes.active(this) != null;   // the picture holds the clock: it leaves its place here
+        final boolean deep = DepthScenes.active(this, DepthScenes.HOME) != null;   // the picture holds the clock: it leaves its place here
         final boolean dial = !deep && show("clock") && "analog".equals(Prefs.get(this, "home_clock", "digital"));
         final float across = 110 * Prefs.number(this, "home_clock_size", 100, 80, 200) / 100f;
         final float lower = dial ? across - 82 : 0;
@@ -529,7 +530,7 @@ public class MainActivity extends Activity {
         wxDetail = null;
         weatherLine = null;
         sunLine = null;
-        if (show("weather") && Weather.pictures(this)) {
+        if (!deep && show("weather") && Weather.pictures(this)) {
             // a glass card like the device card under it: same edges, same corners, same glass
             final GlassCard wx = glass(18);
             wx.setGravity(Gravity.CENTER_VERTICAL);
@@ -555,7 +556,7 @@ public class MainActivity extends Activity {
             wx.addView(wxIcon, new LinearLayout.LayoutParams(px(40), px(40)));
             opensWeather(wx);
             place(page, wx, 995, 178 + lower, 249, 69);
-        } else if (show("weather")) {
+        } else if (!deep && show("weather")) {
             weatherLine = text(12, Glass.SUB, Fonts.regular(this));
             weatherLine.setGravity(Gravity.START);
             lift(weatherLine);
@@ -572,13 +573,28 @@ public class MainActivity extends Activity {
         final boolean one = SmartCard.on(this) && !Scenes.guests(this);
         boolean p = !one && show("prayer"), v = !one && show("verse"), a = !one && show("adhkar");
         smart = null;
-        if (one) {
+        if (one && !deep) {
             smart = new SmartCard(this, backdrop);
             final SmartCard card = smart;
             final android.graphics.drawable.Drawable rim = Glass.frame(px(18), px(5));
             card.setOnFocusChangeListener((x, f) -> { card.setForeground(f ? rim : null); card.lift(f); });
             card.setOnLongClickListener(x -> { editCard(); return true; });
             placeSmart(SmartCard.place(this));
+        }
+        if (deep) {
+            // a scene holds the clock: the middle of the screen is its own. What stays is one row of up to three compact cards
+            // over the dock, chosen apart from the usual layout (which is left as it is)
+            java.util.List<GlassCard> row = new java.util.ArrayList<>();
+            for (String k : Prefs.get(this, "depth_cards", "prayer,verse").split(",")) {
+                if (row.size() == 3) break;
+                if (k.equals("prayer")) row.add(cards.prayerBox);
+                else if (k.equals("verse")) { row.add(cards.verseBox); opensMushaf(cards.verseBox); }
+                else if (k.equals("adhkar")) row.add(cards.dhikrBox);
+            }
+            float dockTop = show("dock") ? 660 - sizes()[3] : 690, rowH = 112, cwide = 380, gap = 20;
+            float x0 = (W - (row.size() * cwide + (row.size() - 1) * gap)) / 2;
+            for (int i = 0; i < row.size(); i++) place(page, row.get(i), x0 + i * (cwide + gap), dockTop - 32 - rowH, cwide, rowH);
+            p = false; v = false; a = false;
         }
         // the two top cards are one size and one line; the adhkar card spans both under them
         boolean both = v && p;
@@ -596,7 +612,7 @@ public class MainActivity extends Activity {
         if (a) place(page, cards.dhikrBox, 48, dhikrFirst ? 107 : 273, 747, 166);
 
         // device status
-        if (show("device") && 263 + lower + 200 * Math.max(1f, Fonts.k) <= 495) {   // a large dial takes this card's room
+        if (!deep && show("device") && 263 + lower + 200 * Math.max(1f, Fonts.k) <= 495) {   // a large dial takes this card's room
             GlassCard card = glass(18);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(px(14), px(12), px(14), px(12));
@@ -1294,7 +1310,7 @@ public class MainActivity extends Activity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level >= TRIM_MEMORY_BACKGROUND) AppIcons.drop();
+        if (level >= TRIM_MEMORY_BACKGROUND) { AppIcons.drop(); if (backdrop != null) backdrop.trimDepth(); }
     }
     private View cover;
 

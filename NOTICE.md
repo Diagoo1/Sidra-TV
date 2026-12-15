@@ -99,6 +99,8 @@ Hadith texts and grades are quoted from HadeethEnc (hadeethenc.com), each with i
 
 The cartoon drawings of the stories, lesson topics and quiz choices are Sidra's own, drawn by script; no people are drawn.
 
-## Depth backgrounds (assets/depth)
+## Depth scenes (SIDRA library, not in the APK)
 
-Four nature photographs (a mountain before a storm, desert dunes, snow at dusk, a snow peak), taken from Wikimedia Commons pages marked CC0 (public domain dedication), as supplied by the project owner. Each is cropped and scaled to 16:9; the front layer next to each is cut from the same photograph. The exact file pages and authors are still to be listed here before release.
+Two scenes, "golden" and "night", are in SIDRA's own library (branch `library`, folder `depth/`) and are downloaded on first choice. Each comes as a background, a cut-out front layer and a glass texture, in 1920x1080 and 3840x2160. They were supplied by the project owner already prepared in the format of the couch-tv scene maker. In couch-tv's credits such built-in scenes are AI-generated and free to use ("use however you like"); the 4K copies were upscaled (Real-ESRGAN), so they are not native 4K. The owner is to confirm the origin and licence of these exact files before release.
+
+The glass clock is drawn natively. Its layering (background, glass clock, cut-out foreground), the glass-through-glyphs technique, the scene-lifecycle idea and the asset recipe follow couch-tv, https://github.com/Seagey/couch-tv at commit 993f111f22b094c428cef5383d5ffc36ade7e549, MIT licence, Copyright (c) 2026 Seagey. No code was copied; the logic was re-written in Java.

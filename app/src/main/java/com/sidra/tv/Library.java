@@ -58,7 +58,7 @@ final class Library {
         return fetch(c, rel);
     }
 
-    private static File fetch(Context c, String rel) throws IOException {
+    static File fetch(Context c, String rel) throws IOException {
         if (rel.contains("..")) throw new IOException("bad path");
         File f = file(c, rel);
         Fetch.to(BASE + rel, f, 120L << 20, -1, 0, null);

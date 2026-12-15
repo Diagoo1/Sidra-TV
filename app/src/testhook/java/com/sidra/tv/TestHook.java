@@ -50,6 +50,17 @@ public class TestHook extends BroadcastReceiver {
         if ("slow".equals(what)) { MushafActivity.ribbonStretch = i.getIntExtra("n", 1); return; }
         if ("journal".equals(what)) { android.util.Log.i("SidraBrain", Brain.journal(app)); return; }
         if ("session".equals(what)) { MajlisActivity.over(app); return; }
+        // --es what depthin: the scene files pushed to the app's outside folder (depthin/), taken as if the library had given them
+        if ("depthin".equals(what)) {
+            java.io.File[] fs = new java.io.File(app.getExternalFilesDir(null), "depthin").listFiles();
+            if (fs != null) for (java.io.File f : fs) try {
+                java.io.File to = Library.file(app, "depth/" + f.getName());
+                to.getParentFile().mkdirs();
+                java.nio.file.Files.copy(f.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.io.IOException e) { android.util.Log.i("SidraBrain", "depthin " + e); }
+            android.util.Log.i("SidraBrain", "depthin " + (fs == null ? 0 : fs.length));
+            return;
+        }
         if ("pref".equals(what)) { Prefs.put(app, k, i.getStringExtra("v")); Prefs.bump(app); return; }
         // --es what open --es kind MushafActivity [--es page p] [--ei tab n] [--ei surah n]: any screen, for pictures of it
         if ("open".equals(what)) {

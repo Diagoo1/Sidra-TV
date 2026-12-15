@@ -116,10 +116,12 @@ public class GalleryActivity extends Activity {
         if (Library.cached(this) != null) build(Library.cached(this));
         else page.addView(message(t("جارٍ تحميل المكتبة…", "Loading the library…")));
         work.execute(() -> {
+            final int had = DepthScenes.list(app).size();
+            final boolean newScenes = DepthScenes.refresh(app) | DepthScenes.list(app).size() != had;
             final JSONObject cat = Library.refresh(app);
             main.post(() -> {
                 if (isDestroyed()) return;
-                if (cat != null && !cat.toString().equals(shown)) build(cat);   // the library has something new
+                if (cat != null && (newScenes || !cat.toString().equals(shown))) build(cat);   // the library has something new
                 else if (cat == null && data == null) { offline = true; build(new JSONObject()); }
             });
         });
@@ -184,16 +186,24 @@ public class GalleryActivity extends Activity {
 
         List<DepthScenes.Scene> deep = DepthScenes.list(this);
         if (!deep.isEmpty()) {
-            heading(t("خلفيات ذات عمق", "Depth backgrounds"), t("الساعة تقف بين الجبل وما أمامه، وتنتقل من مكانها في الرئيسية", "The clock stands between the scenery and the land in front; on the home screen it leaves its usual place"), null, null);
+            heading(t("مشاهد العمق", "Depth scenes"), t("OK للرئيسية · ضغطة مطوّلة لشاشة التوقف · أقل عدد من الكروت أجمل", "OK for the home screen · hold for the screensaver · fewer cards looks best"), null, null);
             LinearLayout depth = grid();
             for (final DepthScenes.Scene sc : deep) {
-                final String key = "depth:" + sc.id;
-                Card c = new Card(depth, sc.name(ar), null);
-                c.key = key;
-                c.picture.addView(c.photo("depth/" + sc.id + ".jpg", true), new FrameLayout.LayoutParams(-1, -1));
-                c.status = () -> t("ساعة رقمية بين الطبقات", "A digital clock between the layers");
-                c.setOnClickListener(v -> choose(key));
+                final Card c = new Card(depth, sc.name(ar), null);
+                if (sc.thumb != null && DepthScenes.file(this, sc.thumb).length() > 0) c.picture.addView(c.photo(DepthScenes.file(this, sc.thumb).getPath(), false), new FrameLayout.LayoutParams(-1, -1));
+                else c.art("add");
+                c.status = () -> {
+                    boolean h = sc.id.equals(Prefs.get(this, "depth_home", "")), s2 = sc.id.equals(Prefs.get(this, "depth_saver", ""));
+                    if (!DepthScenes.ready(this, sc)) return t("تُنزَّل عند أول اختيار", "Downloads on first choice");
+                    return h && s2 ? t("الرئيسية · شاشة التوقف", "Home · Screensaver") : h ? t("الرئيسية", "Home") : s2 ? t("شاشة التوقف", "Screensaver") : t("على الجهاز", "On the TV");
+                };
+                c.setOnClickListener(v -> pickDepth(c, sc, DepthScenes.HOME));
+                c.setOnLongClickListener(v -> { pickDepth(c, sc, DepthScenes.SAVER); return true; });
             }
+            Card off = new Card(depth, t("بدون مشهد", "No scene"), null);
+            off.art("add");
+            off.status = () -> t("يعيد الشكل المعتاد", "Back to the usual look");
+            off.setOnClickListener(v -> { Prefs.put(this, "depth_home", ""); Prefs.put(this, "depth_saver", ""); Prefs.bump(this); Toast.makeText(this, t("تم إيقاف المشاهد", "Scenes are off"), Toast.LENGTH_SHORT).show(); refresh(); });
         }
 
         List<JSONObject> sections = new ArrayList<>();
@@ -627,6 +637,26 @@ public class GalleryActivity extends Activity {
                 card.busy = false;
                 if (isDestroyed()) return;
                 if (done) then.run();
+                else { Toast.makeText(app, t("تعذّر التحميل. تأكد من الإنترنت", "Download failed. Check the internet"), Toast.LENGTH_LONG).show(); refresh(); }
+            });
+        });
+    }
+
+    /** chooses a depth scene for the home or the screensaver (again to turn it off); the files come first, and the old background stays if they do not */
+    private void pickDepth(final Card card, final DepthScenes.Scene sc, final String use) {
+        final String key = "depth_" + use;
+        if (sc.id.equals(Prefs.get(this, key, ""))) { Prefs.put(this, key, ""); Prefs.bump(this); refresh(); return; }
+        final Runnable set = () -> { Prefs.put(this, key, sc.id); Prefs.bump(this); Toast.makeText(this, t("تم تفعيل المشهد", "Scene is on"), Toast.LENGTH_SHORT).show(); refresh(); };
+        if (DepthScenes.ready(this, sc)) { set.run(); return; }
+        if (card.busy) return;
+        card.busy = true;
+        final Context app = getApplicationContext();
+        work.execute(() -> {
+            final boolean ok = DepthScenes.download(app, sc, (n, total) -> main.post(() -> card.info.setText(L.digits(this, t("جارٍ التحميل ", "Downloading ") + n + " / " + total))));
+            main.post(() -> {
+                card.busy = false;
+                if (isDestroyed()) return;
+                if (ok) set.run();
                 else { Toast.makeText(app, t("تعذّر التحميل. تأكد من الإنترنت", "Download failed. Check the internet"), Toast.LENGTH_LONG).show(); refresh(); }
             });
         });
