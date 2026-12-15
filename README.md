@@ -47,8 +47,6 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 | ♿ **Accessibility** | Reduced motion, higher contrast and spoken labels. |
 | 🕐 **Clock and language** | 12 / 24-hour clock, Arabic and English. |
 
-> The quiz questions, the lesson pages and the Eid takbeer and Arafah texts have **not been reviewed yet**; the quiz and lesson screens say so.
-
 > **Permissions you may be asked for:** *location*, only so Android lets Sidra show your Wi-Fi network's name; *photos*, only when you open the page that adds photos from the TV. Both are optional.
 
 <p align="center"><img src="docs/screenshots/en/dev.jpg" alt="Developer card" width="420"></p>
