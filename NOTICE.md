@@ -86,6 +86,10 @@ Background designed by Freepik (https://www.freepik.com), used under the free Fr
 - Font: Noto Naskh Arabic, SIL Open Font License (`app/src/main/assets/fonts/NotoNaskhArabic-OFL.txt`).
 - Sidra itself has no licence file yet.
 
+## Sidra Pro
+
+The Android interface and website bundle Sidra Pro v1 (© 2026 Sidra), under the SIL Open Font License 1.1. Source: https://github.com/Orvana-Hotels/sidra-pro/releases/tag/v1.
+
 ## Quiz questions
 
 - Our own wording; riddles are traditional. Each other question carries its source: an ayah of the Mushaf shipped with the app, a HadeethEnc hadith number (sahih, al-Bukhari or Muslim), or an Arabic Wikipedia article (https://ar.wikipedia.org).

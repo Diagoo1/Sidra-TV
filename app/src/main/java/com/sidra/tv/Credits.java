@@ -8,6 +8,7 @@ final class Credits {
     private Credits() { }
 
     static final String[][] MAIN = {
+        {"خط سدرة برو", "Sidra Pro font", "OFL 1.1", "OFL 1.1", "© 2026 Sidra · github.com/Orvana-Hotels/sidra-pro", "© 2026 Sidra · github.com/Orvana-Hotels/sidra-pro"},
         {"سِدرة نفسها", "Sidra itself", "الرخصة غير مؤكدة", "Licence not confirmed", "لم يُحدَّد ترخيص للمشروع بعد · github.com/Diagoo1/Sidra-TV", "The project has no licence file yet · github.com/Diagoo1/Sidra-TV"},
         {"cleanyourtv", "cleanyourtv", "MIT", "MIT", "© 2026 Gathin · github.com/Gathin23/cleanyourtv", "© 2026 Gathin · github.com/Gathin23/cleanyourtv"},
         {"APL Launcher", "APL Launcher", "MIT", "MIT", "© 2026 Knikt / Gero Corp. · github.com/Knikt/APL-Launcher", "© 2026 Knikt / Gero Corp. · github.com/Knikt/APL-Launcher"},

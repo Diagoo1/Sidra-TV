@@ -40,8 +40,10 @@ final class Fonts {
     static Typeface medium(Context c) { return medium != null ? medium : (medium = load(c, "Medium")); }
     static Typeface bold(Context c) { return bold != null ? bold : (bold = load(c, "Bold")); }
 
-    /** the app has no face of its own: the device's font, in the weight asked for */
+    /** Load Sidra Pro, falling back to Android's font when the asset is unavailable. */
     private static Typeface load(Context c, String w) {
+        try { return Typeface.createFromAsset(c.getAssets(), "fonts/SidraPro-" + w + ".ttf"); }
+        catch (RuntimeException ignored) { }
         if ("Bold".equals(w)) return Typeface.DEFAULT_BOLD;
         if ("Light".equals(w)) return Typeface.create("sans-serif-light", Typeface.NORMAL);
         if ("Medium".equals(w)) return Typeface.create("sans-serif-medium", Typeface.NORMAL);
