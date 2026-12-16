@@ -22,7 +22,7 @@ import java.util.concurrent.Executors;
 /**
  * Prayer times, a verse and the adhkar: glass cards of plain Views in this process, no page, no script.
  * Rules: nothing is redrawn unless its text changed; the work runs on one background thread and only the drawing is posted to the main one;
- * the only motion is the words changing (alpha and a small slide), which the GPU does without a new layout. The Quran is set in the KFGQPC Uthmanic Hafs font, the rest in Cairo.
+ * the only motion is the words changing (alpha and a small slide), which the GPU does without a new layout. The Quran is set in the KFGQPC Uthmanic Hafs font, the rest in the application typeface.
  */
 final class CardsRow {
     private static final String[] PRAYER_AR = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};

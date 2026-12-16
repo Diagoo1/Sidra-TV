@@ -27,14 +27,12 @@ final class WhatsNew {
                 "مشاهد العمق: الساعة الزجاجية خلف الجبل، تُحمَّل من مكتبة سِدرة عند اختيارها",
                 "ضبط حجم الساعة وموضعها لكل من الرئيسية وشاشة التوقف على حدة",
                 "صف كروت مدمج في الرئيسية: من صفر إلى ثلاثة كروت دون المساس بمنطقة الساعة",
-                "خط SIDRA-MIX في كل التطبيق",
                 "صوت تنبيه للرسائل والروابط القادمة من الموبايل",
                 "صورة من صورك على بطاقة أي تطبيق"
         } : new String[] {
                 "Depth scenes: a glass clock behind the mountain, downloaded from the SIDRA library when you pick one",
                 "Clock size and position, set apart for Home and the Screensaver",
                 "A compact row of cards on Home: from none to three, never over the clock",
-                "The SIDRA-MIX font throughout the app",
                 "A short sound for messages and links that arrive from a phone",
                 "A picture of your own on any app's card"
         };

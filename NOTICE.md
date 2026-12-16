@@ -105,12 +105,6 @@ Two scenes, "golden" and "night", are in SIDRA's own library (branch `library`, 
 
 The glass clock is drawn natively. Its layering (background, glass clock, cut-out foreground), the glass-through-glyphs technique, the scene-lifecycle idea and the asset recipe follow couch-tv, https://github.com/Seagey/couch-tv at commit 993f111f22b094c428cef5383d5ffc36ade7e549, MIT licence, Copyright (c) 2026 Seagey. No code was copied; the logic was re-written in Java.
 
-## SIDRA-MIX font (in the APK and in this repository)
-
-SIDRA-MIX is the owner's font: Cairo and Onest letters (SIL OFL 1.1) with digits drawn by the owner, released under OFL 1.1 (`app/src/main/assets/fonts/SIDRA-MIX-OFL.txt`). Anyone may use it, naming SIDRA-MIX and its author as the source.
-
-Provenance note, recorded on the owner's instruction and responsibility (15 Dec 2026): a comparison of the digit outlines found proportions very close to the trial font F37 Moon Arabic Trial (F37 EULA), and the font builder's report lists that trial font as the source of its digit roles. The owner states the digits are his own drawing, inspired by that design, and takes responsibility for releasing them. If F37 or anyone objects, the digits will be redrawn or the font withdrawn.
-
 ## Depth scenes licence (golden, night)
 
 The owner states the scene pictures come from the open source project https://github.com/Seagey/couch-tv (MIT, Copyright (c) 2026 Seagey, pinned commit 993f111f22b094c428cef5383d5ffc36ade7e549). The MIT notice stays with them; they are not part of the APK.

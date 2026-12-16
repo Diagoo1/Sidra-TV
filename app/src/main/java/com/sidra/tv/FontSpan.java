@@ -4,7 +4,7 @@ import android.graphics.Typeface;
 import android.text.TextPaint;
 import android.text.style.MetricAffectingSpan;
 
-/** a piece of text in its own typeface: the ayah brackets, which the Quran font does not have, in Cairo */
+/** a piece of text in its own typeface: the ayah brackets, which the Quran font does not have, in the application typeface */
 final class FontSpan extends MetricAffectingSpan {
     private final Typeface face;
 

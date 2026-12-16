@@ -3,7 +3,7 @@ package com.sidra.tv;
 import android.content.Context;
 import android.graphics.Typeface;
 
-/** Cairo, the one font of the app (Arabic and Latin), loaded once. */
+/** Cached application and Quran typefaces. */
 final class Fonts {
     private Fonts() { }
 
@@ -32,30 +32,19 @@ final class Fonts {
         return quran;
     }
 
-    private static Typeface clockFace;
-    private static String clockKey = "";
-
-    /** the face of the scene clock: a SIDRA-MIX weight (pref "clock_weight", Regular by default), else the app's medium */
-    static Typeface clock(Context c) {
-        String w = Prefs.get(c, "clock_weight", "Regular");
-        if (clockFace != null && w.equals(clockKey)) return clockFace;
-        Typeface t = null;
-        try { t = Typeface.createFromAsset(c.getAssets(), "fonts/SIDRA-MIX-" + w + ".ttf"); } catch (RuntimeException ignored) { }
-        clockKey = w;
-        return clockFace = t != null ? t : medium(c);
-    }
+    /** the face of the scene clock: the app's medium */
+    static Typeface clock(Context c) { return medium(c); }
 
     static Typeface light(Context c) { return light != null ? light : (light = load(c, "Light")); }
     static Typeface regular(Context c) { return regular != null ? regular : (regular = load(c, "Regular")); }
     static Typeface medium(Context c) { return medium != null ? medium : (medium = load(c, "Medium")); }
     static Typeface bold(Context c) { return bold != null ? bold : (bold = load(c, "Bold")); }
 
+    /** the app has no face of its own: the device's font, in the weight asked for */
     private static Typeface load(Context c, String w) {
-        // SIDRA-MIX is the app's face (Arabic and Latin letters, Arabic and Latin digits); Cairo stays as the fallback
-        try { return Typeface.createFromAsset(c.getAssets(), "fonts/SIDRA-MIX-" + w + ".ttf"); }
-        catch (RuntimeException e) {
-            try { return Typeface.createFromAsset(c.getAssets(), "fonts/Cairo-" + w + ".ttf"); }
-            catch (RuntimeException e2) { return Typeface.DEFAULT; }
-        }
+        if ("Bold".equals(w)) return Typeface.DEFAULT_BOLD;
+        if ("Light".equals(w)) return Typeface.create("sans-serif-light", Typeface.NORMAL);
+        if ("Medium".equals(w)) return Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        return Typeface.DEFAULT;
     }
 }
