@@ -103,11 +103,27 @@ details p{padding:0 16px 16px;color:var(--muted);margin:0}
 #language-options button[aria-pressed="true"] .language-mark{background:#a9e2d9;color:#102d36}
 #language-options button[aria-pressed="true"]::after{content:"";width:6px;height:10px;border:solid #b6ebe2;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:auto}
 @media(max-width:420px){.language summary{padding-inline:9px;gap:5px}}
+
+nav .wrap{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:clamp(12px,2vw,28px)}
+nav .links{margin:0;gap:5px;min-width:0;overflow:auto;scrollbar-width:none}
+nav .links a{flex:none;padding:6px 10px;border-radius:8px;background:#ffffff08;color:var(--muted);font-size:14px;white-space:nowrap}
+nav .links a:hover,nav .links a:focus-visible{background:#ffffff15;color:var(--text)}
+.nav-actions{display:flex;align-items:center;gap:8px;justify-self:end}
+nav .nav-actions .gh,nav .language summary{display:flex;align-items:center;justify-content:center;min-height:38px;margin:0;padding:0 11px;border:0;border-radius:9px;background:#ffffff0a;color:var(--text);font-size:13px;font-weight:700;box-shadow:none;text-decoration:none}
+nav .nav-actions .gh:hover,nav .language summary:hover,nav .language[open] summary{background:#ffffff16}
+nav .language summary>svg:first-child{width:16px;height:16px;color:currentColor}
+#language-options{border-color:#ffffff14}
+@media(max-width:760px){
+ nav .wrap{grid-template-columns:minmax(0,1fr) max-content;gap:7px 12px;height:auto;padding-block:8px}
+ nav .links{display:flex;grid-column:1/-1;grid-row:2;width:100%;margin:0}
+ nav .links a{font-size:13px}
+ .nav-actions{grid-column:2;grid-row:1}
+}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
- <a class="logo" href="#top"><img src="assets/logo.png" alt=""><span>سِدرة</span></a>
+ <a class="logo" href="#top"><img src="assets/logo.png" alt=""><span data-l="ar">سِدرة</span><span data-l="en">Sidra</span></a>
  <div class="links">
   <a href="#features"><span data-l="ar">المميزات</span><span data-l="en">Features</span></a>
   <a href="#gallery"><span data-l="ar">المعرض</span><span data-l="en">Gallery</span></a>
@@ -115,7 +131,7 @@ details p{padding:0 16px 16px;color:var(--muted);margin:0}
   <a href="#faq"><span data-l="ar">أسئلة</span><span data-l="en">FAQ</span></a>
   <a href="#maker"><span data-l="ar">المطوّر</span><span data-l="en">Maker</span></a>
  </div>
- <details class="language" id="language">
+ <div class="nav-actions"><details class="language" id="language">
   <summary id="language-trigger" aria-label="Language" aria-controls="language-options">
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
     <span class="language-current" aria-hidden="true">العربية</span>
@@ -126,7 +142,7 @@ details p{padding:0 16px 16px;color:var(--muted);margin:0}
     <button type="button" data-language="en" lang="en" dir="ltr"><span class="language-mark" aria-hidden="true">EN</span><span>English</span></button>
   </div>
 </details>
- <a class="gh" href="https://github.com/Diagoo1/Sidra-TV">GitHub</a>
+ <a class="gh" href="https://github.com/Diagoo1/Sidra-TV">GitHub</a></div>
 </div></nav>
 
 <header class="hero" id="top">
