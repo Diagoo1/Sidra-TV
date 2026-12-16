@@ -105,8 +105,8 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 
 | | |
 |---|---|
-| <img src="docs/screenshots/en/atmosphere.jpg" alt="Atmosphere" width="100%"> | <img src="docs/screenshots/en/majlis.jpg" alt="The family session" width="100%"> |
-| **Atmosphere**: photos, glass and sound that follow dawn, day, sunset, night, Friday, Ramadan and Eid | **The family session**: read, reflect or remember together, for 5, 10 or 15 minutes |
+| <img src="docs/screenshots/en/atmosphere.jpg" alt="Atmosphere" width="100%"> | <img src="docs/screenshots/depth-saver.jpg" alt="Golden depth scene on the screensaver" width="100%"> |
+| **Atmosphere**: photos, glass and sound that follow dawn, day, sunset, night, Friday, Ramadan and Eid | **Depth scenes**: a glass clock behind the mountain on Home and the Screensaver. Mix rotates the downloaded scenes. |
 | <img src="docs/screenshots/en/mushaf.jpg" alt="The Mushaf" width="100%"> | <img src="docs/screenshots/en/quran-library.jpg" alt="Quran library" width="100%"> |
 | **The Mushaf**: the Madinah pages as they are, turned like a book, with recitation | **Quran library**: reciters with their pictures, whole or rare recordings |
 | <img src="docs/screenshots/en/gallery.jpg" alt="Backgrounds gallery" width="100%"> | <img src="docs/screenshots/en/control.jpg" alt="Control centre" width="100%"> |

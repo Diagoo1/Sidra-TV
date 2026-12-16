@@ -107,8 +107,8 @@
 
 | | |
 |---|---|
-| <img src="docs/screenshots/ar/atmosphere.jpg" alt="أجواء حية" width="100%"> | <img src="docs/screenshots/ar/majlis.jpg" alt="المجلس" width="100%"> |
-| **أجواء حية**: صور وزجاج وصوت يتبعون الفجر والنهار والغروب والليل والجمعة ورمضان والعيد | **المجلس**: نقرأ ونتدبر ونذكر معًا، لمدة ٥ أو ١٠ أو ١٥ دقيقة |
+| <img src="docs/screenshots/ar/atmosphere.jpg" alt="أجواء حية" width="100%"> | <img src="docs/screenshots/depth-saver.jpg" alt="مشهد العمق الذهبي في شاشة التوقف" width="100%"> |
+| **أجواء حية**: صور وزجاج وصوت يتبعون الفجر والنهار والغروب والليل والجمعة ورمضان والعيد | **مشاهد العمق**: ساعة زجاجية خلف الجبل في الرئيسية وشاشة التوقف. وضع المزيج يبدّل المشاهد المحمّلة. |
 | <img src="docs/screenshots/ar/mushaf.jpg" alt="المصحف الشريف" width="100%"> | <img src="docs/screenshots/ar/quran-library.jpg" alt="مكتبة القرآن" width="100%"> |
 | **المصحف الشريف**: صفحات مصحف المدينة كما هي، وتقليب كالكتاب، وتلاوة | **مكتبة القرآن**: قرّاء بصورهم، مصحف كامل أو تسجيلات نادرة |
 | <img src="docs/screenshots/ar/gallery.jpg" alt="معرض الخلفيات" width="100%"> | <img src="docs/screenshots/ar/control.jpg" alt="مركز التحكم" width="100%"> |
