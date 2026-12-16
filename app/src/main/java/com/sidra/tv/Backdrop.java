@@ -62,7 +62,13 @@ final class Backdrop extends FrameLayout {
     private void repaintGlass() { for (View v : glass) v.invalidate(); }
 
     private final Runnable next = new Runnable() {
-        @Override public void run() { load(); show(); if (running) main.postDelayed(this, period()); }
+        @Override public void run() {
+            if (!running) return;
+            if (loading) { main.postDelayed(this, 250); return; }
+            load();
+            show();
+            main.postDelayed(this, rotationDelay());
+        }
     };
 
     Backdrop(Context c, long everyMs) {
@@ -78,6 +84,16 @@ final class Backdrop extends FrameLayout {
     private long period() {
         if (!allowLive) return everyMs;
         try { return Math.max(1, Integer.parseInt(minutes(getContext()))) * 60_000L; } catch (NumberFormatException e) { return everyMs; }
+    }
+
+    private boolean mixesDepth() {
+        return depthUse != null && forced == null && "mix".equals(Prefs.get(getContext(), "depth_" + depthUse, ""));
+    }
+
+    private long rotationDelay() {
+        if (!mixesDepth()) return period();
+        long interval = DepthScenes.mixPeriod(getContext());
+        return interval - DepthScenes.mixTime() % interval;
     }
 
     // ---------- where the pictures come from ----------
@@ -200,6 +216,7 @@ final class Backdrop extends FrameLayout {
     void start() {
         if (running) return;
         running = true;
+        String before = loaded;
         load();
         if (live != null) live.play(true);
         ImageView shown = front ? b : a;
@@ -207,11 +224,10 @@ final class Backdrop extends FrameLayout {
         if (shown.getDrawable() != null) { if (zoomed == shown) main.postDelayed(resume, ARRIVE_MS); else drift(shown); }
         // coming back to the home keeps the photo that was there: changing it on arrival reads as a flicker
         ImageView now = front ? b : a;
-        String before = String.valueOf(loaded);
-        load();
-        if (now.getDrawable() == null && atOnce()) main.postDelayed(next, period());
+        if (now.getDrawable() == null && atOnce()) main.postDelayed(next, rotationDelay());
         else if (now.getDrawable() == null) main.post(next);
-        else if (!before.equals(String.valueOf(loaded))) main.post(next);
+        else if (!java.util.Objects.equals(before, loaded)) main.post(next);
+        else if (mixesDepth()) main.postDelayed(next, rotationDelay());
         else main.postDelayed(next, Math.max(20_000, period() - (android.os.SystemClock.elapsedRealtime() - changedAt)));
         syncDepth();
     }
@@ -225,7 +241,7 @@ final class Backdrop extends FrameLayout {
         final String key = keptKey(was);
         Bitmap[] ready = kept(getContext(), key);
         if (ready == null) {   // not kept (the first time, or another photo): made here as before, and kept for the next time
-            Bitmap bm = decode(getContext(), was, getResources().getDisplayMetrics().widthPixels);
+            Bitmap bm = decode(getContext(), was, getResources().getDisplayMetrics().widthPixels, scene != null);
             if (bm == null) return false;
             final Bitmap[] made = {shaded(bm), blur(bm), null};
             made[2] = dimmed(made[1]);
@@ -301,8 +317,14 @@ final class Backdrop extends FrameLayout {
     private ImageView deepFront;
     private int[] deepShade;
     private String deepKey = "";
+    private static final long DEPTH_FADE_MS = 680;
+    private long depthRevealAt;
+    private long nextClockMinute() {
+        return 60_000L - System.currentTimeMillis() % 60_000L + 20L;
+    }
+
     private final Runnable deepTick = new Runnable() {
-        @Override public void run() { paintDeep(); main.postDelayed(this, 15_000); }
+        @Override public void run() { paintDeep(); main.postDelayed(this, nextClockMinute()); }
     };
 
     /** the scene's two layers are there while a scene is the background, and gone when it is not */
@@ -322,12 +344,12 @@ final class Backdrop extends FrameLayout {
             addView(deepFront, new LayoutParams(1, 1));
             deepKey = "";
         }
-        deepClock.scene(scene, DepthScenes.placed(c, scene, depthUse));
         final boolean hi = DepthScenes.hi(c, scene);
         final String key = scene.id + "#" + hi + "#" + java.util.Arrays.toString(shade) + "#" + java.util.Arrays.toString(DepthScenes.placed(c, scene, depthUse));
         if (!key.equals(deepKey)) {   // the layers are prepared once for a scene and a darkening, off the main thread; they are kept while it stays
             deepKey = key;
             final DepthScenes.Scene sc = scene;
+            final float[] placement = DepthScenes.placed(c, sc, depthUse);
             final int[] shadeNow = shade == null ? null : shade.clone();
             final int target = getResources().getDisplayMetrics().widthPixels;
             final android.graphics.RectF zone = depthZone(sc);
@@ -335,19 +357,35 @@ final class Backdrop extends FrameLayout {
                 // only the part of the layers the clock can touch is kept: elsewhere the layer in front is the very picture behind it,
                 // so painting it again would cost the frame and the memory for nothing
                 Bitmap fg = regionOf(DepthScenes.file(c, hi ? sc.fg2 : sc.fg).getPath(), zone, Bitmap.Config.ARGB_8888, shadeNow, true);
-                Bitmap gl = regionOf(DepthScenes.file(c, sc.glass).getPath(), zone, Bitmap.Config.RGB_565, shadeNow, false);
+                Bitmap gl = regionOf(DepthScenes.file(c, sc.glass).getPath(), zone, Bitmap.Config.ARGB_8888, shadeNow, false);
                 final Bitmap f2 = fg, g2 = gl;
                 main.post(() -> {
                     if (deepFront != null && scene != null && scene.id.equals(sc.id) && key.equals(deepKey)) {
                         deepFront.setImageBitmap(f2);
+                        deepClock.scene(sc, placement);
                         deepClock.glass(g2, zone);
                         placeFront();
+                        long delay = depthRevealAt - android.os.SystemClock.uptimeMillis();
+                        Runnable reveal = () -> {
+                            if (deepFront == null || !key.equals(deepKey)) return;
+                            deepClock.animate().cancel();
+                            deepFront.animate().cancel();
+                            if (Access.reduced(c)) {
+                                deepClock.setAlpha(1f);
+                                deepFront.setAlpha(1f);
+                            } else {
+                                deepClock.animate().alpha(1f).setDuration(240).start();
+                                deepFront.animate().alpha(1f).setDuration(240).start();
+                            }
+                        };
+                        if (delay > 0) main.postDelayed(reveal, delay);
+                        else reveal.run();
                     }
                 });
             }, "backdrop-depth").start();
         }
         paintDeep();
-        main.postDelayed(deepTick, 15_000);
+        main.postDelayed(deepTick, nextClockMinute());
     }
 
     /** where the clock can be, as parts of the screen: wide enough for the widest time and the am/pm letter */
@@ -413,11 +451,12 @@ final class Backdrop extends FrameLayout {
         last = pick;
         final String[] all = files.toArray(new String[0]);
         final int first = pick;
+        final boolean depthPhoto = scene != null;
         final Context c = getContext().getApplicationContext();
         final int target = getResources().getDisplayMetrics().widthPixels;
         new Thread(() -> {
-            Bitmap got = decode(c, all[first], target);
-            for (int k = 1; clear && got != null && k < all.length && dull(got); k++) got = decode(c, all[(first + k) % all.length], target);
+            Bitmap got = decode(c, all[first], target, depthPhoto);
+            for (int k = 1; clear && got != null && k < all.length && dull(got); k++) got = decode(c, all[(first + k) % all.length], target, depthPhoto);
             final Bitmap bm = got;
             final Bitmap soft = bm == null ? null : blur(bm);
             final Bitmap seen = bm == null ? null : shaded(bm);
@@ -426,7 +465,20 @@ final class Backdrop extends FrameLayout {
             main.post(() -> {
                 loading = false;
                 if (bm == null || !isAttachedToWindow()) { last = -1; return; }
-                syncDepth();
+                boolean handoff = depthPhoto && deepClock != null
+                        && (front ? b : a).getDrawable() != null && !Access.reduced(c);
+                depthRevealAt = handoff ? android.os.SystemClock.uptimeMillis() + DEPTH_FADE_MS : 0;
+                if (handoff) {
+                    // Retire the previous scene's own clock and mask together.
+                    deepClock.animate().cancel();
+                    deepFront.animate().cancel();
+                    deepClock.animate().alpha(0f).setDuration(190).start();
+                    deepFront.animate().alpha(0f).setDuration(190).start();
+                    // Commit the incoming mask and clock only once the outgoing ones are hidden.
+                    main.postDelayed(() -> { if (isAttachedToWindow() && running) syncDepth(); }, 195);
+                } else {
+                    syncDepth();
+                }
                 final ImageView in = front ? a : b, out = front ? b : a;
                 in.setImageBitmap(seen);
                 if (firstPhoto != null) { in.postDelayed(firstPhoto, 1600); firstPhoto = null; }
@@ -439,7 +491,8 @@ final class Backdrop extends FrameLayout {
                 veiled = dim;
                 blurMix = 0f;
                 ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
-                va.setDuration(1400);
+                long fadeDuration = depthPhoto ? DEPTH_FADE_MS : 1400;
+                va.setDuration(fadeDuration);
                 va.addUpdateListener(a -> { blurMix = (Float) a.getAnimatedValue(); repaintGlass(); });
                 va.start();
                 changedAt = android.os.SystemClock.elapsedRealtime();
@@ -447,12 +500,16 @@ final class Backdrop extends FrameLayout {
                 // only the upper of the two ever changes its strength, over a whole one: fading both let the black behind show through
                 out.animate().cancel();
                 in.animate().cancel();
-                if (indexOfChild(in) > indexOfChild(out) || out.getDrawable() == null) {
+                if (Access.reduced(c)) {
+                    in.setAlpha(1f);
+                    out.setAlpha(0f);
+                    out.setImageDrawable(null);
+                } else if (indexOfChild(in) > indexOfChild(out) || out.getDrawable() == null) {
                     in.setAlpha(0f);
-                    in.animate().alpha(1f).setDuration(1400).withEndAction(() -> { out.setAlpha(0f); out.setImageDrawable(null); }).start();
+                    in.animate().alpha(1f).setDuration(fadeDuration).withEndAction(() -> { out.setAlpha(0f); out.setImageDrawable(null); }).start();
                 } else {
                     in.setAlpha(1f);
-                    out.animate().alpha(0f).setDuration(1400).withEndAction(() -> out.setImageDrawable(null)).start();
+                    out.animate().alpha(0f).setDuration(fadeDuration).withEndAction(() -> out.setImageDrawable(null)).start();
                 }
             });
             if (key != null) keep(c, key, seen, soft, dim);   // after it is handed over, so the photo is not held back by the writing
@@ -466,7 +523,7 @@ final class Backdrop extends FrameLayout {
 
     private String keptKey(String file) {
         long stamp = file.startsWith("asset:") ? BuildConfig.VERSION_CODE : new java.io.File(file).lastModified();
-        return "1|" + file + "|" + stamp + "|" + getResources().getDisplayMetrics().widthPixels + "|" + java.util.Arrays.toString(shade) + "|" + (live != null);
+        return "2|" + file + "|" + stamp + "|" + getResources().getDisplayMetrics().widthPixels + "|" + java.util.Arrays.toString(shade) + "|" + (live != null);
     }
 
     private static java.io.File keptFile(Context c) { return new java.io.File(c.getCacheDir(), "backdrop.keep"); }
@@ -532,7 +589,7 @@ final class Backdrop extends FrameLayout {
 
     private Bitmap shaded(Bitmap src) {
         if (shade == null || live != null) return src;
-        Bitmap out = src.isMutable() ? src : src.copy(Bitmap.Config.RGB_565, true);
+        Bitmap out = src.isMutable() ? src : src.copy(src.getConfig() == Bitmap.Config.ARGB_8888 ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565, true);
         if (out == null) return src;
         android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.DITHER_FLAG);
         p.setShader(new android.graphics.LinearGradient(0, 0, 0, out.getHeight(), shade, null, android.graphics.Shader.TileMode.CLAMP));
@@ -577,7 +634,7 @@ final class Backdrop extends FrameLayout {
         return file.startsWith("asset:") ? c.getAssets().open(file.indexOf('/') > 0 && (file.startsWith("asset:atmosphere/") || file.startsWith("asset:depth/")) ? file.substring(6) : "backgrounds/" + file.substring(6)) : new java.io.FileInputStream(file);
     }
 
-    private static Bitmap decode(Context c, String file, int target) {
+    private static Bitmap decode(Context c, String file, int target, boolean depthPhoto) {
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         try (InputStream in = open(c, file)) { BitmapFactory.decodeStream(in, null, o); } catch (IOException e) { return null; }
@@ -585,7 +642,7 @@ final class Backdrop extends FrameLayout {
         while (o.outWidth / (s * 2) >= target) s *= 2;
         o.inJustDecodeBounds = false;
         o.inSampleSize = s;
-        o.inPreferredConfig = Bitmap.Config.RGB_565;
+        o.inPreferredConfig = depthPhoto ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
         try (InputStream in = open(c, file)) { return BitmapFactory.decodeStream(in, null, o); } catch (IOException | OutOfMemoryError e) { return null; }
     }
 }

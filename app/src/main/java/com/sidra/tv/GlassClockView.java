@@ -22,7 +22,10 @@ import android.view.View;
 final class GlassClockView extends View {
     private Bitmap glass;
     private DepthScenes.Scene sc;
-    private String digits = "", period = "";
+    private String digits = "", period = "", oldDigits = "", oldPeriod = "";
+    private long changedAt;
+    private float progress = 1f;
+    private static final long CHANGE_MS = 600;
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG), tex = new Paint(Paint.FILTER_BITMAP_FLAG),
         sheen = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect box = new Rect();
@@ -52,6 +55,9 @@ final class GlassClockView extends View {
     /** the new time; nothing is repainted when it is the one already shown */
     void time(String d, String p) {
         if (d.equals(digits) && p.equals(period)) return;
+        oldDigits = digits;
+        oldPeriod = period;
+        changedAt = digits.isEmpty() || Access.reduced(getContext()) ? 0 : android.os.SystemClock.uptimeMillis();
         digits = d;
         period = p;
         invalidate();
@@ -65,9 +71,12 @@ final class GlassClockView extends View {
         int ci = digits.indexOf(':');
         if (ci < 0) { cv.drawText(digits, x0, base, p); return; }
         String a = digits.substring(0, ci), b = digits.substring(ci + 1);
-        float wa = p.measureText(a), wc = colonAdvance;
-        cv.drawText(a, x0, base, p);
-        cv.drawText(b, x0 + wa + wc, base, p);
+        float wa = a.length() * digitAdvance, wc = colonAdvance;
+        int oldColon = oldDigits.indexOf(':');
+        String oldHours = oldColon >= 0 ? oldDigits.substring(0, oldColon) : "";
+        String oldMinutes = oldColon >= 0 ? oldDigits.substring(oldColon + 1) : "";
+        drawDigits(cv, p, a, oldHours, x0, base);
+        drawDigits(cv, p, b, oldMinutes, x0 + wa + wc, base);
         float mx = x0 + wa + wc / 2f, r = dotSize * 0.12f;
         for (float f : new float[] {0.33f, 0.67f}) {
             dot.set(mx - dotSize / 2, topY + heightY * f - dotSize / 2, mx + dotSize / 2, topY + heightY * f + dotSize / 2);
@@ -75,17 +84,54 @@ final class GlassClockView extends View {
         }
     }
 
-    private float colonAdvance;
+    private void drawDigits(Canvas canvas, Paint paint, String next, String old, float x, float y) {
+        for (int i = 0; i < next.length(); i++) {
+            String glyph = next.substring(i, i + 1);
+            String previous = next.length() == old.length() ? old.substring(i, i + 1) : glyph;
+            float center = x + digitAdvance / 2f;
+            int alpha = paint.getAlpha();
+            float travel = paint.getTextSize() * 0.055f;
+            if (progress < 1f && !previous.equals(glyph)) {
+                paint.setAlpha(Math.round(alpha * Math.max(0f, 1f - progress / 0.72f)));
+                canvas.drawText(previous, center - paint.measureText(previous) / 2f, y - travel * progress, paint);
+                paint.setAlpha(Math.round(alpha * Math.max(0f, (progress - 0.14f) / 0.86f)));
+            }
+            canvas.drawText(glyph, center - paint.measureText(glyph) / 2f,
+                    previous.equals(glyph) ? y : y + travel * (1f - progress), paint);
+            paint.setAlpha(alpha);
+            x += digitAdvance;
+        }
+    }
+
+    private void drawGlyph(Canvas canvas, Paint paint, String next, String old, float x, float y) {
+        if (progress >= 1f || next.equals(old)) {
+            canvas.drawText(next, x, y, paint);
+            return;
+        }
+        int alpha = paint.getAlpha();
+        float travel = paint.getTextSize() * 0.055f;
+        paint.setAlpha(Math.round(alpha * Math.max(0f, 1f - progress / 0.72f)));
+        canvas.drawText(old, x, y - travel * progress, paint);
+        paint.setAlpha(Math.round(alpha * Math.max(0f, (progress - 0.14f) / 0.86f)));
+        canvas.drawText(next, x, y + travel * (1f - progress), paint);
+        paint.setAlpha(alpha);
+    }
+
+    private float colonAdvance, digitAdvance;
 
     private void drawPeriod(Canvas cv, Paint p, float x, float base, float psize, float size) {
         if (period.isEmpty()) return;
         p.setTextSize(psize);
-        cv.drawText(period, x, base, p);
+        drawGlyph(cv, p, period, oldPeriod, x, base);
         p.setTextSize(size);
     }
 
     @Override protected void onDraw(Canvas cv) {
         if (sc == null || glass == null || digits.isEmpty()) return;
+        float elapsed = changedAt == 0 ? 1f : Math.min(1f,
+                (android.os.SystemClock.uptimeMillis() - changedAt) / (float) CHANGE_MS);
+        progress = elapsed * elapsed * (3f - 2f * elapsed);
+        if (elapsed < 1f) postInvalidateOnAnimation();
         int w = getWidth(), h = getHeight();
         float cx = at[0] * w, top = at[1] * h, dh = at[2] * h;
         // the size that gives the digits their height
@@ -102,7 +148,11 @@ final class GlassClockView extends View {
         float base = top - box.top * k;   // the baseline that puts the top of the digits at `top`
         String plain = digits.replace(":", "");
         colonAdvance = size * 0.30f;
-        float half = (fill.measureText(plain) + (digits.contains(":") ? colonAdvance : 0f)) / 2f;
+        digitAdvance = 0f;
+        for (char digit : "0123456789٠١٢٣٤٥٦٧٨٩".toCharArray()) {
+            digitAdvance = Math.max(digitAdvance, fill.measureText(String.valueOf(digit)));
+        }
+        float half = (plain.length() * digitAdvance + (digits.contains(":") ? colonAdvance : 0f)) / 2f;
         float left = cx - half, right = cx + half, bottom = top + dh;
         dotSize = dh * 0.13f;
         topY = top;

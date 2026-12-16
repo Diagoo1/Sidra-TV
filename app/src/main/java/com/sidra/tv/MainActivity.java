@@ -1164,8 +1164,8 @@ public class MainActivity extends Activity {
             android.text.SpannableString clock = new android.text.SpannableString(t[0]);
             int colon = t[0].indexOf(':');   // the two dots in the same gold as AM/PM
             if (colon >= 0) clock.setSpan(new android.text.style.ForegroundColorSpan(Glass.GOLD), colon, colon + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            time.setText(clock);
-            period.setText(t[1]);
+            ClockTransition.update(time, clock);
+            ClockTransition.update(period, t[1]);
         }
         if (date != null) date.setText(Dates.gregorian(this, now) + (ar ? " – " : " – ") + Dates.hijri(this, now));
         if (greeting != null) {

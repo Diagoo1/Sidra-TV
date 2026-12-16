@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.15.2
+- **Depth scenes:** Mix rotates the downloaded scenes on Home and the Screensaver. Choose 1, 3, 5, 10, or 15 minutes.
+- **Digital clock:** Only changed digits or period markers animate. Each depth scene keeps its own clock placement and foreground while the scenes fade. Reduce motion disables the animations.
+
 ## 0.15.0 (beta)
 - **Faster home:** up from a cold start in about 1.1 s instead of 1.9 s, with smoother motion.
 - **The family session and Quran stories:** a guided sitting around one story, and the remaining stories as told by Ibn Kathir.

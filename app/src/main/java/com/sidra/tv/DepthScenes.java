@@ -121,8 +121,25 @@ final class DepthScenes {
     static Scene active(Context c, String use) {
         String id = Prefs.get(c, "depth_" + use, "");
         if (id.isEmpty()) return null;
+        if ("mix".equals(id)) {
+            java.util.List<Scene> available = new java.util.ArrayList<>();
+            for (Scene candidate : list(c)) if (ready(c, candidate)) available.add(candidate);
+            if (available.isEmpty()) return null;
+            long slot = mixTime() / mixPeriod(c);
+            return available.get((int) (slot % available.size()));
+        }
         Scene s = byId(c, id);
         return s != null && ready(c, s) ? s : null;
+    }
+
+    static String mixMinutes(Context c) { return Prefs.get(c, "depth_mix_minutes", "5"); }
+
+    // Let the minute glyph finish changing before a depth scene can rotate.
+    static long mixTime() { return System.currentTimeMillis() - 8_000L; }
+
+    static long mixPeriod(Context c) {
+        try { return Math.max(1, Integer.parseInt(mixMinutes(c))) * 60_000L; }
+        catch (NumberFormatException e) { return 300_000L; }
     }
 
     /** where the clock stands for this use ("home" / "saver"): the scene's own place, moved and sized by what the person chose. {centre x, top, digit height}, as parts of the screen */

@@ -326,14 +326,10 @@ final class SaverView extends FrameLayout {
         Calendar now = Calendar.getInstance();
         String[] t = Dates.clock(getContext(), now);
         android.text.SpannableString ts = clockText(t[0], t[1]);
-        boolean moved = time.length() > 0 && !time.getText().toString().equals(ts.toString());
-        time.setText(ts);
-        if (!analog) trimClock();
-        if (moved && !analog) {   // a new minute rises softly into place
-            time.animate().cancel();
-            time.setAlpha(0.15f);
-            time.setTranslationY(px(14));
-            time.animate().alpha(1f).translationY(0).setDuration(600).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        if (analog) time.setText(ts);
+        else {
+            ClockTransition.update(time, ts);
+            trimClock();
         }
         String g = Dates.gregorian(getContext(), now);
         hijri.setText(g.substring(0, g.indexOf(ar ? '،' : ',')) + (ar ? "، " : ", ") + Dates.hijri(getContext(), now));

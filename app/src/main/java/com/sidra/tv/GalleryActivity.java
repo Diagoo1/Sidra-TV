@@ -223,6 +223,25 @@ public class GalleryActivity extends Activity {
                 c.setOnClickListener(v -> pickDepth(c, sc, DepthScenes.HOME));
                 c.setOnLongClickListener(v -> { pickDepth(c, sc, DepthScenes.SAVER); return true; });
             }
+            if (deep.size() > 1) {
+                heading(t("مدة تبديل مشاهد العمق", "Depth scene rotation"), null, t("المدة", "Interval"),
+                    chips(new String[] {"1", "3", "5", "10", "15"},
+                        new String[] {t("دقيقة", "1 min"), t("٣ د", "3 min"), t("٥ د", "5 min"),
+                            t("١٠ د", "10 min"), t("١٥ د", "15 min")},
+                        () -> DepthScenes.mixMinutes(this),
+                        value -> { Prefs.put(this, "depth_mix_minutes", value); Prefs.bump(this); refresh(); }, 22));
+                Card mix = new Card(depth, t("مزيج", "Mix"), null);
+                mix.art("add");
+                mix.status = () -> {
+                    boolean inHome = "mix".equals(Prefs.get(this, "depth_home", ""));
+                    boolean inSaver = "mix".equals(Prefs.get(this, "depth_saver", ""));
+                    if (inHome && inSaver) return L.digits(this, t("شغّال · كل ", "On · every ") + DepthScenes.mixMinutes(this) + t(" د", " min"));
+                    if (inHome) return t("الرئيسية", "Home");
+                    if (inSaver) return t("شاشة التوقف", "Screensaver");
+                    return L.digits(this, t("يتبدّل كل ", "Changes every ") + DepthScenes.mixMinutes(this) + t(" د", " min"));
+                };
+                mix.setOnClickListener(v -> pickDepth(mix, "mix", deep, DepthScenes.HOME));
+            }
             Card off = new Card(depth, t("بدون مشهد", "No scene"), null);
             off.art("add");
             off.status = () -> t("يعيد الشكل المعتاد", "Back to the usual look");
@@ -667,15 +686,36 @@ public class GalleryActivity extends Activity {
 
     /** chooses a depth scene for the home or the screensaver (again to turn it off); the files come first, and the old background stays if they do not */
     private void pickDepth(final Card card, final DepthScenes.Scene sc, final String use) {
+        pickDepth(card, sc.id, java.util.Collections.singletonList(sc), use);
+    }
+
+    private void pickDepth(final Card card, final String id, final List<DepthScenes.Scene> scenes, final String use) {
         final String key = "depth_" + use;
-        if (sc.id.equals(Prefs.get(this, key, ""))) { Prefs.put(this, key, ""); Prefs.bump(this); refresh(); return; }
-        final Runnable set = () -> { Prefs.put(this, key, sc.id); Prefs.bump(this); Toast.makeText(this, t("تم تفعيل المشهد", "Scene is on"), Toast.LENGTH_SHORT).show(); refresh(); };
-        if (DepthScenes.ready(this, sc)) { set.run(); return; }
+        final boolean mix = "mix".equals(id);
+        if (!mix && id.equals(Prefs.get(this, key, ""))) {
+            Prefs.put(this, key, ""); Prefs.bump(this); refresh(); return;
+        }
+        final Runnable set = () -> {
+            if (mix) {
+                Prefs.put(this, "depth_home", id);
+                Prefs.put(this, "depth_saver", id);
+            } else {
+                Prefs.put(this, key, id);
+            }
+            Prefs.bump(this);
+            Toast.makeText(this, mix ? t("تم تفعيل تناوب المشاهد", "Scene rotation is on")
+                : t("تم تفعيل المشهد", "Scene is on"), Toast.LENGTH_SHORT).show();
+            refresh();
+        };
+        if (scenes.stream().allMatch(scene -> DepthScenes.ready(this, scene))) { set.run(); return; }
         if (card.busy) return;
         card.busy = true;
         final Context app = getApplicationContext();
         work.execute(() -> {
-            final boolean ok = DepthScenes.download(app, sc, (n, total) -> main.post(() -> card.info.setText(L.digits(this, t("جارٍ التحميل ", "Downloading ") + n + " / " + total))));
+            final boolean ok = scenes.stream().allMatch(scene -> DepthScenes.ready(app, scene)
+                || DepthScenes.download(app, scene, (n, total) -> main.post(() -> {
+                    if (!isDestroyed()) card.info.setText(L.digits(this, t("جارٍ التحميل ", "Downloading ") + scene.name(ar) + " · " + n + " / " + total));
+                })));
             main.post(() -> {
                 card.busy = false;
                 if (isDestroyed()) return;

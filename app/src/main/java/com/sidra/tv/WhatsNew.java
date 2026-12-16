@@ -24,17 +24,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "مشاهد العمق: الساعة الزجاجية خلف الجبل، تُحمَّل من مكتبة سِدرة عند اختيارها",
-                "ضبط حجم الساعة وموضعها لكل من الرئيسية وشاشة التوقف على حدة",
-                "صف كروت مدمج في الرئيسية: من صفر إلى ثلاثة كروت دون المساس بمنطقة الساعة",
-                "صوت تنبيه للرسائل والروابط القادمة من الموبايل",
-                "صورة من صورك على بطاقة أي تطبيق"
+                "وضع المزيج يبدّل مشاهد العمق على الرئيسية وشاشة التوقف",
+                "اختار مدة تبديل المشاهد من دقيقة إلى ١٥ دقيقة",
+                "حركة الساعة الرقمية بتتطبق على الأرقام أو علامة الفترة اللي اتغيّرت"
         } : new String[] {
-                "Depth scenes: a glass clock behind the mountain, downloaded from the SIDRA library when you pick one",
-                "Clock size and position, set apart for Home and the Screensaver",
-                "A compact row of cards on Home: from none to three, never over the clock",
-                "A short sound for messages and links that arrive from a phone",
-                "A picture of your own on any app's card"
+                "Mix rotates depth scenes on Home and the Screensaver",
+                "Choose a scene interval from 1 to 15 minutes",
+                "The digital clock animates only the digits or period markers that change"
         };
     }
 }
