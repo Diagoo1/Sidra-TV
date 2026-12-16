@@ -14,6 +14,11 @@ public final class SidraApp extends Application {
 
     static Activity top() { return top.get(); }
 
+    /** the screen that lies under a question shown as its own screen (a link from a phone) */
+    private static WeakReference<Activity> under = new WeakReference<>(null);
+
+    static Activity under() { return under.get(); }
+
     /** moves the focus, or presses what is focused; runs on the main thread */
     static void press(final String k) {
         final Activity a = top.get();
@@ -52,7 +57,7 @@ public final class SidraApp extends Application {
             }
         }, screen);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
-            @Override public void onActivityResumed(Activity a) { top = new WeakReference<>(a); }
+            @Override public void onActivityResumed(Activity a) { top = new WeakReference<>(a); if (!(a instanceof SendActivity)) under = new WeakReference<>(a); }
             @Override public void onActivityPaused(Activity a) { if (top.get() == a) top = new WeakReference<>(null); }
             @Override public void onActivityCreated(Activity a, Bundle b) { Glass.paint(a); }
             @Override public void onActivityStarted(Activity a) { }

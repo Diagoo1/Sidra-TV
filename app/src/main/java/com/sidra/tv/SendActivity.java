@@ -68,6 +68,8 @@ public class SendActivity extends Activity {
         root.addView(n.holder, lp);
         setContentView(root);
         reject.requestFocus();
+        android.app.Activity behind = SidraApp.under();
+        if (behind != null && !behind.isDestroyed()) Messages.frostUnder(n, behind);
         n.enter(WAIT);
         wait.removeCallbacksAndMessages(null);
         wait.postDelayed(this::finish, WAIT);

@@ -188,6 +188,21 @@ final class Messages {
     }
 
     /** the same banner for the app's own quiet words */
+    /** over Sidra's own screen: the page behind is copied small and goes under the glass, so its words blur instead of crossing the notice's */
+    static void frostUnder(Notice n, Activity a) {
+        try {
+            android.view.View page = a.getWindow().getDecorView();
+            int sw = page.getWidth(), sh = page.getHeight();
+            if (sw <= 0 || sh <= 0) return;
+            float u = a.getResources().getDisplayMetrics().widthPixels / 1920f;
+            android.graphics.Bitmap soft = android.graphics.Bitmap.createBitmap(Math.max(1, sw / 14), Math.max(1, sh / 14), android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas cv = new android.graphics.Canvas(soft);
+            cv.scale(soft.getWidth() / (float) sw, soft.getHeight() / (float) sh);
+            page.draw(cv);
+            Glass.frost(n.box, soft, (sw - Notice.WIDTH * u) / 2f, (Notice.TOP + 20) * u, sw, sh);
+        } catch (RuntimeException ignored) { }
+    }
+
     static void notice(Context c, String title, String text) { banner(c, title, text); }
 
     /** over whatever is on the screen when Android allows it, otherwise over Sidra's own screen */
@@ -213,19 +228,7 @@ final class Messages {
             final Activity a = SidraApp.top();
             if (!over && a == null) return;
             final Notice n = new Notice(c, title, text);
-            if (a != null) {   // over Sidra's own screen: the page behind is copied small and goes under the glass
-                try {
-                    android.view.View page = a.getWindow().getDecorView();
-                    int sw = page.getWidth(), sh = page.getHeight();
-                    if (sw > 0 && sh > 0) {
-                        android.graphics.Bitmap soft = android.graphics.Bitmap.createBitmap(Math.max(1, sw / 14), Math.max(1, sh / 14), android.graphics.Bitmap.Config.ARGB_8888);
-                        android.graphics.Canvas cv = new android.graphics.Canvas(soft);
-                        cv.scale(soft.getWidth() / (float) sw, soft.getHeight() / (float) sh);
-                        page.draw(cv);
-                        Glass.frost(n.box, soft, (sw - Notice.WIDTH * u) / 2f, (Notice.TOP + 20) * u, sw, sh);
-                    }
-                } catch (RuntimeException ignored) { }
-            }
+            if (a != null) frostUnder(n, a);
             final Runnable away;
             if (over) {
                 final WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);

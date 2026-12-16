@@ -22,6 +22,8 @@ public class TestHook extends BroadcastReceiver {
             Prefs.bump(app);
             return;
         }
+        // --es what link: the question a link from a phone brings up
+        if ("link".equals(what)) { Send.ask(app, "https://example.com", "example.com"); return; }
         if ("get".equals(what)) { android.util.Log.i("SidraBrain", "get " + k + "=" + Prefs.get(app, k, "(unset)")); return; }
         // --es what places: the cities file pushed to the app's outside folder, taken as if it had been downloaded
         if ("places".equals(what)) {
