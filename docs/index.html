@@ -92,6 +92,17 @@ details p{padding:0 16px 16px;color:var(--muted);margin:0}
 #language-options{position:absolute;z-index:30;inset-inline-end:0;top:calc(100% + 8px);min-width:142px;padding:5px;border:1px solid #597c83;border-radius:12px;background:#142e3b;box-shadow:0 10px 28px #0006}
 #language-options button{display:block;width:100%;padding:8px 11px;border:0;border-radius:7px;background:transparent;color:#e4fbf5;text-align:start;font:inherit;cursor:pointer}
 #language-options button:hover,#language-options button[aria-pressed="true"]{background:#264b54}
+
+.language summary{gap:9px;min-height:44px;padding:0 13px;background:#173440;color:#e7f8f5;border-color:#52777c;font-size:14px;font-weight:700;white-space:nowrap}
+.language summary>svg:first-child{color:#a9e2d9}
+.language[open] .language-chevron{transform:rotate(180deg)}
+#language-options{min-width:190px;max-width:calc(100vw - 28px);padding:8px;border-radius:17px;background:#142f3b;border-color:#52777c;box-shadow:0 12px 32px #07172380}
+#language-options button{display:flex;align-items:center;gap:11px;direction:inherit;min-height:48px;padding:6px 10px;border-radius:11px;font-size:15px;font-weight:700}
+#language-options button+button{margin-top:3px}
+.language-mark{display:grid;place-items:center;width:31px;height:31px;flex:none;border-radius:50%;background:#254854;color:#c1ebe4;font-size:12px}
+#language-options button[aria-pressed="true"] .language-mark{background:#a9e2d9;color:#102d36}
+#language-options button[aria-pressed="true"]::after{content:"";width:6px;height:10px;border:solid #b6ebe2;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:auto}
+@media(max-width:420px){.language summary{padding-inline:9px;gap:5px}}
 </style>
 </head>
 <body>
@@ -107,11 +118,12 @@ details p{padding:0 16px 16px;color:var(--muted);margin:0}
  <details class="language" id="language">
   <summary id="language-trigger" aria-label="Language" aria-controls="language-options">
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
-    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 5 3 3 3-3"/></svg>
+    <span class="language-current" aria-hidden="true">العربية</span>
+    <svg class="language-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 5 3 3 3-3"/></svg>
   </summary>
   <div id="language-options">
-    <button type="button" data-language="ar" lang="ar" dir="rtl">العربية</button>
-    <button type="button" data-language="en" lang="en" dir="ltr">English</button>
+    <button type="button" data-language="ar" lang="ar" dir="rtl"><span class="language-mark" aria-hidden="true">ع</span><span>العربية</span></button>
+    <button type="button" data-language="en" lang="en" dir="ltr"><span class="language-mark" aria-hidden="true">EN</span><span>English</span></button>
   </div>
 </details>
  <a class="gh" href="https://github.com/Diagoo1/Sidra-TV">GitHub</a>
@@ -192,7 +204,7 @@ details p{padding:0 16px 16px;color:var(--muted);margin:0}
 <div id="lb"><img alt=""></div>
 <script>
 const h=document.documentElement,L=localStorage.getItem('lang')||(navigator.language.startsWith('ar')?'ar':'en');
-function setL(l){h.lang=l;h.dir=l=='ar'?'rtl':'ltr';document.getElementById('language-trigger').setAttribute('aria-label',l==='ar'?'اختيار اللغة':'Choose language');document.querySelectorAll('[data-language]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===l)));localStorage.setItem('lang',l)}
+function setL(l){h.lang=l;h.dir=l=='ar'?'rtl':'ltr';document.querySelector('.language-current').textContent=l==='ar'?'العربية':'English';document.getElementById('language-trigger').setAttribute('aria-label',l==='ar'?'اختيار اللغة':'Choose language');document.querySelectorAll('[data-language]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===l)));localStorage.setItem('lang',l)}
 setL(L);
 const language=document.getElementById('language'), languageTrigger=document.getElementById('language-trigger');
 document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>{
