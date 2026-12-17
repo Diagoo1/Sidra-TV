@@ -54,6 +54,11 @@ public class QuranPlayer extends Service {
     static void announce(Context c) { c.sendBroadcast(new Intent("com.sidra.tv.NOW").setPackage(c.getPackageName())); }
 
     static void radio(Context c, String name, String url) { c.startForegroundService(new Intent(c, QuranPlayer.class).putExtra("url", url).putExtra("name", name)); }
+    static int elapsed(boolean duration) {
+        QuranPlayer p = live;
+        return p == null || playing <= 0 ? 0 : p.s.elapsed(duration);
+    }
+
     static boolean active() { return playing != 0; }
     static void toggle(Context c) { if (active()) c.startService(new Intent(c, QuranPlayer.class).putExtra("toggle", true)); }
     static void stop(Context c) { c.stopService(new Intent(c, QuranPlayer.class)); }

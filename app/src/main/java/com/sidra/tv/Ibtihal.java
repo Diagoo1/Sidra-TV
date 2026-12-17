@@ -40,6 +40,7 @@ final class Ibtihal {
     private static final String COMMONS = "https://commons.wikimedia.org/wiki/Special:FilePath/";
 
     static final class Track {
+        Sheikh artist;
         String sheikh, sheikhName, title, path, url;
         /** a heading this track stands under, empty for none; the surah it is, 0 for none; its size where known */
         String section = "";
@@ -79,7 +80,7 @@ final class Ibtihal {
                 for (int k = 0; k < t.length(); k++) {
                     JSONObject x = t.getJSONObject(k);
                     Track r = new Track();
-                    r.sheikh = s.id;
+                    r.artist = s; r.sheikh = s.id;
                     r.sheikhName = s.name;
                     r.title = x.getString("title");
                     r.bytes = x.optLong("bytes");

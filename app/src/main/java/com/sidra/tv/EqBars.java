@@ -18,7 +18,7 @@ final class EqBars extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        boolean moving = IbtihalPlayer.active() && !IbtihalPlayer.paused && IbtihalPlayer.ready;
+        boolean moving = IbtihalPlayer.active() ? !IbtihalPlayer.paused && IbtihalPlayer.ready : QuranPlayer.active() && !QuranPlayer.paused;
         float step = getWidth() / (float) bars, w = step * 0.55f, h = getHeight();
         double now = SystemClock.uptimeMillis() / 1000.0;
         for (int i = 0; i < bars; i++) {

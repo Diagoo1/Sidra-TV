@@ -19,6 +19,13 @@ final class SeekLine extends View {
     private final float u;
     private final boolean rtl;
     private int at, all;
+    private boolean cardFocus;
+    void cardFocus(boolean focused) {
+        if (cardFocus == focused) return;
+        cardFocus = focused;
+        if (!focused) aim = -1;
+        invalidate();
+    }
     /** where the person is moving to, or -1 when they are not */
     private int aim = -1;
     private long hold;
@@ -94,7 +101,7 @@ final class SeekLine extends View {
     }
 
     @Override protected void onDraw(Canvas canvas) {
-        boolean f = hasFocus();
+        boolean f = hasFocus() || cardFocus;
         float side = 40 * u, w = getWidth() - 2 * side, y = getHeight() - 24 * u, half = (f ? 8 : 4.5f) * u;
         float share = all > 0 ? Math.max(0, Math.min(1, shown() / (float) all)) : 0;
         float x = rtl ? side + w * (1 - share) : side + w * share;

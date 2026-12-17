@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.0
+- Customize your home screen with 11 cards, free positioning, resizing and an optional second row. Save separate layouts for standard and depth backgrounds.
+- Control playback from the home screen with icons, reciter portraits, an animated equalizer, seeking, shuffle and repeat.
+- Browse photos in a slideshow that holds each image still and fades into the next.
+
 ## 0.16.0
 - **Settings:** Scenes and backgrounds, and Sounds, are now separate sections; Screen saver opens directly.
 - **Backgrounds and photos:** a gear with each tab's settings and a speaker for sound, station and reciter, in a frosted panel.

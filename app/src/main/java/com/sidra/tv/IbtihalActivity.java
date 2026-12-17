@@ -839,7 +839,7 @@ public class IbtihalActivity extends AddonPage {
         }
     }
 
-    private static String clock(int millis) {
+    static String clock(int millis) {
         int s = millis / 1000;
         return s >= 3600 ? String.format(java.util.Locale.US, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String.format(java.util.Locale.US, "%d:%02d", s / 60, s % 60);
     }

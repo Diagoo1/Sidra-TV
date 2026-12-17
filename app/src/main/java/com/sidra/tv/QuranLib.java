@@ -45,7 +45,7 @@ final class QuranLib {
                 if (t != null) for (int k = 0; k < t.length(); k++) {
                     JSONObject x = t.getJSONObject(k);
                     Ibtihal.Track r = new Ibtihal.Track();
-                    r.sheikh = s.id;
+                    r.artist = s; r.sheikh = s.id;
                     r.sheikhName = s.name;
                     r.title = x.getString("t");
                     r.url = x.getString("u");
@@ -97,7 +97,7 @@ final class QuranLib {
                         String file = x.getString("file");
                         if (file.contains("..")) continue;
                         Ibtihal.Track r = new Ibtihal.Track();
-                        r.sheikh = s.id;
+                        r.artist = s; r.sheikh = s.id;
                         r.sheikhName = s.name;
                         r.title = x.getString("title");
                         r.section = x.optString("group");
@@ -153,7 +153,7 @@ final class QuranLib {
 
     private static void surah(Context c, Ibtihal.Sheikh s, String server, int n, String[] names, boolean ar) {
         Ibtihal.Track r = new Ibtihal.Track();
-        r.sheikh = s.id;
+        r.artist = s; r.sheikh = s.id;
         r.sheikhName = s.name;
         r.surah = n;
         String name = n <= names.length ? names[n - 1] : String.valueOf(n);

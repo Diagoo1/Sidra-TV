@@ -56,6 +56,21 @@ final class CardsRow {
     private Content.Dhikr[] adhkar;
     private int vi, di;
     private boolean running;
+    Runnable onCardData;
+    int upcoming;
+    CharSequence prayerSummary() { return prayerTitle.getText(); }
+    CharSequence prayerValue(int i, boolean time) { return (time ? pTime[i] : pName[i]).getText(); }
+    CharSequence verseBody() { return verseText.getText(); }
+    android.graphics.Typeface verseFace() { return verseText.getTypeface(); }
+    CharSequence dhikrPeriod() { return dhikrWhen.getText(); }
+    CharSequence dhikrSource() { return dhikrRef.getText(); }
+    CharSequence verseSummary() { return verseRef.getText(); }
+    CharSequence dhikrCountLabel() { return dhikrCount.getText(); }
+    CharSequence readingLabel() { return verseGo.getText(); }
+    CharSequence dhikrLabel() { return dhikrTitle.getText(); }
+    CharSequence dhikrSummary() { return dhikrText.getText(); }
+    private void notifyCards() { if (onCardData != null) onCardData.run(); }
+
     private String lastPrayerKey = "";
 
     private final Runnable nextVerse = new Runnable() {
@@ -276,6 +291,11 @@ final class CardsRow {
         return t;
     }
 
+    static GradientDrawable headerLine(boolean ar) {
+        return new GradientDrawable(ar ? GradientDrawable.Orientation.RIGHT_LEFT : GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] {0x66FFFFFF, 0x00FFFFFF});
+    }
+
     /** the title, a thin line that fades out, and what goes at the far end (an icon at the start, a note at the end) */
     private LinearLayout header(TextView title, ImageView icon, int iconRes, View note) {
         LinearLayout h = new LinearLayout(ctx);
@@ -289,7 +309,7 @@ final class CardsRow {
         }
         h.addView(title);
         View line = new View(ctx);
-        line.setBackground(new GradientDrawable(L.ar(ctx) ? GradientDrawable.Orientation.RIGHT_LEFT : GradientDrawable.Orientation.LEFT_RIGHT, new int[] {0x66FFFFFF, 0x00FFFFFF}));
+        line.setBackground(headerLine(L.ar(ctx)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Math.max(1, dp(1)), 1f);
         lp.setMarginStart(dp(10));
         lp.setMarginEnd(dp(10));
@@ -340,6 +360,7 @@ final class CardsRow {
         if (key.equals(lastPrayerKey)) return;
         lastPrayerKey = key;
         boolean ar = L.ar(ctx);
+        upcoming = next;
         prayerTitle.setText(title);
         int[] idx = {0, 2, 3, 4, 5};
         for (int i = 0; i < 5; i++) {
@@ -354,6 +375,7 @@ final class CardsRow {
                 pCell[i].setBackground(g);
             } else pCell[i].setBackground(null);
         }
+        notifyCards();
     }
 
     private String clock12(double h) { return Dates.hm(ctx, h); }
@@ -420,6 +442,7 @@ final class CardsRow {
             verseText.setTypeface(verseFont(v));
             verseText.setText(dressed(v));
             verseText.write(150);
+            main.post(this::notifyCards);
             verseRef.setText(v.surah + " · " + L.digits(ctx, String.valueOf(v.ayah)) + (kahf ? (L.ar(ctx) ? "  ·  اقرأ الكهف اليوم" : "  ·  read Al-Kahf today") : ""));
         }, verseText, verseRef);
     }
@@ -509,6 +532,7 @@ final class CardsRow {
             dhikrWhen.setText(morning ? (ar ? "حتى الضحى" : "until Duha") : (ar ? "حتى الفجر" : "until Fajr"));
             dhikrText.setTypeface(p.quran ? Fonts.quran(ctx) : Fonts.regular(ctx));
             dhikrText.setText(words);
+            notifyCards();
             dhikrText.write(250);
             dhikrRef.setText(L.digits(dhikrRef.getContext(), p.source));
             dhikrCount.setText((p.count > 1 ? (ar ? L.digits(ctx, p.count + " مرات") : p.count + " times") : (ar ? "مرة واحدة" : "Once")) + which);

@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     };
     private int perRow = 6;
 
-    private void tidy() {
+    void tidy() {
         if (DeviceStatus.openTvCleaner(this)) return;
         DeviceStatus.clean(this);
         Toast.makeText(this, L.ar(this) ? "تم التنظيف" : "Cleaned", Toast.LENGTH_SHORT).show();
@@ -79,6 +79,41 @@ public class MainActivity extends Activity {
 
     private Backdrop backdrop;
     private CardsRow cards;
+    private CardStudio studio;
+    private boolean studioDepth;
+    private boolean editingStudio() { return studio != null && studio.editing(); }
+
+    private CardStudio makeStudio() {
+        int edge = show("dock") ? Math.round(660 - sizes()[3]) - 32 : 632;
+        CardStudio view = new CardStudio(this, cards, backdrop, studioDepth, edge, u);
+        place(page, view, 0, 0, W, H);
+        cards.onCardData = view::update;
+        return view;
+    }
+
+    void editStudio(int id) {
+        if (Scenes.guests(this) || editingStudio()) return;
+        Runnable open = () -> {
+            if (studio == null) {
+                for (View v : new View[]{cards.verseBox, cards.prayerBox, cards.dhikrBox, smart})
+                    if (v != null && v.getParent() == page) v.setVisibility(View.INVISIBLE);
+                studio = makeStudio();
+            }
+            scroll.jump(0);
+            if (nowBar != null) nowBar.hold(true);
+            studio.begin(id);
+            sky();
+        };
+        if (Guard.settingsNeedPin(this) || (Guard.hasPin(this) && !Guard.mayEdit(this, Prefs.profile(this)))) Guard.ask(this, open);
+        else open.run();
+    }
+
+    void closeStudio(boolean saved) {
+        if (nowBar != null) nowBar.hold(false);
+        refreshHome(null);
+        armIdle();
+        if (saved) Toast.makeText(this, ar ? "تم حفظ توزيع الكروت" : "Card layout saved", Toast.LENGTH_SHORT).show();
+    }
     private FrameLayout page;
     private LinearLayout content;
     private GlideScroll scroll;
@@ -570,7 +605,14 @@ public class MainActivity extends Activity {
         }
 
         // cards
-        final boolean one = SmartCard.on(this) && !Scenes.guests(this);
+        studio = null;
+        cards.onCardData = null;
+        studioDepth = deep;
+        boolean custom = !Scenes.guests(this) && !Prefs.get(this, CardStudio.key(deep), "").isEmpty();
+        cards.verseBox.setVisibility(View.VISIBLE);
+        cards.prayerBox.setVisibility(View.VISIBLE);
+        cards.dhikrBox.setVisibility(View.VISIBLE);
+        final boolean one = !custom && SmartCard.on(this) && !Scenes.guests(this);
         boolean p = !one && show("prayer"), v = !one && show("verse"), a = !one && show("adhkar");
         smart = null;
         if (one && !deep) {
@@ -581,7 +623,8 @@ public class MainActivity extends Activity {
             card.setOnLongClickListener(x -> { editCard(); return true; });
             placeSmart(SmartCard.place(this));
         }
-        if (deep) {
+        if (custom) { p = v = a = false; }
+        else if (deep) {
             // a scene holds the clock: the middle of the screen is its own. What stays is one row of up to three compact cards
             // over the dock, chosen apart from the usual layout (which is left as it is)
             java.util.List<GlassCard> row = new java.util.ArrayList<>();
@@ -669,6 +712,20 @@ public class MainActivity extends Activity {
             place(page, dockZone, 85, shelfY - 25, 1110, shelfH + 25);
         } else { dock = null; dockZone = null; dockBox = null; }
 
+        if (custom) studio = makeStudio();
+        else if (!Scenes.guests(this)) {
+            View[] legacy = {cards.prayerBox, cards.verseBox, cards.dhikrBox};
+            int[] ids = {0, 1, 3};
+            for (int i = 0; i < legacy.length; i++) if (legacy[i].getParent() == page) {
+                final int id = ids[i];
+                legacy[i].setFocusable(true);
+                legacy[i].setOnLongClickListener(vw -> { editStudio(id); return true; });
+                if (id != 1) {
+                    legacy[i].setOnFocusChangeListener((vw, f) -> vw.setForeground(f ? Glass.frame(px(18), px(4)) : null));
+                    legacy[i].setOnClickListener(vw -> editStudio(id));
+                }
+            }
+        }
         content.addView(page, new LinearLayout.LayoutParams(-1, px(H)));
     }
 
@@ -1160,6 +1217,7 @@ public class MainActivity extends Activity {
         String key = now.getTimeInMillis() / 60_000L + "|" + Prefs.rev(this) + "|" + Scenes.guests(this) + "|" + L.lang(this);
         if (key.equals(paintedFor)) return;
         paintedFor = key;
+        if (studio != null) studio.update();
         if (time != null) { String[] t = Dates.clock(this, now); 
             android.text.SpannableString clock = new android.text.SpannableString(t[0]);
             int colon = t[0].indexOf(':');   // the two dots in the same gold as AM/PM
@@ -1217,9 +1275,10 @@ public class MainActivity extends Activity {
     /** weather, the sun line and the iqama banner: worked out and fetched off the main thread, drawn on it */
     private void sky() {
         final boolean card = Prefs.on(this, "adhkar") && !"adhkar".equals(Weather.thirdCard(this));
-        if (weatherLine == null && banner == null && wifi == null && !card) { cards.setWeather(null); return; }
+        final boolean studioWeather = studio != null && studio.needsWeather();
+        if (!studioWeather && weatherLine == null && banner == null && wifi == null && !card) { cards.setWeather(null); return; }
         bg.execute(() -> {
-            final Weather.Now w = weatherLine != null || card ? Weather.get(this) : null;
+            final Weather.Now w = weatherLine != null || card || studioWeather ? Weather.get(this) : null;
             Calendar now = Place.calendar(this);
             double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
             double[] t = Place.times(this, LocalDate.of(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH)));
@@ -1242,6 +1301,7 @@ public class MainActivity extends Activity {
             main.post(() -> {
                 if (wifi != null) { wifi.setColorFilter(online ? Glass.GOLD : 0x66FFFFFF); wifi.setAlpha(online ? 1f : 0.6f); }
                 cards.setWeather(card ? w : null);
+                if (studio != null && studioWeather) studio.weather(w);
                 if (wxIcon != null) {
                     if (w != null) {
                         wxIcon.set(w.code, w.night, Weather.motion(this));
@@ -1290,10 +1350,12 @@ public class MainActivity extends Activity {
     };
 
     private void pollStatus() {
-        if (ramBar == null) return;
+        if (ramBar == null && (studio == null || !studio.needsStatus())) return;
         bg.execute(() -> {
             final DeviceStatus.Snap s = DeviceStatus.read(this);
             main.post(() -> {
+                if (studio != null && studio.needsStatus()) studio.status(s);
+                if (ramBar == null) return;
                 if (cpuBar != null) setBar(cpuBar, cpuV, s.cpu < 0 ? -1 : s.cpu / 100f, s.cpu < 0 ? "—" : L.digits(this, s.cpu + (ar ? "٪" : "%")));
                 setBar(ramBar, ramV, (float) (s.ramUsed / s.ramTotal), gb(s.ramUsed) + (ar ? " من " : " of ") + gb(s.ramTotal));
                 setBar(diskBar, diskV, (float) (s.diskUsed / s.diskTotal), gb(s.diskUsed) + (ar ? " من " : " of ") + gb(s.diskTotal));
@@ -1432,7 +1494,7 @@ public class MainActivity extends Activity {
     private LinearLayout pureBar;
     static MainActivity front;   // the home that is in front, for the test hook
     final Runnable goPure = () -> {
-        if (pureOn || !this.resumed || !hasWindowFocus() || mover != null || cardHint != null || (control != null && control.isOpen())) { armIdle(); return; }
+        if (editingStudio() || pureOn || !this.resumed || !hasWindowFocus() || mover != null || cardHint != null || (control != null && control.isOpen())) { armIdle(); return; }
         pureOn = true;
         if (Prefs.get(this, "pure_keep", "1").equals("1")) {
             if (pureBar == null) {
@@ -1513,6 +1575,10 @@ public class MainActivity extends Activity {
         super.onResume();
         resumed = true;
         front = this;
+        if (active && "1".equals(Prefs.get(this, "studio_edit", "0"))) {
+            Prefs.put(this, "studio_edit", "0");
+            main.postDelayed(() -> { if (resumed && !isFinishing()) editStudio(-1); }, 500);
+        }
         if (Prefs.get(this, "smart_edit", "0").equals("1")) {   // asked for in the settings: once the page has settled
             Prefs.put(this, "smart_edit", "0");
             main.postDelayed(this::editCard, 700);
@@ -1521,6 +1587,7 @@ public class MainActivity extends Activity {
         checkApps();
         main.postDelayed(this::whatsNew, 900);
         if (cards != null) cards.mushafPlace();
+        if (studio != null) studio.refreshData();
         if (getCurrentFocus() == null) {
             View first = dock != null && dock.getChildCount() > 0 ? dock.getChildAt(0) : null;
             if (first != null) first.requestFocus();
@@ -1609,6 +1676,7 @@ public class MainActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent e) {
         if (e.getAction() == KeyEvent.ACTION_DOWN) Motion.hold(700);
         if (pureOn) { if (e.getAction() == KeyEvent.ACTION_DOWN) unpure(); return true; }   // the first press only brings the page back
+        if (editingStudio()) { studio.key(e); return true; }
         if (mover != null) { mover.key(e); return true; }
         if (cardHint != null) { cardKey(e); return true; }
         if (e.getKeyCode() == KeyEvent.KEYCODE_SEARCH) {

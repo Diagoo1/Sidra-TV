@@ -19,6 +19,12 @@ final class Streamer {
         if (mp != null) try { mp.setVolume(v, v); } catch (RuntimeException ignored) { }
     }
 
+    int elapsed(boolean duration) {
+        if (!ready || mp == null) return 0;
+        try { return Math.max(0, duration ? mp.getDuration() : mp.getCurrentPosition()); }
+        catch (IllegalStateException ignored) { return 0; }
+    }
+
     void pause() {
         held = true;
         if (mp != null && ready) try { mp.pause(); } catch (RuntimeException ignored) { }

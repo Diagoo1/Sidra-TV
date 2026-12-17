@@ -680,6 +680,22 @@ public class SettingsActivity extends Activity {
             });
         } else if (page.equals("cardset")) {
             title.setText(ar ? "كروت الرئيسية" : "Home cards");
+            final String studioKey = CardStudio.key(DepthScenes.active(this, DepthScenes.HOME) != null);
+            row(R.drawable.ic_h_layout, ar ? "تخصيص الكروت" : "Card studio", ar ? "موصى به" : "Recommended",
+                    ar ? "أضف كروت وحرّكها وغيّر حجمها أو أضف صفًا ثانيًا" : "Add, move and resize cards or add a second row", true, false, () -> {
+                Prefs.put(this, "studio_edit", "1");
+                startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                finish();
+            });
+            if (!Prefs.get(this, studioKey, "").isEmpty()) {
+                row(R.drawable.ic_h_layout, ar ? "العودة للتخطيط السابق" : "Restore previous layout", "",
+                        ar ? "إلغاء التوزيع المخصص لهذا الوضع" : "Clear the custom layout for this mode", false, false, () -> {
+                    Prefs.put(this, studioKey, "");
+                    Prefs.bump(this);
+                    render(null);
+                });
+                return;
+            }
             final boolean one = SmartCard.on(this);
             final String kindLabel = ar ? "نوع العرض" : "What to show";
             final String[] kindNames = ar ? new String[] {"الكروت التلاتة", "الكارت الذكي"} : new String[] {"Three cards", "Smart card"};
