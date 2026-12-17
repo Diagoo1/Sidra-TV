@@ -25,6 +25,8 @@
 
 </div>
 
+<p align="center"><img src="docs/readme/sidra-features-ar.png" alt="مميزات سِدرة: الصلاة والقرآن ومشاهد العمق والتحكم من الموبايل" width="860"></p>
+
 <p align="center"><img src="docs/screenshots/ar/home.jpg" alt="الشاشة الرئيسية" width="860"></p>
 
 <div dir="rtl">

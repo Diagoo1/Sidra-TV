@@ -25,6 +25,8 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 
 </div>
 
+<p align="center"><img src="docs/readme/sidra-features-en.png" alt="Sidra TV features: prayer, Quran, depth scenes and phone remote" width="860"></p>
+
 <p align="center"><img src="docs/screenshots/en/home.jpg" alt="Sidra home screen" width="860"></p>
 
 ## What you get
