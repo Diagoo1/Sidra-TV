@@ -1693,12 +1693,40 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
 
+    private void exitToOtherHome() {
+        Intent home=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        android.content.pm.PackageManager pm=getPackageManager();
+        android.content.pm.ResolveInfo current=pm.resolveActivity(home,android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+        java.util.List<Intent> choices=new java.util.ArrayList<>();
+        for(android.content.pm.ResolveInfo r:pm.queryIntentActivities(home,android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)){
+            android.content.pm.ActivityInfo a=r.activityInfo;
+            if(a==null||!a.exported||!a.enabled||a.name.endsWith("FallbackHome")||
+                    getPackageName().equals(a.packageName)||Guard.blocked(this).contains(a.packageName))continue;
+            Intent to=new Intent(home).setClassName(a.packageName,a.name)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            if(current!=null&&current.activityInfo!=null&&a.name.equals(current.activityInfo.name)
+                    &&a.packageName.equals(current.activityInfo.packageName)){choices.clear();choices.add(to);break;}
+            choices.add(to);
+        }
+        try{
+            if(choices.size()==1){startActivity(choices.get(0));return;}
+            if(choices.size()>1){
+                Intent chooser=Intent.createChooser(choices.remove(0),L.ar(this)?"اختر الشاشة الرئيسية":"Choose a home screen");
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS,choices.toArray(new Intent[0]));
+                startActivity(chooser);return;
+            }
+        }catch(android.content.ActivityNotFoundException|SecurityException ignored){}
+        android.widget.Toast.makeText(this,L.ar(this)?"لا توجد شاشة رئيسية أخرى متاحة":"No other home screen available",android.widget.Toast.LENGTH_SHORT).show();
+    }
+
     @Override
     public void onBackPressed() {
         if (control != null && control.isOpen()) control.close();
         else if (scroll.getScrollY() > 0 && content.getChildCount() > 0) {   // down among the apps: back up to the home
             content.getChildAt(0).requestFocus(View.FOCUS_DOWN);
             scroll.glide(0);
+        }else if(!Scenes.guests(this)&&!Guard.settingsNeedPin(this)&&Guard.mayEdit(this,Prefs.profile(this))&&"1".equals(Prefs.get(this,"back_home","0"))){
+            exitToOtherHome();
         }
     }
 }

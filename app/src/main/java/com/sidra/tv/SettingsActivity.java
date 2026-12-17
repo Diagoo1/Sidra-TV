@@ -576,6 +576,11 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_refresh, ar ? "المساحة والتنظيف" : "Storage and cleanup", "", ar ? "شوف إيه واخد المساحة، وامسح المؤقت والمنزّلات والتطبيقات اللي مش محتاجها" : "See what takes the room; remove temporary files, downloads and apps you do not need", true, false, () -> asManager(() -> startActivity(new Intent(this, StorageActivity.class))));
                 row(R.drawable.ic_download, ar ? "النسخ الاحتياطي" : "Backup", Backup.saved(this).exists() ? when(Backup.saved(this)) : "", ar ? "احفظ كل إعداداتك واسترجعها، أو انقلها إلى تلفزيون آخر" : "Save all your settings and bring them back, or move them to another TV", true, false, () -> asManager(() -> go(BACKUP)));
                 row(R.drawable.ic_h_home, ar ? "الشاشة الرئيسية الافتراضية" : "Default Home", isDefaultHome() ? (ar ? "سِدرة" : "Sidra") : (ar ? "ليست سِدرة" : "Not Sidra"), ar ? "اجعل سِدرة هي الشاشة التي يفتحها زر الرئيسية" : "Make Sidra the screen the Home button opens", false, false, () -> makeDefaultHome());
+                final String backHome=ar?"الرجوع إلى اللانشر الآخر":"Back to another launcher";
+                boolean returnHome="1".equals(Prefs.get(this,"back_home","0"));
+                row(R.drawable.ic_h_home,backHome,"",ar?"من أعلى الرئيسية، زر الرجوع يفتح لانشر آخر بدون تغيير الافتراضي. يتوقف في الضيافة وعند قفل الإعدادات.":"At the top of Home, Back opens another launcher without changing the default. Disabled in guest mode and while settings are locked.",false,returnHome,()->{
+                    Prefs.put(this,"back_home",returnHome?"0":"1");render(backHome);
+                });
                 if (AdDns.supported()) {
                     final String ads = ar ? "منع الإعلانات" : "Ad blocking";
                     final String[] dns = new String[AdDns.HOSTS.length + 1];

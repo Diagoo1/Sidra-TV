@@ -71,7 +71,7 @@ final class GlassClockView extends View {
         int ci = digits.indexOf(':');
         if (ci < 0) { cv.drawText(digits, x0, base, p); return; }
         String a = digits.substring(0, ci), b = digits.substring(ci + 1);
-        float wa = a.length() * digitAdvance, wc = colonAdvance;
+        float wa = groupWidth(a,oldDigits.contains(":")?oldDigits.substring(0,oldDigits.indexOf(':')):""), wc = colonAdvance;
         int oldColon = oldDigits.indexOf(':');
         String oldHours = oldColon >= 0 ? oldDigits.substring(0, oldColon) : "";
         String oldMinutes = oldColon >= 0 ? oldDigits.substring(oldColon + 1) : "";
@@ -88,18 +88,19 @@ final class GlassClockView extends View {
         for (int i = 0; i < next.length(); i++) {
             String glyph = next.substring(i, i + 1);
             String previous = next.length() == old.length() ? old.substring(i, i + 1) : glyph;
-            float center = x + digitAdvance / 2f;
+            float advance=advance(glyph,previous);
+            float center = x + advance / 2f;
             int alpha = paint.getAlpha();
             float travel = paint.getTextSize() * 0.055f;
             if (progress < 1f && !previous.equals(glyph)) {
                 paint.setAlpha(Math.round(alpha * Math.max(0f, 1f - progress / 0.72f)));
-                canvas.drawText(previous, center - paint.measureText(previous) / 2f, y - travel * progress, paint);
+                canvas.drawText(previous, center - inkCenter(previous), y - travel * progress, paint);
                 paint.setAlpha(Math.round(alpha * Math.max(0f, (progress - 0.14f) / 0.86f)));
             }
-            canvas.drawText(glyph, center - paint.measureText(glyph) / 2f,
+            canvas.drawText(glyph, center - inkCenter(glyph),
                     previous.equals(glyph) ? y : y + travel * (1f - progress), paint);
             paint.setAlpha(alpha);
-            x += digitAdvance;
+            x += advance;
         }
     }
 
@@ -117,7 +118,29 @@ final class GlassClockView extends View {
         paint.setAlpha(alpha);
     }
 
-    private float colonAdvance, digitAdvance;
+    private float colonAdvance, letterGap;
+    private final Rect ink=new Rect();
+    private float inkCenter(String glyph){
+        fill.getTextBounds(glyph,0,glyph.length(),ink);
+        return ink.exactCenterX();
+    }
+    private float inkWidth(String glyph){
+        fill.getTextBounds(glyph,0,glyph.length(),ink);
+        return ink.width();
+    }
+    private float advance(String glyph,String previous){
+        float width=inkWidth(glyph);
+        if(progress<1f&&!glyph.equals(previous))width=progress*width+(1-progress)*inkWidth(previous);
+        return Math.max(heightY*.16f,width)+letterGap;
+    }
+    private float groupWidth(String group,String old){
+        float sum=0;
+        for(int i=0;i<group.length();i++){
+            String glyph=group.substring(i,i+1);
+            sum+=advance(glyph,group.length()==old.length()?old.substring(i,i+1):glyph);
+        }
+        return sum;
+    }
 
     private void drawPeriod(Canvas cv, Paint p, float x, float base, float psize, float size) {
         if (period.isEmpty()) return;
@@ -146,13 +169,11 @@ final class GlassClockView extends View {
             p.setLetterSpacing(-0.02f);
         }
         float base = top - box.top * k;   // the baseline that puts the top of the digits at `top`
-        String plain = digits.replace(":", "");
-        colonAdvance = size * 0.30f;
-        digitAdvance = 0f;
-        for (char digit : "0123456789٠١٢٣٤٥٦٧٨٩".toCharArray()) {
-            digitAdvance = Math.max(digitAdvance, fill.measureText(String.valueOf(digit)));
-        }
-        float half = (plain.length() * digitAdvance + (digits.contains(":") ? colonAdvance : 0f)) / 2f;
+        heightY=dh;
+        letterGap=dh*.105f;
+        colonAdvance=dh*.32f;
+        float half=(groupWidth(digits.replace(":",""),oldDigits.replace(":",""))+
+                (digits.contains(":")?colonAdvance:0f))/2f;
         float left = cx - half, right = cx + half, bottom = top + dh;
         dotSize = dh * 0.13f;
         topY = top;
@@ -161,14 +182,14 @@ final class GlassClockView extends View {
         // am/pm: drawn exactly like the digits (same paints, same widening, same glass, same rim), only smaller, standing on the digits' baseline (its usual place), covered by the foreground like everything else;
         // in Arabic it reads after the number, so it stands on the left, in English on the right
         final boolean arabic = !period.isEmpty() && period.charAt(0) >= 0x0600;
-        final float psize = size * 0.30f;
-        float px = 0, lx = left, rx = right, pbase = base - psize * 0.5f;   // a little above the digits' baseline, so its tail clears the trees and the letter can be told
+        final float psize = size * (arabic ? 0.24f : 0.26f);
+        float px = 0, lx = left, rx = right, pbase = top + dh * 0.55f;   // a little above the digits' baseline, so its tail clears the trees and the letter can be told
         if (!period.isEmpty()) {
             Paint m = fill;
             m.setTextSize(psize);
             float pw = m.measureText(period);
             m.setTextSize(size);
-            px = arabic ? left - size * 0.08f - pw : right + size * 0.08f;
+            px = arabic ? left - dh * 0.10f - pw : right + dh * 0.10f;
             lx = Math.min(left, px);
             rx = Math.max(right, px + pw);
         }

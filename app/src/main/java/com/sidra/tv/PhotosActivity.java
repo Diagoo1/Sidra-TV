@@ -116,7 +116,20 @@ public class PhotosActivity extends Activity {
         });
         LinearLayout bar = new LinearLayout(this);
         bar.setLayoutDirection(L.dir(this));
-        bar.addView(add);
+        if(manage){
+            TextView browse=text(t("إضافة من الملفات","Add from files"),28,Glass.TEXT,Fonts.medium(this));
+            browse.setPadding(px(34),px(13),px(34),px(15));
+            browse.setFocusable(true);
+            browse.setBackground(Glass.fill(SettingsLook.GLASS,px(40)));
+            browse.setOnFocusChangeListener((v,on)->{
+                browse.setBackground(Glass.fill(on?0xffffffff:SettingsLook.GLASS,px(40)));
+                browse.setTextColor(on?SettingsLook.INK:Glass.TEXT);
+            });
+            browse.setOnClickListener(v->importPhotos());
+            bar.addView(browse);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
+            lp.setMarginStart(px(18));bar.addView(add,lp);
+        }else bar.addView(add);
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, -2);
         gap.setMarginStart(px(18));
         bar.addView(all, gap);
@@ -252,6 +265,14 @@ public class PhotosActivity extends Activity {
     }
 
     /** "My photos", newest first */
+    private void importPhotos() {
+        startActivityForResult(new android.content.Intent(this,PhotosActivity.class)
+                .putExtra("album_only",true), 42);
+    }
+    @Override protected void onActivityResult(int request,int result,android.content.Intent intent){
+        super.onActivityResult(request,result,intent);
+        if(request==42 && result==RESULT_OK){picked.clear();mine();}
+    }
     private void mine() {
         File[] have = Library.mine(this).listFiles();
         here = new ArrayList<>();
@@ -446,6 +467,7 @@ public class PhotosActivity extends Activity {
     }
 
     private void paintAdd() {
+        add.setVisibility(manage&&here.isEmpty()?View.GONE:View.VISIBLE);
         boolean f = add.isFocused();
         String n = String.valueOf(picked.size());
         add.setText(L.digits(this, copying ? t("جارٍ الإضافة…", "Adding…") : picked.isEmpty() ? t("اختر الصور بزر OK", "Mark photos with OK")
@@ -516,12 +538,15 @@ public class PhotosActivity extends Activity {
             final int added = done;
             final boolean full = room <= take.size() && done >= room;
             main.post(() -> {
-                if (added > 0) {   // they become the background straight away
+                boolean album=getIntent().getBooleanExtra("album_only",false);
+                if(added>0)setResult(RESULT_OK);
+                if (added > 0 && !album) {
                     Prefs.put(this, "bg_source", "mine");
                     Prefs.put(this, "bg_stamp", String.valueOf(System.currentTimeMillis()));
                     Prefs.bump(this);
                 }
                 String said = added == 0 ? (full ? t("«صوري» ممتلئة. احذف منها أولاً", "My photos is full. Remove some first") : t("تعذّرت إضافة الصور", "The photos could not be added"))
+                    : album ? L.digits(this,t("أضيفت " + added + " صورة إلى صوري",added+" photos added to My photos"))
                     : L.digits(this, t("أضيفت " + added + " صورة وأصبحت الخلفية", added + " photos added and set as the background"));
                 Toast.makeText(app, said, Toast.LENGTH_LONG).show();
                 finish();

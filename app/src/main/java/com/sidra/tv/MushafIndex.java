@@ -101,6 +101,12 @@ final class MushafIndex extends FrameLayout {
             TextView ribbon = text(Fonts.bold(c), 29, titles);
             ribbon.setText(L.digits(c, (ar ? "العلامة  ·  سورة " : "Bookmark  ·  ") + mushaf.names[mark / 1000] + (ar ? "  ·  آية " : "  ·  ") + mark % 1000));
             button(ribbon, false);
+            android.graphics.drawable.Drawable symbol=c.getDrawable(R.drawable.ic_q_mark).mutate();
+            symbol.setTint(deepGold());
+            symbol.setBounds(0,0,px(32),px(36));
+            ribbon.setCompoundDrawablesRelative(symbol,null,null,null);
+            ribbon.setCompoundDrawablePadding(px(10));
+            ribbon.setPaddingRelative(px(22),0,px(22),0);
             ribbon.setOnFocusChangeListener((v, f) -> {
                 ribbon.setBackground(plate(0, f ? deepGold() : look.gold, f ? 5 : 1.5f));
                 lift(ribbon, f);

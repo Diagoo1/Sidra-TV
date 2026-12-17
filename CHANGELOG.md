@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.1
+- Restore all 604 offline Mushaf pages and the original DigitalKhatt font. The index shows a bookmark shortcut when a bookmark exists.
+- Improve depth clock spacing and show all five prayer times with a distinct highlight on compact cards.
+- Add photos from the file manager and optionally return to another launcher with Back from Home.
+
 ## 0.17.0
 - Customize your home screen with 11 cards, free positioning, resizing and an optional second row. Save separate layouts for standard and depth backgrounds.
 - Control playback from the home screen with icons, reciter portraits, an animated equalizer, seeking, shuffle and repeat.

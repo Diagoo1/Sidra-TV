@@ -532,6 +532,24 @@ final class CardStudio extends FrameLayout {
                 }
                 c.restore();return;
             }
+            if(id==0&&w<264){
+                // Five rows keep each prayer and its time together even in a single slot.
+                float inset=8;
+                float row=(h-2*inset)/5f;
+                float font=Math.min(16,Math.min(row*.67f,w*.087f));
+                float col=(w-30)/2f;
+                for(int j=0;j<5;j++){
+                    float y=inset+row*(j+.5f);
+                    boolean next=j==dataRow.upcoming;
+                    if(next){
+                        float radius=(row-1)/2;
+                        box(c,10,y-radius,w-20,2*radius,radius,on?0x50ffffff:0x38ffffff,0xb3ffffff);
+                    }
+                    text(c,dataRow.prayerValue(j,false),ar?15+col:15,y,col,font,next?WHITE:SUB,next,true);
+                    text(c,dataRow.prayerValue(j,true),ar?15:15+col,y,col,font,WHITE,next,true);
+                }
+                c.restore();return;
+            }
             header(c,w,h,count);
             if(((id==1&&w>=275)||(id==3&&w>=260))&&reading(c,w,h)){c.restore();return;}
             if(id==DEVICE){device(c,w,h,on);c.restore();return;}

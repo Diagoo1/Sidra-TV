@@ -133,8 +133,11 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 
 ## Build
 ```
+./gradlew restoreMushaf  # once on a fresh checkout, requires network access
 ./gradlew assembleRelease
 ```
+The restore task copies only the reader assets from the checksum-verified v0.15.2 APK. See [NOTICE](NOTICE.md) for attribution.
+
 Edit `VERSION` first (the version code comes from it). Releases are signed with one stable key so each update installs over the last.
 
 ## Project layout

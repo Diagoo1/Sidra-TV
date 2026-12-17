@@ -46,3 +46,40 @@ if (project.hasProperty('testHook')) {
     android.sourceSets.release.manifest.srcFile 'src/testhook/AndroidManifest.xml'
     android.sourceSets.release.java.srcDir 'src/testhook/java'
 }
+
+// Keep the reader data outside Git. Restore only the known files from a pinned release.
+def readerFiles = ['khatt.otf', 'index.txt'] + (1..604).collect { it.toString() + ".txt" }
+def readerDir = file('src/main/assets/mushaf')
+tasks.register('restoreMushaf') {
+    doLast {
+        def apk = new File(temporaryDir, 'Sidra.apk')
+        new URL('https://github.com/Diagoo1/Sidra-TV/releases/download/v0.15.2/Sidra.apk').withInputStream { input ->
+            apk.withOutputStream { it << input }
+        }
+        def sha = java.security.MessageDigest.getInstance('SHA-256')
+        if (sha.digest(apk.bytes).encodeHex().toString() != '42e382e47549fe231c391b95d0b9f7c88533ada12bfc37c107fb840bd3d3d30e')
+            throw new GradleException('Unexpected reader archive checksum')
+        readerDir.mkdirs()
+        new java.util.zip.ZipFile(apk).withCloseable { zip ->
+            readerFiles.each { name ->
+                def target = new File(readerDir, name)
+                if (!target.length()) target.bytes = zip.getInputStream(zip.getEntry("assets/mushaf/$name")).bytes
+            }
+        }
+    }
+}
+
+def verifyMushaf = tasks.register('verifyMushaf') {
+    doLast {
+        def total = java.security.MessageDigest.getInstance('SHA-256')
+        def sha = java.security.MessageDigest.getInstance('SHA-256')
+        readerFiles.each { name ->
+            def src = new File(readerDir, name)
+            if (!src.length()) throw new GradleException("Missing $name. Run gradlew restoreMushaf first.")
+            total.update(sha.digest(src.bytes))
+        }
+        if (total.digest().encodeHex().toString() != "7dda067d78657d8fd5e21185483b706cb8d7af8d713b68f6b5067b813772f9eb")
+            throw new GradleException("Mushaf files differ from the original release")
+    }
+}
+tasks.named('preBuild').configure { dependsOn verifyMushaf }
