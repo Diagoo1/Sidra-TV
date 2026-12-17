@@ -47,8 +47,11 @@ public class GalleryActivity extends Activity {
     private LinearLayout page, tabs;
     private ScrollView scroll;
     private JSONObject data;
-    private int tab;   // 0: backgrounds, 1: live wallpapers, 2: relax scenes
+    private int tab;   // 0: depth scenes, 1: backgrounds, 2: live wallpapers, 3: relax scenes
     private boolean offline, picking;
+    private int gearId;   // the gear over the cards, so Up from them lands on it and not past it on the tabs
+    private LinearLayout underGear;
+    private String clockFor = DepthScenes.HOME;   // whose depth clock the tuning lines are showing
     private boolean bar;   // the buttons being made sit together in one glass bar
     private String shown = "";   // the list the page was built from
 
@@ -85,7 +88,7 @@ public class GalleryActivity extends Activity {
         title.setPadding(0, px(46), 0, px(22));
         column.addView(title, new LinearLayout.LayoutParams(-1, -2));
         bar = true;
-        tabs = chips(new String[] {"0", "1", "2"}, new String[] {t("الخلفيات", "Backgrounds"), t("خلفيات لايف", "Live wallpapers"), t("أجواء الراحة", "Relax")}, () -> String.valueOf(tab), v -> {
+        tabs = chips(new String[] {"0", "1", "2", "3"}, new String[] {t("مشاهد العمق", "Depth scenes"), t("الخلفيات", "Backgrounds"), t("خلفيات لايف", "Live wallpapers"), t("أجواء الراحة", "Relax")}, () -> String.valueOf(tab), v -> {
             tab = Integer.parseInt(v);
             fill();
             scroll.scrollTo(0, 0);
@@ -140,23 +143,82 @@ public class GalleryActivity extends Activity {
         if (data == null) return;
         page.removeAllViews();
         cards.clear();
+        gearId = 0;
+        underGear = null;
+        for (int i = 0; i < tabs.getChildCount(); i++) tabs.getChildAt(i).setNextFocusDownId(View.NO_ID);
         if (offline) page.addView(message(t("تعذّر الوصول للمكتبة. تأكد من الإنترنت", "Cannot reach the library. Check the internet")));
-        if (tab == 0) backgrounds(data); else if (tab == 1) liveWallpapers(data); else relax(data);
+        if (tab == 0) depthScenes(); else if (tab == 1) backgrounds(data); else if (tab == 2) liveWallpapers(data); else relax(data);
         refresh();
     }
 
+    private void depthScenes() {
+        final List<DepthScenes.Scene> deep = DepthScenes.list(this);
+        if (deep.isEmpty()) { page.addView(message(t("مشاهد العمق لسه بتتحمّل. تأكد من الإنترنت", "Depth scenes are not here yet. Check the internet"))); return; }
+        heading(t("مشاهد العمق", "Depth scenes"), t("\u200Fاضغط OK للرئيسية · ضغطة مطوّلة لشاشة التوقف · اضغط على المختار تاني علشان تلغيه", "OK for the home screen · hold for the screensaver · press the chosen one again to stop it"),
+            "", tools(speaker(), gear(t("ضبط المشهد", "Tune the scene"), () -> sceneSettings(deep.size() > 1), null)));
+        LinearLayout depth = grid();
+        final List<String> thumbsOnTv = new ArrayList<>();
+        for (final DepthScenes.Scene sc : deep) {
+            final Card c = new Card(depth, sc.name(ar), null);
+            if (sc.thumb != null && DepthScenes.file(this, sc.thumb).length() > 0) {
+                final String path = DepthScenes.file(this, sc.thumb).getPath();
+                thumbsOnTv.add(path);
+                c.picture.addView(c.photo(path, false), 0, new FrameLayout.LayoutParams(-1, -1));
+            } else c.art("add");
+            c.status = () -> {
+                boolean h = sc.id.equals(Prefs.get(this, "depth_home", "")), s2 = sc.id.equals(Prefs.get(this, "depth_saver", ""));
+                if (!DepthScenes.ready(this, sc)) return t("تُنزَّل عند أول اختيار", "Downloads on first choice");
+                return h && s2 ? t("الرئيسية · شاشة التوقف", "Home · Screensaver") : h ? t("الرئيسية", "Home") : s2 ? t("شاشة التوقف", "Screensaver") : t("على الجهاز", "On the TV");
+            };
+            c.setOnClickListener(v -> pickDepth(c, sc, DepthScenes.HOME));
+            c.setOnLongClickListener(v -> { pickDepth(c, sc, DepthScenes.SAVER); return true; });
+        }
+        if (deep.size() > 1) {   // after the scenes it turns between
+            final Card mix = new Card(depth, t("تناوب المشاهد", "Rotate scenes"), null);
+            mix.split(thumbsOnTv);
+            mix.status = () -> {
+                boolean inHome = "mix".equals(Prefs.get(this, "depth_home", ""));
+                boolean inSaver = "mix".equals(Prefs.get(this, "depth_saver", ""));
+                if (inHome && inSaver) return L.digits(this, t("شغّال · كل ", "On · every ") + DepthScenes.mixMinutes(this) + t(" د", " min"));
+                if (inHome) return t("الرئيسية", "Home");
+                if (inSaver) return t("شاشة التوقف", "Screensaver");
+                return L.digits(this, t("يتبدّل كل ", "Changes every ") + DepthScenes.mixMinutes(this) + t(" د", " min"));
+            };
+            mix.setOnClickListener(v -> pickDepth(mix, "mix", deep, DepthScenes.HOME));
+        }
+    }
+
+    private List<Setting> sceneSettings(boolean rotates) {
+        List<Setting> all = new ArrayList<>();
+        if (rotates) all.add(new Setting(t("مدة التناوب", "Rotate every"), new String[] {"1", "3", "5", "10", "15"},
+            new String[] {t("دقيقة", "1 min"), t("٣ دقائق", "3 min"), t("٥ دقائق", "5 min"), t("١٠ دقائق", "10 min"), t("١٥ دقيقة", "15 min")},
+            () -> DepthScenes.mixMinutes(this), v -> Prefs.put(this, "depth_mix_minutes", v)));
+        all.add(new Setting(t("الكروت فوق المشهد", "Cards over it"), new String[] {"none", "prayer", "verse", "prayer,verse", "prayer,verse,adhkar"},
+            new String[] {t("بدون", "None"), t("الصلاة", "Prayer"), t("آية", "Verse"), t("الصلاة وآية", "Prayer + verse"), t("ثلاثة كروت", "Three cards")},
+            () -> Prefs.get(this, "depth_cards", "prayer,verse"), v -> Prefs.put(this, "depth_cards", v)));
+        // the clock is set for each place apart: choose the place, and the three lines below are its own
+        all.add(new Setting(t("ساعة المشهد في", "Its clock on"), new String[] {DepthScenes.HOME, DepthScenes.SAVER},
+            new String[] {t("الرئيسية", "Home"), t("شاشة التوقف", "Screensaver")}, () -> clockFor, v -> clockFor = v));
+        all.add(new Setting(t("حجم الساعة", "Clock size"), new String[] {"80", "100", "120"}, new String[] {t("أصغر", "Smaller"), t("الأصلي", "Original"), t("أكبر", "Larger")},
+            () -> Prefs.get(this, "depth_" + clockFor + "_size", "100"), v -> Prefs.put(this, "depth_" + clockFor + "_size", v)));
+        all.add(new Setting(t("ارتفاع الساعة", "Clock height"), new String[] {"-4", "0", "4"}, new String[] {t("أعلى", "Higher"), t("الأصلي", "Original"), t("أسفل", "Lower")},
+            () -> Prefs.get(this, "depth_" + clockFor + "_dy", "0"), v -> Prefs.put(this, "depth_" + clockFor + "_dy", v)));
+        // the arrows move it the way they point: in Arabic the next choice is the one to the left
+        all.add(new Setting(t("مكان الساعة", "Clock position"), ar ? new String[] {"10", "0", "-10"} : new String[] {"-10", "0", "10"},
+            ar ? new String[] {"يمين", "الوسط", "يسار"} : new String[] {"Left", "Centre", "Right"},
+            () -> Prefs.get(this, "depth_" + clockFor + "_dx", "0"), v -> Prefs.put(this, "depth_" + clockFor + "_dx", v)));
+        return all;
+    }
+
     private void backgrounds(JSONObject cat) {
-        LinearLayout every = chips(new String[] {"1", "5", "15", "30", "60"},
-            ar ? new String[] {"دقيقة", L.digits(this, "٥ دقائق"), L.digits(this, "١٥ دقيقة"), L.digits(this, "٣٠ دقيقة"), "ساعة"} : new String[] {"1 min", "5 min", "15 min", "30 min", "1 hour"},
-            () -> Backdrop.minutes(this), v -> { Prefs.put(this, "bg_every", v); Prefs.bump(this); }, 22);
-        heading(t("خلفية الشاشة الرئيسية", "Home background"), null, t("تتغير كل", "Changes every"), every);
-        LinearLayout order = chips(new String[] {"random", "list"}, new String[] {t("عشوائي", "Shuffled"), t("بالترتيب", "In order")},
-            () -> Prefs.get(this, "bg_order", "random"), v -> { Prefs.put(this, "bg_order", v); Prefs.bump(this); }, 22);
-        order.setGravity(Gravity.END);   // under the other choice, on its side
-        order.setPadding(px(86), px(8), px(86), 0);
-        page.addView(order, new LinearLayout.LayoutParams(-1, -2));
+        heading(t("خلفية الشاشة الرئيسية", "Home background"), null, "", tools(speaker(), gear(t("تبديل الخلفية", "Changing the background"), () -> java.util.Arrays.asList(
+            new Setting(t("تتغير كل", "Changes every"), new String[] {"1", "5", "15", "30", "60"},
+                ar ? new String[] {"دقيقة", L.digits(this, "٥ دقائق"), L.digits(this, "١٥ دقيقة"), L.digits(this, "٣٠ دقيقة"), "ساعة"} : new String[] {"1 min", "5 min", "15 min", "30 min", "1 hour"},
+                () -> Backdrop.minutes(this), v -> Prefs.put(this, "bg_every", v)),
+            new Setting(t("الترتيب", "Order"), new String[] {"random", "list"}, new String[] {t("عشوائي", "Shuffled"), t("بالترتيب", "In order")},
+                () -> Prefs.get(this, "bg_order", "random"), v -> Prefs.put(this, "bg_order", v))), null)));
         LinearLayout top = grid();
-        source(top, t("ميكس عشوائي", "Random mix"), "mix", null, t("من كل الصور على الجهاز", "From every photo on the TV"));
+        source(top, t("خلفية عشوائية", "Random background"), "mix", null, t("من كل الصور على الجهاز", "From every photo on the TV"));
         source(top, t("صور سِدرة", "Sidra's photos"), "builtin", null, t("المضمّنة في البرنامج", "Inside the app"));
         source(top, t("صوري", "My photos"), "mine", null, null);
         Card more = new Card(top, t("إضافة صور", "Add photos"), null);
@@ -184,70 +246,6 @@ public class GalleryActivity extends Activity {
         make.status = () -> t("من أي قسم في المكتبة", "From any section");
         make.setOnClickListener(v -> { picking = true; startActivity(new Intent(this, SetActivity.class)); });
 
-        List<DepthScenes.Scene> deep = DepthScenes.list(this);
-        if (!deep.isEmpty()) {
-            heading(t("مشاهد العمق", "Depth scenes"), t("OK للرئيسية · ضغطة مطوّلة لشاشة التوقف · أقل عدد من الكروت أجمل", "OK for the home screen · hold for the screensaver · fewer cards looks best"), null, null);
-            LinearLayout cardsPick = chips(new String[] {"none", "prayer", "verse", "prayer,verse", "prayer,verse,adhkar"},
-                new String[] {t("بدون كروت", "No cards"), t("الصلاة", "Prayer"), t("آية", "Verse"), t("الصلاة وآية", "Prayer + verse"), t("ثلاثة كروت", "Three cards")},
-                () -> Prefs.get(this, "depth_cards", "prayer,verse"), v -> { Prefs.put(this, "depth_cards", v); Prefs.bump(this); }, 22);
-            cardsPick.setGravity(Gravity.END);
-            cardsPick.setPadding(px(86), px(8), px(86), px(8));
-            page.addView(cardsPick, new LinearLayout.LayoutParams(-1, -2));
-            for (final String use : new String[] {DepthScenes.HOME, DepthScenes.SAVER}) {   // the clock, for each place apart: its size and where it stands
-                final boolean home = use.equals(DepthScenes.HOME);
-                final String who = home ? t("الرئيسية", "Home") : t("شاشة التوقف", "Screensaver");
-                heading(t("الساعة · ", "Clock · ") + who, null, t("الحجم", "Size"), chips(new String[] {"80", "100", "120"},
-                    new String[] {t("أصغر", "Smaller"), t("الأصلي", "Original"), t("أكبر", "Larger")},
-                    () -> Prefs.get(this, "depth_" + use + "_size", "100"), v -> { Prefs.put(this, "depth_" + use + "_size", v); Prefs.bump(this); }, 22));
-                LinearLayout vertical = chips(new String[] {"-4", "0", "4"}, new String[] {t("أعلى", "Higher"), t("الأصلي", "Original"), t("أسفل", "Lower")},
-                    () -> Prefs.get(this, "depth_" + use + "_dy", "0"), v -> { Prefs.put(this, "depth_" + use + "_dy", v); Prefs.bump(this); }, 22);
-                vertical.setGravity(Gravity.END);
-                vertical.setPadding(px(86), px(4), px(86), px(4));
-                page.addView(vertical, new LinearLayout.LayoutParams(-1, -2));
-                LinearLayout sideways = chips(new String[] {"-10", "0", "10"}, new String[] {t("يسار", "Left"), t("الوسط", "Centre"), t("يمين", "Right")},
-                    () -> Prefs.get(this, "depth_" + use + "_dx", "0"), v -> { Prefs.put(this, "depth_" + use + "_dx", v); Prefs.bump(this); }, 22);
-                sideways.setGravity(Gravity.END);
-                sideways.setPadding(px(86), px(4), px(86), px(8));
-                page.addView(sideways, new LinearLayout.LayoutParams(-1, -2));
-            }
-            LinearLayout depth = grid();
-            for (final DepthScenes.Scene sc : deep) {
-                final Card c = new Card(depth, sc.name(ar), null);
-                if (sc.thumb != null && DepthScenes.file(this, sc.thumb).length() > 0) c.picture.addView(c.photo(DepthScenes.file(this, sc.thumb).getPath(), false), new FrameLayout.LayoutParams(-1, -1));
-                else c.art("add");
-                c.status = () -> {
-                    boolean h = sc.id.equals(Prefs.get(this, "depth_home", "")), s2 = sc.id.equals(Prefs.get(this, "depth_saver", ""));
-                    if (!DepthScenes.ready(this, sc)) return t("تُنزَّل عند أول اختيار", "Downloads on first choice");
-                    return h && s2 ? t("الرئيسية · شاشة التوقف", "Home · Screensaver") : h ? t("الرئيسية", "Home") : s2 ? t("شاشة التوقف", "Screensaver") : t("على الجهاز", "On the TV");
-                };
-                c.setOnClickListener(v -> pickDepth(c, sc, DepthScenes.HOME));
-                c.setOnLongClickListener(v -> { pickDepth(c, sc, DepthScenes.SAVER); return true; });
-            }
-            if (deep.size() > 1) {
-                heading(t("مدة تبديل مشاهد العمق", "Depth scene rotation"), null, t("المدة", "Interval"),
-                    chips(new String[] {"1", "3", "5", "10", "15"},
-                        new String[] {t("دقيقة", "1 min"), t("٣ د", "3 min"), t("٥ د", "5 min"),
-                            t("١٠ د", "10 min"), t("١٥ د", "15 min")},
-                        () -> DepthScenes.mixMinutes(this),
-                        value -> { Prefs.put(this, "depth_mix_minutes", value); Prefs.bump(this); refresh(); }, 22));
-                Card mix = new Card(depth, t("مزيج", "Mix"), null);
-                mix.art("add");
-                mix.status = () -> {
-                    boolean inHome = "mix".equals(Prefs.get(this, "depth_home", ""));
-                    boolean inSaver = "mix".equals(Prefs.get(this, "depth_saver", ""));
-                    if (inHome && inSaver) return L.digits(this, t("شغّال · كل ", "On · every ") + DepthScenes.mixMinutes(this) + t(" د", " min"));
-                    if (inHome) return t("الرئيسية", "Home");
-                    if (inSaver) return t("شاشة التوقف", "Screensaver");
-                    return L.digits(this, t("يتبدّل كل ", "Changes every ") + DepthScenes.mixMinutes(this) + t(" د", " min"));
-                };
-                mix.setOnClickListener(v -> pickDepth(mix, "mix", deep, DepthScenes.HOME));
-            }
-            Card off = new Card(depth, t("بدون مشهد", "No scene"), null);
-            off.art("add");
-            off.status = () -> t("يعيد الشكل المعتاد", "Back to the usual look");
-            off.setOnClickListener(v -> { Prefs.put(this, "depth_home", ""); Prefs.put(this, "depth_saver", ""); Prefs.bump(this); Toast.makeText(this, t("تم إيقاف المشاهد", "Scenes are off"), Toast.LENGTH_SHORT).show(); refresh(); });
-        }
-
         List<JSONObject> sections = new ArrayList<>();
         for (JSONObject g : Library.list(cat, "groups"))
             for (JSONObject s : Library.list(cat, "categories"))
@@ -260,7 +258,7 @@ public class GalleryActivity extends Activity {
 
     /** every moving wallpaper the library has; new ones show up here by themselves */
     private void liveWallpapers(JSONObject cat) {
-        heading(t("خلفيات لايف", "Live wallpapers"), t("فيديو هادئ يتحرك خلف الشاشة، بدون صوت", "A quiet moving picture, no sound"), null, null);
+        heading(t("خلفيات لايف", "Live wallpapers"), t("فيديو هادئ يتحرك خلف الشاشة، بدون صوت", "A quiet moving picture, no sound"), "", tools(speaker()));
         LinearLayout grid = grid();
         Card add = new Card(grid, t("إضافة فيديو", "Add a video"), null);
         add.art("add");
@@ -284,8 +282,8 @@ public class GalleryActivity extends Activity {
     }
 
     private void relax(final JSONObject cat) {
-        heading(t("أجواء الراحة", "Relax"), t("صورة وصوت بملء الشاشة", "Photos and sound, full screen"), null, null);
-        page.addView(soundChoice());
+        heading(t("أجواء الراحة", "Relax"), t("صورة وصوت بملء الشاشة", "Photos and sound, full screen"), "", tools(tool(R.drawable.ic_volume, t("صوت الأجواء", "The scenes' sound"), t("بيشتغل مع المشهد بملء الشاشة", "Plays with a scene, full screen"),
+            () -> soundSettings(true), () -> soundChosen(true))));
         LinearLayout grid = grid();
         for (final JSONObject s : Library.list(cat, "scenes")) {
             Card c = new Card(grid, Library.name(this, s), cover(cat, s.optString("photos")));
@@ -419,21 +417,241 @@ public class GalleryActivity extends Activity {
         return line;
     }
 
-    /** what plays with a scene: its own sound, or any of the app's sounds over its photos */
-    private View soundChoice() {
-        final String[] modes = {"scene", SaverSound.MIX, SaverSound.RADIO, SaverSound.RECITER, SaverSound.NATURE, SaverSound.OFF};
+    /** the sound under the screen saver, which is the sound these pictures can have: the home page itself is silent */
+    private View speaker() {
+        return tool(R.drawable.ic_volume, t("صوت شاشة التوقف", "Screen saver sound"),
+            t("الصوت مع شاشة التوقف · الرئيسية نفسها صامتة", "Heard with the screen saver · the home page is silent"), () -> soundSettings(false), () -> soundChosen(false));
+    }
+
+    /** what can play: for a relax scene its own sound or any of the app's, for the screen saver any of the app's or none. The station and the reciter show only when chosen */
+    private List<Setting> soundSettings(final boolean scene) {
+        final String key = scene ? "scene_sound" : "saver_sound", usual = scene ? "scene" : SaverSound.OFF;
+        final String[] modes = scene ? new String[] {"scene", SaverSound.MIX, SaverSound.RADIO, SaverSound.RECITER, SaverSound.NATURE, SaverSound.OFF}
+            : new String[] {SaverSound.OFF, SaverSound.NATURE, SaverSound.MIX, SaverSound.RADIO, SaverSound.RECITER};
         String[] names = new String[modes.length];
-        for (int i = 0; i < modes.length; i++) names[i] = i == 0 ? t("صوت المشهد", "The scene's own") : SaverSound.modeName(this, modes[i]);
-        LinearLayout line = chips(modes, names, () -> Prefs.get(this, "scene_sound", "scene"), m -> {
-            Prefs.put(this, "scene_sound", m);
-            if (m.equals(SaverSound.MIX) && MixPlayer.saved(this).isEmpty()) startActivity(new Intent(this, MixerActivity.class));   // nothing mixed yet
-            else if (m.equals(SaverSound.RECITER)) startActivity(Addons.quranLibrary(this) ? new Intent(this, QuranLibActivity.class).putExtra("saver", true) : new Intent(this, SettingsActivity.class).putExtra("page", SettingsActivity.SAVERREC));
-        }, 22);
-        TextView label = text(t("الصوت", "Sound"), 22, 0x9EFFFFFF, Fonts.medium(this));
-        label.setPadding(px(10), 0, px(10), 0);
-        line.addView(label, 0);
-        line.setPadding(px(70), px(6), px(70), px(8));
-        return line;
+        for (int i = 0; i < modes.length; i++) names[i] = modes[i].equals("scene") ? t("صوت المشهد", "The scene's own") : SaverSound.modeName(this, modes[i]);
+        final java.util.function.Supplier<String> mode = () -> Prefs.get(this, key, usual);
+        final List<Setting> all = new ArrayList<>();
+        all.add(new Setting(t("الصوت", "Sound"), modes, names, mode, m -> Prefs.put(this, key, m)));
+        final List<Reciters.Station> stations = Reciters.stations(this);
+        if (!stations.isEmpty()) {
+            final String[] st = new String[stations.size()];
+            for (int i = 0; i < st.length; i++) st[i] = stations.get(i).name;
+            Setting station = new Setting(t("المحطة", "Station"), st, st, () -> {
+                String want = Prefs.get(this, "saver_station", "");
+                return java.util.Arrays.asList(st).contains(want) ? want : st[0];
+            }, v -> Prefs.put(this, "saver_station", v));
+            station.shown = () -> mode.get().equals(SaverSound.RADIO);
+            all.add(station);
+        }
+        Setting reciter = new Setting(t("القارئ", "Reciter"), new String[] {""}, new String[] {""}, () -> "", v -> { });
+        reciter.label = () -> QuranLib.saverName(this).isEmpty() ? t("اختر القارئ", "Choose") : QuranLib.saverName(this);
+        reciter.open = this::pickReciter;
+        reciter.shown = () -> mode.get().equals(SaverSound.RECITER);
+        all.add(reciter);
+        return all;
+    }
+
+    private void pickReciter() {
+        startActivity(Addons.quranLibrary(this) ? new Intent(this, QuranLibActivity.class).putExtra("saver", true) : new Intent(this, SettingsActivity.class).putExtra("page", SettingsActivity.SAVERREC));
+    }
+
+    private void soundChosen(boolean scene) {
+        String m = Prefs.get(this, scene ? "scene_sound" : "saver_sound", "");
+        if (m.equals(SaverSound.MIX) && MixPlayer.saved(this).isEmpty()) startActivity(new Intent(this, MixerActivity.class));   // nothing mixed yet
+        else if (m.equals(SaverSound.RECITER) && QuranLib.saver(this) == null) pickReciter();
+    }
+
+    /** one choice in a gear's panel */
+    private static final class Setting {
+        final String name;
+        final String[] values, names;
+        final java.util.function.Supplier<String> now;
+        final java.util.function.Consumer<String> set;
+        java.util.function.BooleanSupplier shown;           // null: always
+        java.util.function.Supplier<String> label;          // the value of a line that opens a page of its own
+        Runnable open;
+
+        Setting(String name, String[] values, String[] names, java.util.function.Supplier<String> now, java.util.function.Consumer<String> set) {
+            this.name = name; this.values = values; this.names = names; this.now = now; this.set = set;
+        }
+    }
+
+    /** the round button at the end of a heading: it opens that section's settings, and only those */
+    private View gear(String title, java.util.function.Supplier<List<Setting>> settings, Runnable closed) {
+        return tool(R.drawable.ic_gear, title, null, settings, closed);
+    }
+
+    /** the round buttons at the end of a heading, side by side */
+    private View tools(View... buttons) {
+        LinearLayout row = new LinearLayout(this);
+        for (View b : buttons) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(72), px(72));
+            lp.setMarginStart(px(18));
+            row.addView(b, lp);
+        }
+        return row;
+    }
+
+    private View tool(int icon, final String title, final String note, final java.util.function.Supplier<List<Setting>> settings, final Runnable closed) {
+        final ImageView g = new ImageView(this);
+        g.setImageResource(icon);
+        g.setId(View.generateViewId());
+        gearId = g.getId();
+        final View here = tabs.getChildAt(tab);   // Up goes back to the tab being shown, not to whichever is nearest
+        if (here.getId() == View.NO_ID) here.setId(View.generateViewId());
+        g.setNextFocusUpId(here.getId());
+        for (int i = 0; i < tabs.getChildCount(); i++) tabs.getChildAt(i).setNextFocusDownId(gearId);
+        g.setContentDescription(title);
+        g.setPadding(px(18), px(18), px(18), px(18));
+        g.setFocusable(true);
+        g.setClickable(true);
+        final Runnable paint = () -> {
+            boolean f = g.isFocused();
+            g.setBackground(Glass.fill(f ? 0xFFFFFFFF : 0x2EFFFFFF, px(36)));
+            g.setColorFilter(f ? SettingsLook.INK : 0xFFFFFFFF);
+        };
+        g.setOnFocusChangeListener((v, f) -> paint.run());
+        g.setOnClickListener(v -> panel(title, note, settings.get(), closed));
+        paint.run();
+        return g;
+    }
+
+    /** a sheet of frosted glass at the side: each line a name and its value, changed in place with the arrows or OK */
+    private void panel(String title, String note, final List<Setting> settings, final Runnable closed) {
+        final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0x40000000);
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setLayoutDirection(L.dir(this));
+        sheet.setPadding(px(40), px(56), px(40), px(40));
+        TextView head = text(title, 40, 0xFFFFFFFF, Fonts.bold(this));
+        head.setPadding(px(22), 0, px(22), px(8));
+        sheet.addView(head);
+        TextView how = text(t("يمين وشمال أو OK للتغيير · رجوع للإغلاق", "Left, right or OK to change · Back to close"), 20, 0x80FFFFFF, Fonts.regular(this));
+        how.setPadding(px(22), 0, px(22), note == null ? px(34) : px(6));
+        sheet.addView(how);
+        if (note != null) {
+            TextView where = text(note, 20, 0x80FFFFFF, Fonts.regular(this));
+            where.setPadding(px(22), 0, px(22), px(34));
+            sheet.addView(where);
+        }
+        final List<Runnable> paints = new ArrayList<>();
+        // of the lines that come and go only one shows at a time: the sheet leaves room for one
+        final List<View> extra = new ArrayList<>();
+        View first = null;
+        for (final Setting one : settings) {
+            final LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(px(30), px(26), px(30), px(28));
+            row.setFocusable(true);
+            row.setClickable(true);
+            final TextView name = text(one.name, 24, 0x9EFFFFFF, Fonts.medium(this));
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+            final TextView value = text("", 26, 0xFFFFFFFF, Fonts.bold(this));
+            value.setPadding(px(16), 0, px(20), 0);
+            row.addView(value);
+            final TextView arrows = text("‹  ›", 28, 0x80FFFFFF, Fonts.medium(this));
+            arrows.setTextDirection(View.TEXT_DIRECTION_LTR);
+            row.addView(arrows);
+            final Runnable paint = () -> {
+                boolean f = row.isFocused();
+                row.setBackground(Glass.fill(f ? 0xFFFFFFFF : 0x14FFFFFF, px(30)));
+                name.setTextColor(f ? 0xFF3F4D6B : 0xB3FFFFFF);
+                value.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
+                arrows.setTextColor(f ? SettingsLook.INK : 0x66FFFFFF);
+                int at = java.util.Arrays.asList(one.values).indexOf(one.now.get());
+                value.setText(one.label != null ? one.label.get() : at < 0 ? "" : one.names[at]);
+                if (one.shown != null) row.setVisibility(one.shown.getAsBoolean() ? View.VISIBLE : View.GONE);
+            };
+            paints.add(paint);
+            final java.util.function.IntConsumer to = i -> {
+                one.set.accept(one.values[i]);
+                Prefs.bump(this);
+                for (Runnable r : paints) r.run();   // one choice can change what the lines below it show
+                refresh();
+            };
+            row.setOnFocusChangeListener((v, f) -> paint.run());
+            row.setOnClickListener(v -> {
+                if (one.open != null) { d.dismiss(); one.open.run(); return; }
+                to.accept((java.util.Arrays.asList(one.values).indexOf(one.now.get()) + 1) % one.values.length);
+            });
+            row.setOnKeyListener((v, code, e) -> {
+                if (code != android.view.KeyEvent.KEYCODE_DPAD_LEFT && code != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+                if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
+                boolean next = (code == android.view.KeyEvent.KEYCODE_DPAD_LEFT) == ar;
+                int at = java.util.Arrays.asList(one.values).indexOf(one.now.get());
+                int go = Math.max(0, Math.min(one.values.length - 1, at + (next ? 1 : -1)));
+                if (go != at) to.accept(go);
+                return true;
+            });
+            paint.run();
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = px(12);
+            sheet.addView(row, lp);
+            if (one.shown != null) extra.add(row);
+            if (first == null) first = row;
+        }
+        ScrollView holder = new ScrollView(this);
+        holder.setVerticalScrollBarEnabled(false);
+        holder.setFillViewport(true);
+        holder.addView(sheet);
+        final int wide = px(680), edge = px(32);
+        final View page = findViewById(android.R.id.content);
+        FrameLayout box = new FrameLayout(this);
+        sheet.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        for (int i = 0; i < extra.size(); i++) extra.get(i).setVisibility(i == 0 ? View.VISIBLE : View.GONE);
+        sheet.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        final int tall = Math.min(sheet.getMeasuredHeight(), page.getHeight() - 2 * edge);
+        Bitmap behind = frosted(page, ar ? edge : page.getWidth() - edge - wide, (page.getHeight() - tall) / 2, wide, tall);
+        if (behind != null) box.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), behind));
+        box.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), px(44)); }
+        });
+        box.setClipToOutline(true);
+        GradientDrawable glass = Glass.fill(0x1FFFFFFF, px(44));
+        glass.setStroke(px(1), 0x40FFFFFF);
+        holder.setBackground(glass);
+        box.addView(holder, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(wide, tall, (ar ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL);
+        at.setMargins(edge, 0, edge, 0);
+        root.addView(box, at);
+        for (Runnable r : paints) r.run();
+        d.setContentView(root);
+        if (closed != null) d.setOnDismissListener(x -> closed.run());
+        d.show();
+        if (first != null) first.requestFocus();
+    }
+
+    /** what is behind a rectangle of the page, made small and smoothed, a little darkened so white words stand on it */
+    private Bitmap frosted(View page, int x, int y, int w, int h) {
+        if (w <= 0 || h <= 0) return null;
+        final int by = 10;
+        Bitmap small = Bitmap.createBitmap(Math.max(1, w / by), Math.max(1, h / by), Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(small);
+        c.scale(1f / by, 1f / by);
+        c.translate(-x, -y);
+        page.draw(c);
+        int sw = small.getWidth(), sh = small.getHeight();
+        int[] in = new int[sw * sh], out = new int[sw * sh];
+        small.getPixels(in, 0, sw, 0, 0, sw, sh);
+        for (int pass = 0; pass < 4; pass++) {   // across, then down, twice over
+            boolean across = pass % 2 == 0;
+            for (int j = 0; j < sh; j++) for (int i = 0; i < sw; i++) {
+                int r = 0, g = 0, b = 0;
+                for (int k = -3; k <= 3; k++) {
+                    int p = across ? in[j * sw + Math.max(0, Math.min(sw - 1, i + k))] : in[Math.max(0, Math.min(sh - 1, j + k)) * sw + i];
+                    r += (p >> 16) & 255; g += (p >> 8) & 255; b += p & 255;
+                }
+                out[j * sw + i] = 0xFF000000 | (r / 7) << 16 | (g / 7) << 8 | b / 7;
+            }
+            int[] swap = in; in = out; out = swap;
+        }
+        small.setPixels(in, 0, sw, 0, 0, sw, sh);
+        c = new android.graphics.Canvas(small);
+        c.drawColor(0x59000000);
+        return small;
     }
 
     private void source(LinearLayout row, String name, final String key, final List<JSONObject> photos, final String sub) {
@@ -552,6 +770,10 @@ public class GalleryActivity extends Activity {
             at.setMarginEnd(px(12));
             row.addView(this, at);
             cards.add(this);
+            if (gearId != 0 && grid.indexOfChild(row) == 0 && (underGear == null || underGear == grid)) {
+                underGear = grid;
+                setNextFocusUpId(gearId);
+            }
             if (thumb != null && !thumb.isEmpty()) load(thumb);
         }
 
@@ -579,13 +801,26 @@ public class GalleryActivity extends Activity {
             } else {
                 File[] f = what.equals("mine") ? Library.mine(GalleryActivity.this).listFiles() : null;
                 if (f != null && f.length > 0) picture.addView(photo(f[f.length - 1].getPath(), false), new FrameLayout.LayoutParams(-1, -1));
-                else {
-                    wash = new View(GalleryActivity.this);
-                    wash.setBackground(cover(false));
-                    picture.addView(wash, new FrameLayout.LayoutParams(-1, -1));
+                else {   // nothing of the person's yet: one of the app's photos, dimmed, so the badge reads as "add yours"
+                    picture.addView(still(what.equals("mine") ? 4 : cards.size() * 5 + 1), new FrameLayout.LayoutParams(-1, -1));
+                    View dim = new View(GalleryActivity.this);
+                    dim.setBackgroundColor(0x4D000000);
+                    picture.addView(dim, new FrameLayout.LayoutParams(-1, -1));
                 }
                 badge(what.equals("mine") ? R.drawable.ic_phone : R.drawable.ic_add_photo);
             }
+        }
+
+        /** the scenes side by side, for the card that turns between them */
+        void split(List<String> paths) {
+            LinearLayout line = new LinearLayout(GalleryActivity.this);
+            for (int i = 0; i < paths.size() && i < 3; i++) {
+                LayoutParams cell = new LayoutParams(0, -1, 1f);
+                if (i > 0) cell.setMarginStart(px(3));
+                line.addView(photo(paths.get(i), false), cell);
+            }
+            picture.addView(line, 0, new FrameLayout.LayoutParams(-1, -1));
+            badge(R.drawable.ic_shuffle);
         }
 
         /** a round dark glass badge in the middle of the cover */
@@ -692,8 +927,10 @@ public class GalleryActivity extends Activity {
     private void pickDepth(final Card card, final String id, final List<DepthScenes.Scene> scenes, final String use) {
         final String key = "depth_" + use;
         final boolean mix = "mix".equals(id);
-        if (!mix && id.equals(Prefs.get(this, key, ""))) {
-            Prefs.put(this, key, ""); Prefs.bump(this); refresh(); return;
+        if (id.equals(Prefs.get(this, key, ""))) {
+            Prefs.put(this, key, "");
+            if (mix && id.equals(Prefs.get(this, "depth_saver", ""))) Prefs.put(this, "depth_saver", "");
+            Prefs.bump(this); refresh(); return;
         }
         final Runnable set = () -> {
             if (mix) {

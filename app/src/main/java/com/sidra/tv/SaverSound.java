@@ -21,7 +21,7 @@ final class SaverSound implements Brain.Voice {
     static String modeName(Context c, String m) {
         boolean ar = L.ar(c);
         switch (m) {
-            case MIX: return ar ? "مزيجي من المازج" : "My mix";
+            case MIX: return ar ? "خلطتي" : "My mix";
             case NATURE: return ar ? "أصوات الطبيعة" : "Nature sounds";
             case RADIO: return ar ? "إذاعة القرآن" : "Quran radio";
             case RECITER: return ar ? "تلاوة قارئ" : "A reciter";
@@ -57,7 +57,7 @@ final class SaverSound implements Brain.Voice {
                 // nothing mixed yet: the built-in nature loop
             case NATURE: {
                 s.loopRaw(c, R.raw.mix_nature);
-                return ar ? "ميكس أصوات الطبيعة" : "Mix Nature Sounds";
+                return ar ? "أصوات الطبيعة" : "Nature sounds";
             }
             case RADIO: {
                 List<Reciters.Station> st = Reciters.stations(c);

@@ -88,7 +88,7 @@ Background designed by Freepik (https://www.freepik.com), used under the free Fr
 
 ## Sidra Pro
 
-The Android interface and website bundle Sidra Pro v1 (© 2026 Sidra), under the SIL Open Font License 1.1. Source: https://github.com/Orvana-Hotels/sidra-pro/releases/tag/v1.
+The Android interface and website bundle Sidra Pro v1.1 (© 2026 Sidra), under the SIL Open Font License 1.1. Source: https://github.com/Orvana-Hotels/sidra-pro/releases/tag/v1.1. The bundled copies keep the v1 line metrics (ascender 1303, descender -571) so fixed-height layouts are not clipped; glyphs and joins are those of v1.1.
 
 ## Quiz questions
 

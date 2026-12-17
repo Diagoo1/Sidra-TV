@@ -24,13 +24,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "وضع المزيج يبدّل مشاهد العمق على الرئيسية وشاشة التوقف",
-                "اختار مدة تبديل المشاهد من دقيقة إلى ١٥ دقيقة",
-                "حركة الساعة الرقمية بتتطبق على الأرقام أو علامة الفترة اللي اتغيّرت"
+                "إعدادات أوضح: قسم «المشاهد والخلفيات» وقسم «الأصوات» كل واحد لوحده",
+                "زرار ترس لكل خانة خلفيات، وزرار سماعة لاختيار الصوت أو الإذاعة أو القارئ",
+                "خط سِدرة برو ١٫١ بوصلات حروف أدق"
         } : new String[] {
-                "Mix rotates depth scenes on Home and the Screensaver",
-                "Choose a scene interval from 1 to 15 minutes",
-                "The digital clock animates only the digits or period markers that change"
+                "Clearer settings: Scenes and backgrounds, and Sounds, each in its own section",
+                "A gear on the background tabs, and a speaker to choose the sound, station or reciter",
+                "Sidra Pro 1.1, with better letter joins"
         };
     }
 }

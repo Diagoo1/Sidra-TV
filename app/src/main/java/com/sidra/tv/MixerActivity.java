@@ -66,7 +66,7 @@ public class MixerActivity extends Activity {
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         SettingsLook.background(this, root);
 
-        TextView title = text(ar ? "مازج الأصوات" : "Sound mixer", 52, 0xFFFFFFFF, Fonts.bold(this));
+        TextView title = text(ar ? "خلطة الأصوات" : "Sound mixer", 52, 0xFFFFFFFF, Fonts.bold(this));
         title.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, -2);
         tl.topMargin = px(62);

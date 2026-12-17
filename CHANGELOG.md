@@ -2,6 +2,12 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.16.0
+- **Settings:** Scenes and backgrounds, and Sounds, are now separate sections; Screen saver opens directly.
+- **Backgrounds and photos:** a gear with each tab's settings and a speaker for sound, station and reciter, in a frosted panel.
+- **Depth scenes:** the "No scene" card is gone; press the running scene again to stop it. Every card has a picture.
+- **Font:** Sidra Pro 1.1 with fixed letter joins, keeping the earlier line height so text is not clipped.
+
 ## 0.15.2
 - **Depth scenes:** Mix rotates the downloaded scenes on Home and the Screensaver. Choose 1, 3, 5, 10, or 15 minutes.
 - **Digital clock:** Only changed digits or period markers animate. Each depth scene keeps its own clock placement and foreground while the scenes fade. Reduce motion disables the animations.

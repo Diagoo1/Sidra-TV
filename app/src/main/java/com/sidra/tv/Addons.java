@@ -104,7 +104,7 @@ final class Addons {
             case "ibtihal": return page("IbtihalActivity");
             case "quran": return page("QuranLibActivity");
             case "storage": return page("StorageActivity");
-            case "live": return page("GalleryActivity").putExtra("tab", 1);
+            case "live": return page("GalleryActivity").putExtra("tab", 2);
             case "majlis": return page("MajlisActivity");
             case "khatma": return page("SettingsActivity").putExtra("page", "khatma");
             case "messages": return page("SettingsActivity").putExtra("page", "msgs");
