@@ -54,9 +54,22 @@ public class MainActivity extends Activity {
         catch (NumberFormatException e) { return 0; }
     }
 
+    static int designEdge(android.content.Context c,String size){
+        return Prefs.on(c,"dock")?designShelf(size):632;
+    }
+    static int designShelf(String size){
+        return 628-SIZES["s".equals(size)?0:"l".equals(size)?2:1][3];
+    }
     private int[] sizes() {
         String s = Prefs.get(this, "tiles", "m");
         int[] size = SIZES[s.equals("s") ? 0 : s.equals("l") ? 2 : 1].clone();
+        int places=Prefs.number(this,"dock_count",0,0,12);
+        if(places>=4){
+            size[0]=places;
+            size[8]=Math.max(10,Math.min(26,140/places));
+            size[1]=Math.min(size[1],(1056-size[8]*(places-1))/places);
+            size[2]=Math.round(size[1]*9f/16f);
+        }
         int cols = columns(this);
         if (cols > 0) {   // a chosen number of apps in each row: their width is whatever fills the page
             size[4] = cols;
@@ -685,7 +698,8 @@ public class MainActivity extends Activity {
             dockLabel = text(15, Glass.TEXT, Fonts.medium(this));
             dockLabel.setGravity(Gravity.CENTER_HORIZONTAL);
             dockLabel.setAlpha(0f);
-            float shelfH = sizes()[3], shelfY = 660 - shelfH;
+            int[] shelfSize=sizes();
+            float shelfH=Math.min(shelfSize[3],shelfSize[2]+36), shelfY=660-shelfH;
             // The page lets its parts reach past their edges, and a part like that makes the TV paint the whole screen again
             // whenever it changes. The dock and its name change on every press, so they live in a holder that keeps to its edges.
             dockZone = new FrameLayout(this);

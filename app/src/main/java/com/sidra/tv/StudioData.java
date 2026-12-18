@@ -19,49 +19,48 @@ final class StudioData {
     private boolean loading, reload;
     android.graphics.Bitmap[] previews=new android.graphics.Bitmap[0];
 
+    int columns=3;
     private java.io.File[] albumFiles;
     private int cursor;
     private boolean fetching;
-    void nextSlide(Runnable ready){
+    String rotation="slide";
+    void nextSlide(int advance,Runnable ready){
         if(fetching||previews.length<2)return;
-        if(albumFiles.length==2){
-            previews=new android.graphics.Bitmap[]{previews[1],previews[0]};
-            ready.run();return;
-        }
         fetching=true;
         java.io.File[] files=albumFiles;
-        android.graphics.Bitmap[] pair=previews;
+        android.graphics.Bitmap[] frames=previews;
         int start=cursor;
         AsyncTask.THREAD_POOL_EXECUTOR.execute(()->{
+            android.graphics.Bitmap[] shifted=new android.graphics.Bitmap[frames.length];
+            System.arraycopy(frames,advance,shifted,0,frames.length-advance);
             int i=start;
-            android.graphics.Bitmap next=null;
-            for(int n=0;n<files.length;n++){
-                i=(i+1)%files.length;
-                if(i==start)break;
-                next=preview(files[i]);
-                if(next!=null)break;
+            for(int k=0;k<advance;k++){
+                android.graphics.Bitmap next=null;
+                if(files.length>frames.length)for(int n=0;n<files.length;n++){
+                    i=(i+1)%files.length;
+                    next=preview(files[i]);
+                    if(next!=null)break;
+                }
+                shifted[frames.length-advance+k]=next==null?frames[k]:next;
             }
             int index=i;
-            android.graphics.Bitmap result=next;
             main.post(()->{
                 fetching=false;
-                if(files==albumFiles){
-                    cursor=index;
-                    previews=result==null?new android.graphics.Bitmap[]{pair[1]}:
-                        new android.graphics.Bitmap[]{pair[1],result};
-                }
+                if(files==albumFiles){cursor=index;previews=shifted;}
                 ready.run();
             });
         });
     }
-
     private static android.graphics.Bitmap preview(java.io.File f){
+        try{return decodePreview(f);}catch(RuntimeException|OutOfMemoryError failed){return null;}
+    }
+    private static android.graphics.Bitmap decodePreview(java.io.File f){
         android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
         opts.inJustDecodeBounds=true;
         android.graphics.BitmapFactory.decodeFile(f.getPath(),opts);
         if(opts.outWidth<=0||opts.outHeight<=0)return null;
         opts.inSampleSize=1;
-        while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>1536)opts.inSampleSize*=2;
+        while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>960)opts.inSampleSize*=2;
         opts.inJustDecodeBounds=false;
         return android.graphics.BitmapFactory.decodeFile(f.getPath(),opts);
     }
@@ -88,22 +87,35 @@ final class StudioData {
             java.util.ArrayList<java.io.File> album=new java.util.ArrayList<>();
             int count=0;
             java.util.ArrayList<android.graphics.Bitmap> samples=new java.util.ArrayList<>();
+            int visible=Prefs.number(ctx,"photo_columns",3,1,5);
+            String selection=Prefs.get(ctx,"photo_selection","");
+            String mode=Prefs.get(ctx,"photo_rotation","slide");
+            int buffer=mode.equals("group")?visible*2:visible+1;
             if(files!=null){
                 java.util.Arrays.sort(files,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
-                for(java.io.File file:files)if(file.isFile()&&!file.isHidden()){
-                    if(samples.size()<2){
-                        android.graphics.Bitmap photo=preview(file);
-                        if(photo==null)continue;
-                        samples.add(photo);
+                java.util.Map<String,java.io.File> available=new java.util.LinkedHashMap<>();
+                for(java.io.File file:files)if(file.isFile()&&!file.isHidden())available.put(file.getName(),file);
+                if(selection.isEmpty())album.addAll(available.values());
+                else try{
+                    org.json.JSONArray ids=new org.json.JSONArray(selection);
+                    for(int i=0;i<ids.length();i++){
+                        java.io.File file=available.remove(ids.optString(i));
+                        if(file!=null)album.add(file);
                     }
-                    album.add(file);count++;
+                }catch(org.json.JSONException ignored){}
+                java.util.Iterator<java.io.File> it=album.iterator();
+                while(it.hasNext()&&samples.size()<buffer){
+                    android.graphics.Bitmap image=preview(it.next());
+                    if(image==null)it.remove();else samples.add(image);
                 }
+                count=album.size();
             }
             final int total=count;
             main.post(()->{
                 stations=t("عدد المحطات ","Stations: ")+digits(""+items.size());
                 photos=total==0?t("لا توجد صور","No photos"):t("الصور ","Photos: ")+digits(""+total);
                 albumFiles=album.toArray(new java.io.File[0]);cursor=samples.size()-1;
+                columns=visible;rotation=mode;
                 previews=samples.toArray(new android.graphics.Bitmap[0]);
                 loading=false;
                 if(reload){reload=false;load(ready);return;}

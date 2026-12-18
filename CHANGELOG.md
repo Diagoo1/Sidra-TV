@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.2
+- Select photos in batches and customize the home photo card with up to five visible photos and four rotation modes.
+- Customize the dock with four to twelve apps.
+- Match the Quran commentary panel to the reader sidebar glass.
+
 ## 0.17.1
 - Restore all 604 offline Mushaf pages and the original DigitalKhatt font. The index shows a bookmark shortcut when a bookmark exists.
 - Improve depth clock spacing and show all five prayer times with a distinct highlight on compact cards.

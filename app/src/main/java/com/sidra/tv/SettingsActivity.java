@@ -511,6 +511,14 @@ public class SettingsActivity extends Activity {
                 final String siz = ar ? "حجم التطبيقات" : "App size";
                 row(R.drawable.ic_h_layout, siz, sizeNames[size], ar ? "حجم أيقونات التطبيقات في الشاشة الرئيسية" : "How big the app tiles are on the home screen", true, false,
                         () -> pick(siz, sizeNames, size, i -> { Prefs.put(this, "tiles", sizeKeys[i]); Prefs.bump(this); }));
+                final String dockCount=ar?"عدد تطبيقات الدوك":"Dock capacity";
+                final String[] capacities={"0","4","5","6","7","8","9","10","11","12"};
+                final String[] captions=capacities.clone();
+                captions[0]=ar?"تلقائي":"Automatic";
+                for(int i=1;i<captions.length;i++)captions[i]=L.digits(this,captions[i]);
+                int currentDock=Math.max(0,java.util.Arrays.asList(capacities).indexOf(Prefs.get(this,"dock_count","0")));
+                row(R.drawable.ic_h_layout,dockCount,captions[currentDock],ar?"اختر عدد الأماكن، وأضف التطبيقات من قائمة كل تطبيق":"Choose the number of slots, then pin apps from their menus",true,false,
+                    ()->pick(dockCount,captions,currentDock,i->{Prefs.put(this,"dock_count",capacities[i]);Prefs.bump(this);}));
                 final int[] counts = {0, 4, 5, 6, 7, 8};
                 final String[] countNames = new String[counts.length];
                 for (int i = 0; i < counts.length; i++) countNames[i] = counts[i] == 0 ? (ar ? "تلقائي" : "Automatic") : L.digits(this, String.valueOf(counts[i]));

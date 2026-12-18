@@ -280,7 +280,7 @@ final class CardStudio extends FrameLayout {
             setOnClickListener(v->{
                 if(id==1)host.startActivity(new Intent(host,MushafActivity.class));
                 else if(id==2)host.startActivity(new Intent(host,WeatherActivity.class));
-                else if(id==5)host.startActivity(new Intent(host,PhotosActivity.class).putExtra("manage",true));
+                else if(id==5)host.startActivity(new Intent(host,PhotosActivity.class).putExtra("manage",true).putExtra("card",true));
                 else if(id==DEVICE)host.tidy();
                 else if(id==RADIO)host.startActivity(new Intent(host,SettingsActivity.class).putExtra("page","radio"));
                 else if(id==PLAYER){
@@ -473,7 +473,8 @@ final class CardStudio extends FrameLayout {
         private final Path crop=new Path();
         private final Rect cropSrc=new Rect();
         private final RectF cropDst=new RectF();
-        private Bitmap slide;
+        private Bitmap[] slide;
+        private int turn,previousCount;
         private long since;
         private boolean waiting;
         private void picture(Canvas c,Bitmap b,float w,float h,int alpha){
@@ -487,23 +488,45 @@ final class CardStudio extends FrameLayout {
         private void album(Canvas c,float w,float h){
             Bitmap[] pair=data.previews;
             long now=android.os.SystemClock.uptimeMillis();
-            if(slide!=pair[0]){slide=pair[0];since=now;}
+            if(slide!=pair){slide=pair;since=now;turn=0;}
             float time=(now-since)/1000f;
             float mix=Math.min(1,Math.max(0,(time-5)/1.4f));
             mix=mix*mix*(3-2*mix);
-            cropDst.set(5,5,w-5,h-5);
-            crop.reset();crop.addRoundRect(cropDst,14,14,Path.Direction.CW);
-            c.save();c.clipPath(crop);
-            picture(c,slide,w-10,h-10,255);
-            if(pair.length>1&&mix>0)picture(c,pair[1],w-10,h-10,Math.round(255*mix));
-            c.restore();
-            if(pair.length<2)return;
+            int count=Math.min(pair.length,data.columns);
+            float gap=Math.min(8,w/(count*10));
+            float width=(w-10-(count-1)*gap)/count;
+            if(previousCount!=count){previousCount=count;turn=0;since=now;mix=0;}
+            boolean rotate=pair.length>count&&!data.rotation.equals("still");
+            boolean single=data.rotation.equals("one");
+            int advance=data.rotation.equals("group")?count:1;
+            for(int i=0;i<count;i++){
+                float x=5+(ar?count-i-1:i)*(width+gap);
+                cropDst.set(x,5,x+width,h-5);
+                crop.reset();crop.addRoundRect(cropDst,12,12,Path.Direction.CW);
+                c.save();c.clipPath(crop);
+                // Rotate the queue under fixed slots. Only the selected slot changes in single mode.
+                int at=single?(i-turn+count)%count:i;
+                picture(c,pair[at],width,h-10,255);
+                if(rotate&&mix>0&&(!single||i==turn)){
+                    int target=single?count:(i+advance)%pair.length;
+                    picture(c,pair[target],width,h-10,Math.round(255*mix));
+                }
+                c.restore();
+            }
+            if(!rotate)return;
             box(c,w/2-19,h-24,38,14,7,0x77000000,0);
             box(c,w/2-12,h-18,24,2,1,0x55ffffff,0);
             box(c,w/2-12,h-18,24*Math.min(1,time/6.4f),2,1,WHITE,0);
             if(mix>=1&&!waiting){
                 waiting=true;
-                data.nextSlide(()->{waiting=false;postInvalidateOnAnimation();});
+                data.nextSlide(advance,()->{
+                    if(slide==pair&&previousCount==count&&data.previews!=pair){
+                        slide=data.previews;
+                        turn=single?(turn+1)%count:0;
+                        since=android.os.SystemClock.uptimeMillis();
+                    }
+                    waiting=false;postInvalidateOnAnimation();
+                });
             }else if(!waiting)postInvalidateDelayed(33);
         }
 
@@ -534,17 +557,13 @@ final class CardStudio extends FrameLayout {
             }
             if(id==0&&w<264){
                 // Five rows keep each prayer and its time together even in a single slot.
-                float inset=8;
-                float row=(h-2*inset)/5f;
+                float inset=8; float row=(h-2*inset)/5f;
                 float font=Math.min(16,Math.min(row*.67f,w*.087f));
                 float col=(w-30)/2f;
                 for(int j=0;j<5;j++){
                     float y=inset+row*(j+.5f);
                     boolean next=j==dataRow.upcoming;
-                    if(next){
-                        float radius=(row-1)/2;
-                        box(c,10,y-radius,w-20,2*radius,radius,on?0x50ffffff:0x38ffffff,0xb3ffffff);
-                    }
+                    if(next)box(c,10,y-(row-1)/2,w-20,row-1,(row-1)/2,on?0x50ffffff:0x38ffffff,0xb3ffffff);
                     text(c,dataRow.prayerValue(j,false),ar?15+col:15,y,col,font,next?WHITE:SUB,next,true);
                     text(c,dataRow.prayerValue(j,true),ar?15:15+col,y,col,font,WHITE,next,true);
                 }

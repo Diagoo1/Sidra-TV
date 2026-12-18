@@ -178,6 +178,14 @@ final class Prefs {
 
     /** a counter the settings bumps when something changed, so the home knows to rebuild */
     static int rev(Context c) { return sp(c).getInt("rev", 0); }
+    static void applyDesign(Context c,java.util.Map<String,String> values){
+        SharedPreferences.Editor edit=sp(c).edit();
+        for(java.util.Map.Entry<String,String> item:values.entrySet()){
+            if(item.getKey().startsWith("show_"))edit.putBoolean(item.getKey(),"1".equals(item.getValue()));
+            else edit.putString(item.getKey(),item.getValue());
+        }
+        edit.putInt("rev",rev(c)+1).apply();
+    }
     static void bump(Context c) { sp(c).edit().putInt("rev", rev(c) + 1).apply(); }
 
     /** one per television, whoever is on: the phone server and what rides on it, the DNS in use, the guests' Wi-Fi */

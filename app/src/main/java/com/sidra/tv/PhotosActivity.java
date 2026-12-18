@@ -45,7 +45,12 @@ import java.util.concurrent.Executors;
  * stays when the stick is taken out. Opened with "manage", it shows "My photos" instead, to remove the ones no longer wanted.
  */
 public class PhotosActivity extends Activity {
-    private static final int KEEP = 100, ASK = 3;
+    private static final int PAGE_SIZE=24, ASK=3;
+    private boolean card,loaded;
+    private int offset,columns;
+    private TextView columnsButton,rotationButton;
+    private String rotation;
+    private final Set<String> known=new java.util.HashSet<>();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService work = Executors.newFixedThreadPool(2);
     private final Set<Uri> picked = new LinkedHashSet<>();
@@ -86,6 +91,9 @@ public class PhotosActivity extends Activity {
         super.onCreate(b);
         ar = L.ar(this);
         manage = getIntent().getBooleanExtra("manage", false);
+        card=manage&&getIntent().getBooleanExtra("card",false);
+        columns=Prefs.number(this,"photo_columns",3,1,5);
+        rotation=Prefs.get(this,"photo_rotation","slide");
         video = getIntent().getBooleanExtra("video", false);
         u = getResources().getDisplayMetrics().widthPixels / 1920f;
         FrameLayout root = new FrameLayout(this);
@@ -94,7 +102,7 @@ public class PhotosActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView title = text(video ? t("فيديو من الجهاز", "A video on this TV") : manage ? t("صوري", "My photos") : t("صور من الجهاز", "Photos on this TV"), 52, 0xFFFFFFFF, Fonts.bold(this));
+        TextView title = text(video ? t("فيديو من الجهاز", "A video on this TV") : card?t("صور الكارت","Card photos"):manage ? t("صوري", "My photos") : t("صور من الجهاز", "Photos on this TV"), 52, 0xFFFFFFFF, Fonts.bold(this));
         title.setPadding(0, px(46), 0, px(22));
         column.addView(title);
         add = text("", 28, 0xFFFFFFFF, Fonts.medium(this));
@@ -102,7 +110,7 @@ public class PhotosActivity extends Activity {
         add.setFocusable(true);
         add.setClickable(true);
         add.setOnFocusChangeListener((v, f) -> paintAdd());
-        add.setOnClickListener(v -> { if (manage) remove(); else copy(); });
+        add.setOnClickListener(v -> { if(card)saveCard();else if (manage) remove(); else copy(); });
         all = text("", 28, 0xFFFFFFFF, Fonts.medium(this));
         all.setPadding(px(34), px(13), px(34), px(15));
         all.setFocusable(true);
@@ -127,6 +135,38 @@ public class PhotosActivity extends Activity {
             });
             browse.setOnClickListener(v->importPhotos());
             bar.addView(browse);
+            TextView pin=text(t("صور الكارت","Card photos"),28,Glass.TEXT,Fonts.medium(this));
+            pin.setPadding(px(26),px(13),px(26),px(15));
+            pin.setFocusable(true);
+            pin.setBackground(Glass.fill(SettingsLook.GLASS,px(40)));
+            pin.setOnFocusChangeListener((v,on)->{
+                pin.setBackground(Glass.fill(on?0xffffffff:SettingsLook.GLASS,px(40)));
+                pin.setTextColor(on?SettingsLook.INK:Glass.TEXT);
+            });
+            if(card){
+                columnsButton=pin;
+                columnLabel();
+                pin.setOnClickListener(v->{columns=columns%5+1;columnLabel();});
+            }else pin.setOnClickListener(v->startActivity(new android.content.Intent(this,PhotosActivity.class)
+                .putExtra("manage",true).putExtra("card",true)));
+            LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-2,-2);
+            space.setMarginStart(px(18));bar.addView(pin,space);
+            if(card){
+                rotationButton=text("",26,Glass.TEXT,Fonts.medium(this));
+                rotationButton.setFocusable(true);
+                rotationButton.setBackground(Glass.fill(SettingsLook.GLASS,px(40)));
+                rotationButton.setPadding(px(24),px(13),px(24),px(15));
+                rotationButton.setOnFocusChangeListener((v,on)->{
+                    v.setBackground(Glass.fill(on?0xffffffff:SettingsLook.GLASS,px(40)));
+                    rotationButton.setTextColor(on?SettingsLook.INK:Glass.TEXT);
+                });
+                rotationButton.setOnClickListener(v->{
+                    rotation=rotation.equals("slide")?"one":rotation.equals("one")?"group":rotation.equals("group")?"still":"slide";
+                    columnLabel();
+                });
+                columnLabel();
+                bar.addView(rotationButton,new LinearLayout.LayoutParams(space));
+            }
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);
             lp.setMarginStart(px(18));bar.addView(add,lp);
         }else bar.addView(add);
@@ -244,8 +284,8 @@ public class PhotosActivity extends Activity {
                 folders.clear();
                 folders.addAll(sub);
                 here = new ArrayList<>();
-                for (int i = 0; i < photos.size() && i < KEEP; i++) here.add(Uri.fromFile(photos.get(i)));
-                grid(from);
+                for (int i = 0; i < photos.size(); i++) here.add(Uri.fromFile(photos.get(i)));
+                offset=0;grid(from);
                 paintWhere(photos.size());
                 paintAdd();
             });
@@ -260,7 +300,7 @@ public class PhotosActivity extends Activity {
         if (dir == null) { where.setText(t("اختر المكان", "Choose where to look")); return; }
         String path = dir.getPath();
         for (Place p : places) if (path.startsWith(p.at.getPath())) { path = p.name + path.substring(p.at.getPath().length()).replace("/", ar ? "  \u200F/  " : "  /  "); break; }
-        String count = video ? t(total + " فيديو", total + " videos") : total > KEEP ? t("أحدث " + KEEP + " من " + total + " صورة", "newest " + KEEP + " of " + total) : t(total + " صورة", total + " photos");
+        String count = video ? t(total + " فيديو", total + " videos") : t(total + " صورة", total + " photos");
         where.setText(L.digits(this, total == 0 ? path : path + (ar ? "\u200F" : "") + "   •   " + count));
     }
 
@@ -271,14 +311,33 @@ public class PhotosActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,android.content.Intent intent){
         super.onActivityResult(request,result,intent);
-        if(request==42 && result==RESULT_OK){picked.clear();mine();}
+        if(request==42 && result==RESULT_OK){if(!card)picked.clear();offset=0;mine();}
     }
     private void mine() {
         File[] have = Library.mine(this).listFiles();
         here = new ArrayList<>();
         if (have != null) {
             java.util.Arrays.sort(have, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
-            for (File f : have) here.add(Uri.fromFile(f));
+            for (File f : have)if(f.isFile()&&!f.isHidden())here.add(Uri.fromFile(f));
+            if(card){
+                String value=Prefs.get(this,"photo_selection","");
+                java.util.Map<String,Uri> index=new java.util.LinkedHashMap<>();
+                for(Uri uri:here){
+                    String name=new File(uri.getPath()).getName();
+                    index.put(name,uri);
+                    if(loaded&&!known.contains(name))picked.add(uri);
+                }
+                if(!loaded){
+                    if(value.isEmpty())picked.addAll(here);
+                    else try{
+                        org.json.JSONArray names=new org.json.JSONArray(value);
+                        for(int i=0;i<names.length();i++){
+                            Uri uri=index.get(names.optString(i));if(uri!=null)picked.add(uri);
+                        }
+                    }catch(org.json.JSONException ignored){}
+                }
+                known.addAll(index.keySet());loaded=true;
+            }
         }
         if (here.isEmpty()) message(t("لا توجد صور في «صوري»", "My photos is empty"));
         else grid(null);
@@ -315,12 +374,15 @@ public class PhotosActivity extends Activity {
             if (p.at.equals(focus)) wanted = card;
         }
         row = null;
-        for (Uri uri : here) {
+        offset=Math.min(offset,Math.max(0,(here.size()-1)/PAGE_SIZE*PAGE_SIZE));
+        if(offset>0)pageLink(-1);
+        for (Uri uri : here.subList(offset,Math.min(here.size(),offset+PAGE_SIZE))) {
             if (row == null || row.getChildCount() == 4) row = line();
             View tile = tile(uri);
             put(row, tile, 238);
             if (first == null) first = tile;
         }
+        if(offset+PAGE_SIZE<here.size())pageLink(1);
         if (folders.isEmpty() && here.isEmpty() && !manage) {
             TextView none = text(video ? t("لا يوجد فيديو في هذا المجلد. اضغط رجوع", "No videos in this folder. Press Back") : t("لا توجد صور في هذا المجلد. اضغط رجوع", "No photos in this folder. Press Back"), 28, Glass.TEXT, Fonts.medium(this));
             none.setPadding(0, px(80), 0, 0);
@@ -333,6 +395,18 @@ public class PhotosActivity extends Activity {
         }
         final View go = wanted != null ? wanted : first;
         if (go != null) go.postDelayed(go::requestFocus, 80);   // after it is laid out: before that, focus is refused
+    }
+
+    private void pageLink(int direction){
+        TextView link=text(direction>0?t("الصور التالية","Next photos"):t("الصور السابقة","Previous photos"),28,Glass.TEXT,Fonts.medium(this));
+        link.setFocusable(true);link.setGravity(Gravity.CENTER);
+        link.setBackground(Glass.fill(SettingsLook.GLASS,px(30)));
+        link.setOnFocusChangeListener((v,f)->{
+            link.setBackground(Glass.fill(f?0xffffffff:SettingsLook.GLASS,px(30)));
+            link.setTextColor(f?SettingsLook.INK:Glass.TEXT);
+        });
+        link.setOnClickListener(v->{offset+=direction*PAGE_SIZE;shownNo++;grid(null);});
+        page.addView(link,new LinearLayout.LayoutParams(-1,px(80)));
     }
 
     private View folder(final Place p) {
@@ -470,15 +544,38 @@ public class PhotosActivity extends Activity {
         add.setVisibility(manage&&here.isEmpty()?View.GONE:View.VISIBLE);
         boolean f = add.isFocused();
         String n = String.valueOf(picked.size());
-        add.setText(L.digits(this, copying ? t("جارٍ الإضافة…", "Adding…") : picked.isEmpty() ? t("اختر الصور بزر OK", "Mark photos with OK")
+        add.setText(L.digits(this, copying ? t("جارٍ الإضافة…", "Adding…") : card?t("حفظ ("+n+")","Save ("+n+")"):picked.isEmpty() ? t("اختر الصور بزر OK", "Mark photos with OK")
             : manage ? t("حذف المحدد (" + n + ")", "Delete marked (" + n + ")") : t("إضافة إلى صوري (" + n + ")", "Add to my photos (" + n + ")")));
-        add.setBackground(Glass.fill(f ? 0xFFFFFFFF : picked.isEmpty() ? SettingsLook.GLASS : manage ? 0x99C0453A : 0x5CFFFFFF, px(40)));
+        add.setBackground(Glass.fill(f ? 0xFFFFFFFF : picked.isEmpty() ? SettingsLook.GLASS : manage&&!card ? 0x99C0453A : 0x5CFFFFFF, px(40)));
         add.setTextColor(f ? SettingsLook.INK : 0xFFFFFFFF);
         boolean a = all.isFocused();
         all.setVisibility(here.isEmpty() ? View.GONE : View.VISIBLE);
         all.setText(!here.isEmpty() && picked.containsAll(here) ? t("إلغاء التحديد", "Unmark all") : t("تحديد الكل", "Mark all"));
         all.setBackground(Glass.fill(a ? 0xFFFFFFFF : SettingsLook.GLASS, px(40)));
         all.setTextColor(a ? SettingsLook.INK : 0xFFFFFFFF);
+    }
+
+    private void columnLabel(){
+        columnsButton.setText(L.digits(this,t("عدد الصور: ","Photos: ")+columns));
+        if(rotationButton!=null){
+            rotationButton.setText(rotation.equals("one")?t("واحدة بالدور","One at a time"):
+                rotation.equals("group")?t("المجموعة معًا","All together"):
+                rotation.equals("still")?t("ثابتة","Still"):t("تتابع الصف","Shift row"));
+        }
+    }
+    private void saveCard(){
+        if(Scenes.guests(this)||!Guard.mayEdit(this,Prefs.profile(this)))return;
+        Guard.ask(this,()->{
+            org.json.JSONArray names=new org.json.JSONArray();
+            for(Uri u:picked)names.put(new File(u.getPath()).getName());
+            java.util.Map<String,String> edits=new java.util.HashMap<>();
+            edits.put("photo_selection",names.toString());
+            edits.put("photo_columns",String.valueOf(columns));
+            edits.put("photo_rotation",rotation);
+            Prefs.applyDesign(this,edits);
+            Toast.makeText(this,t("حُفظت صور الكارت","Card photos saved"),Toast.LENGTH_SHORT).show();
+            finish();
+        });
     }
 
     private void remove() {
@@ -524,19 +621,19 @@ public class PhotosActivity extends Activity {
         work.execute(() -> {
             File dir = Library.mine(app);
             dir.mkdirs();
-            File[] have = dir.listFiles();
-            int room = KEEP - (have == null ? 0 : have.length), done = 0;
-            for (int i = 0; i < take.size() && done < room; i++) {
+            int done=0;
+            for (int i = 0; i < take.size(); i++) {
+                if(dir.getUsableSpace()<32L*1024*1024)break;
                 File to = new File(dir, "tv_" + System.currentTimeMillis() + "_" + i + ".jpg");
                 try (OutputStream out = new FileOutputStream(to)) {
                     Bitmap picture = decode(app, take.get(i), 1920);
-                    picture.compress(Bitmap.CompressFormat.JPEG, 88, out);
+                    if(!picture.compress(Bitmap.CompressFormat.JPEG, 88, out))throw new IOException("JPEG");
                     picture.recycle();
                     done++;
                 } catch (IOException | RuntimeException | OutOfMemoryError e) { to.delete(); }
             }
             final int added = done;
-            final boolean full = room <= take.size() && done >= room;
+            final boolean full = added<take.size()&&dir.getUsableSpace()<32L*1024*1024;
             main.post(() -> {
                 boolean album=getIntent().getBooleanExtra("album_only",false);
                 if(added>0)setResult(RESULT_OK);
@@ -548,6 +645,7 @@ public class PhotosActivity extends Activity {
                 String said = added == 0 ? (full ? t("«صوري» ممتلئة. احذف منها أولاً", "My photos is full. Remove some first") : t("تعذّرت إضافة الصور", "The photos could not be added"))
                     : album ? L.digits(this,t("أضيفت " + added + " صورة إلى صوري",added+" photos added to My photos"))
                     : L.digits(this, t("أضيفت " + added + " صورة وأصبحت الخلفية", added + " photos added and set as the background"));
+                if(added<take.size())said=L.digits(this,t("تمت إضافة "+added+" من "+take.size(),"Added "+added+" of "+take.size())+(full?t(" · مساحة غير كافية"," · Low storage"):""));
                 Toast.makeText(app, said, Toast.LENGTH_LONG).show();
                 finish();
             });

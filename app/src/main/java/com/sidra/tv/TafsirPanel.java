@@ -63,13 +63,14 @@ final class TafsirPanel extends GlassCard {
         scroll.setFadingEdgeLength(px(40));
         scroll.setFocusable(false);
         body = text(Fonts.medium(c), 33, 0xFFFFFFFF);
+        body.setShadowLayer(px(3),0,px(1),0x99000000);
         body.setLineSpacing(0, 1.12f);
         body.setPadding(0, px(8), 0, px(24));
         scroll.addView(body);
         addView(scroll, new LayoutParams(-1, 0, 1f));
         addView(rule());
 
-        credit = text(Fonts.medium(c), 17, 0xB3FFFFFF);
+        credit = text(Fonts.medium(c), 17, 0xE6FFFFFF);
         credit.setGravity(Gravity.CENTER);
         addView(credit, new LayoutParams(-1, -2));
         TextView keys = text(Fonts.bold(c), 18, 0xE6FFFFFF);
@@ -104,7 +105,7 @@ final class TafsirPanel extends GlassCard {
     private void tabs() {
         for (int i = 0; i < tabs.length; i++) {
             tabs[i].setBackground(i == which ? SettingsLook.pill(true, px(27)) : null);
-            tabs[i].setTextColor(i == which ? SettingsLook.INK : 0xB3FFFFFF);
+            tabs[i].setTextColor(i == which ? SettingsLook.INK : 0xE6FFFFFF);
         }
     }
 

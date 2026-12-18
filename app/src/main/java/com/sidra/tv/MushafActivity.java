@@ -146,7 +146,7 @@ public class MushafActivity extends Activity {
         hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (24 * u) * Fonts.k);
         hint.setTextColor(0xFFFFFFFF);
         hint.setGravity(Gravity.CENTER);
-        GradientDrawable pane = Glass.fill(0xE61E4488, px(34));
+        GradientDrawable pane = Glass.fill(0xE51A1C24, px(34));
         pane.setStroke(Math.max(1, px(1.5f)), 0x4DFFFFFF);
         hint.setBackground(pane);
         hint.setPadding(px(36), px(12), px(36), px(14));
@@ -157,8 +157,7 @@ public class MushafActivity extends Activity {
         // one sheet of the same glass as the settings, standing in the room beside the book so it takes nothing from its
         // height; nothing on it is glass again, only what has the remote turns white
         recite = new GlassCard(this, px(52));
-        recite.photo = false;
-        recite.tintColor = SettingsLook.GLASS;
+        readerGlass(recite);
         recite.setOrientation(LinearLayout.VERTICAL);
         recite.setLayoutDirection(L.dir(this));
         recite.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -192,13 +191,13 @@ public class MushafActivity extends Activity {
         recite.addView(barButton(ar ? "التفسير" : "Tafsir", this::openTafsir), explain);
         root.addView(recite, cl);
         meaning = new TafsirPanel(this, u);
+        readerGlass(meaning);
         meaning.setVisibility(View.GONE);
         FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(px(600), -1, ar ? Gravity.LEFT : Gravity.RIGHT);
         ml.setMargins(px(24), px(24), px(24), px(24));
         root.addView(meaning, ml);
         GlassCard beside = new GlassCard(this, px(65));
-        beside.photo = false;
-        beside.tintColor = SettingsLook.GLASS;
+        readerGlass(beside);
         options = new AyahBar(this, beside, u);
         options.add(R.drawable.ic_np_play, ar ? "استماع" : "Listen", () -> { closeOptions(); toggle(); });
         options.add(R.drawable.ic_q_repeat, ar ? "تكرار" : "Repeat", () -> { closeOptions(); repeatAyah(); });
@@ -970,13 +969,19 @@ public class MushafActivity extends Activity {
         book.requestFocus();
     }
 
-    /** a panel of the app's own glass over the book: the same blurred photo and blue as the settings pages */
+    /** a panel of the app's own glass over the book: neutral glass with white focus */
+    private void readerGlass(GlassCard g) {
+        g.photo=false;
+        g.tintColor=SettingsLook.GLASS;
+    }
     private GlassCard glass(float radius) {
         GlassCard g = new GlassCard(this, radius);
-        g.source = scenery.photo();
-        g.even = true;
-        // without the blur chosen in settings the page would read through the words, so the blue is nearly solid
-        g.tintColor = GlassCard.blurOn(this) ? 0x8C1E4488 : 0xEB1E4488;
+        // The floating menu overlays the page, so sample the scenery behind the book.
+        readerGlass(g);
+        g.source=scenery.photo();
+        g.photo=true;
+        g.even=true;
+        if(!GlassCard.blurOn(this))g.tintColor=0xEA1A1C24;
         g.setOrientation(LinearLayout.VERTICAL);
         g.setLayoutDirection(L.dir(this));
         return g;
@@ -986,7 +991,7 @@ public class MushafActivity extends Activity {
     private void list(String title, List<String> rows, int focus, java.util.function.IntConsumer pick) {
         menu.removeAllViews();
         menu.setVisibility(View.VISIBLE);
-        menu.setBackgroundColor(0x4D0A1A42);
+        menu.setBackgroundColor(0x49080D10);
         GlassCard panel = glass(px(36));
         panel.setPadding(px(28), px(34), px(28), px(20));
         TextView head = new TextView(this);
@@ -1042,7 +1047,7 @@ public class MushafActivity extends Activity {
     private void credits() {
         menu.removeAllViews();
         menu.setVisibility(View.VISIBLE);
-        menu.setBackgroundColor(0x660A1A42);
+        menu.setBackgroundColor(0x62080D10);
         GlassCard sheet = glass(px(48));
         sheet.setPadding(px(60), px(36), px(60), px(40));
         sheet.setFocusable(true);
