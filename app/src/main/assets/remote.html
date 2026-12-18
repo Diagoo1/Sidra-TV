@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101a33"><title>سِدرة</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101d24"><title>سِدرة</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 body{background:radial-gradient(120% 80% at 80% 0,#34498a 0,transparent 60%),radial-gradient(100% 70% at 0 100%,#4a3466 0,transparent 60%),#0c1226;background-attachment:fixed;color:#fff;font-family:system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px 18px 120px;user-select:none}
@@ -33,6 +33,21 @@ nav button{flex:1;min-height:46px;border:0;background:transparent;box-shadow:non
 #list{overflow-y:auto;padding-inline-end:8px;display:flex;flex-direction:column;gap:8px;padding-bottom:24px}
 #list button{justify-content:flex-start;min-height:58px;flex-shrink:0;padding:0 12px;text-align:start}
 #list i{font-style:normal;width:38px;height:38px;border-radius:13px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+
+:root{--sidra-gold:#edc478;--sidra-text:#fff4de;--sidra-line:#caa66b38}
+body{background:radial-gradient(ellipse at 50% -20%,#425552,transparent 60%),#101d24;color:var(--sidra-text)}
+h1{color:var(--sidra-gold);font-size:24px;letter-spacing:0}
+.card,.panel,.vol,nav,#sent{background:#182c34ee;border-color:var(--sidra-line)}
+.pad{width:min(268px,100%);height:auto;aspect-ratio:1;border-color:var(--sidra-line);background:radial-gradient(circle,#2d4146,#152931)}
+.pad button{width:29%;height:29%}
+.pad .u,.pad .d{left:35.5%}
+.pad .l,.pad .r{top:35.5%}
+.pad .ok{top:31.5%;left:31.5%;width:37%;height:37%}
+.pad .ok,.chips .on,.go,nav .on{background:var(--sidra-gold);color:#202625}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sidra-gold);outline-offset:3px}
+.page{animation:remote-enter .22s ease-out both}
+@keyframes remote-enter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}button:active{transform:none}}
 </style></head><body><h1>سِدرة · التحكم</h1>
 <div class="pair" id="pair"><div>اكتب الرمز الظاهر على التلفزيون</div><input id="code" inputmode="numeric" maxlength="4" autofocus><button class="go" onclick="pairNow()">اتصال</button><div id="pairsay"></div></div>
 <div id="main" style="display:none;width:100%;align-items:center;flex-direction:column">

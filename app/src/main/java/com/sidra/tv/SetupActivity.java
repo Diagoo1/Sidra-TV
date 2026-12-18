@@ -159,6 +159,15 @@ public class SetupActivity extends Activity {
         TextView m = marks.get(i);
         m.setText((state == 0 ? "…   " : state == 1 ? "✓   " : state == 2 ? "✗   " : "○   ") + text);
         m.setTextColor(state == 0 ? 0xFFF0D79A : state == 1 ? 0xFF6FE39A : state == 2 ? 0xFFFF7A7F : 0xB3FFFFFF);
+        m.animate().cancel();
+        if (m.isShown() && !Access.reduced(this)) {
+            m.setAlpha(0.68f);
+            m.setTranslationY(3f * getResources().getDisplayMetrics().density);
+            m.animate().alpha(1f).translationY(0f).setDuration(220).start();
+        } else {
+            m.setAlpha(1f);
+            m.setTranslationY(0f);
+        }
     }
 
     private void say(final String s) { ui.post(() -> { if (info != null) info.setText(s); }); }
