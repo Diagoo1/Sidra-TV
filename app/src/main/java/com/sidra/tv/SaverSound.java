@@ -20,7 +20,10 @@ final class SaverSound implements Brain.Voice {
 
     static String modeName(Context c, String m) {
         boolean ar = L.ar(c);
+        if(m.startsWith("relax:"))return Library.name(c,Library.byId(Library.cached(c),"sounds",m.substring(6)));
         switch (m) {
+            case "tasbeeh":return ar?"تسبيح وتهليل":"Dhikr";
+            case "salat":return ar?"الصلاة على النبي":"Salawat";
             case MIX: return ar ? "خلطتي" : "My mix";
             case NATURE: return ar ? "أصوات الطبيعة" : "Nature sounds";
             case RADIO: return ar ? "إذاعة القرآن" : "Quran radio";
@@ -51,7 +54,13 @@ final class SaverSound implements Brain.Voice {
     }
 
     private String choose(final Context c, String m, final boolean ar) {
+        if(m.startsWith("relax:")){
+            java.util.Map<String,Integer> track=java.util.Collections.singletonMap(m.substring(6),70);
+            return mixer.play(c,track)>0?modeName(c,m):null;
+        }
         switch (m) {
+            case "tasbeeh":s.loopRaw(c,R.raw.dhikr_tasbeeh);return modeName(c,m);
+            case "salat":s.loopRaw(c,R.raw.dhikr_salat);return modeName(c,m);
             case MIX:
                 if (mixer.play(c, MixPlayer.saved(c)) > 0) return modeName(c, MIX);
                 // nothing mixed yet: the built-in nature loop

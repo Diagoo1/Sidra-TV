@@ -103,6 +103,7 @@ public class Routines extends BroadcastReceiver {
         boolean due = kind != null && Math.abs(System.currentTimeMillis() - i.getLongExtra("at", 0)) < 3 * 60_000L;
         if (due) run(c, expand(c, kind.split(",")));
         schedule(c);
+        FloatingCardsService.sync(c);
     }
 
     /** a rule of the person's own does what its routine does */

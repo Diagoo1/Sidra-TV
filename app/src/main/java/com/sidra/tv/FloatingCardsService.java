@@ -1,0 +1,768 @@
+package com.sidra.tv;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * SIDRA Floating Cards Overlay Service (TV-native, lightweight, zero-interference).
+ *
+ * - Uses official WindowManager + TYPE_APPLICATION_OVERLAY (Settings.canDrawOverlays).
+ * - Non-focusable, non-touchable (FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCHABLE | FLAG_NOT_TOUCH_MODAL | FLAG_LAYOUT_IN_SCREEN)
+ *   so remote D-pad, touch, audio focus, and video playback are NEVER intercepted.
+ * - Zero Root, zero Accessibility abuse, zero permanent WakeLock, zero 60fps loop!
+ * - Shares TV's existing PrayerTimes, Place, Dates, Weather, DeviceStatus, Content, and Glass data.
+ * - Supports OLED burn-in protection (optional micro pixel-shift, periodic rest-hide, dimming).
+ * - Tears down all overlay windows, cancels all timers, and calls stopSelf() immediately when disabled.
+ */
+public final class FloatingCardsService extends Service {
+    static volatile boolean running = false;
+    static volatile int activeWindowCount = 0;
+
+    private static final String CH_ID = "floating_cards";
+    private static final int NOTIF_ID = 19;
+    private static final String ACTION_SYNC = "sync";
+    private static final String ACTION_SHOW_NOW = "show_now";
+    private static final String ACTION_HIDE_NOW = "hide_now";
+    private static final String ACTION_STOP = "stop";
+
+    // Subtle 8-point OLED orbital shift table (in dp)
+    private static final int[][] OLED_ORBIT_DP = {
+        {0, 0}, {4, 0}, {4, 4}, {0, 4}, {-4, 4}, {-4, 0}, {-4, -4}, {0, -4}
+    };
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private ExecutorService bg;
+    private WindowManager wm;
+    private FloatingCardsConfig cfg = FloatingCardsConfig.defaults();
+    private final Map<String, View> windows = new HashMap<>();
+    private final Map<String, WindowManager.LayoutParams> windowParams = new HashMap<>();
+
+    private Content.Verse[] cachedVerses;
+    private Content.Dhikr[] cachedAdhkar;
+    private int contentRotIdx = 0;
+    private int oledPhase = 0;
+    private long lastOledStepMs = 0L;
+    private long serviceStartMs = 0L;
+    private long onDemandUntilMs = 0L;
+    private String onDemandCardId = null;
+    private boolean forceHidden = false;
+    private DeviceStatus.Snap cachedDeviceSnap;
+    private long lastDeviceReadMs = 0L;
+
+    static void sync(Context ctx) {
+        FloatingCardsConfig c = FloatingCardsConfig.load(ctx);
+        if (!c.enabled || !FloatingCardsConfig.canDrawOverlays(ctx)) {
+            stop(ctx);
+            return;
+        }
+        Intent i = new Intent(ctx, FloatingCardsService.class).setAction(ACTION_SYNC);
+        startCompat(ctx, i);
+    }
+
+    static void showOnDemand(Context ctx, String cardId, int seconds) {
+        if (!FloatingCardsConfig.canDrawOverlays(ctx)) return;
+        Intent i = new Intent(ctx, FloatingCardsService.class)
+            .setAction(ACTION_SHOW_NOW)
+            .putExtra("card_id", cardId == null ? "" : cardId)
+            .putExtra("sec", FloatingCardsConfig.clampInt(seconds, 5, 180));
+        startCompat(ctx, i);
+    }
+
+    static void hideNow(Context ctx) {
+        if (!running) return;
+        Intent i = new Intent(ctx, FloatingCardsService.class).setAction(ACTION_HIDE_NOW);
+        try { ctx.startService(i); } catch (RuntimeException ignored) {}
+    }
+
+    static void stop(Context ctx) {
+        try {
+            ctx.stopService(new Intent(ctx, FloatingCardsService.class));
+        } catch (RuntimeException ignored) {}
+        running = false;
+        activeWindowCount = 0;
+    }
+
+    private static void startCompat(Context ctx, Intent i) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(i);
+            else ctx.startService(i);
+        } catch (RuntimeException ignored) {}
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) { return null; }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+        bg = Executors.newSingleThreadExecutor();
+        serviceStartMs = System.currentTimeMillis();
+        lastOledStepMs = serviceStartMs;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        startAsForeground();
+        String act = intent != null ? intent.getAction() : ACTION_SYNC;
+        cfg = FloatingCardsConfig.load(this);
+
+        if (ACTION_STOP.equals(act) || !FloatingCardsConfig.canDrawOverlays(this)) {
+            teardownAndStop();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_SHOW_NOW.equals(act)) {
+            int sec = intent.getIntExtra("sec", 25);
+            String cid = intent.getStringExtra("card_id");
+            onDemandCardId = (cid != null && !cid.isEmpty()) ? cid : null;
+            onDemandUntilMs = System.currentTimeMillis() + sec * 1000L;
+            forceHidden = false;
+        } else if (ACTION_HIDE_NOW.equals(act)) {
+            forceHidden = true;
+            onDemandUntilMs = 0L;
+            removeAllWindows();
+            if (!cfg.enabled) {
+                teardownAndStop();
+                return START_NOT_STICKY;
+            }
+            return START_NOT_STICKY;
+        } else {
+            forceHidden = false;
+            if (!cfg.enabled) {
+                teardownAndStop();
+                return START_NOT_STICKY;
+            }
+        }
+
+        running = true;
+        main.removeCallbacks(tickTask);
+        tickTask.run();
+        return START_NOT_STICKY;
+    }
+
+    private void startAsForeground() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(CH_ID, "Sidra Floating Cards", NotificationManager.IMPORTANCE_MIN);
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
+        }
+        Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(this, CH_ID)
+            : new Notification.Builder(this);
+        Notification n = nb.setSmallIcon(R.drawable.ic_h_layout)
+            .setContentTitle(L.ar(this) ? "كروت سِدرة العائمة" : "Sidra Floating Cards")
+            .setOngoing(true)
+            .build();
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else {
+            startForeground(NOTIF_ID, n);
+        }
+    }
+
+    private final Runnable tickTask = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            cfg = FloatingCardsConfig.load(FloatingCardsService.this);
+            long now = System.currentTimeMillis();
+            boolean onDemandActive = now < onDemandUntilMs;
+
+            if ((!cfg.enabled && !onDemandActive) || !FloatingCardsConfig.canDrawOverlays(FloatingCardsService.this)) {
+                teardownAndStop();
+                return;
+            }
+            if (forceHidden) {
+                removeAllWindows();
+                return;
+            }
+
+            // OLED periodic rest-hide check (25s rest every oledHideEveryMin minutes)
+            if (cfg.oledHideEveryMin > 0 && !onDemandActive) {
+                long periodMs = cfg.oledHideEveryMin * 60_000L;
+                long elapsed = (now - serviceStartMs) % periodMs;
+                if (elapsed > periodMs - 25_000L) {
+                    removeAllWindows();
+                    main.postDelayed(this, 10_000L);
+                    return;
+                }
+            }
+
+            // Optional App Rules check (ONLY when official PACKAGE_USAGE_STATS is granted!)
+            if (!FloatingCardsConfig.RULE_ALL.equals(cfg.appRuleMode) && !cfg.appRulePackages.isEmpty()
+                && FloatingCardsConfig.hasUsageStatsPermission(FloatingCardsService.this)) {
+                String fg = currentForegroundPackage();
+                if (fg != null && !fg.isEmpty()) {
+                    boolean inList = cfg.appRulePackages.contains(fg);
+                    if ((FloatingCardsConfig.RULE_EXCLUDE.equals(cfg.appRuleMode) && inList)
+                        || (FloatingCardsConfig.RULE_ONLY.equals(cfg.appRuleMode) && !inList)) {
+                        removeAllWindows();
+                        main.postDelayed(this, 10_000L);
+                        return;
+                    }
+                }
+            }
+
+            // Advance OLED micro-shift every 3 minutes
+            if (cfg.oledShift && (now - lastOledStepMs) >= 180_000L) {
+                oledPhase = (oledPhase + 1) % OLED_ORBIT_DP.length;
+                lastOledStepMs = now;
+            }
+            contentRotIdx++;
+
+            // Refresh device status off main thread if any active card needs it (at most every 25s)
+            boolean needsDevice = false;
+            boolean needsContent = false;
+            for (FloatingCardsConfig.CardSpec s : cfg.cards) {
+                if (cardUsesType(s, FloatingCardsConfig.TYPE_DEVICE_STATUS)) needsDevice = true;
+                if (cardUsesType(s, FloatingCardsConfig.TYPE_ADHKAR_VERSE)) needsContent = true;
+            }
+            if ((needsDevice && (now - lastDeviceReadMs) >= 25_000L) || (needsContent && cachedAdhkar == null)) {
+                final boolean doDev = needsDevice;
+                final boolean doCnt = needsContent && cachedAdhkar == null;
+                bg.execute(() -> {
+                    if (doDev) {
+                        cachedDeviceSnap = DeviceStatus.read(FloatingCardsService.this);
+                        lastDeviceReadMs = System.currentTimeMillis();
+                    }
+                    if (doCnt) {
+                        cachedVerses = Content.verses(FloatingCardsService.this);
+                        cachedAdhkar = Content.adhkar(FloatingCardsService.this);
+                    }
+                    main.post(() -> {
+                        if (running) renderCardsNow(System.currentTimeMillis());
+                    });
+                });
+            } else {
+                renderCardsNow(now);
+            }
+
+            // Smart low-frequency interval (NEVER 60fps!): 10s if periodic/on-demand, else 20-30s
+            long nextMs = onDemandActive ? 5_000L : (hasFastSchedule(cfg) ? 10_000L : 30_000L);
+            main.postDelayed(this, nextMs);
+        }
+    };
+
+    private boolean hasFastSchedule(FloatingCardsConfig c) {
+        for (FloatingCardsConfig.CardSpec s : c.cards) {
+            if (FloatingCardsConfig.SCHED_PERIODIC.equals(s.scheduleMode)
+                || FloatingCardsConfig.SCHED_ON_DEMAND.equals(s.scheduleMode)
+                || cardUsesType(s, FloatingCardsConfig.TYPE_DEVICE_STATUS)) return true;
+        }
+        return false;
+    }
+
+    private static boolean cardUsesType(FloatingCardsConfig.CardSpec s, String type) {
+        if (type.equals(s.type)) return true;
+        return FloatingCardsConfig.TYPE_COMPOSITE.equals(s.type) && s.elements.contains(type);
+    }
+
+    private void renderCardsNow(long now) {
+        if (wm == null) return;
+        Glass.paint(this);
+        Context c = L.wrap(this);
+        boolean ar = L.ar(c);
+        boolean blurOn = GlassCard.blurOn(c);
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int screenW = dm.widthPixels;
+        int screenH = dm.heightPixels;
+        float dens = dm.density;
+        float u = screenW / 1920f;
+        float shiftX = cfg.oledShift ? OLED_ORBIT_DP[oledPhase][0] * dens : 0f;
+        float shiftY = cfg.oledShift ? OLED_ORBIT_DP[oledPhase][1] * dens : 0f;
+        float dimMul = cfg.oledDimPct / 100f;
+        MainActivity home = MainActivity.front;
+        Backdrop homeBackdrop = (blurOn && home != null && !home.isFinishing() && !home.isDestroyed()) ? home.backdrop : null;
+        boolean crossWindowBlur = blurOn && homeBackdrop == null
+            && Build.VERSION.SDK_INT >= 31 && wm.isCrossWindowBlurEnabled();
+
+        List<String> keepIds = new ArrayList<>();
+        int shown = 0;
+
+        for (FloatingCardsConfig.CardSpec spec : cfg.cards) {
+            if (shown >= FloatingCardsConfig.MAX_CARDS) break;
+            if (!shouldShowCardNow(c, spec, now)) continue;
+
+            keepIds.add(spec.id);
+            View cardView = buildCardView(c, ar, spec, dens, blurOn, homeBackdrop);
+            cardView.setAlpha(Math.max(0.15f, Math.min(1f, (spec.opacity / 100f) * dimMul)));
+            cardView.setTranslationX(shiftX);
+            cardView.setTranslationY(shiftY);
+
+            int maxCardW = Math.round(Math.min(screenW * 0.42f, 440f * dens * spec.scale));
+            int padEdge = Math.round(16 * dens);
+            int xPx = Math.round((screenW - padEdge * 2 - maxCardW * 0.55f) * (spec.xPct / 100f)) + padEdge;
+            int yPx = Math.round((screenH - padEdge * 2 - 120 * dens * spec.scale) * (spec.yPct / 100f)) + padEdge;
+            xPx = Math.max(padEdge, Math.min(screenW - padEdge - Math.round(120 * dens), xPx));
+            yPx = Math.max(padEdge, Math.min(screenH - padEdge - Math.round(70 * dens), yPx));
+
+            int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+            if (crossWindowBlur && !"minimal".equals(spec.bgStyle)) {
+                flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            }
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                    : WindowManager.LayoutParams.TYPE_PHONE,
+                flags,
+                PixelFormat.TRANSLUCENT
+            );
+            if (crossWindowBlur && !"minimal".equals(spec.bgStyle) && Build.VERSION.SDK_INT >= 31) {
+                lp.setBlurBehindRadius(Math.round(34 * u));
+            }
+            lp.gravity = Gravity.TOP | Gravity.LEFT;
+            lp.x = xPx;
+            lp.y = yPx;
+
+            View prev = windows.get(spec.id);
+            if (prev != null) {
+                try { wm.removeViewImmediate(prev); } catch (RuntimeException ignored) {}
+            }
+            try {
+                wm.addView(cardView, lp);
+                windows.put(spec.id, cardView);
+                windowParams.put(spec.id, lp);
+                shown++;
+            } catch (RuntimeException ignored) {}
+        }
+
+        // Remove any card windows no longer visible
+        List<String> stale = new ArrayList<>();
+        for (String id : windows.keySet()) {
+            if (!keepIds.contains(id)) stale.add(id);
+        }
+        for (String id : stale) {
+            View v = windows.remove(id);
+            windowParams.remove(id);
+            if (v != null) {
+                try { wm.removeViewImmediate(v); } catch (RuntimeException ignored) {}
+            }
+        }
+        activeWindowCount = windows.size();
+    }
+
+    private boolean shouldShowCardNow(Context c, FloatingCardsConfig.CardSpec spec, long now) {
+        boolean onDemandMatch = now < onDemandUntilMs && (onDemandCardId == null || onDemandCardId.equals(spec.id));
+        if (onDemandMatch) return true;
+        if (!spec.enabled) return false;
+
+        switch (spec.scheduleMode) {
+            case FloatingCardsConfig.SCHED_ALWAYS:
+                return true;
+            case FloatingCardsConfig.SCHED_ON_DEMAND:
+                return false;
+            case FloatingCardsConfig.SCHED_BEFORE_PRAYER: {
+                int minsLeft = minutesUntilNextPrayer(c);
+                return minsLeft >= 0 && minsLeft <= spec.beforePrayerMin;
+            }
+            case FloatingCardsConfig.SCHED_PERIODIC: {
+                long cycleMs = spec.periodicEveryMin * 60_000L;
+                long showMs = spec.periodicShowSec * 1000L;
+                long pos = (now - serviceStartMs) % Math.max(cycleMs, showMs + 1000L);
+                return pos < showMs;
+            }
+            case FloatingCardsConfig.SCHED_SCHEDULED: {
+                Calendar cal = Place.calendar(c);
+                int curMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+                if (spec.schedStartMin <= spec.schedEndMin) {
+                    return curMin >= spec.schedStartMin && curMin <= spec.schedEndMin;
+                } else {
+                    return curMin >= spec.schedStartMin || curMin <= spec.schedEndMin;
+                }
+            }
+            default:
+                return true;
+        }
+    }
+
+    /**
+     * Reuses SIDRA TV's exact GlassCard renderer, Glass theme palette, and Fonts typography:
+     * - Glass Blur ON over SIDRA Home: frosted GlassCard with existing Backdrop blurNew (zero extra blur work).
+     * - Glass Blur ON over external app/video: native FLAG_BLUR_BEHIND (Android 12+) or frosted charcoal veil fallback.
+     * - Glass Blur OFF: clear transparent GlassCard (0x4D1A1C24 + top sheen + diagonal specular rim).
+     */
+    private View buildCardView(Context c, boolean ar, FloatingCardsConfig.CardSpec spec,
+                               float dens, boolean blurOn, Backdrop homeBackdrop) {
+        float radiusPx = spec.cornerDp * dens * spec.scale;
+        GlassCard box = new GlassCard(c, radiusPx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        int pad = Math.round(spec.paddingDp * dens * spec.scale);
+        box.setPadding(pad, Math.round(pad * 0.78f), pad, Math.round(pad * 0.78f));
+
+        if ("minimal".equals(spec.bgStyle)) {
+            box.photo = false;
+            box.source = null;
+            box.tintColor = 0x261A1C24;
+        } else if ("solid".equals(spec.bgStyle)) {
+            box.photo = false;
+            box.source = null;
+            box.tintColor = 0xCC1A1C24;
+        } else {
+            // Standard SIDRA Glass inheriting global Glass Blur + Atmosphere + High Contrast!
+            if (blurOn && homeBackdrop != null) {
+                box.source = homeBackdrop;
+                box.photo = true;
+                box.even = true;
+                box.tintColor = 0x4D1A1C24;
+            } else if (blurOn) {
+                // Over external app/video: frosted charcoal glass matching ControlLayer tiles (0x851A1C24)
+                // combined with native FLAG_BLUR_BEHIND on Android 12+ where supported
+                box.source = null;
+                box.photo = false;
+                box.tintColor = 0x851A1C24;
+            } else {
+                // Global Glass Blur OFF: pure transparent SIDRA Home glass (0x4D1A1C24 + sheen + specular rim)
+                box.source = null;
+                box.photo = false;
+                box.tintColor = 0x4D1A1C24;
+            }
+        }
+
+        int accentColor = resolveAccent(spec);
+        int textColor = resolveText(spec);
+
+        if (FloatingCardsConfig.TYPE_COMPOSITE.equals(spec.type)) {
+            for (int i = 0; i < spec.elements.size(); i++) {
+                if (i > 0) {
+                    View div = new View(c);
+                    div.setBackgroundColor(0x26FFFFFF);
+                    LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(dens)));
+                    dlp.topMargin = Math.round(6 * dens * spec.scale);
+                    dlp.bottomMargin = Math.round(6 * dens * spec.scale);
+                    box.addView(div, dlp);
+                }
+                appendElementContent(c, ar, box, spec.elements.get(i), spec, dens, accentColor, textColor);
+            }
+        } else {
+            appendElementContent(c, ar, box, spec.type, spec, dens, accentColor, textColor);
+        }
+        return box;
+    }
+
+    private static int resolveAccent(FloatingCardsConfig.CardSpec spec) {
+        // Default accent follows global SIDRA TV theme (Glass.GOLD: gold / silver / emerald / rose)
+        return (spec.accentColor == 0xFFD9B25F) ? Glass.GOLD : spec.accentColor;
+    }
+
+    private static int resolveText(FloatingCardsConfig.CardSpec spec) {
+        return (spec.textColor == 0xFFF5F1E8) ? Glass.TEXT : spec.textColor;
+    }
+
+    private void appendElementContent(Context c, boolean ar, LinearLayout box, String type,
+                                      FloatingCardsConfig.CardSpec spec, float dens,
+                                      int accentColor, int textColor) {
+        float fs = spec.scale * spec.fontScale * Fonts.k;
+        int subColor = (textColor == Glass.TEXT) ? Glass.SUB : ((0xB3 << 24) | (textColor & 0xFFFFFF));
+        int maxW = Math.round(360 * dens * spec.scale);
+        switch (type) {
+            case FloatingCardsConfig.TYPE_NEXT_PRAYER: {
+                NextPrayerInfo np = computeNextPrayer(c);
+                addLine(c, box, ar ? "الصلاة القادمة" : "Next Prayer", 10.5f * fs, accentColor, Fonts.medium(c), maxW);
+                addLine(c, box, np.name + " · " + np.timeStr, 15.5f * fs, textColor, Fonts.bold(c), maxW);
+                addLine(c, box, np.remainingStr, 11.5f * fs, subColor, Fonts.regular(c), maxW);
+                break;
+            }
+            case FloatingCardsConfig.TYPE_PRAYER_TIMES: {
+                String[][] five = computeFivePrayers(c);
+                addLine(c, box, (ar ? "مواقيت الصلاة · " : "Prayer Times · ") + Place.name(c), 10.5f * fs, accentColor, Fonts.medium(c), maxW);
+                LinearLayout row = new LinearLayout(c);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                for (int i = 0; i < 5; i++) {
+                    LinearLayout col = new LinearLayout(c);
+                    col.setOrientation(LinearLayout.VERTICAL);
+                    col.setGravity(Gravity.CENTER_HORIZONTAL);
+                    int hp = Math.round(6 * dens * spec.scale);
+                    col.setPadding(hp, Math.round(3 * dens), hp, 0);
+                    TextView n = mkTv(c, five[i][0], 10f * fs, subColor, Fonts.regular(c));
+                    TextView t = mkTv(c, five[i][1], 11f * fs, textColor, Fonts.bold(c));
+                    col.addView(n);
+                    col.addView(t);
+                    row.addView(col);
+                }
+                box.addView(row);
+                break;
+            }
+            case FloatingCardsConfig.TYPE_CLOCK_DATE: {
+                Calendar now = Place.calendar(c);
+                String[] clk = Dates.clock(c, now);
+                String clockLine = clk[0] + (clk[1].isEmpty() ? "" : (" " + clk[1]));
+                addLine(c, box, clockLine, 21f * fs, textColor, Fonts.bold(c), maxW);
+                addLine(c, box, Dates.hijri(c, now), 11f * fs, accentColor, Fonts.medium(c), maxW);
+                addLine(c, box, Dates.gregorian(c, now), 10f * fs, subColor, Fonts.regular(c), maxW);
+                break;
+            }
+            case FloatingCardsConfig.TYPE_ADHKAR_VERSE: {
+                String head, body, ref;
+                boolean isQuranVerse = false;
+                boolean showVerse = (contentRotIdx % 2 == 0) && cachedVerses != null && cachedVerses.length > 0;
+                if (showVerse) {
+                    Content.Verse v = cachedVerses[Math.abs(contentRotIdx) % cachedVerses.length];
+                    head = ar ? "آية" : "Verse";
+                    body = v.text;
+                    ref = v.surah;
+                    isQuranVerse = true;
+                } else if (cachedAdhkar != null && cachedAdhkar.length > 0) {
+                    Content.Dhikr d = cachedAdhkar[Math.abs(contentRotIdx) % cachedAdhkar.length];
+                    head = ar ? "ذكر" : "Dhikr";
+                    body = d.text;
+                    ref = d.source;
+                } else {
+                    head = ar ? "ذكر" : "Dhikr";
+                    body = ar ? "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ" : "SubhanAllah wa bihamdihi, SubhanAllahil Adheem";
+                    ref = "";
+                }
+                addLine(c, box, head, 10.5f * fs, accentColor, Fonts.medium(c), maxW);
+                addLine(c, box, body, 12.5f * fs, textColor, isQuranVerse ? Fonts.quran(c) : Fonts.regular(c), maxW);
+                if (ref != null && !ref.isEmpty()) {
+                    addLine(c, box, ref, 10f * fs, subColor, Fonts.regular(c), maxW);
+                }
+                break;
+            }
+            case FloatingCardsConfig.TYPE_WEATHER: {
+                Weather.Now wx = Weather.cached(c);
+                String temp = wx != null ? L.digits(c, wx.temp + "°") : L.digits(c, "28°");
+                String desc = wx != null ? Weather.describe(c, wx.code) : (ar ? "صافي" : "Clear");
+                addLine(c, box, Place.name(c), 10.5f * fs, accentColor, Fonts.medium(c), maxW);
+                addLine(c, box, temp + " · " + desc, 14.5f * fs, textColor, Fonts.bold(c), maxW);
+                break;
+            }
+            case FloatingCardsConfig.TYPE_DEVICE_STATUS: {
+                DeviceStatus.Snap s = cachedDeviceSnap;
+                String ram = s != null
+                    ? L.digits(c, String.format("%.1f / %.1f GB", s.ramUsed, s.ramTotal))
+                    : "—";
+                String disk = s != null
+                    ? L.digits(c, String.format("%.1f / %.1f GB", s.diskUsed, s.diskTotal))
+                    : "—";
+                String cpu = (s != null && s.cpu >= 0) ? L.digits(c, s.cpu + "%") : "—";
+                addLine(c, box, ar ? "حالة الجهاز" : "Device Status", 10.5f * fs, accentColor, Fonts.medium(c), maxW);
+                addLine(c, box, (ar ? "الذاكرة: " : "RAM: ") + ram + " · " + (ar ? "المعالج: " : "CPU: ") + cpu, 11.5f * fs, textColor, Fonts.regular(c), maxW);
+                addLine(c, box, (ar ? "المساحة: " : "Storage: ") + disk, 10.5f * fs, subColor, Fonts.regular(c), maxW);
+                break;
+            }
+            case FloatingCardsConfig.TYPE_CUSTOM_TEXT: {
+                String title = spec.customTitle.isEmpty() ? (ar ? "تذكير سِدرة" : "Sidra Note") : spec.customTitle;
+                String body = spec.customBody.isEmpty() ? (ar ? "أهلاً بكم في البيت" : "Welcome home") : spec.customBody;
+                addLine(c, box, title, 11.5f * fs, accentColor, Fonts.bold(c), maxW);
+                addLine(c, box, body, 13f * fs, textColor, Fonts.regular(c), maxW);
+                break;
+            }
+        }
+    }
+
+    private static TextView mkTv(Context c, String txt, float sp, int color, Typeface face) {
+        TextView tv = new TextView(c);
+        tv.setText(txt);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        tv.setTextColor(color);
+        tv.setTypeface(face);
+        tv.setIncludeFontPadding(false);
+        Glass.readable(tv);
+        return tv;
+    }
+
+    private static void addLine(Context c, LinearLayout box, String txt, float sp, int color, Typeface face, int maxW) {
+        TextView tv = mkTv(c, txt, sp, color, face);
+        tv.setMaxWidth(maxW);
+        tv.setMaxLines(3);
+        box.addView(tv);
+    }
+
+    private String currentForegroundPackage() {
+        try {
+            UsageStatsManager usm = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
+            if (usm == null) return null;
+            long end = System.currentTimeMillis();
+            UsageEvents ev = usm.queryEvents(end - 15_000L, end);
+            if (ev == null) return null;
+            UsageEvents.Event e = new UsageEvents.Event();
+            String last = null;
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e);
+                if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND
+                    || (Build.VERSION.SDK_INT >= 29 && e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED)) {
+                    last = e.getPackageName();
+                }
+            }
+            return last;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private void removeAllWindows() {
+        if (wm != null) {
+            for (View v : windows.values()) {
+                try { wm.removeViewImmediate(v); } catch (RuntimeException ignored) {}
+            }
+        }
+        windows.clear();
+        windowParams.clear();
+        activeWindowCount = 0;
+    }
+
+    private void teardownAndStop() {
+        running = false;
+        main.removeCallbacksAndMessages(null);
+        removeAllWindows();
+        try { stopForeground(true); } catch (RuntimeException ignored) {}
+        stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        running = false;
+        main.removeCallbacksAndMessages(null);
+        removeAllWindows();
+        if (bg != null) {
+            bg.shutdownNow();
+            bg = null;
+        }
+        super.onDestroy();
+    }
+
+    // ---- Shared live data computation helpers (also used by PhoneControl domain=floating preview!) ----
+
+    static final class NextPrayerInfo {
+        String name, timeStr, remainingStr;
+        int minutesLeft;
+    }
+
+    static double[] todayFiveHours(Context c) {
+        Place.City city = Place.city(c);
+        Place.Method m = Place.METHODS[Place.methodIndex(c)];
+        Calendar cal = Place.calendar(c);
+        LocalDate d = LocalDate.of(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
+        double tz = cal.getTimeZone().getOffset(cal.getTimeInMillis()) / 3600000.0;
+        double[] six = PrayerTimes.compute(d, city.lat, city.lng, tz, m.fajr, m.isha, m.ishaMin, Place.hanafi(c) ? 2 : 1);
+        int[] idx = {0, 2, 3, 4, 5}; // Fajr, Dhuhr, Asr, Maghrib, Isha
+        double[] five = new double[5];
+        for (int i = 0; i < 5; i++) {
+            five[i] = six[idx[i]] + Place.shift(c, i) / 60.0;
+        }
+        return five;
+    }
+
+    static String[][] computeFivePrayers(Context c) {
+        boolean ar = L.ar(c);
+        String[] names = ar ? PrayerAlarm.AR : PrayerAlarm.EN;
+        double[] hrs = todayFiveHours(c);
+        String[][] out = new String[5][2];
+        for (int i = 0; i < 5; i++) {
+            out[i][0] = names[i];
+            out[i][1] = Dates.hm(c, hrs[i]);
+        }
+        return out;
+    }
+
+    static NextPrayerInfo computeNextPrayer(Context c) {
+        boolean ar = L.ar(c);
+        String[] names = ar ? PrayerAlarm.AR : PrayerAlarm.EN;
+        double[] hrs = todayFiveHours(c);
+        Calendar cal = Place.calendar(c);
+        double nowH = cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60.0;
+        int next = 0;
+        double diffH = -1;
+        for (int i = 0; i < 5; i++) {
+            if (hrs[i] > nowH) {
+                next = i;
+                diffH = hrs[i] - nowH;
+                break;
+            }
+        }
+        if (diffH < 0) {
+            next = 0;
+            diffH = (24.0 - nowH) + hrs[0];
+        }
+        int mins = Math.max(1, (int) Math.round(diffH * 60.0));
+        NextPrayerInfo info = new NextPrayerInfo();
+        info.name = names[next];
+        info.timeStr = Dates.hm(c, hrs[next]);
+        info.minutesLeft = mins;
+        int h = mins / 60, m = mins % 60;
+        if (ar) {
+            info.remainingStr = L.digits(c, h > 0 ? ("بعد " + h + " س و " + m + " د") : ("بعد " + m + " د"));
+        } else {
+            info.remainingStr = h > 0 ? ("in " + h + "h " + m + "m") : ("in " + m + "m");
+        }
+        return info;
+    }
+
+    static int minutesUntilNextPrayer(Context c) {
+        return computeNextPrayer(c).minutesLeft;
+    }
+
+    static JSONObject buildLivePreviewData(Context c) {
+        JSONObject out = new JSONObject();
+        try {
+            Context w = L.wrap(c);
+            NextPrayerInfo np = computeNextPrayer(w);
+            out.put("next_prayer_name", np.name)
+               .put("next_prayer_time", np.timeStr)
+               .put("next_prayer_rem", np.remainingStr);
+            String[][] five = computeFivePrayers(w);
+            JSONArray pArr = new JSONArray();
+            for (int i = 0; i < 5; i++) {
+                pArr.put(new JSONObject().put("n", five[i][0]).put("t", five[i][1]));
+            }
+            out.put("prayers", pArr);
+            Calendar cal = Place.calendar(w);
+            String[] clk = Dates.clock(w, cal);
+            out.put("clock", clk[0] + (clk[1].isEmpty() ? "" : (" " + clk[1])))
+               .put("hijri", Dates.hijri(w, cal))
+               .put("gregorian", Dates.gregorian(w, cal))
+               .put("place", Place.name(w));
+            Weather.Now wx = Weather.cached(w);
+            if (wx != null) {
+                out.put("temp", L.digits(w, wx.temp + "°")).put("weather_desc", Weather.describe(w, wx.code));
+            }
+            DeviceStatus.Snap ds = DeviceStatus.read(w);
+            out.put("ram", L.digits(w, String.format("%.1f/%.1f GB", ds.ramUsed, ds.ramTotal)))
+               .put("disk", L.digits(w, String.format("%.1f/%.1f GB", ds.diskUsed, ds.diskTotal)))
+               .put("cpu", ds.cpu >= 0 ? L.digits(w, ds.cpu + "%") : "—");
+        } catch (Exception ignored) {}
+        return out;
+    }
+}

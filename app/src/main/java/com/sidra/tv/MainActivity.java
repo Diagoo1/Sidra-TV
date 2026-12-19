@@ -90,14 +90,14 @@ public class MainActivity extends Activity {
     private int builtRev, tileFocusIndex;
     private String builtLang;
 
-    private Backdrop backdrop;
-    private CardsRow cards;
+    Backdrop backdrop;
+    CardsRow cards;
     private CardStudio studio;
     private boolean studioDepth;
     private boolean editingStudio() { return studio != null && studio.editing(); }
 
     private CardStudio makeStudio() {
-        int edge = show("dock") ? Math.round(660 - sizes()[3]) - 32 : 632;
+        int edge = designEdge(this,Prefs.get(this,"tiles","m"));
         CardStudio view = new CardStudio(this, cards, backdrop, studioDepth, edge, u);
         place(page, view, 0, 0, W, H);
         cards.onCardData = view::update;
@@ -1482,6 +1482,7 @@ public class MainActivity extends Activity {
             cards.stop();
             try { unregisterReceiver(tick); } catch (RuntimeException ignored) { }
         }
+        if (FloatingCardsService.running) FloatingCardsService.sync(this);
         super.onStop();
     }
 
@@ -1507,6 +1508,7 @@ public class MainActivity extends Activity {
     private boolean pureOn;
     private LinearLayout pureBar;
     static MainActivity front;   // the home that is in front, for the test hook
+    static MainActivity lastInstance; // retains last live CardsRow when TV pauses in background
     final Runnable goPure = () -> {
         if (editingStudio() || pureOn || !this.resumed || !hasWindowFocus() || mover != null || cardHint != null || (control != null && control.isOpen())) { armIdle(); return; }
         pureOn = true;
@@ -1589,6 +1591,16 @@ public class MainActivity extends Activity {
         super.onResume();
         resumed = true;
         front = this;
+        lastInstance = this;
+        if (FloatingCardsService.running) FloatingCardsService.sync(this);
+        if(getIntent().getBooleanExtra("sidra_pair",false)){
+            main.postDelayed(()->{
+                if(!resumed||isFinishing()||!getIntent().getBooleanExtra("sidra_pair",false))return;
+                getIntent().removeExtra("sidra_pair");
+                if(!Scenes.guests(this)&&!PhoneService.running&&!editingStudio())
+                    startActivity(new Intent(this,SettingsActivity.class).putExtra("page","phone"));
+            },600);
+        }
         if (active && "1".equals(Prefs.get(this, "studio_edit", "0"))) {
             Prefs.put(this, "studio_edit", "0");
             main.postDelayed(() -> { if (resumed && !isFinishing()) editStudio(-1); }, 500);
@@ -1678,6 +1690,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {   // Home pressed on the home: back to the top
         super.onNewIntent(i);
+        if(i.getBooleanExtra("sidra_pair",false))setIntent(i);
         lab(i);
         if (mover != null) mover.finish(false);
         if (resumed) scroll.glide(0);

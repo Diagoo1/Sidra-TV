@@ -462,14 +462,18 @@ public class SettingsActivity extends Activity {
                 final int colour = Glass.theme(this);
                 final String col = ar ? "اللون" : "Colour";
                 row(R.drawable.ic_image, col, colours[colour], ar ? "بيغيّر لون التحية والساعة والأشرطة في البرنامج كله" : "Recolours the greeting, the clock and the bars everywhere", true, false,
-                        () -> pick(col, colours, colour, i -> { Prefs.put(this, "theme", Glass.THEMES[i]); Glass.paint(this); Prefs.bump(this); }));
+                        () -> pick(col, colours, colour, i -> { Prefs.put(this, "theme", Glass.THEMES[i]); Glass.paint(this); Prefs.bump(this); if (FloatingCardsService.running) FloatingCardsService.sync(this); }));
                 final String bl = ar ? "ضبابية الزجاج" : "Glass blur";
                 row(R.drawable.ic_image, bl, GlassCard.blurOn(this) ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"), ar ? "مفعّلة: زجاج مصنفر يغبّش الصورة خلفه. متوقفة: زجاج شفاف تظهر الصورة من خلاله كما هي" : "On: frosted glass that blurs the photo behind it. Off: clear glass, the photo shows through as it is", false, false, () -> {
                     Prefs.put(this, "glass_blur", GlassCard.blurOn(this) ? "0" : "1");
                     Prefs.bump(this);
+                    if (FloatingCardsService.running) FloatingCardsService.sync(this);
                     render(bl);
                 });
                 row(R.drawable.ic_h_photos, ar ? "شاشة الترحيب" : "Welcome screen", Prefs.get(this, "welcome_on", "1").equals("1") ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"), ar ? "صورتك وكلامك أول ما التلفزيون يشتغل" : "Your picture and words when the TV starts", true, false, () -> go("welcome"));
+                FloatingCardsConfig fcSummary = FloatingCardsConfig.load(this);
+                String fcVal = fcSummary.enabled ? L.digits(this, fcSummary.cards.size() + (ar ? " كروت" : " cards")) : (ar ? "متوقفة" : "Off");
+                row(R.drawable.ic_h_layout, ar ? "الكروت العائمة" : "Floating Cards", fcVal, ar ? "كروت خفيفة للصلاة والساعة والأذكار فوق التطبيقات دون مقاطعة الريموت أو الفيديو" : "Lightweight prayer, clock and adhkar overlays that never block remote or video", true, false, () -> go("floating"));
             } else if (section == SCENES) {
                 gallery(0, ar ? "مشاهد العمق" : "Depth scenes", ar ? "مشهد ثابت أو تناوب بين المشاهد، للرئيسية ولشاشة التوقف" : "One scene or a rotation, for the home screen and the screen saver");
                 gallery(1, ar ? "الخلفيات والصور" : "Backgrounds and photos", ar ? "صور من المكتبة وصورك الخاصة" : "Photos from the library, and your own");
@@ -691,6 +695,93 @@ public class SettingsActivity extends Activity {
                 WelcomeActivity.restore(this);
                 render(back);
             });
+        } else if (page.equals("floating")) {
+            title.setText(ar ? "الكروت العائمة" : "Floating Cards");
+            final FloatingCardsConfig fc = FloatingCardsConfig.load(this);
+            final boolean canOv = FloatingCardsConfig.canDrawOverlays(this);
+            final boolean canUsg = FloatingCardsConfig.hasUsageStatsPermission(this);
+            final String lblEn = ar ? "تفعيل الكروت العائمة" : "Enable Floating Cards";
+            row(R.drawable.ic_h_layout, lblEn, fc.enabled ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"),
+                ar ? "معطّلة افتراضيًا. عند التعطيل تُزال كل النوافذ وتتوقف الخدمة فورًا" : "Off by default. Disabling removes all overlays and stops the service immediately",
+                false, fc.enabled, () -> {
+                    if (!fc.enabled && !FloatingCardsConfig.canDrawOverlays(this)) {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:" + getPackageName())));
+                        } catch (RuntimeException ignored) {}
+                        return;
+                    }
+                    fc.enabled = !fc.enabled;
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                    render(lblEn);
+                });
+            row(R.drawable.ic_lock, ar ? "إذن الظهور فوق التطبيقات" : "Display over other apps",
+                canOv ? (ar ? "ممنوح" : "Granted") : (ar ? "مطلوب" : "Required"),
+                ar ? "الصلاحية الرسمية الوحيدة لعرض الكروت دون Root أو إمكانية وصول" : "Official Android permission required to render floating cards",
+                true, false, () -> {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:" + getPackageName())));
+                    } catch (RuntimeException ignored) {}
+                });
+            row(R.drawable.ic_lock, ar ? "إذن قواعد التطبيقات (اختياري)" : "App rules permission (optional)",
+                canUsg ? (ar ? "ممنوح" : "Granted") : (ar ? "غير ممنوح" : "Not granted"),
+                ar ? "مطلوب فقط لاستثناء أو تحديد تطبيقات معينة عبر Usage Access الرسمي" : "Needed only for per-app exclusions/allowlists via official Usage Access",
+                true, false, () -> {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)); }
+                    catch (RuntimeException ignored) {}
+                });
+            final String lblShow = ar ? "إظهار مؤقت الآن (٢٥ ثانية)" : "Show temporarily now (25s)";
+            row(R.drawable.ic_clock, lblShow, "",
+                ar ? "يعرض الكروت مؤقتًا للمعاينة أو عند الطلب" : "Displays floating cards temporarily on demand",
+                false, false, () -> {
+                    if (fc.cards.isEmpty()) { fc.cards.add(FloatingCardsConfig.defaultFirstCard()); FloatingCardsConfig.save(this, fc); }
+                    FloatingCardsService.showOnDemand(this, "", 25);
+                });
+            final String lblShift = ar ? "حماية OLED — تحريك طفيف" : "OLED protection — subtle shift";
+            row(R.drawable.ic_shapes, lblShift, "",
+                ar ? "يحرك الكارت بضع بكسلات دوريًا لحماية شاشات OLED" : "Subtle periodic pixel drift to protect OLED panels",
+                false, fc.oledShift, () -> {
+                    fc.oledShift = !fc.oledShift;
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                    render(lblShift);
+                });
+            final String lblDim = ar ? "تعتيم OLED للسطوع" : "OLED brightness dim";
+            final String[] dimLbls = {L.digits(this, "100%"), L.digits(this, "80%"), L.digits(this, "60%"), L.digits(this, "45%")};
+            final int[] dimVals = {100, 80, 60, 45};
+            int curDim = 0;
+            for (int i = 0; i < dimVals.length; i++) if (fc.oledDimPct == dimVals[i]) curDim = i;
+            final int selDim = curDim;
+            row(R.drawable.ic_moon, lblDim, L.digits(this, fc.oledDimPct + "%"),
+                ar ? "يقلل سطوع الكروت العائمة لحماية الشاشة وراحة العين" : "Reduces card luminance for OLED safety and eye comfort",
+                true, false, () -> pick(lblDim, dimLbls, selDim, i -> {
+                    fc.oledDimPct = dimVals[i];
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                }));
+            final String lblHide = ar ? "إخفاء دوري للراحة (OLED)" : "Periodic OLED rest-hide";
+            final String[] hideLbls = ar ? new String[]{"متوقف", "كل ١٥ دقيقة", "كل ٣٠ دقيقة", "كل ٦٠ دقيقة"} : new String[]{"Off", "Every 15 min", "Every 30 min", "Every 60 min"};
+            final int[] hideVals = {0, 15, 30, 60};
+            int curHide = 0;
+            for (int i = 0; i < hideVals.length; i++) if (fc.oledHideEveryMin == hideVals[i]) curHide = i;
+            final int selHide = curHide;
+            row(R.drawable.ic_clock, lblHide, hideLbls[selHide],
+                ar ? "يخفي الكروت ٢٥ ثانية دوريًا لراحة بكسلات الشاشة" : "Briefly hides cards for 25s periodically to rest screen pixels",
+                true, false, () -> pick(lblHide, hideLbls, selHide, i -> {
+                    fc.oledHideEveryMin = hideVals[i];
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                }));
+            final String lblReset = ar ? "إعادة الكروت العائمة للافتراضي" : "Reset Floating Cards";
+            row(R.drawable.ic_h_layout, lblReset, L.digits(this, fc.cards.size() + " / " + FloatingCardsConfig.MAX_CARDS),
+                ar ? "يمكنك تخصيص المواقع والألوان والكروت المركّبة بالكامل من تطبيق الموبايل" : "Customize positions, colors, schedules and composite cards from Sidra Mobile",
+                false, false, () -> {
+                    FloatingCardsConfig.save(this, FloatingCardsConfig.defaults());
+                    FloatingCardsService.sync(this);
+                    render(lblReset);
+                });
         } else if (page.equals("cardset")) {
             title.setText(ar ? "كروت الرئيسية" : "Home cards");
             final String studioKey = CardStudio.key(DepthScenes.active(this, DepthScenes.HOME) != null);
@@ -1217,6 +1308,13 @@ public class SettingsActivity extends Activity {
             });
             if (PhoneService.running) {
                 row(R.drawable.ic_globe, ar ? "العنوان" : "Address", PhoneService.address().replace("http://", ""), ar ? "افتح هذا العنوان في متصفح الهاتف (نفس شبكة الواي فاي)" : "Open this address in the phone's browser (same Wi-Fi)", false, false, () -> { });
+                final String layoutLabel=ar?"تخصيص سِدرة من الهاتف":"Customize Sidra from phone";
+                row(R.drawable.ic_lock,layoutLabel,PhoneService.layoutOpen(this)?(ar?"مفتوح":"Open"):(ar?"مقفول":"Locked"),
+                    ar?"تعديل الكروت والتطبيقات والمشاهد وصوت شاشة التوقف من الهواتف المقترنة لمدة ١٠ دقائق":"Allow paired phones to edit cards, apps, scenes and screensaver sound for 10 minutes",false,false,()->{
+                        if(android.os.SystemClock.elapsedRealtime()-PhoneService.phoneKeyAt<1500){say(ar?"استخدم ريموت التلفزيون":"Use the TV remote");return;}
+                        if(PhoneService.layoutOpen(this)){PhoneService.layoutAccess(this,false);render(layoutLabel);return;}
+                        Guard.ask(this,()->{PhoneService.layoutAccess(this,true);render(layoutLabel);});
+                    });
                 final String al = ar ? "نسخ الإعدادات من الموبايل" : "Settings copies from the phone";
                 final int open = PhoneService.adminLeft();
                 row(R.drawable.ic_lock, al, open > 0 ? L.digits(this, ar ? "مسموح " + open + " د" : "Open " + open + " min") : (ar ? "مقفول" : "Locked"),
@@ -2016,6 +2114,7 @@ public class SettingsActivity extends Activity {
         else if (page.equals(RECITER) || page.equals(SURAH) || page.equals(RADIO)) { page = QURAN; render(null); }
         else if (page.equals(QURAN)) toSection();
         else if (page.equals("welcome")) { page = SECTION; render(ar ? "شاشة الترحيب" : "Welcome screen"); }
+        else if (page.equals("floating")) { page = SECTION; render(ar ? "الكروت العائمة" : "Floating Cards"); }
         else if (page.equals("cardset")) { page = "shown"; render(ar ? "كروت الرئيسية" : "Home cards"); }
         else if (page.equals("look")) { page = CARDS; render(ar ? "الشكل" : "Look"); }
         else if (page.equals("shown")) { page = CARDS; render(ar ? "عناصر الشاشة" : "Screen elements"); }

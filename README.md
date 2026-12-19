@@ -40,7 +40,8 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 | 🎧 **Relax and sleep** | Scenes, a sound mixer and a sleep timer. |
 | 🌙 **Screensaver** | Starts after a time you choose, with nature, Quran or radio sound, and ends by itself. |
 | ⛅ **Weather** | Now and the week ahead. |
-| 📱 **Phone remote** | A page on your home network with a pairing code: arrows, OK, back, home, sending photos and links, house messages (now or later, with history and cancel), and a code to continue the Mushaf on the phone. |
+| 📱 **Sidra Mobile & phone remote** | Pair with the native [**Sidra Mobile**](https://github.com/Diagoo1/Sidra-Mobile) companion app ([website](https://diagoo1.github.io/Sidra-Mobile/)) or use the local browser remote: arrows, OK, back, home, live card studio, sending photos and links, house messages, and full TV management. |
+| 🪟 **Floating Cards** | Optional lightweight glass overlays (next prayer, clock, adhkar, weather) above other apps, inheriting Sidra's glass blur and theme with OLED care. Disabled by default. |
 | 🔄 **In-app updates** | Settings, Updates. |
 | 🧰 **TV setup** | Permissions, default home, arrows service, faster animations and turning unwanted apps off (reversible) and Fix it, all from the TV. |
 | 🧒 **Profiles and locks** | Profiles, parental control, locked and hidden apps, guest mode and guest Wi-Fi. |

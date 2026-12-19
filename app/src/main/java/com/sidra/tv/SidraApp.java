@@ -24,16 +24,29 @@ public final class SidraApp extends Application {
         final Activity a = top.get();
         if (a == null) return;
         a.runOnUiThread(() -> {
-            View f = a.getCurrentFocus();
-            switch (k) {
-                case "back": a.onBackPressed(); return;
-                case "menu": if (f != null) f.performLongClick(); return;
-                case "ok": if (f != null) f.performClick(); else a.getWindow().getDecorView().requestFocus(); return;
+            if(top.get()!=a||a.isFinishing()||a.isDestroyed())return;
+            int code,dir=0;
+            switch(k){
+                case "up": code=19;dir=View.FOCUS_UP;break;
+                case "down": code=20;dir=View.FOCUS_DOWN;break;
+                case "left": code=21;dir=View.FOCUS_LEFT;break;
+                case "right": code=22;dir=View.FOCUS_RIGHT;break;
+                case "ok": code=23;break;
+                case "back": code=4;break;
+                case "menu": code=82;break;
+                default:return;
             }
-            int dir = k.equals("up") ? View.FOCUS_UP : k.equals("down") ? View.FOCUS_DOWN : k.equals("left") ? View.FOCUS_LEFT : View.FOCUS_RIGHT;
-            if (f == null) { a.getWindow().getDecorView().requestFocus(dir); return; }
-            View next = f.focusSearch(dir);
-            if (next != null) next.requestFocus(dir);
+            // Send both halves through the activity. The card editor and seek bar consume them directly.
+            android.view.KeyEvent down=new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,code);
+            boolean handled=a.dispatchKeyEvent(down);
+            handled|=a.dispatchKeyEvent(android.view.KeyEvent.changeAction(down,android.view.KeyEvent.ACTION_UP));
+            if(handled)return;
+            View f=a.getCurrentFocus();
+            if(dir!=0){
+                View next=f==null?a.getWindow().getDecorView():f.focusSearch(dir);
+                if(next!=null)next.requestFocus(dir);
+            }else if(f!=null&&code==82)f.performLongClick();
+            else if(f!=null&&code==23)f.performClick();
         });
     }
 

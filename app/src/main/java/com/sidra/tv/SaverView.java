@@ -213,6 +213,14 @@ final class SaverView extends FrameLayout {
         oLabel = tv(12, Glass.GOLD, Fonts.regular(getContext())); put(root, oLabel, 43, 592, 430, false);
         oBig = tv(30, Glass.TEXT, Fonts.bold(getContext())); put(root, oBig, 43, 612, 430, false);
         oSub = tv(14, Glass.SUB, Fonts.regular(getContext())); put(root, oSub, 43, 662, 430, false);
+        part("date",hijri,greg);part("weather",wTemp,wCity,wIcon);
+        part("verse",vc);part("zone",tzLine);part("clock",clockBox,dial);
+        part("season",rLabel,rBig,rSub);part("occasion",oLabel,oBig,oSub);
+        part("prayer",pLabel,pTitle,pSub);part("track",soundRow);
+    }
+    private void part(String key,View... views){
+        if("0".equals(Prefs.get(getContext(),"sv_"+key,"1")))
+            for(View child:views)if(child!=null)child.setAlpha(0f);
     }
 
     /** hug the screen's right (Arabic) or left (English) edge */

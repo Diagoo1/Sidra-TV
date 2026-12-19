@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.3
+- **Sidra Mobile companion support:** Full local-network API for [Sidra Mobile](https://github.com/Diagoo1/Sidra-Mobile) — pair once, edit Home cards & layouts live, manage prayer times, Quran library, backgrounds, screensaver, add-ons, backups and Floating Cards right from your phone.
+- **Floating Cards:** Optional lightweight glass overlay cards (next prayer, clock, adhkar, weather, composite) that inherit Sidra's exact glass design and global Glass Blur setting, with OLED pixel-shift/dim/hide protection, temporary 25s preview, and per-app rules. Disabled by default.
+
 ## 0.17.2
 - Select photos in batches and customize the home photo card with up to five visible photos and four rotation modes.
 - Customize the dock with four to twelve apps.

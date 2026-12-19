@@ -105,6 +105,10 @@ final class Backdrop extends FrameLayout {
 
     private void load() {
         String want = forced != null ? forced : chosen(getContext());
+        if(forced==null&&DepthScenes.SAVER.equals(depthUse)){
+            String custom=Prefs.get(getContext(),"sv_source","");
+            if(!custom.isEmpty())want=custom;
+        }
         DepthScenes.Scene deep = depthUse == null || forced != null ? null : DepthScenes.active(getContext(), depthUse);
         if (deep != null) {   // one picture that holds still, with the clock between its two layers
             boolean hi = DepthScenes.hi(getContext(), deep);
@@ -338,6 +342,7 @@ final class Backdrop extends FrameLayout {
         final Context c = getContext();
         if (deepFront == null) {
             deepClock = new GlassClockView(c);
+            if(DepthScenes.SAVER.equals(depthUse)?"0".equals(Prefs.get(c,"sv_clock","1")):!Prefs.on(c,"clock"))deepClock.setVisibility(INVISIBLE);
             deepFront = new ImageView(c);
             deepFront.setScaleType(ImageView.ScaleType.FIT_XY);
             addView(deepClock, new LayoutParams(-1, -1));   // order: photo, glass clock, the layer in front
