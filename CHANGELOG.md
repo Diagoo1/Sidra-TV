@@ -3,6 +3,7 @@
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
 ## 0.17.4
+- **Dual-view animated Prayer card:** The Home Prayer card now smoothly flips every 12s between the 5 prayer times and a live countdown to the next prayer (or live Iqama countdown during the Iqama window, returning automatically afterward) with a smooth seconds/minutes animated gold progress bar.
 - **Home D-pad navigation fix:** Fixed CardStudio card layout coordinates so Left/Right moves smoothly across all Home cards and Up reaches the Control Center reliably.
 - **Greeting fix:** Fixed the top greeting disappearing after page rebuilds (leaving only the Wi-Fi icon) and added `"TV"` as the clean default greeting name until customized.
 - **Consistent default Home:** Standardized the default Home layout to a Depth scene background, 3 bottom cards (Prayer, Quran, Adhkar), and default `"TV"` greeting.

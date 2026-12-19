@@ -562,6 +562,30 @@ final class CardStudio extends FrameLayout {
                 }
                 c.restore();return;
             }
+            if(id==0&&dataRow.prayerCountdownActive()){
+                float edge=w<190?10:14;
+                float topY=h<110?16:20;
+                text(c,dataRow.prayerCountdownLabel(),edge,topY,w-edge*2-26,w<220?12:14,WHITE,false,false);
+                // 2-dot page indicator
+                float dotX=ar?edge+6:w-edge-14;
+                pen.setStyle(Paint.Style.FILL);
+                pen.setColor(0x59FFFFFF);c.drawCircle(dotX,topY,2.4f,pen);
+                pen.setColor(0xFFFFFFFF);c.drawCircle(dotX+9,topY,3f,pen);
+                // Live countdown digits
+                float digitSize=Math.min(w<220?22:32,Math.max(18,h*.28f));
+                text(c,dataRow.prayerCountdownClock(),edge,h*.50f,w-edge*2,digitSize,dataRow.prayerInIqama()?Glass.LIGHT:WHITE,true,true);
+                // Smooth progress bar
+                float barY=h*.72f, barW=w-edge*2, barH=4f;
+                box(c,edge,barY,barW,barH,2,0x33FFFFFF,0);
+                float fill=Math.max(barH,barW*dataRow.prayerProgress());
+                float fx=ar?edge+barW-fill:edge;
+                box(c,fx,barY,fill,barH,2,dataRow.prayerInIqama()?Glass.LIGHT:Glass.GOLD,0);
+                pen.setColor(0xFFFFFFFF);
+                c.drawCircle(ar?fx:fx+fill,barY+barH/2f,3.2f,pen);
+                // Target time / Iqama subtitle
+                text(c,dataRow.prayerCountdownSub(),edge,h-12,w-edge*2,11.5f,SUB,false,true);
+                c.restore();return;
+            }
             if(id==0&&w<264){
                 // Five rows keep each prayer and its time together even in a single slot.
                 float inset=8; float row=(h-2*inset)/5f;

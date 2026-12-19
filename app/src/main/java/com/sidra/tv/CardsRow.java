@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
 final class CardsRow {
     private static final String[] PRAYER_AR = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
     private static final String[] PRAYER_EN = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
-    private static final long VERSE_MS = 90_000, DHIKR_MS = 45_000;
+    private static final long VERSE_MS = 90_000, DHIKR_MS = 45_000, PRAYER_FLIP_MS = 12_000;
 
     private final Context ctx;
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
@@ -48,6 +48,14 @@ final class CardsRow {
     private boolean weatherTurn, haveWeek;
     private final TextView[] pName = new TextView[5], pTime = new TextView[5];
     private final View[] pCell = new View[5];
+    private final LinearLayout prayerListPane, prayerCountPane;
+    private final TextView prayerCountTitle, prayerCountDigits, prayerCountFooter;
+    private final PrayerBarView prayerBar;
+    private final DotsView prayerDotsList, prayerDotsCount;
+    private boolean prayerCountdownTurn, prayerInIqama;
+    private double[] todayPrayerHours, tomorrowPrayerHours;
+    private String prayerCountLabel = "", prayerCountClock = "", prayerCountSub = "";
+    private float prayerProgress = 0f;
 
     private TextView verseHead;
     private android.graphics.Typeface khatt;   // the Mushaf's own font, for verses taken from its pages
@@ -60,6 +68,12 @@ final class CardsRow {
     int upcoming;
     CharSequence prayerSummary() { return prayerTitle.getText(); }
     CharSequence prayerValue(int i, boolean time) { return (time ? pTime[i] : pName[i]).getText(); }
+    boolean prayerCountdownActive() { return prayerCountdownTurn && !prayerCountClock.isEmpty(); }
+    boolean prayerInIqama() { return prayerInIqama; }
+    CharSequence prayerCountdownLabel() { return prayerCountLabel; }
+    CharSequence prayerCountdownClock() { return prayerCountClock; }
+    CharSequence prayerCountdownSub() { return prayerCountSub; }
+    float prayerProgress() { return prayerProgress; }
     CharSequence verseBody() { return verseText.getText(); }
     android.graphics.Typeface verseFace() { return verseText.getTypeface(); }
     CharSequence dhikrPeriod() { return dhikrWhen.getText(); }
@@ -79,6 +93,49 @@ final class CardsRow {
     private final Runnable nextDhikr = new Runnable() {
         @Override public void run() { turnThirdCard(); if (running) main.postDelayed(this, DHIKR_MS); }
     };
+    private final Runnable flipPrayer = new Runnable() {
+        @Override public void run() { turnPrayerCard(); if (running) main.postDelayed(this, PRAYER_FLIP_MS); }
+    };
+    private final Runnable tickPrayer = new Runnable() {
+        @Override public void run() {
+            if (!running) return;
+            updatePrayerCountdown();
+            if (prayerCountdownTurn) main.postDelayed(this, 1000L);
+        }
+    };
+
+    private void turnPrayerCard() {
+        if (todayPrayerHours == null) return;
+        prayerCountdownTurn = !prayerCountdownTurn;
+        if (prayerCountdownTurn) {
+            updatePrayerCountdown();
+            Motion.words(() -> {
+                showPrayerPane();
+                prayerListPane.setAlpha(1f);
+                prayerListPane.setTranslationY(0f);
+                Motion.words(() -> {}, prayerCountPane);
+            }, prayerListPane);
+            main.removeCallbacks(tickPrayer);
+            if (running) main.postDelayed(tickPrayer, 1000L);
+        } else {
+            main.removeCallbacks(tickPrayer);
+            Motion.words(() -> {
+                showPrayerPane();
+                prayerCountPane.setAlpha(1f);
+                prayerCountPane.setTranslationY(0f);
+                Motion.words(() -> {}, prayerListPane);
+            }, prayerCountPane);
+        }
+        notifyCards();
+    }
+
+    private void showPrayerPane() {
+        boolean showCount = prayerCountdownTurn && !prayerCountClock.isEmpty();
+        prayerListPane.setVisibility(showCount ? View.GONE : View.VISIBLE);
+        prayerCountPane.setVisibility(showCount ? View.VISIBLE : View.GONE);
+        prayerDotsList.setIndex(0);
+        prayerDotsCount.setIndex(1);
+    }
 
     // ---------- the third card: adhkar, the week's weather, or both in turns ----------
 
@@ -143,10 +200,15 @@ final class CardsRow {
         d = c.getResources().getDisplayMetrics().widthPixels / 1280f;
         final boolean ar = L.ar(c);
 
-        // ---- prayer ----
+        // ---- prayer (dual-view: 5 prayers <-> live countdown / iqama with animated bar) ----
         prayerBox = card(backdrop);
+        prayerListPane = new LinearLayout(c);
+        prayerListPane.setOrientation(LinearLayout.VERTICAL);
         prayerTitle = label(13, Glass.TEXT, Fonts.medium(c));
-        prayerBox.addView(header(prayerTitle, null, 0, null));
+        prayerDotsList = new DotsView(c, d);
+        prayerDotsList.setCount(2);
+        prayerDotsList.setIndex(0);
+        prayerListPane.addView(header(prayerTitle, null, 0, prayerDotsList));
         LinearLayout cols = new LinearLayout(c);
         cols.setLayoutDirection(L.dir(c));
         cols.setPadding(0, dp(18), 0, 0);
@@ -164,7 +226,32 @@ final class CardsRow {
             pCell[i] = cell;
             cols.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
         }
-        prayerBox.addView(cols);
+        prayerListPane.addView(cols);
+        prayerBox.addView(prayerListPane, new LinearLayout.LayoutParams(-1, -1));
+
+        prayerCountPane = new LinearLayout(c);
+        prayerCountPane.setOrientation(LinearLayout.VERTICAL);
+        prayerCountPane.setVisibility(View.GONE);
+        prayerCountTitle = label(13, Glass.TEXT, Fonts.medium(c));
+        prayerDotsCount = new DotsView(c, d);
+        prayerDotsCount.setCount(2);
+        prayerDotsCount.setIndex(1);
+        prayerCountPane.addView(header(prayerCountTitle, null, 0, prayerDotsCount));
+        prayerCountDigits = label(28, Glass.TEXT, Fonts.bold(c));
+        prayerCountDigits.setGravity(Gravity.CENTER);
+        prayerCountDigits.setTextDirection(View.TEXT_DIRECTION_LTR);
+        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        dLp.topMargin = dp(4);
+        prayerCountPane.addView(prayerCountDigits, dLp);
+        prayerBar = new PrayerBarView(c, d, ar);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(-1, dp(10));
+        bLp.topMargin = dp(4);
+        bLp.bottomMargin = dp(6);
+        prayerCountPane.addView(prayerBar, bLp);
+        prayerCountFooter = label(11, Glass.SUB, Fonts.regular(c));
+        prayerCountFooter.setGravity(Gravity.CENTER);
+        prayerCountPane.addView(prayerCountFooter, new LinearLayout.LayoutParams(-1, -2));
+        prayerBox.addView(prayerCountPane, new LinearLayout.LayoutParams(-1, -1));
 
         // ---- verse ----
         verseBox = card(backdrop);
@@ -350,9 +437,16 @@ final class CardsRow {
                     ttl = (ar ? "الإمساك بعد " : "Imsak in ") + span((int) Math.round((fajrH - nowH) * 60));
                 }
             }
+            final double[] todayArr = t;
+            final double[] tomorrowArr = Place.times(ctx, today.plusDays(1));
             final String title = ttl;
             final String key = title + times[0] + fri;
-            main.post(() -> paintPrayer(key, title, times, nextIdx));
+            main.post(() -> {
+                todayPrayerHours = todayArr;
+                tomorrowPrayerHours = tomorrowArr;
+                paintPrayer(key, title, times, nextIdx);
+                updatePrayerCountdown();
+            });
         });
     }
 
@@ -379,6 +473,81 @@ final class CardsRow {
     }
 
     private String clock12(double h) { return Dates.hm(ctx, h); }
+
+    private void updatePrayerCountdown() {
+        if (todayPrayerHours == null || todayPrayerHours.length < 6) return;
+        boolean ar = L.ar(ctx);
+        boolean fri = Modes.friday(ctx);
+        Calendar now = Place.calendar(ctx);
+        double nowSec = now.get(Calendar.HOUR_OF_DAY) * 3600.0 + now.get(Calendar.MINUTE) * 60.0 + now.get(Calendar.SECOND);
+        int[] idx = {0, 2, 3, 4, 5};
+
+        // 1. Check if we are currently inside any prayer's Iqama window
+        int iqamaPrayer = -1;
+        double iqamaStart = 0, iqamaEnd = 0;
+        for (int i = 0; i < 5; i++) {
+            int pIdx = idx[i];
+            int iqMin = PrayerAlarm.iqamaAfter(ctx, pIdx);
+            if (iqMin <= 0) continue;
+            double pSec = todayPrayerHours[pIdx] * 3600.0;
+            double endSec = pSec + iqMin * 60.0;
+            if (nowSec >= pSec && nowSec < endSec) {
+                iqamaPrayer = pIdx;
+                iqamaStart = pSec;
+                iqamaEnd = endSec;
+                break;
+            }
+        }
+
+        if (iqamaPrayer >= 0) {
+            prayerInIqama = true;
+            String pLabel = (fri && iqamaPrayer == PrayerTimes.DHUHR) ? (ar ? "الجمعة" : "Jumu'ah") : (ar ? PRAYER_AR : PRAYER_EN)[iqamaPrayer];
+            long rem = Math.max(0L, Math.round(iqamaEnd - nowSec));
+            long mm = rem / 60L, ss = rem % 60L;
+            prayerCountLabel = ar ? ("المتبقي على إقامة " + pLabel) : ("Iqama for " + pLabel);
+            prayerCountClock = L.digits(ctx, String.format(java.util.Locale.US, "%02d:%02d", mm, ss));
+            prayerCountSub = ar ? "وقت الإقامة · استعد للصلاة" : "Iqama window · prepare for prayer";
+            prayerProgress = (float) Math.max(0.0, Math.min(1.0, (nowSec - iqamaStart) / Math.max(1.0, iqamaEnd - iqamaStart)));
+        } else {
+            prayerInIqama = false;
+            int nextSlot = -1;
+            for (int i = 0; i < 5; i++) {
+                if (todayPrayerHours[idx[i]] * 3600.0 > nowSec) { nextSlot = i; break; }
+            }
+            double nextSec, prevSec, nextHour;
+            int nextPIdx;
+            if (nextSlot == -1) {
+                nextPIdx = PrayerTimes.FAJR;
+                nextHour = tomorrowPrayerHours != null ? tomorrowPrayerHours[0] : todayPrayerHours[0];
+                nextSec = (nextHour + 24.0) * 3600.0;
+                prevSec = todayPrayerHours[PrayerTimes.ISHA] * 3600.0;
+            } else {
+                nextPIdx = idx[nextSlot];
+                nextHour = todayPrayerHours[nextPIdx];
+                nextSec = nextHour * 3600.0;
+                prevSec = nextSlot > 0
+                    ? todayPrayerHours[idx[nextSlot - 1]] * 3600.0
+                    : (todayPrayerHours[PrayerTimes.ISHA] - 24.0) * 3600.0;
+            }
+            String pLabel = (fri && nextPIdx == PrayerTimes.DHUHR) ? (ar ? "الجمعة" : "Jumu'ah") : (ar ? PRAYER_AR : PRAYER_EN)[nextPIdx];
+            long rem = Math.max(0L, Math.round(nextSec - nowSec));
+            long hh = rem / 3600L, mm = (rem % 3600L) / 60L, ss = rem % 60L;
+            prayerCountLabel = ar ? ("المتبقي على صلاة " + pLabel) : ("Next prayer · " + pLabel);
+            prayerCountClock = L.digits(ctx, hh > 0
+                ? String.format(java.util.Locale.US, "%d:%02d:%02d", hh, mm, ss)
+                : String.format(java.util.Locale.US, "%02d:%02d", mm, ss));
+            prayerCountSub = (ar ? "موعد الأذان · " : "Adhan at · ") + clock12(nextHour);
+            double span = Math.max(60.0, nextSec - prevSec);
+            prayerProgress = (float) Math.max(0.0, Math.min(1.0, (nowSec - prevSec) / span));
+        }
+
+        prayerCountTitle.setText(prayerCountLabel);
+        prayerCountDigits.setText(prayerCountClock);
+        prayerCountDigits.setTextColor(prayerInIqama ? Glass.LIGHT : Glass.TEXT);
+        prayerCountFooter.setText(prayerCountSub);
+        prayerBar.setTarget(prayerProgress, prayerInIqama);
+        if (prayerCountdownTurn) notifyCards();
+    }
 
     private String span(int mins) {
         boolean ar = L.ar(ctx);
@@ -543,8 +712,12 @@ final class CardsRow {
     private void scheduleRotations() {
         main.removeCallbacks(nextVerse);
         main.removeCallbacks(nextDhikr);
+        main.removeCallbacks(flipPrayer);
+        main.removeCallbacks(tickPrayer);
         main.postDelayed(nextVerse, VERSE_MS);
         main.postDelayed(nextDhikr, DHIKR_MS);
+        main.postDelayed(flipPrayer, PRAYER_FLIP_MS);
+        if (prayerCountdownTurn) main.postDelayed(tickPrayer, 1000L);
     }
 
     private long stoppedAt;
@@ -560,6 +733,7 @@ final class CardsRow {
             scheduleRotations();
         }
         showPane();
+        showPrayerPane();
     }
 
     void stop() {
@@ -567,6 +741,62 @@ final class CardsRow {
         stoppedAt = android.os.SystemClock.elapsedRealtime();
         main.removeCallbacks(nextVerse);
         main.removeCallbacks(nextDhikr);
+        main.removeCallbacks(flipPrayer);
+        main.removeCallbacks(tickPrayer);
+    }
+
+    /** Lightweight smooth-animated progress bar for the Prayer / Iqama countdown card. */
+    static final class PrayerBarView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float u;
+        private final boolean rtl;
+        private float current, target;
+        private boolean iqama;
+
+        PrayerBarView(Context c, float unit, boolean arabic) {
+            super(c);
+            u = unit;
+            rtl = arabic;
+        }
+
+        void setTarget(float f, boolean inIqama) {
+            target = Math.max(0f, Math.min(1f, f));
+            iqama = inIqama;
+            if (Access.reduced(getContext()) || Math.abs(target - current) < 0.002f) {
+                current = target;
+                invalidate();
+            } else {
+                postInvalidateOnAnimation();
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            int w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            if (Math.abs(target - current) >= 0.001f) {
+                current += (target - current) * 0.22f;
+                postInvalidateOnAnimation();
+            } else {
+                current = target;
+            }
+            float barH = Math.max(3f, 4f * u);
+            float cy = h / 2f;
+            float r = barH / 2f;
+            paint.setColor(0x33FFFFFF);
+            c.drawRoundRect(0, cy - r, w, cy + r, r, r, paint);
+            float fillW = Math.max(barH, w * current);
+            paint.setColor(iqama ? Glass.LIGHT : Glass.GOLD);
+            if (rtl) {
+                c.drawRoundRect(w - fillW, cy - r, w, cy + r, r, r, paint);
+                paint.setColor(0xFFFFFFFF);
+                c.drawCircle(Math.max(r * 1.6f, w - fillW), cy, r * 1.45f, paint);
+            } else {
+                c.drawRoundRect(0, cy - r, fillW, cy + r, r, r, paint);
+                paint.setColor(0xFFFFFFFF);
+                c.drawCircle(Math.min(w - r * 1.6f, fillW), cy, r * 1.45f, paint);
+            }
+        }
     }
 
     /** a row of small dots, one lit: where this one stands among the adhkar */
