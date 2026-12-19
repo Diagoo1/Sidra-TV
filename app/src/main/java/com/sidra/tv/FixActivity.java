@@ -103,7 +103,7 @@ public class FixActivity extends AddonPage {
             View card = finding(f, () -> {
                 if (f.fix != null) {
                     f.fix.run();
-                    column.postDelayed(() -> show(null), 1200);
+                    if (!"home".equals(f.id)) column.postDelayed(() -> show(null), 1200);
                 } else {
                     try { startActivity(f.open); }
                     catch (RuntimeException e) { show(t("التلفزيون ده ما بيفتحش الصفحة دي", "This TV cannot open that page")); }

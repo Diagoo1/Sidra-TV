@@ -53,16 +53,47 @@ if ($cur -notlike "*$svc*") {
   A shell settings put secure accessibility_enabled 1 | Out-Null
 }
 
-# ---- make the Home button open Sidra ----
-# Where the maker's launcher outranks every other app (Google TV) it is turned off first, then the setup wizard behind it,
-# unless the Wi-Fi in use belongs to that wizard. If Home still does not open Sidra, everything is switched back on.
+# ---- make the Home button open Sidra (unified detect, claim, disable, KEYCODE_HOME verify, auto-rollback) ----
 $homeQuery = '-a android.intent.action.MAIN -c android.intent.category.HOME'
-function HomeIsSidra { "$(A shell "cmd package resolve-activity --brief $homeQuery")" -like "*$pkg/*" }
+$keepHome = '^(android|com\.sidra\..*|com\.cvte\..*|.*settings.*|.*fallback.*|com\.android\.systemui|.*packageinstaller.*|.*permissioncontroller.*)$'
+function ResolveHome {
+  $lines = @(A shell "cmd package resolve-activity --brief $homeQuery")
+  $found = ''
+  foreach ($l in $lines) { if ("$l" -match '([A-Za-z0-9_.-]+/[A-Za-z0-9_.$]+)') { $found = $Matches[1] } }
+  return $found
+}
+function HomeIsSidra { (ResolveHome) -like "$pkg/*" }
+function TopActivity {
+  foreach ($cmd in @("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|ResumedActivity|mFocusedActivity'", "dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp'")) {
+    foreach ($l in @(A shell $cmd)) {
+      if ("$l" -match '([A-Za-z0-9_.-]+/[A-Za-z0-9_.$]+)') { return $Matches[1] }
+    }
+  }
+  return ''
+}
+$script:lastOpened = ''
+function TestHomeKey {
+  $cur = TopActivity
+  if ($cur -like "$pkg/.MainActivity*" -or $cur -like "$pkg/$pkg.MainActivity*") {
+    A shell am start -a android.settings.SETTINGS | Out-Null
+    Start-Sleep -Milliseconds 600
+  }
+  A shell input keyevent KEYCODE_HOME | Out-Null
+  $script:lastOpened = ''
+  for ($i = 0; $i -lt 6; $i++) {
+    Start-Sleep -Milliseconds 450
+    $a = TopActivity
+    if ($a) { $script:lastOpened = $a }
+    if ($a -like "$pkg/.MainActivity*" -or $a -like "$pkg/$pkg.MainActivity*") { return $true }
+    if ($i -ge 2 -and $a -and ($a -notlike "$pkg/*")) { return $false }
+  }
+  return $false
+}
 function ClaimHome {
   A shell cmd role add-role-holder --user 0 android.app.role.HOME $pkg | Out-Null
   A shell cmd package set-home-activity "$pkg/.MainActivity" | Out-Null
 }
-function SafeForWifi($owner) {   # Android forgets a Wi-Fi network when the app that saved it is turned off
+function SafeForWifi($owner) {
   $d = @(A shell "dumpsys wifi | grep -E 'mWifiInfo|ID: [0-9]+ SSID|cname='")
   if (-not ($d -like "*cname=$owner*")) { return $true }
   $id = $null
@@ -75,28 +106,55 @@ function SafeForWifi($owner) {   # Android forgets a Wi-Fi network when the app 
   }
   return $false
 }
-function TurnOffHome($p) { if ("$(A shell pm disable-user --user 0 $p)" -match 'disabled') { $script:off += $p } }
-
-$homes = @(A shell "cmd package query-activities --brief $homeQuery" | ForEach-Object { if ($_.Trim() -match '^([A-Za-z0-9_.]+)/\S+$') { $Matches[1] } } |
-  Where-Object { $_ -notmatch '^(android|com\.sidra\..*|com\.cvte\..*|.*settings.*)$' } | Select-Object -Unique)
-if ("$(A shell pm path com.smartdevice.global.service)" -like '*package:*') { $homes = @($homes | Where-Object { $_ -ne 'com.google.android.apps.tv.launcherx' }) }
-$wizard = 'setup|wraith|provision'
 $script:off = @()
-$wifiAtRisk = $false
-ClaimHome
-foreach ($p in @($homes | Where-Object { $_ -notmatch $wizard })) { TurnOffHome $p }
-ClaimHome
-if (-not (HomeIsSidra)) {
-  foreach ($p in @($homes | Where-Object { $_ -match $wizard })) { if (SafeForWifi $p) { TurnOffHome $p } else { $wifiAtRisk = $true } }
-  ClaimHome
+$script:refused = @()
+function TurnOffHome($p) {
+  $out = "$(A shell pm disable-user --user 0 $p 2>&1)".Trim()
+  if ($out -match 'disabled') { $script:off += $p } else { $script:refused += "${p}: $out" }
 }
-if (HomeIsSidra) {
-  foreach ($p in $script:off) { Add-Content $ledger $p; Write-Host "Old home screen turned off: $p" }
-  Write-Host 'The Home button now opens Sidra.' -ForegroundColor Green
+
+$prevHome = ResolveHome
+$homesRaw = @(A shell "cmd package query-activities --brief $homeQuery")
+if (-not ($homesRaw -match "$pkg/")) {
+  Write-Host 'Aborted: Sidra is not registered as a HOME activity on this TV.' -ForegroundColor Yellow
 } else {
-  foreach ($p in $script:off) { A shell pm enable --user 0 $p | Out-Null }
-  if ($wifiAtRisk) { Write-Host 'Home was left as it was: turning the old one off would make the TV forget its Wi-Fi. On the TV, forget the network, connect to it again, then run this once more.' -ForegroundColor Yellow }
-  else { Write-Host 'The TV did not accept Sidra as the home screen, so the old one was left as it was.' -ForegroundColor Yellow }
+  $homes = @($homesRaw | ForEach-Object { if ($_.Trim() -match '^([A-Za-z0-9_.-]+)/\S+$') { $Matches[1] } } |
+    Where-Object { $_ -notmatch $keepHome } | Select-Object -Unique)
+  if ("$(A shell pm path com.smartdevice.global.service)" -like '*package:*') { $homes = @($homes | Where-Object { $_ -ne 'com.google.android.apps.tv.launcherx' }) }
+  $wizard = 'setup|wraith|provision'
+  $wifiBlocker = ''
+  $homeOk = $false
+  ClaimHome
+  if ((HomeIsSidra) -and (TestHomeKey)) {
+    $homeOk = $true
+  } else {
+    foreach ($p in @($homes | Where-Object { $_ -notmatch $wizard })) { TurnOffHome $p }
+    ClaimHome
+    if (-not (HomeIsSidra)) {
+      foreach ($p in @($homes | Where-Object { $_ -match $wizard })) { if (SafeForWifi $p) { TurnOffHome $p } else { $wifiBlocker = $p } }
+      ClaimHome
+    }
+    if ((HomeIsSidra) -and (TestHomeKey)) { $homeOk = $true }
+  }
+
+  if ($homeOk) {
+    foreach ($p in $script:off) { Add-Content $ledger $p; Write-Host "Old home screen turned off: $p" }
+    Write-Host 'Verified: the Home button now opens Sidra.' -ForegroundColor Green
+  } else {
+    foreach ($p in $script:off) { A shell pm enable --user 0 $p | Out-Null }
+    $prevPkg = ($prevHome -split '/')[0]
+    if ($prevPkg -and $prevPkg -ne $pkg -and $prevPkg -ne 'android' -and ($prevHome -notmatch 'ResolverActivity')) {
+      A shell cmd role add-role-holder --user 0 android.app.role.HOME $prevPkg | Out-Null
+      A shell cmd package set-home-activity $prevHome | Out-Null
+    }
+    if ($wifiBlocker) {
+      Write-Host "Rolled back to protect Wi-Fi: $wifiBlocker owns the saved network. Forget and reconnect Wi-Fi on the TV, then retry." -ForegroundColor Yellow
+    } elseif ($script:lastOpened) {
+      Write-Host "Rolled back: pressing Home still opened $($script:lastOpened) instead of Sidra. Refused: $($script:refused -join ' | ')" -ForegroundColor Yellow
+    } else {
+      Write-Host "Rolled back: the TV did not accept Sidra as Home. Refused: $($script:refused -join ' | ')" -ForegroundColor Yellow
+    }
+  }
 }
 A shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 | Out-Null
 

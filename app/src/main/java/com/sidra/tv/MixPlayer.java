@@ -17,10 +17,15 @@ import java.util.Map;
 final class MixPlayer implements Brain.Voice {
     static final int MOST = 5;
 
+    interface ErrorListener { void onError(String id); }
+
     private final Map<String, MediaPlayer> players = new HashMap<>();
     private final Map<String, Integer> levels = new HashMap<>();
     private float master = 1f;
     private boolean held;
+    private ErrorListener onError;
+
+    void setErrorListener(ErrorListener listener) { this.onError = listener; }
 
     @Override public void hold() {
         held = true;
@@ -70,15 +75,43 @@ final class MixPlayer implements Brain.Voice {
             return true;
         }
         if (p == null) {
+            if (file == null || !file.isFile() || file.length() <= 0) {
+                if (onError != null) onError.onError(id);
+                return true;
+            }
             if (players.size() >= MOST) return false;
             try {
                 p = new MediaPlayer();
+                final MediaPlayer created = p;
                 p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
                 p.setDataSource(file.getPath());
                 p.setLooping(true);
-                p.setOnPreparedListener(ready -> { if (!held) ready.start(); });
+                p.setOnErrorListener((mp, what, extra) -> {
+                    if (players.get(id) == created) {
+                        players.remove(id);
+                        levels.remove(id);
+                    }
+                    release(created);
+                    if (onError != null) onError.onError(id);
+                    return true;
+                });
+                p.setOnPreparedListener(ready -> {
+                    if (players.get(id) != created) { release(created); return; }
+                    if (!held) {
+                        try { ready.start(); } catch (RuntimeException e) {
+                            players.remove(id);
+                            levels.remove(id);
+                            release(created);
+                            if (onError != null) onError.onError(id);
+                        }
+                    }
+                });
                 p.prepareAsync();
-            } catch (Exception e) { if (p != null) release(p); return true; }
+            } catch (Exception e) {
+                if (p != null) release(p);
+                if (onError != null) onError.onError(id);
+                return true;
+            }
             players.put(id, p);
         }
         levels.put(id, level);

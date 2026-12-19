@@ -36,11 +36,30 @@ final class Health {
         Uri me = Uri.parse("package:" + c.getPackageName());
         boolean notices = PrayerAlarm.enabled(c) || DhikrAlarm.enabled(c);
 
-        ResolveInfo home = c.getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
-        if (home == null || !c.getPackageName().equals(home.activityInfo.packageName))
-            found.add(new Finding("home", ar ? "زر الهوم لا يفتح سِدرة" : "Home does not open Sidra",
-                    ar ? "سِدرة ليست الشاشة الرئيسية الافتراضية" : "Sidra is not the default home",
-                    ar ? "افتح الإعداد" : "Open the setting", new Intent(Settings.ACTION_HOME_SETTINGS), null));
+        boolean resolvedSidra = HomeActivator.resolveIsSidra(c);
+        List<String> competing = HomeActivator.competingEnabledLaunchers(c);
+        String verified = Prefs.get(c, HomeActivator.PREF_VERIFIED, "");
+        String lastDetail = Prefs.get(c, HomeActivator.PREF_LAST_DETAIL, "");
+        if (!resolvedSidra || "0".equals(verified) || (!competing.isEmpty() && !"1".equals(verified))) {
+            String why;
+            if (!resolvedSidra) {
+                why = ar ? "سِدرة ليست الشاشة الرئيسية الافتراضية حاليًا" : "Sidra is not the default home screen";
+            } else if ("0".equals(verified)) {
+                why = ar
+                    ? ("فشل آخر اختبار لزر الهوم" + (lastDetail.isEmpty() ? "" : ": " + lastDetail))
+                    : ("Last Home key test failed" + (lastDetail.isEmpty() ? "" : ": " + lastDetail));
+            } else {
+                why = ar
+                    ? ("إعدادات أندرويد تعرض سِدرة، لكن يوجد لانشر منافس ما زال مفعّلًا: " + android.text.TextUtils.join("، ", competing))
+                    : ("Android shows Sidra as default, but competing launcher(s) remain enabled: " + android.text.TextUtils.join(", ", competing));
+            }
+            found.add(new Finding("home",
+                ar ? "زر الهوم قد لا يفتح سِدرة" : "Home may not open Sidra",
+                why,
+                ar ? "صلّحها الآن" : "Repair now",
+                null,
+                () -> c.startActivity(new Intent(c, SetupActivity.class).putExtra(SetupActivity.EXTRA_REPAIR_HOME, true))));
+        }
 
         if (notices && !Settings.canDrawOverlays(c))
             found.add(new Finding("overlay", ar ? "تنبيهات الصلاة والأذكار لن تظهر فوق التطبيقات" : "Prayer and dhikr notices cannot show over apps",

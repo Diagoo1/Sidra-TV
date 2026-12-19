@@ -61,6 +61,13 @@ public class MixerActivity extends Activity {
         ar = L.ar(this);
         u = getResources().getDisplayMetrics().widthPixels / 1920f;
         mix = MixPlayer.saved(this);
+        player.setErrorListener(failedId -> main.post(() -> {
+            if (isDestroyed()) return;
+            mix.remove(failedId);
+            MixPlayer.save(MixerActivity.this, mix);
+            Toast.makeText(MixerActivity.this, ar ? "تعذّر تشغيل هذا الصوت — أعد تحميله من القائمة" : "Could not play this sound — re-download it", Toast.LENGTH_SHORT).show();
+            tickMixes();
+        }));
 
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -189,7 +196,7 @@ public class MixerActivity extends Activity {
             if (mix.isEmpty()) { Toast.makeText(this, ar ? "شغّل صوتاً أولاً" : "Switch a sound on first", Toast.LENGTH_SHORT).show(); return; }
             boolean first = Prefs.get(this, "mix_mine", "").isEmpty();
             Prefs.put(this, "mix_mine", new JSONObject(mix).toString());
-            Toast.makeText(this, ar ? "اتحفظت" : "Kept", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, ar ? "تم الحفظ" : "Saved", Toast.LENGTH_SHORT).show();
             if (first) rows(cat);
             else { chosen.values().iterator().next().clear(); chosen.values().iterator().next().putAll(mix); tickMixes(); }
         }));

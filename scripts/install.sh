@@ -37,11 +37,32 @@ case "$CUR" in
   *) A shell "settings put secure enabled_accessibility_services '$CUR:$SVC'"; A shell settings put secure accessibility_enabled 1 ;;
 esac
 
-# ---- make the Home button open Sidra ----
-# Where the maker's launcher outranks every other app (Google TV) it is turned off first, then the setup wizard behind it,
-# unless the Wi-Fi in use belongs to that wizard. If Home still does not open Sidra, everything is switched back on.
+# ---- make the Home button open Sidra (unified detect, claim, disable, KEYCODE_HOME verify, auto-rollback) ----
 HOME_QUERY="-a android.intent.action.MAIN -c android.intent.category.HOME"
-home_is_sidra() { A shell "cmd package resolve-activity --brief $HOME_QUERY" </dev/null | grep -q "$PKG/"; }
+resolve_home() { A shell "cmd package resolve-activity --brief $HOME_QUERY" </dev/null | tr -d '\r' | grep -oE '[A-Za-z0-9_.-]+/[A-Za-z0-9_.$]+' | tail -n 1 || true; }
+home_is_sidra() { resolve_home | grep -q "^$PKG/"; }
+top_activity() {
+  A shell "dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|ResumedActivity|mFocusedActivity'" </dev/null | tr -d '\r' | grep -oE '[A-Za-z0-9_.-]+/[A-Za-z0-9_.$]+' | head -n 1 ||
+  A shell "dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp'" </dev/null | tr -d '\r' | grep -oE '[A-Za-z0-9_.-]+/[A-Za-z0-9_.$]+' | head -n 1 || true
+}
+test_home_key() {
+  cur_top=$(top_activity)
+  case "$cur_top" in
+    $PKG/.MainActivity*|$PKG/$PKG.MainActivity*)
+      A shell am start -a android.settings.SETTINGS </dev/null >/dev/null 2>&1 || true
+      sleep 0.6 ;;
+  esac
+  A shell input keyevent KEYCODE_HOME </dev/null >/dev/null 2>&1 || true
+  LAST_OPENED=""
+  for _ in 1 2 3 4 5 6; do
+    sleep 0.45
+    LAST_OPENED=$(top_activity)
+    case "$LAST_OPENED" in
+      $PKG/.MainActivity*|$PKG/$PKG.MainActivity*) return 0 ;;
+    esac
+  done
+  return 1
+}
 claim_home() {
   A shell cmd role add-role-holder --user 0 android.app.role.HOME $PKG </dev/null >/dev/null 2>&1 || true
   A shell cmd package set-home-activity $PKG/.MainActivity </dev/null >/dev/null 2>&1 || true
@@ -56,30 +77,57 @@ safe_for_wifi() {   # Android forgets a Wi-Fi network when the app that saved it
   [ -n "$owner" ] && [ "$owner" != "$1" ]
 }
 OFF=""
-turn_off_home() { if A shell pm disable-user --user 0 "$1" </dev/null | grep -q disabled; then OFF="$OFF $1"; fi; }
+REFUSED=""
+turn_off_home() {
+  out=$(A shell pm disable-user --user 0 "$1" </dev/null 2>&1 | tr -d '\r\n' || true)
+  case "$out" in
+    *disabled*) OFF="$OFF $1" ;;
+    *) REFUSED="$REFUSED $1($out)" ;;
+  esac
+}
 
-HOMES=$(A shell "cmd package query-activities --brief $HOME_QUERY" </dev/null | tr -d '\r' | sed -n 's/^ *\([A-Za-z0-9_.]*\)\/[^ ]*$/\1/p' |
-  grep -vE '^(android|com\.sidra\..*|com\.cvte\..*|.*settings.*)$' | sort -u || true)
-if A shell pm path com.smartdevice.global.service </dev/null | grep -q package:; then HOMES=$(echo "$HOMES" | grep -vx com.google.android.apps.tv.launcherx || true); fi
-WIFI_AT_RISK=""
-claim_home
-for p in $(echo "$HOMES" | grep -vE 'setup|wraith|provision' || true); do turn_off_home "$p"; done
-claim_home
-if ! home_is_sidra; then
-  for p in $(echo "$HOMES" | grep -E 'setup|wraith|provision' || true); do
-    if safe_for_wifi "$p"; then turn_off_home "$p"; else WIFI_AT_RISK=1; fi
-  done
-  claim_home
-fi
-if home_is_sidra; then
-  for p in $OFF; do echo "$p" >>"$HOME/.sidra-disabled-$IP.txt"; echo "Old home screen turned off: $p"; done
-  echo "The Home button now opens Sidra."
+PREV_HOME=$(resolve_home)
+HOMES_RAW=$(A shell "cmd package query-activities --brief $HOME_QUERY" </dev/null | tr -d '\r')
+if ! echo "$HOMES_RAW" | grep -q "$PKG/"; then
+  echo "Aborted: Sidra is not registered as a HOME activity on this TV."
 else
-  for p in $OFF; do A shell pm enable --user 0 "$p" </dev/null >/dev/null; done
-  if [ -n "$WIFI_AT_RISK" ]; then
-    echo "Home was left as it was: turning the old one off would make the TV forget its Wi-Fi. On the TV, forget the network, connect to it again, then run this once more."
+  HOMES=$(echo "$HOMES_RAW" | sed -n 's/^ *\([A-Za-z0-9_.-]*\)\/[^ ]*$/\1/p' |
+    grep -viE '^(android|com\.sidra\..*|com\.cvte\..*|.*settings.*|.*fallback.*|com\.android\.systemui|.*packageinstaller.*|.*permissioncontroller.*)$' | sort -u || true)
+  if A shell pm path com.smartdevice.global.service </dev/null | grep -q package:; then HOMES=$(echo "$HOMES" | grep -vx com.google.android.apps.tv.launcherx || true); fi
+  WIFI_AT_RISK=""
+  HOME_OK=""
+  claim_home
+  if home_is_sidra && test_home_key; then
+    HOME_OK=1
   else
-    echo "The TV did not accept Sidra as the home screen, so the old one was left as it was."
+    for p in $(echo "$HOMES" | grep -viE 'setup|wraith|provision' || true); do turn_off_home "$p"; done
+    claim_home
+    if ! home_is_sidra; then
+      for p in $(echo "$HOMES" | grep -iE 'setup|wraith|provision' || true); do
+        if safe_for_wifi "$p"; then turn_off_home "$p"; else WIFI_AT_RISK="$p"; fi
+      done
+      claim_home
+    fi
+    if home_is_sidra && test_home_key; then HOME_OK=1; fi
+  fi
+
+  if [ -n "$HOME_OK" ]; then
+    for p in $OFF; do echo "$p" >>"$LEDGER"; echo "Old home screen turned off: $p"; done
+    echo "Verified: the Home button now opens Sidra."
+  else
+    for p in $OFF; do A shell pm enable --user 0 "$p" </dev/null >/dev/null || true; done
+    PREV_PKG=$(echo "$PREV_HOME" | cut -d/ -f1)
+    if [ -n "$PREV_PKG" ] && [ "$PREV_PKG" != "$PKG" ] && [ "$PREV_PKG" != "android" ]; then
+      A shell cmd role add-role-holder --user 0 android.app.role.HOME "$PREV_PKG" </dev/null >/dev/null 2>&1 || true
+      A shell cmd package set-home-activity "$PREV_HOME" </dev/null >/dev/null 2>&1 || true
+    fi
+    if [ -n "$WIFI_AT_RISK" ]; then
+      echo "Rolled back to protect Wi-Fi: $WIFI_AT_RISK owns the saved network. Forget and reconnect Wi-Fi on the TV, then retry."
+    elif [ -n "$LAST_OPENED" ]; then
+      echo "Rolled back: pressing Home still opened $LAST_OPENED instead of Sidra. Refused:$REFUSED"
+    else
+      echo "Rolled back: the TV did not accept Sidra as Home. Refused:$REFUSED"
+    fi
   fi
 fi
 A shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true

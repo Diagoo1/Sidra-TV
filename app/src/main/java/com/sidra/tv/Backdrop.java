@@ -48,6 +48,9 @@ final class Backdrop extends FrameLayout {
     private boolean front;   // true: b is on top
     private boolean running, loading;
     private int last = -1;
+    private int transitionGen;
+    private ValueAnimator blurAnim;
+    private long lastGlassRepaint;
     private final long everyMs;
     private long changedAt;   // when the photo on show arrived
 
@@ -74,6 +77,7 @@ final class Backdrop extends FrameLayout {
     Backdrop(Context c, long everyMs) {
         super(c);
         this.everyMs = everyMs;
+        setBackgroundColor(0xFF0A1419);   // subtle dark fallback so a frame gap never flashes stark black
         a = new ImageView(c); b = new ImageView(c);
         for (ImageView v : new ImageView[] {a, b}) { v.setScaleType(ImageView.ScaleType.CENTER_CROP); v.setAlpha(0f); addView(v, new LayoutParams(-1, -1)); }
     }
@@ -268,7 +272,11 @@ final class Backdrop extends FrameLayout {
 
     void stop() {
         running = false;
+        transitionGen++;
         main.removeCallbacks(next);
+        if (blurAnim != null) { blurAnim.cancel(); blurAnim = null; }
+        a.animate().cancel();
+        b.animate().cancel();
         if (live != null) live.play(false);
         if (zoomed != null) zoomPhase = android.os.SystemClock.uptimeMillis() - zoomFrom;
         main.removeCallbacks(resume);
@@ -303,6 +311,7 @@ final class Backdrop extends FrameLayout {
     /** twenty small steps a second: at this speed the eye sees one smooth move, and the TV draws a third as often */
     private final Runnable zoom = new Runnable() {
         @Override public void run() {
+            if (!running || zoomed == null) return;
             double turn = (android.os.SystemClock.uptimeMillis() - zoomFrom) / 40_000.0 * Math.PI;
             float s = 1f + 0.14f * (float) ((1 - Math.cos(turn)) / 2);
             if (!resting) {
@@ -470,7 +479,9 @@ final class Backdrop extends FrameLayout {
             final String key = bm != null && allowLive && forced == null ? keptKey(all[first]) : null;
             main.post(() -> {
                 loading = false;
-                if (bm == null || !isAttachedToWindow()) { last = -1; return; }
+                if (bm == null || !isAttachedToWindow() || !running) { last = -1; return; }
+                final int gen = ++transitionGen;
+                if (blurAnim != null) { blurAnim.cancel(); blurAnim = null; }
                 boolean handoff = depthPhoto && deepClock != null
                         && (front ? b : a).getDrawable() != null && !Access.reduced(c);
                 depthRevealAt = handoff ? android.os.SystemClock.uptimeMillis() + DEPTH_FADE_MS : 0;
@@ -481,7 +492,7 @@ final class Backdrop extends FrameLayout {
                     deepClock.animate().alpha(0f).setDuration(190).start();
                     deepFront.animate().alpha(0f).setDuration(190).start();
                     // Commit the incoming mask and clock only once the outgoing ones are hidden.
-                    main.postDelayed(() -> { if (isAttachedToWindow() && running) syncDepth(); }, 195);
+                    main.postDelayed(() -> { if (isAttachedToWindow() && running && gen == transitionGen) syncDepth(); }, 195);
                 } else {
                     syncDepth();
                 }
@@ -496,10 +507,21 @@ final class Backdrop extends FrameLayout {
                 blurNew = soft;
                 veiled = dim;
                 blurMix = 0f;
-                ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+                lastGlassRepaint = 0L;
+                final ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
                 long fadeDuration = depthPhoto ? DEPTH_FADE_MS : 1400;
                 va.setDuration(fadeDuration);
-                va.addUpdateListener(a -> { blurMix = (Float) a.getAnimatedValue(); repaintGlass(); });
+                va.addUpdateListener(anim -> {
+                    if (gen != transitionGen) return;
+                    float val = (Float) anim.getAnimatedValue();
+                    blurMix = val;
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (val >= 0.999f || now - lastGlassRepaint >= 32L) {
+                        lastGlassRepaint = now;
+                        repaintGlass();
+                    }
+                });
+                blurAnim = va;
                 va.start();
                 changedAt = android.os.SystemClock.elapsedRealtime();
                 if (allowLive && forced == null) c.getSharedPreferences("backdrop", 0).edit().putString("on_show", all[first]).apply();
@@ -510,12 +532,23 @@ final class Backdrop extends FrameLayout {
                     in.setAlpha(1f);
                     out.setAlpha(0f);
                     out.setImageDrawable(null);
+                    blurMix = 1f;
+                    repaintGlass();
                 } else if (indexOfChild(in) > indexOfChild(out) || out.getDrawable() == null) {
                     in.setAlpha(0f);
-                    in.animate().alpha(1f).setDuration(fadeDuration).withEndAction(() -> { out.setAlpha(0f); out.setImageDrawable(null); }).start();
+                    in.animate().alpha(1f).setDuration(fadeDuration).withEndAction(() -> {
+                        if (gen == transitionGen && in.getDrawable() != null) {
+                            out.setAlpha(0f);
+                            out.setImageDrawable(null);
+                        }
+                    }).start();
                 } else {
                     in.setAlpha(1f);
-                    out.animate().alpha(0f).setDuration(fadeDuration).withEndAction(() -> out.setImageDrawable(null)).start();
+                    out.animate().alpha(0f).setDuration(fadeDuration).withEndAction(() -> {
+                        if (gen == transitionGen && in.getDrawable() != null && in.getAlpha() >= 0.99f) {
+                            out.setImageDrawable(null);
+                        }
+                    }).start();
                 }
             });
             if (key != null) keep(c, key, seen, soft, dim);   // after it is handed over, so the photo is not held back by the writing

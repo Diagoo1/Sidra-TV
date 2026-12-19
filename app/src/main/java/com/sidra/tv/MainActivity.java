@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
     private float u;
     private boolean ar;
     private int builtRev, tileFocusIndex;
+    private boolean appsDirty;
     private String builtLang;
 
     Backdrop backdrop;
@@ -237,6 +238,7 @@ public class MainActivity extends Activity {
         final Context app = getApplicationContext();
         bg.execute(() -> PrayerAlarm.schedule(app));   // off the main thread: working out the prayer times loads the Hijri calendar, a twentieth of a second the first picture need not wait for
         super.onCreate(b);
+        if (HomeActivator.recordHomeHit(this, getIntent())) { /* still build normally below so Home stays warm */ }
         lab(getIntent());
         Reciters.replaceRemoved(this);
         boolean welcome = WelcomeActivity.due(this);
@@ -265,14 +267,32 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    /** the home is built again a moment after the apps on the TV change (an update arrives as several messages) */
-    private final Runnable reload = this::recreate;
+    /** refresh apps in-place when packages change, instead of recreating the whole window (which flashed black on TVs) */
+    private final Runnable reload = () -> {
+        if (isFinishing() || isDestroyed()) return;
+        if (!this.resumed || editingStudio()) { appsDirty = true; return; }
+        appsDirty = false;
+        View had = getCurrentFocus();
+        String focusPkg = had instanceof AppTile ? ((AppTile) had).app.pkg : null;
+        refreshHome(focusPkg);
+    };
     private final android.content.BroadcastReceiver packages = new android.content.BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (getPackageName().equals(i.getData() == null ? null : i.getData().getSchemeSpecificPart())) return;
-            if (Intent.ACTION_PACKAGE_REMOVED.equals(i.getAction()) && i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return;
+            String pkg = i.getData() == null ? null : i.getData().getSchemeSpecificPart();
+            if (pkg == null || getPackageName().equals(pkg)) return;
+            String action = i.getAction();
+            if (Intent.ACTION_PACKAGE_REMOVED.equals(action) && i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return;
+            // Ignore internal component toggles (e.g. Play Services flipping background receivers/services)
+            if (Intent.ACTION_PACKAGE_CHANGED.equals(action)) {
+                String[] comps = i.getStringArrayExtra(Intent.EXTRA_CHANGED_COMPONENT_NAME_LIST);
+                if (comps != null && comps.length > 0) {
+                    boolean wholePkg = false;
+                    for (String comp : comps) if (pkg.equals(comp)) { wholePkg = true; break; }
+                    if (!wholePkg) return;
+                }
+            }
             main.removeCallbacks(reload);
-            main.postDelayed(reload, 600);
+            main.postDelayed(reload, 2000);
         }
     };
 
@@ -1416,6 +1436,10 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         if (builtRev != Prefs.rev(this) || !builtLang.equals(L.lang(this))) { recreate(); return; }
+        if (appsDirty && !editingStudio()) {
+            appsDirty = false;
+            refreshHome(null);
+        }
         active = true;
         Motion.arrive(700);
         if (control != null) control.badge();
@@ -1697,6 +1721,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {   // Home pressed on the home: back to the top
         super.onNewIntent(i);
+        if (HomeActivator.recordHomeHit(this, i)) return;
         if(i.getBooleanExtra("sidra_pair",false))setIntent(i);
         lab(i);
         if (mover != null) mover.finish(false);

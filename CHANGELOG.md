@@ -2,6 +2,14 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.6
+- **Unified Home activation & repair:** One safe pipeline across TV, install scripts, and Sidra Mobile that detects competing launchers, sets Sidra as default, safely disables competitors while protecting system and Wi-Fi owners, verifies the real `KEYCODE_HOME` press, auto-rolls back on failure, and shows the real reason. **Fix it** now launches the real repair flow.
+- **Fixed Android TV 11 setup crash:** Removed mid-setup `REQUEST_INSTALL_PACKAGES` appop (which triggered system `killUid`) and checked each permission before applying so `WRITE_SECURE_SETTINGS` (Ad Blocking) and subsequent steps complete cleanly.
+- **Seamless Home-key probe:** Isolated `SetupActivity` in its own task affinity with an instant in-app return callback from `MainActivity` so pressing `KEYCODE_HOME` during setup never destroys the setup flow.
+- **Fixed clipped setup buttons & black screen flicker:** Dynamically sized all 4 setup buttons to prevent clipping, avoided full-window `recreate()` on background component toggles, and hardened `Backdrop` transition animations.
+- **Refined app cleanup UI:** Upgraded row actions into premium glass icon-pills (**Keep** check, **Disable** pause, **Remove** crimson trash) with clear formal Arabic wording.
+- **Fixed & normalized ambient sounds:** Normalized all 19 library sound loops (including **Fire**, **River**, **Garden birds**, **Rain**) plus bundled `mix_nature` to balanced TV loudness (`-19 LUFS`) in compact, universally compatible 44.1 kHz stereo MP3, and added proper `OnErrorListener` cleanup in `MixPlayer`.
+
 ## 0.17.5
 
 Fix Home crashes after style selection. Improve focus and selected indicators. Move the floating card with the remote or show text only over video.

@@ -591,7 +591,9 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_h_gear2, ar ? "إعداد تلفزيوني" : "TV setup", "", ar ? "يجهّز سِدرة من التلفزيون نفسه: الصلاحيات، الأسهم، الشاشة الرئيسية، التسريع، وتنظيف التطبيقات" : "Sets Sidra up from the TV itself: permissions, arrows, home screen, speed-up and cleaning up apps", true, false, () -> startActivity(new Intent(this, SetupActivity.class)));
                 row(R.drawable.ic_refresh, ar ? "المساحة والتنظيف" : "Storage and cleanup", "", ar ? "شوف إيه واخد المساحة، وامسح المؤقت والمنزّلات والتطبيقات اللي مش محتاجها" : "See what takes the room; remove temporary files, downloads and apps you do not need", true, false, () -> asManager(() -> startActivity(new Intent(this, StorageActivity.class))));
                 row(R.drawable.ic_download, ar ? "النسخ الاحتياطي" : "Backup", Backup.saved(this).exists() ? when(Backup.saved(this)) : "", ar ? "احفظ كل إعداداتك واسترجعها، أو انقلها إلى تلفزيون آخر" : "Save all your settings and bring them back, or move them to another TV", true, false, () -> asManager(() -> go(BACKUP)));
-                row(R.drawable.ic_h_home, ar ? "الشاشة الرئيسية الافتراضية" : "Default Home", isDefaultHome() ? (ar ? "سِدرة" : "Sidra") : (ar ? "ليست سِدرة" : "Not Sidra"), ar ? "اجعل سِدرة هي الشاشة التي يفتحها زر الرئيسية" : "Make Sidra the screen the Home button opens", false, false, () -> makeDefaultHome());
+                boolean homeOk = isDefaultHome() && (HomeActivator.competingEnabledLaunchers(this).isEmpty() || "1".equals(Prefs.get(this, HomeActivator.PREF_VERIFIED, "")));
+                String homeVal = !isDefaultHome() ? (ar ? "ليست سِدرة" : "Not Sidra") : (!homeOk ? (ar ? "تحتاج تأكيد" : "Needs verify") : (ar ? "سِدرة" : "Sidra"));
+                row(R.drawable.ic_h_home, ar ? "الشاشة الرئيسية الافتراضية" : "Default Home", homeVal, ar ? "يعيّن سِدرة، يعطّل اللانشر المنافس بأمان، ويختبر زر الهوم مع تراجع تلقائي عند الفشل" : "Sets Sidra, safely disables competing launcher, verifies Home key with auto-rollback", true, false, () -> makeDefaultHome());
                 final String backHome=ar?"الرجوع إلى اللانشر الآخر":"Back to another launcher";
                 boolean returnHome="1".equals(Prefs.get(this,"back_home","0"));
                 row(R.drawable.ic_h_home,backHome,"",ar?"من أعلى الرئيسية، زر الرجوع يفتح لانشر آخر بدون تغيير الافتراضي. يتوقف في الضيافة وعند قفل الإعدادات.":"At the top of Home, Back opens another launcher without changing the default. Disabled in guest mode and while settings are locked.",false,returnHome,()->{
@@ -1864,18 +1866,9 @@ public class SettingsActivity extends Activity {
         return r != null && getPackageName().equals(r.activityInfo.packageName);
     }
 
-    /** the system asks the person to confirm; there is no way for an app to take the role silently */
+    /** Launches the unified Home activation + verification + auto-rollback repair flow (with system settings fallback inside). */
     private void makeDefaultHome() {
-        try {
-            android.app.role.RoleManager rm = (android.app.role.RoleManager) getSystemService(Context.ROLE_SERVICE);
-            if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME) && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
-                startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), 77);
-                return;
-            }
-        } catch (RuntimeException ignored) { }
-        try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); } catch (RuntimeException e) {
-            android.widget.Toast.makeText(this, ar ? "اختر سِدرة من إعدادات النظام ثم التطبيقات الافتراضية" : "Pick Sidra in the system settings, default apps", android.widget.Toast.LENGTH_LONG).show();
-        }
+        startActivity(new Intent(this, SetupActivity.class).putExtra(SetupActivity.EXTRA_REPAIR_HOME, true));
     }
 
     @Override
@@ -2046,7 +2039,8 @@ public class SettingsActivity extends Activity {
     /** what Sidra may do on this TV, read from the system each time; a row opens the page that grants it */
     private void permits() {
         android.net.Uri me = android.net.Uri.parse("package:" + getPackageName());
-        permit(ar ? "الشاشة الرئيسية الافتراضية" : "Default home", isDefaultHome(), ar ? "علشان زرار الهوم يفتح سِدرة" : "So Home opens Sidra", new Intent(Settings.ACTION_HOME_SETTINGS));
+        boolean homeHealthy = isDefaultHome() && (HomeActivator.competingEnabledLaunchers(this).isEmpty() || "1".equals(Prefs.get(this, HomeActivator.PREF_VERIFIED, "")));
+        permit(ar ? "الشاشة الرئيسية الافتراضية" : "Default home", homeHealthy, ar ? "يصلّح زر الهوم ويتأكد إنه يفتح سِدرة" : "Repairs and verifies Home opens Sidra", new Intent(this, SetupActivity.class).putExtra(SetupActivity.EXTRA_REPAIR_HOME, true));
         permit(ar ? "تسهيلات الوصول" : "Accessibility", RemoteAccess.live != null, ar ? "الأسهم من الموبايل وأزرار الريموت في كل التطبيقات" : "Phone arrows and remote buttons in every app", new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         permit(ar ? "الظهور فوق التطبيقات" : "Display over apps", Settings.canDrawOverlays(this), ar ? "تنبيه الصلاة والأذكار فوق أي تطبيق" : "Prayer and dhikr notices over any app", new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me));
         String listeners = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");

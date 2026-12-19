@@ -45,8 +45,10 @@ public class SetupActivity extends Activity {
     private static final int KEEP = 0, OFF = 1, REMOVE = 2;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private boolean ar, busy;
+    static final String EXTRA_REPAIR_HOME = "repair_home_only";
+    private boolean ar, busy, repairOnly;
     private float u;
+    private int boxWidth = 1000;
     private LinearLayout box;
     private TextView info;
     private final List<TextView> marks = new ArrayList<>();
@@ -61,6 +63,7 @@ public class SetupActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         ar = L.ar(this);
+        repairOnly = getIntent().getBooleanExtra(EXTRA_REPAIR_HOME, false);
         u = getResources().getDisplayMetrics().widthPixels / 1920f;
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -78,7 +81,101 @@ public class SetupActivity extends Activity {
         box = card;
         root.addView(card, new FrameLayout.LayoutParams(px(1000), -2, Gravity.CENTER));
         setContentView(root);
-        home();
+        if (repairOnly) repairHomePage();
+        else home();
+    }
+
+    private void repairHomePage() {
+        page(1000, false);
+        marks.clear();
+        box.addView(heading(t("إصلاح وتأكيد زر الهوم", "Fix & Verify Home Button")));
+        box.addView(note(24, Glass.SUB, t(
+            "يكتشف اللانشر الأصلي تلقائيًا، يعيّن سِدرة افتراضيًا، يعطّل اللانشر المنافس بأمان، يضغط زر الهوم للتأكد، ويسترجع اللانشر القديم لو فشل.",
+            "Detects the stock launcher, sets Sidra as default, safely disables competing launchers, tests the Home key, and rolls back automatically on failure.")), below(10));
+
+        String[] steps = {
+            t("الاتصال بتصحيح الأخطاء في التلفزيون", "Connect to TV debugging"),
+            t("تعيين سِدرة وتعطيل اللانشر المنافس بأمان", "Set Sidra & disable competing launcher safely"),
+            t("اختبار زر الهوم الفعلي والتحقق", "Test real Home key & verify Sidra opens")
+        };
+        for (int i = 0; i < steps.length; i++) {
+            TextView m = tv(27, 0xB3FFFFFF, Fonts.medium(this));
+            m.setText("○   " + steps[i]);
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+            mp.topMargin = px(i == 0 ? 28 : 16);
+            mp.setMarginStart(px(24));
+            box.addView(m, mp);
+            marks.add(m);
+        }
+        List<String> competing = HomeActivator.competingEnabledLaunchers(this);
+        String hint = competing.isEmpty()
+            ? t("قبل البدء: فعّل «تصحيح أخطاء USB» (أو ADB عبر الشبكة) من خيارات المطوّر.", "Before starting: enable USB debugging (or Network ADB) in Developer options.")
+            : t("تم رصد لانشر منافس مفعّل: ", "Competing enabled launcher(s) detected: ") + android.text.TextUtils.join("، ", competing);
+        info = note(22, 0xFFF0D79A, hint);
+        box.addView(info, below(26));
+
+        View start = button(t("ابدأ الإصلاح الآن", "Start Repair"), true, this::runRepairHomeOnly);
+        View sysBtn = button(t("إعدادات النظام", "System Home"), false, () -> {
+            try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
+            catch (RuntimeException e) { say(t("تعذّر فتح إعدادات الشاشة الرئيسية في هذا التلفزيون.", "This TV cannot open Home settings.")); }
+        });
+        View back = button(t("رجوع", "Back"), false, this::finish);
+        box.addView(buttons(start, sysBtn, back), below(22));
+        start.requestFocus();
+    }
+
+    private void runRepairHomeOnly() {
+        if (busy) return;
+        busy = true;
+        for (int i = 0; i < marks.size(); i++) mark(i, stripMark(marks.get(i).getText()), 3);
+        new Thread(() -> {
+            AdbSelf a = null;
+            try {
+                mk(0, t("الاتصال بتصحيح الأخطاء في التلفزيون", "Connect to TV debugging"), 0);
+                a = open(t("الآن يظهر على التلفزيون «السماح بتصحيح USB؟». اختر «السماح دائماً» ثم OK.", "The TV now shows 'Allow USB debugging?'. Choose Always allow, then OK."));
+                if (a == null) { mk(0, t("الاتصال بتصحيح الأخطاء (مغلق أو مرفوض)", "TV debugging closed or refused"), 2); return; }
+                mk(0, t("متصل بتصحيح الأخطاء", "Connected to debugging"), 1);
+
+                mk(1, t("تعيين سِدرة وتعطيل اللانشر المنافس بأمان…", "Setting Sidra & safely disabling competing launcher…"), 0);
+                mk(2, t("اختبار زر الهوم الفعلي…", "Testing real Home key…"), 0);
+                say(t("سيظهر سطح المكتب لحظة لاختبار زر الهوم ثم نعود تلقائيًا…", "Home will flash briefly to test the Home button, then return here…"));
+                HomeActivator.Result res = HomeActivator.activateAndVerify(this, a);
+                HomeActivator.bringToFront(a, PKG + "/.SetupActivity");
+                if (res.success()) {
+                    mk(1, res.disabled.isEmpty()
+                        ? t("سِدرة هي اللانشر الافتراضي دون حاجة لتعطيل أي تطبيق", "Sidra is default without disabling any package")
+                        : t("عُطّل اللانشر المنافس بأمان: ", "Safely disabled: ") + android.text.TextUtils.join("، ", res.disabled), 1);
+                    mk(2, res.verifiedByKey
+                        ? t("تم التحقق: زر الهوم يفتح سِدرة فعلًا", "Verified: Home key opens Sidra")
+                        : t("تم تعيين سِدرة افتراضيًا (الشاشة كانت نائمة أثناء الفحص)", "Sidra set as default (screen was asleep during key test)"), 1);
+                    say(res.message(ar));
+                } else {
+                    mk(1, t("تم التراجع واسترجاع اللانشر القديم", "Rolled back & restored previous launcher"), 2);
+                    mk(2, t("فشل اختبار زر الهوم", "Home key verification failed"), 2);
+                    say(res.message(ar));
+                }
+            } catch (Exception e) {
+                Brain.note(this, "fix", "repair_err", e.getClass().getSimpleName() + ":" + safeMsg(e));
+                mk(2, t("حدث خطأ أثناء الإصلاح", "Error during repair"), 2);
+                say(t("تعذّر إكمال إصلاح زر الهوم. السبب: ", "Could not complete Home repair. Reason: ") + safeMsg(e));
+            } finally {
+                if (a != null) a.close();
+                AdbSelf.forgetKey(this);
+                busy = false;
+            }
+        }, "sidra-repair-home").start();
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (busy || i == null) return;
+        setIntent(i);
+        boolean wantRepair = i.getBooleanExtra(EXTRA_REPAIR_HOME, false);
+        if (wantRepair != repairOnly) {
+            repairOnly = wantRepair;
+            if (repairOnly) repairHomePage();
+            else home();
+        }
     }
 
     @Override protected void onStart() { super.onStart(); bd.start(); }
@@ -87,7 +184,7 @@ public class SetupActivity extends Activity {
 
     // ---------- pages ----------
     private void home() {
-        page(1000, false);
+        page(1240, false);
         marks.clear();
         box.addView(heading(t("إعداد تلفزيوني", "TV setup")));
         box.addView(note(24, Glass.SUB, t("الصلاحيات وخدمة الأسهم والتسريع، وسِدرة بدل الواجهة القديمة، ثم تختار ماذا تفعل بكل تطبيق.", "Permissions, arrows, speed-up, and Sidra in place of the old home screen, then you choose what happens to each app.")), below(10));
@@ -102,7 +199,11 @@ public class SetupActivity extends Activity {
             box.addView(m, mp);
             marks.add(m);
         }
-        info = note(22, 0xFFF0D79A, t("قبل البدء: فعّل «تصحيح أخطاء USB» من خيارات المطوّر، واختر «السماح دائماً» حين يسألك التلفزيون.", "Before you start: turn on USB debugging in Developer options, and choose Always allow when the TV asks."));
+        String lastTrace = traceGet();
+        String startHint = lastTrace.isEmpty()
+            ? t("قبل البدء: فعّل «تصحيح أخطاء USB» من خيارات المطوّر، واختر «السماح دائماً» حين يسألك التلفزيون.", "Before you start: turn on USB debugging in Developer options, and choose Always allow when the TV asks.")
+            : t("آخر خطوة توقف عندها الإعداد السابق: ", "Last step before previous setup stopped: ") + lastTrace;
+        info = note(22, 0xFFF0D79A, startHint);
         box.addView(info, below(26));
         View start = button(t("ابدأ الإعداد", "Start setup"), true, this::runSetup);
         box.addView(buttons(start, button(t("نمط الواجهة", "Home style"), false, () -> startActivity(new android.content.Intent(this, HomeStyleActivity.class))), button(t("تنظيف التطبيقات", "Clean up apps"), false, this::appsPage), button(t("تراجع", "Undo"), false, this::undo)), below(22));
@@ -113,6 +214,7 @@ public class SetupActivity extends Activity {
     /** empties the window and sizes it: as tall as its content, or the whole screen for a long list */
     private void page(int width, boolean tall) {
         box.removeAllViews();
+        boxWidth = width;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(width), tall ? -1 : -2, Gravity.CENTER);
         lp.topMargin = lp.bottomMargin = px(40);
         box.setLayoutParams(lp);
@@ -139,7 +241,7 @@ public class SetupActivity extends Activity {
         return p;
     }
 
-    /** equal buttons side by side, with room around each for the focused one to grow without being cut */
+    /** equal buttons side by side, sized to fit inside the card with room for focus growth */
     private LinearLayout buttons(View... all) {
         LinearLayout row = new LinearLayout(this);
         row.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -147,15 +249,31 @@ public class SetupActivity extends Activity {
         row.setPadding(0, px(8), 0, px(8));
         row.setClipChildren(false);
         row.setClipToPadding(false);
+        int count = Math.max(1, all.length);
+        int gap = count >= 4 ? px(10) : px(14);
+        int avail = Math.max(px(400), px(boxWidth) - px(96));
+        int bw = Math.min(px(260), Math.max(px(140), (avail - gap * 2 * count) / count));
         for (View b : all) {
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(260), px(72));
-            l.setMargins(px(14), 0, px(14), 0);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(bw, px(72));
+            l.setMargins(gap, 0, gap, 0);
             row.addView(b, l);
         }
         return row;
     }
 
+    private static String stripMark(CharSequence cs) {
+        String s = cs == null ? "" : cs.toString();
+        return s.length() > 4 ? s.substring(4) : s;
+    }
+
+    private static String safeMsg(Throwable e) {
+        if (e == null) return "unknown";
+        String m = e.getMessage();
+        return (m == null || m.trim().isEmpty()) ? e.getClass().getSimpleName() : m.trim();
+    }
+
     private void mark(int i, String text, int state) {
+        if (i < 0 || i >= marks.size() || isFinishing() || isDestroyed()) return;
         TextView m = marks.get(i);
         m.setText((state == 0 ? "…   " : state == 1 ? "✓   " : state == 2 ? "✗   " : "○   ") + text);
         m.setTextColor(state == 0 ? 0xFFF0D79A : state == 1 ? 0xFF6FE39A : state == 2 ? 0xFFFF7A7F : 0xB3FFFFFF);
@@ -170,7 +288,7 @@ public class SetupActivity extends Activity {
         }
     }
 
-    private void say(final String s) { ui.post(() -> { if (info != null) info.setText(s); }); }
+    private void say(final String s) { ui.post(() -> { if (info != null && !isFinishing() && !isDestroyed()) info.setText(s); }); }
     private void mk(final int i, final String s, final int st) { ui.post(() -> mark(i, s, st)); }
 
     // ---------- the setup ----------
@@ -186,22 +304,72 @@ public class SetupActivity extends Activity {
         }
     }
 
+    private void trace(String step) {
+        getSharedPreferences("sidra_setup_trace", MODE_PRIVATE).edit().putString("last", step).commit();
+    }
+
+    private String traceGet() {
+        return getSharedPreferences("sidra_setup_trace", MODE_PRIVATE).getString("last", "");
+    }
+
+    private void traceClear() {
+        getSharedPreferences("sidra_setup_trace", MODE_PRIVATE).edit().remove("last").commit();
+    }
+
     private void runSetup() {
         if (busy) return;
         busy = true;
-        for (int i = 0; i < marks.size(); i++) mark(i, ((TextView) marks.get(i)).getText().toString().substring(4), 3);
+        for (int i = 0; i < marks.size(); i++) mark(i, stripMark(marks.get(i).getText()), 3);
         new Thread(() -> {
             AdbSelf a = null;
             try {
+                trace("adb_connect");
                 mk(0, t("الاتصال بتصحيح الأخطاء في التلفزيون", "Connect to the TV's debugging"), 0);
                 a = open(t("الآن يظهر على التلفزيون «السماح بتصحيح USB؟». اختر «السماح دائماً» ثم OK.", "The TV now shows 'Allow USB debugging?'. Choose Always allow, then OK."));
-                if (a == null) { mk(0, t("الاتصال بتصحيح الأخطاء في التلفزيون", "Connect to the TV's debugging"), 2); return; }
+                if (a == null) { traceClear(); mk(0, t("الاتصال بتصحيح الأخطاء في التلفزيون", "Connect to the TV's debugging"), 2); return; }
                 mk(0, t("متصل بتصحيح الأخطاء", "Connected to debugging"), 1);
 
                 mk(1, t("الصلاحيات", "Permissions"), 0);
-                for (String c : new String[] {"appops set " + PKG + " SYSTEM_ALERT_WINDOW allow", "appops set " + PKG + " REQUEST_INSTALL_PACKAGES allow", "appops set " + PKG + " SCHEDULE_EXACT_ALARM allow", "pm grant " + PKG + " android.permission.POST_NOTIFICATIONS", "dumpsys deviceidle whitelist +" + PKG, "pm grant " + PKG + " android.permission.WRITE_SECURE_SETTINGS", "cmd notification allow_listener " + PKG + "/" + PKG + ".Keeper"}) a.shell(c);
-                mk(1, t("تم منح الصلاحيات (العرض فوق التطبيقات، التحديثات، التنبيهات، البطارية، ثبات الأذان)", "Permissions granted (overlay, updates, alarms, battery, reminders)"), 1);
+                // Only apply permissions/appops that are NOT already granted.
+                // IMPORTANT: On Android 11 (API 30), calling `appops set REQUEST_INSTALL_PACKAGES allow`
+                // triggers ActivityManager killUid() and immediately kills the running app mid-setup!
+                // That permission is safely requested later from Settings / Fix it when updating.
+                if (!Settings.canDrawOverlays(this)) {
+                    trace("overlay");
+                    a.shell("appops set " + PKG + " SYSTEM_ALERT_WINDOW allow");
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                    if (am != null && !am.canScheduleExactAlarms()) {
+                        trace("exact_alarm");
+                        a.shell("appops set " + PKG + " SCHEDULE_EXACT_ALARM allow");
+                    }
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                    trace("post_notifications");
+                    a.shell("pm grant " + PKG + " android.permission.POST_NOTIFICATIONS");
+                }
+                android.os.PowerManager pmgr = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (pmgr != null && !pmgr.isIgnoringBatteryOptimizations(PKG)) {
+                    trace("battery_whitelist");
+                    a.shell("dumpsys deviceidle whitelist +" + PKG);
+                }
+                if (checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != PackageManager.PERMISSION_GRANTED) {
+                    trace("write_secure_settings");
+                    a.shell("pm grant " + PKG + " android.permission.WRITE_SECURE_SETTINGS");
+                }
+                if (!Keeper.allowed(this)) {
+                    trace("notification_listener");
+                    a.shell("cmd notification allow_listener " + PKG + "/" + PKG + ".Keeper");
+                }
+                boolean needsInstallPerm = android.os.Build.VERSION.SDK_INT >= 26
+                        && !getPackageManager().canRequestPackageInstalls();
+                mk(1, needsInstallPerm
+                    ? t("تم منح الصلاحيات الأساسية (تثبيت التحديثات يُفعّل من «صلّحها» دون إغلاق التطبيق)", "Core permissions granted (allow updates from 'Fix it' without restarting setup)")
+                    : t("تم منح الصلاحيات (العرض فوق التطبيقات، التحديثات، التنبيهات، البطارية، ثبات الأذان)", "Permissions granted (overlay, updates, alarms, battery, reminders)"), 1);
 
+                trace("accessibility");
                 mk(2, t("خدمة الأسهم لباقي التطبيقات", "Arrows service for other apps"), 0);
                 String cur = a.shell("settings get secure enabled_accessibility_services").trim();
                 if (!cur.contains(SERVICE)) {
@@ -210,19 +378,35 @@ public class SetupActivity extends Activity {
                 }
                 mk(2, t("خدمة الأسهم تعمل", "Arrows service is on"), 1);
 
+                trace("home_activator");
                 mk(3, t("الشاشة الرئيسية", "Home screen"), 0);
-                int old = takeHome(a);
-                if (old == WIFI_AT_RISK) mk(3, t("لم تتغير الواجهة: انسَ شبكة الواي فاي من الإعدادات، اتصل بها من جديد، ثم أعد الإعداد", "Home not changed: forget the Wi-Fi in Settings, connect again, then run setup again"), 2);
-                else if (old == REFUSED) mk(3, t("لم يقبل التلفزيون تغيير الواجهة، فبقيت كما كانت", "The TV did not accept the new home screen, so it was left as it was"), 2);
-                else mk(3, old == 0 ? t("سِدرة هي الشاشة الرئيسية", "Sidra is the home screen") : t("سِدرة هي الشاشة الرئيسية، وعُطّلت الواجهة القديمة", "Sidra is the home screen, and the old one is off"), 1);
+                say(t("جاري اختبار زر الهوم… ستظهر الرئيسية لحظة ثم نعود تلقائيًا.", "Testing the Home key… Home will appear briefly then return automatically."));
+                HomeActivator.Result res = HomeActivator.activateAndVerify(this, a);
+                HomeActivator.bringToFront(a, PKG + "/.SetupActivity");
+                if (res.success()) {
+                    mk(3, res.message(ar), 1);
+                } else {
+                    mk(3, res.message(ar), 2);
+                    say(res.message(ar));
+                }
 
+                trace("animations");
                 mk(4, t("تسريع الحركات", "Faster animations"), 0);
                 for (String k : new String[] {"window_animation_scale", "transition_animation_scale", "animator_duration_scale"}) a.shell("settings put global " + k + " 0.5");
                 mk(4, L.digits(this, t("الحركات أسرع (٠٫٥×)", "Animations faster (0.5x)")), 1);
-                say(t("انتهى الإعداد. الآن نراجع التطبيقات المثبتة…", "Setup done. Now let's go through the installed apps…"));
+                traceClear();
+                say(needsInstallPerm
+                    ? t("انتهى الإعداد بدون أي إغلاق. لتحديث سِدرة لاحقًا اسمح بـ«تثبيت التطبيقات» من «صلّحها». نراجع التطبيقات الآن…",
+                        "Setup finished cleanly. To install updates later, allow 'Install apps' from Fix it. Reviewing apps now…")
+                    : t("انتهى الإعداد. الآن نراجع التطبيقات المثبتة…", "Setup done. Now let's go through the installed apps…"));
                 ui.postDelayed(() -> { if (!isFinishing() && !isDestroyed()) appsPage(); }, 3000);
             } catch (java.io.IOException e) {
-                say(t("انقطع الاتصال أثناء الإعداد. أعد المحاولة.", "The connection dropped during setup. Try again."));
+                traceClear();
+                say(t("انقطع الاتصال أثناء الإعداد. السبب: ", "The connection dropped during setup. Reason: ") + safeMsg(e));
+            } catch (Exception e) {
+                traceClear();
+                Brain.note(this, "fix", "setup_err", e.getClass().getSimpleName() + ":" + safeMsg(e));
+                say(t("حدث خطأ أثناء الإعداد. السبب: ", "An error occurred during setup. Reason: ") + safeMsg(e));
             } finally {
                 if (a != null) a.close();
                 AdbSelf.forgetKey(this);
@@ -231,71 +415,7 @@ public class SetupActivity extends Activity {
         }, "sidra-setup").start();
     }
 
-    private static final String HOME_QUERY = " -a android.intent.action.MAIN -c android.intent.category.HOME";
-    /** home screens that must stay: Android's last resort, the settings, CVTE boards */
-    private static final Pattern KEEP_HOME = Pattern.compile("^(android|com\\.sidra\\..*|com\\.cvte\\..*|.*settings.*)$");
-    /** setup wizards claim Home too (Google TV), and one may own the saved Wi-Fi network */
-    private static final Pattern WIZARD = Pattern.compile(".*(setup|wraith|provision).*");
-    private static final int REFUSED = -1, WIFI_AT_RISK = -2;
-
-    /** whether pressing Home opens Sidra */
-    private boolean homeIsSidra(AdbSelf a) throws IOException {
-        return a.shell("cmd package resolve-activity --brief" + HOME_QUERY).contains(PKG + "/");
-    }
-
-    private void claimHome(AdbSelf a) throws IOException {
-        a.shell("cmd role add-role-holder --user 0 android.app.role.HOME " + PKG);
-        a.shell("cmd package set-home-activity " + PKG + "/.MainActivity");
-    }
-
-    /**
-     * Makes the Home button mean Sidra. Where the maker's launcher outranks every other app (Google TV), it has to be turned off first,
-     * and then so does the setup wizard behind it, unless the Wi-Fi in use belongs to that wizard. If Home still does not open Sidra,
-     * everything is switched back on. Returns how many were turned off, REFUSED or WIFI_AT_RISK.
-     */
-    private int takeHome(AdbSelf a) throws IOException {
-        List<String> launchers = new ArrayList<>(), wizards = new ArrayList<>(), off = new ArrayList<>();
-        for (String l : a.shell("cmd package query-activities --brief" + HOME_QUERY).split("\n")) {
-            l = l.trim();
-            int slash = l.indexOf('/');
-            if (slash <= 0 || l.contains(" ")) continue;
-            String p = l.substring(0, slash);
-            List<String> into = WIZARD.matcher(p).matches() ? wizards : launchers;
-            if (!KEEP_HOME.matcher(p).matches() && !into.contains(p)) into.add(p);
-        }
-        // on some Google TVs the remote's app buttons crash without the stock launcher
-        if (a.shell("pm path com.smartdevice.global.service").contains("package:")) launchers.remove("com.google.android.apps.tv.launcherx");
-        claimHome(a);
-        for (String p : launchers) if (a.shell("pm disable-user --user 0 " + p).contains("disabled")) off.add(p);
-        claimHome(a);
-        boolean wifi = false;
-        if (!homeIsSidra(a)) {
-            for (String p : wizards) {
-                if (!safeForWifi(a, p)) wifi = true;
-                else if (a.shell("pm disable-user --user 0 " + p).contains("disabled")) off.add(p);
-            }
-            claimHome(a);
-        }
-        if (!homeIsSidra(a)) {
-            for (String p : off) a.shell("pm enable --user 0 " + p);
-            return wifi ? WIFI_AT_RISK : REFUSED;
-        }
-        if (!off.isEmpty()) {
-            String ledger = Prefs.get(this, LEDGER, "");
-            Prefs.put(this, LEDGER, (ledger.isEmpty() ? "" : ledger + ",") + android.text.TextUtils.join(",", off));   // so Undo brings them back
-        }
-        return off.size();
-    }
-
-    /** Android forgets a Wi-Fi network when the app that saved it is turned off: true only if the one in use is not this app's */
-    private boolean safeForWifi(AdbSelf a, String pkg) throws IOException {
-        String dump = a.shell("dumpsys wifi | grep -E 'mWifiInfo|ID: [0-9]+ SSID|cname='");
-        if (!dump.contains("cname=" + pkg)) return true;
-        java.util.regex.Matcher now = Pattern.compile("mWifiInfo.*Net ID: (-?\\d+)").matcher(dump);
-        if (!now.find() || now.group(1).equals("-1")) return a.shell("ip route").contains("dev eth");   // on a cable
-        java.util.regex.Matcher saved = Pattern.compile("\\bID: " + now.group(1) + " SSID[\\s\\S]*?cname=(\\S+)").matcher(dump);
-        return saved.find() && !saved.group(1).equals(pkg);
-    }
+    // Home activation, key verification, and rollback now live in HomeActivator.java (shared across Setup, Fix it, Settings).
 
     private void undo() {
         if (busy) return;
@@ -374,7 +494,7 @@ public class SetupActivity extends Activity {
         final List<App> apps = installed();
         page(1120, true);
         box.addView(heading(t("التطبيقات المثبتة", "Installed apps")));
-        info = note(22, 0xFFF0D79A, t("اضغط OK على التطبيق لتغيّر قرارك. التعطيل يمكن التراجع عنه، أما المسح فنهائي.", "Press OK on an app to change your choice. Turning off can be undone; removing is permanent."));
+        info = note(22, 0xFFF0D79A, t("اضغط موافق (OK) لتغيير الإجراء: إبقاء، تعطيل (قابل للتراجع)، أو إزالة نهائية.", "Press OK on an app to cycle: Keep, Disable (reversible), or Remove permanently."));
         box.addView(info, below(6));
 
         LinearLayout list = new LinearLayout(this);
@@ -388,7 +508,7 @@ public class SetupActivity extends Activity {
             if (now != section) {
                 section = now;
                 TextView h = tv(24, 0xFFF0D79A, Fonts.bold(this));
-                h.setText(section == 0 ? t("ننصح بتعطيلها", "Safe to turn off") : section == 1 ? t("تطبيقات نزّلتها أنت", "Apps you installed") : t("تطبيقات جاءت مع التلفزيون", "Apps that came with the TV"));
+                h.setText(section == 0 ? t("ننصح بتعطيلها", "Recommended to disable") : section == 1 ? t("تطبيقات ثبّتها أنت", "Apps you installed") : t("تطبيقات جاءت مع التلفزيون", "Apps that came with the TV"));
                 LinearLayout.LayoutParams hp = below(22);
                 hp.setMarginStart(px(12));
                 list.addView(h, hp);
@@ -407,11 +527,11 @@ public class SetupActivity extends Activity {
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1f);
         sp.topMargin = px(10);
         box.addView(sc, sp);
-        box.addView(buttons(button(t("نفّذ اختياراتي", "Apply my choices"), true, () -> confirm(apps)), button(t("رجوع", "Back"), false, this::home)), below(10));
+        box.addView(buttons(button(t("تطبيق الاختيارات", "Apply"), true, () -> confirm(apps)), button(t("رجوع", "Back"), false, this::home)), below(10));
         if (firstRow != null) firstRow.requestFocus();
     }
 
-    /** one app: its icon, its name over its package, and what will happen to it */
+    /** one app: its icon, its name over its package, and a premium glass status toggle button */
     private View appRow(final App a) {
         final LinearLayout r = new LinearLayout(this);
         r.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
@@ -434,27 +554,72 @@ public class SetupActivity extends Activity {
         cp.setMarginStart(px(22));
         cp.setMarginEnd(px(22));
         r.addView(col, cp);
-        final TextView chip = tv(23, 0xFFFFFFFF, Fonts.bold(this));
+
+        // Premium action pill button with crisp vector icon + label
+        final LinearLayout chip = new LinearLayout(this);
+        chip.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        chip.setOrientation(LinearLayout.HORIZONTAL);
         chip.setGravity(Gravity.CENTER);
-        r.addView(chip, new LinearLayout.LayoutParams(px(150), px(52)));
+        chip.setPadding(px(18), 0, px(20), 0);
+        final ImageView chipIcon = new ImageView(this);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(px(26), px(26));
+        ip.setMarginEnd(px(9));
+        chip.addView(chipIcon, ip);
+        final TextView chipText = tv(22, 0xFFFFFFFF, Fonts.bold(this));
+        chipText.setSingleLine(true);
+        chip.addView(chipText, new LinearLayout.LayoutParams(-2, -2));
+        r.addView(chip, new LinearLayout.LayoutParams(px(164), px(54)));
+
         final GradientDrawable back = new GradientDrawable(), tag = new GradientDrawable();
         back.setCornerRadius(px(28));
-        tag.setCornerRadius(px(26));
+        tag.setCornerRadius(px(27));
         r.setBackground(back);
         chip.setBackground(tag);
+
         final Runnable paint = () -> {
             boolean f = r.isFocused();
             back.setColor(f ? 0xFFFFFFFF : 0x17FFFFFF);
+            back.setStroke(f ? 0 : Math.max(1, px(1)), f ? 0 : 0x22FFFFFF);
             name.setTextColor(f ? 0xFF1D1D1F : 0xFFFFFFFF);
             pkg.setTextColor(f ? 0x991D1D1F : 0x80FFFFFF);
-            chip.setText(a.choice == KEEP ? t("سيبه", "Keep") : a.choice == OFF ? t("عطّله", "Turn off") : t("امسحه", "Remove"));
-            tag.setColor(a.choice == KEEP ? (f ? 0x14000000 : 0x1FFFFFFF) : a.choice == OFF ? Glass.GOLD : 0xFFE5484D);
-            chip.setTextColor(a.choice == KEEP ? (f ? 0xFF1D1D1F : 0xFFFFFFFF) : a.choice == OFF ? 0xFF1A1405 : 0xFFFFFFFF);
+            if (a.choice == KEEP) {
+                chipIcon.setImageResource(R.drawable.ic_check);
+                chipIcon.setColorFilter(f ? 0xFF047857 : 0xFF34D399);
+                chipText.setText(t("إبقاء", "Keep"));
+                chipText.setTextColor(f ? 0xFF064E3B : 0xFFD1FAE5);
+                tag.setColor(f ? 0x1A059669 : 0x2810B981);
+                tag.setStroke(Math.max(1, px(1.5f)), f ? 0x66059669 : 0x6634D399);
+            } else if (a.choice == OFF) {
+                chipIcon.setImageResource(R.drawable.ic_np_pause);
+                chipIcon.setColorFilter(0xFF1A1405);
+                chipText.setText(t("تعطيل", "Disable"));
+                chipText.setTextColor(0xFF1A1405);
+                tag.setColor(Glass.GOLD);
+                tag.setStroke(Math.max(1, px(1.5f)), 0x80FFF1C2);
+            } else {
+                chipIcon.setImageResource(R.drawable.ic_bin);
+                chipIcon.setColorFilter(0xFFFFFFFF);
+                chipText.setText(t("إزالة", "Remove"));
+                chipText.setTextColor(0xFFFFFFFF);
+                tag.setColor(0xFFE5484D);
+                tag.setStroke(Math.max(1, px(1.5f)), 0x88FF9A9E);
+            }
         };
-        r.setOnFocusChangeListener((v, f) -> paint.run());
+        r.setOnFocusChangeListener((v, f) -> {
+            paint.run();
+            if (!Access.reduced(this)) {
+                r.animate().scaleX(f ? 1.015f : 1f).scaleY(f ? 1.015f : 1f).setDuration(160).start();
+            }
+        });
         r.setOnClickListener(v -> {
             a.choice = (a.choice + 1) % (a.removable ? 3 : 2);
             paint.run();
+            if (!Access.reduced(this)) {
+                chip.animate().cancel();
+                chip.setScaleX(0.90f);
+                chip.setScaleY(0.90f);
+                chip.animate().scaleX(1f).scaleY(1f).setDuration(170).start();
+            }
         });
         paint.run();
         return r;
@@ -468,19 +633,19 @@ public class SetupActivity extends Activity {
             if (a.choice == OFF) off++;
             if (a.choice == REMOVE) { removed++; gone.append(gone.length() > 0 ? "، " : "").append(a.label); }
         }
-        if (off + removed == 0) { info.setText(t("لم تختر شيئاً: كل التطبيقات باقية.", "Nothing chosen: every app stays.")); return; }
+        if (off + removed == 0) { info.setText(t("لم يُحدَّد أي تطبيق: ستبقى جميع التطبيقات كما هي.", "Nothing selected: every app will stay.")); return; }
         page(780, false);
-        box.addView(heading(t("نبدأ؟", "Go ahead?")));
+        box.addView(heading(t("تأكيد التغييرات", "Confirm changes")));
         LinearLayout tiles = new LinearLayout(this);
         tiles.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         tiles.setGravity(Gravity.CENTER);
-        if (off > 0) tiles.addView(tile(off, t("للتعطيل", "to turn off"), t("يمكن التراجع", "can be undone"), 0xFFF0D79A), tileSize());
-        if (removed > 0) tiles.addView(tile(removed, t("للمسح", "to remove"), t("نهائي مع بياناته", "for good, with data"), 0xFFFF7A7F), tileSize());
+        if (off > 0) tiles.addView(tile(off, t("للتعطيل", "to disable"), t("قابل للتراجع", "reversible"), 0xFFF0D79A), tileSize());
+        if (removed > 0) tiles.addView(tile(removed, t("للإزالة", "to remove"), t("إزالة نهائية مع البيانات", "permanent, with data"), 0xFFFF7A7F), tileSize());
         box.addView(tiles, below(24));
-        info = note(22, 0xFFFF9A9E, removed > 0 ? t("سيُمسح: ", "Removing: ") + gone : "");
+        info = note(22, 0xFFFF9A9E, removed > 0 ? t("سيتم إزالة: ", "Removing: ") + gone : "");
         box.addView(info, below(removed > 0 ? 18 : 0));
         View no = button(t("رجوع", "Back"), false, this::appsPage);
-        box.addView(buttons(button(t("نعم، نفّذ", "Yes, do it"), true, () -> apply(apps)), no), below(22));
+        box.addView(buttons(button(t("موافق، تم", "OK, Apply"), true, () -> apply(apps)), no), below(22));
         no.requestFocus();
     }
 
@@ -529,8 +694,8 @@ public class SetupActivity extends Activity {
                         if (a.shell("pm uninstall --user 0 " + x.pkg).contains("Success")) removed++; else failed++;
                     }
                 }
-                final String done = t("تم: عُطّل " + off + "، ومُسح " + removed + (failed > 0 ? "، ولم يقبل التلفزيون " + failed : "") + ". لا تنسَ إيقاف «تصحيح أخطاء USB».",
-                        "Done: " + off + " turned off, " + removed + " removed" + (failed > 0 ? ", " + failed + " refused" : "") + ". Remember to turn USB debugging off.");
+                final String done = t("تم التنفيذ: عُطّل " + off + "، وأُزيل " + removed + (failed > 0 ? "، ورفض التلفزيون " + failed : "") + ". لا تنسَ إيقاف «تصحيح أخطاء USB».",
+                        "Done: " + off + " disabled, " + removed + " removed" + (failed > 0 ? ", " + failed + " refused" : "") + ". Remember to turn USB debugging off.");
                 ui.post(() -> { home(); info.setText(done); });
             } catch (IOException e) {
                 say(t("انقطع الاتصال. أعد المحاولة.", "The connection dropped. Try again."));
@@ -571,6 +736,8 @@ public class SetupActivity extends Activity {
     private View button(String text, boolean primary, final Runnable click) {
         final TextView r = pill(text);
         r.setGravity(Gravity.CENTER);
+        r.setPadding(px(16), 0, px(16), 0);
+        r.setEllipsize(android.text.TextUtils.TruncateAt.END);
         r.setTypeface(Fonts.bold(this));
         final GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(px(38));
