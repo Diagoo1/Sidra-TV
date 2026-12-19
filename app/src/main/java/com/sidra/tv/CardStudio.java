@@ -564,26 +564,28 @@ final class CardStudio extends FrameLayout {
             }
             if(id==0&&dataRow.prayerCountdownActive()){
                 float edge=w<190?10:14;
-                float topY=h<110?16:20;
-                text(c,dataRow.prayerCountdownLabel(),edge,topY,w-edge*2-26,w<220?12:14,WHITE,false,false);
+                float topY=Math.max(13,h*.17f);
+                float headFont=Math.min(14,Math.max(10.5f,h*.12f));
+                text(c,dataRow.prayerCountdownLabel(),ar?edge+24:edge,topY,w-edge*2-26,headFont,WHITE,false,false);
                 // 2-dot page indicator
-                float dotX=ar?edge+6:w-edge-14;
+                float dotX=ar?edge+5:w-edge-14;
                 pen.setStyle(Paint.Style.FILL);
-                pen.setColor(0x59FFFFFF);c.drawCircle(dotX,topY,2.4f,pen);
-                pen.setColor(0xFFFFFFFF);c.drawCircle(dotX+9,topY,3f,pen);
-                // Live countdown digits
-                float digitSize=Math.min(w<220?22:32,Math.max(18,h*.28f));
-                text(c,dataRow.prayerCountdownClock(),edge,h*.50f,w-edge*2,digitSize,dataRow.prayerInIqama()?Glass.LIGHT:WHITE,true,true);
+                pen.setColor(0x59FFFFFF);c.drawCircle(dotX,topY,2.2f,pen);
+                pen.setColor(0xFFFFFFFF);c.drawCircle(dotX+8,topY,2.8f,pen);
+                // Live countdown digits (proportionally sized for any compact or wide card)
+                float digitSize=Math.min(w<200?18:26,Math.max(12,Math.min(h*.22f,w*.15f)));
+                text(c,dataRow.prayerCountdownClock(),edge,h*.48f,w-edge*2,digitSize,dataRow.prayerInIqama()?Glass.LIGHT:WHITE,true,true);
                 // Smooth progress bar
-                float barY=h*.72f, barW=w-edge*2, barH=4f;
-                box(c,edge,barY,barW,barH,2,0x33FFFFFF,0);
+                float barY=h*.71f, barW=w-edge*2, barH=Math.max(3f,Math.min(4.5f,h*.038f));
+                box(c,edge,barY,barW,barH,barH/2f,0x33FFFFFF,0);
                 float fill=Math.max(barH,barW*dataRow.prayerProgress());
                 float fx=ar?edge+barW-fill:edge;
-                box(c,fx,barY,fill,barH,2,dataRow.prayerInIqama()?Glass.LIGHT:Glass.GOLD,0);
+                box(c,fx,barY,fill,barH,barH/2f,dataRow.prayerInIqama()?Glass.LIGHT:Glass.GOLD,0);
                 pen.setColor(0xFFFFFFFF);
-                c.drawCircle(ar?fx:fx+fill,barY+barH/2f,3.2f,pen);
+                c.drawCircle(ar?fx:fx+fill,barY+barH/2f,barH*.75f,pen);
                 // Target time / Iqama subtitle
-                text(c,dataRow.prayerCountdownSub(),edge,h-12,w-edge*2,11.5f,SUB,false,true);
+                float subFont=Math.min(12,Math.max(9.5f,h*.105f));
+                text(c,dataRow.prayerCountdownSub(),edge,h-Math.max(10,h*.115f),w-edge*2,subFont,SUB,false,true);
                 c.restore();return;
             }
             if(id==0&&w<264){
