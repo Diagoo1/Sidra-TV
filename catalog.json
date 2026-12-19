@@ -1,658 +1,658 @@
 {
- "version": 2,
- "groups": [
-  {
-   "id": "nature",
-   "ar": "الطبيعة",
-   "en": "Nature"
-  },
-  {
-   "id": "heritage",
-   "ar": "الهوية العربية",
-   "en": "Arabian heritage"
-  },
-  {
-   "id": "serenity",
-   "ar": "السكينة",
-   "en": "Serenity"
-  },
-  {
-   "id": "space",
-   "ar": "الفضاء",
-   "en": "Cosmos"
-  },
-  {
-   "id": "world",
-   "ar": "حول العالم",
-   "en": "Around the world"
-  }
- ],
- "categories": [
-  {
-   "id": "mountains",
-   "ar": "الجبال",
-   "en": "Mountains",
-   "group": "nature"
-  },
-  {
-   "id": "forests",
-   "ar": "الغابات",
-   "en": "Forests",
-   "group": "nature"
-  },
-  {
-   "id": "waterfalls",
-   "ar": "الشلالات",
-   "en": "Waterfalls",
-   "group": "nature"
-  },
-  {
-   "id": "lakes",
-   "ar": "البحيرات",
-   "en": "Lakes",
-   "group": "nature"
-  },
-  {
-   "id": "seas",
-   "ar": "البحار",
-   "en": "Seas",
-   "group": "nature"
-  },
-  {
-   "id": "meadows",
-   "ar": "المروج",
-   "en": "Meadows",
-   "group": "nature"
-  },
-  {
-   "id": "alula",
-   "ar": "العلا",
-   "en": "AlUla",
-   "group": "heritage"
-  },
-  {
-   "id": "rain",
-   "ar": "أجواء المطر",
-   "en": "Rain",
-   "group": "serenity"
-  },
-  {
-   "id": "fireplace",
-   "ar": "المدفأة",
-   "en": "Fireplace",
-   "group": "serenity"
-  },
-  {
-   "id": "fog",
-   "ar": "الضباب",
-   "en": "Mist",
-   "group": "serenity"
-  },
-  {
-   "id": "calm-night",
-   "ar": "هدوء الليل",
-   "en": "Calm night",
-   "group": "serenity"
-  },
-  {
-   "id": "galaxies",
-   "ar": "المجرات",
-   "en": "Galaxies",
-   "group": "space"
-  },
-  {
-   "id": "modern-cities",
-   "ar": "المدن الحديثة",
-   "en": "Cities",
-   "group": "world"
-  }
- ],
- "photos": [
-  {
-   "id": "mountains_1",
-   "cat": "mountains",
-   "file": "photos/mountains_1.jpg",
-   "thumb": "thumbs/mountains_1.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Passo_Pordoi-bops_01.jpg",
-   "size": 655279
-  },
-  {
-   "id": "mountains_2",
-   "cat": "mountains",
-   "file": "photos/mountains_2.jpg",
-   "thumb": "thumbs/mountains_2.jpg",
-   "license": "CC BY-SA 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Cuernos_del_Paine_in_Torres_del_Paine_National_Park.jpg",
-   "size": 392261
-  },
-  {
-   "id": "mountains_3",
-   "cat": "mountains",
-   "file": "photos/mountains_3.jpg",
-   "thumb": "thumbs/mountains_3.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Lagangarbh_cottage_with_Buachaille_Etive_M%C3%B2r.jpg",
-   "size": 542326
-  },
-  {
-   "id": "mountains_4",
-   "cat": "mountains",
-   "file": "photos/mountains_4.jpg",
-   "thumb": "thumbs/mountains_4.jpg",
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_(Unsplash).jpg",
-   "size": 373182
-  },
-  {
-   "id": "forests_1",
-   "cat": "forests",
-   "file": "photos/forests_1.jpg",
-   "thumb": "thumbs/forests_1.jpg",
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Beech_and_ferns_in_Gullmarsskogen.jpg",
-   "size": 804555
-  },
-  {
-   "id": "forests_2",
-   "cat": "forests",
-   "file": "photos/forests_2.jpg",
-   "thumb": "thumbs/forests_2.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Beech_Forest_(AU),_Great_Otway_National_Park,_Californian_Redwoods_--_2019_--_1416.jpg",
-   "size": 949881
-  },
-  {
-   "id": "forests_3",
-   "cat": "forests",
-   "file": "photos/forests_3.jpg",
-   "thumb": "thumbs/forests_3.jpg",
-   "license": "CC0",
-   "source": "https://freenaturestock.com/license/",
-   "size": 318027
-  },
-  {
-   "id": "waterfalls_1",
-   "cat": "waterfalls",
-   "file": "photos/waterfalls_1.jpg",
-   "thumb": "thumbs/waterfalls_1.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Sk%C3%B3gafoss_July_2014.JPG",
-   "size": 407834
-  },
-  {
-   "id": "lakes_1",
-   "cat": "lakes",
-   "file": "photos/lakes_1.jpg",
-   "thumb": "thumbs/lakes_1.jpg",
-   "license": "CC BY 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Lake_Bled_sunrise_(2).jpg",
-   "size": 366618
-  },
-  {
-   "id": "lakes_2",
-   "cat": "lakes",
-   "file": "photos/lakes_2.jpg",
-   "thumb": "thumbs/lakes_2.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Lac_de_Montriond_06.jpg",
-   "size": 261314
-  },
-  {
-   "id": "lakes_3",
-   "cat": "lakes",
-   "file": "photos/lakes_3.jpg",
-   "thumb": "thumbs/lakes_3.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Gurudongmar_Lake_Sikkim,_India_(edit).jpg",
-   "size": 594946
-  },
-  {
-   "id": "lakes_4",
-   "cat": "lakes",
-   "file": "photos/lakes_4.jpg",
-   "thumb": "thumbs/lakes_4.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Mount_Shasta,_Lake_Siskiyou,_SW_view.jpg",
-   "size": 804080
-  },
-  {
-   "id": "seas_1",
-   "cat": "seas",
-   "file": "photos/seas_1.jpg",
-   "thumb": "thumbs/seas_1.jpg",
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Elephant_Island_by_Landsat_8.jpeg",
-   "size": 217153
-  },
-  {
-   "id": "seas_2",
-   "cat": "seas",
-   "file": "photos/seas_2.jpg",
-   "thumb": "thumbs/seas_2.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Anantara_Kihavah_-_Aerial_Hero_Shot_2024.jpg",
-   "size": 510588
-  },
-  {
-   "id": "seas_3",
-   "cat": "seas",
-   "file": "photos/seas_3.jpg",
-   "thumb": "thumbs/seas_3.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:198_Granite_rock_in_La_Digue_Island_at_sunset_Photo_by_Giles_Laurent.jpg",
-   "size": 363920
-  },
-  {
-   "id": "seas_4",
-   "cat": "seas",
-   "file": "photos/seas_4.jpg",
-   "thumb": "thumbs/seas_4.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Grand_Anse-La_Digue-Seychellen.jpg",
-   "size": 426488
-  },
-  {
-   "id": "meadows_1",
-   "cat": "meadows",
-   "file": "photos/meadows_1.jpg",
-   "thumb": "thumbs/meadows_1.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Landscape_of_Bajura.jpg",
-   "size": 458057
-  },
-  {
-   "id": "alula_1",
-   "cat": "alula",
-   "file": "photos/alula_1.jpg",
-   "thumb": "thumbs/alula_1.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Madain_Saleh_2017_02.jpg",
-   "size": 523224
-  },
-  {
-   "id": "rain_1",
-   "cat": "rain",
-   "file": "photos/rain_1.jpg",
-   "thumb": "thumbs/rain_1.jpg",
-   "license": "CC0",
-   "source": "https://freenaturestock.com/license/",
-   "size": 435408
-  },
-  {
-   "id": "fireplace_1",
-   "cat": "fireplace",
-   "file": "photos/fireplace_1.jpg",
-   "thumb": "thumbs/fireplace_1.jpg",
-   "license": "CC BY 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Flaming_wood.JPG",
-   "size": 390068
-  },
-  {
-   "id": "fireplace_2",
-   "cat": "fireplace",
-   "file": "photos/fireplace_2.jpg",
-   "thumb": "thumbs/fireplace_2.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Campfire_flames_at_night.jpg",
-   "size": 339111
-  },
-  {
-   "id": "fireplace_3",
-   "cat": "fireplace",
-   "file": "photos/fireplace_3.jpg",
-   "thumb": "thumbs/fireplace_3.jpg",
-   "license": "CC BY 2.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Campfire_(15621989189).jpg",
-   "size": 579968
-  },
-  {
-   "id": "fireplace_4",
-   "cat": "fireplace",
-   "file": "photos/fireplace_4.jpg",
-   "thumb": "thumbs/fireplace_4.jpg",
-   "license": "CC0",
-   "source": "https://freenaturestock.com/license/",
-   "size": 218886
-  },
-  {
-   "id": "fog_1",
-   "cat": "fog",
-   "file": "photos/fog_1.jpg",
-   "thumb": "thumbs/fog_1.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Wooden_walkway_leading_to_a_hut_with_straw_roof_in_front_of_karst_mountains_with_mist,_at_sunrise,_Vang_Vieng,_Laos.jpg",
-   "size": 579650
-  },
-  {
-   "id": "calm-night_1",
-   "cat": "calm-night",
-   "file": "photos/calm-night_1.jpg",
-   "thumb": "thumbs/calm-night_1.jpg",
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Starry_sky_over_a_mountain_and_a_lake_(Unsplash).jpg",
-   "size": 329976
-  },
-  {
-   "id": "calm-night_2",
-   "cat": "calm-night",
-   "file": "photos/calm-night_2.jpg",
-   "thumb": "thumbs/calm-night_2.jpg",
-   "license": "CC0",
-   "source": "https://freenaturestock.com/license/",
-   "size": 455874
-  },
-  {
-   "id": "galaxies_1",
-   "cat": "galaxies",
-   "file": "photos/galaxies_1.jpg",
-   "thumb": "thumbs/galaxies_1.jpg",
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg",
-   "size": 400580
-  },
-  {
-   "id": "modern-cities_1",
-   "cat": "modern-cities",
-   "file": "photos/modern-cities_1.jpg",
-   "thumb": "thumbs/modern-cities_1.jpg",
-   "license": "CC BY-SA 4.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Skylines_of_the_Central_Business_District,_Singapore_at_dusk.jpg",
-   "size": 590808
-  }
- ],
- "live": [
-  {
-   "id": "fire",
-   "ar": "المدفأة",
-   "en": "Fireplace",
-   "file": "live/fire.webm",
-   "thumb": "thumbs/live_fire.jpg",
-   "size": 13997265,
-   "license": "CC BY 3.0",
-   "source": "https://commons.wikimedia.org/wiki/File:Fantastic-fireplace-fire-chimney-hearth-_background_-_texture_-_motion_graphics_-_free_video_library.webm"
-  }
- ],
- "sounds": [
-  {
-   "id": "rain",
-   "ar": "مطر",
-   "en": "Rain",
-   "cat": "rain",
-   "file": "sounds/rain.ogg",
-   "size": 585522,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Rain_(1).ogg"
-  },
-  {
-   "id": "rain-window",
-   "ar": "مطر على الشباك",
-   "en": "Rain on the window",
-   "cat": "rain",
-   "file": "sounds/rain-window.ogg",
-   "size": 1208332,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg"
-  },
-  {
-   "id": "rain-veranda",
-   "ar": "مطر على الشرفة",
-   "en": "Rain on a veranda",
-   "cat": "rain",
-   "file": "sounds/rain-veranda.ogg",
-   "size": 395253,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Rain_on_a_veranda_and_t.ogg"
-  },
-  {
-   "id": "rain-thunder",
-   "ar": "مطر ورعد",
-   "en": "Rain and thunder",
-   "cat": "rain",
-   "file": "sounds/rain-thunder.ogg",
-   "size": 771989,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Rain_and_thunder_(1).ogg"
-  },
-  {
-   "id": "thunder-far",
-   "ar": "رعد بعيد",
-   "en": "Distant thunder",
-   "cat": "rain",
-   "file": "sounds/thunder-far.mp3",
-   "size": 2916588,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Light_Rain_Distant_Thunder_July_5th_2016.wav"
-  },
-  {
-   "id": "storm",
-   "ar": "عاصفة رعدية",
-   "en": "Thunderstorm",
-   "cat": "rain",
-   "file": "sounds/storm.ogg",
-   "size": 6866442,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Thunderstorm_after_hot_summer_day_17_minutes_01_of_04.ogg"
-  },
-  {
-   "id": "beach",
-   "ar": "موج على الشاطئ",
-   "en": "Waves on a beach",
-   "cat": "water",
-   "file": "sounds/beach.ogg",
-   "size": 1202713,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg"
-  },
-  {
-   "id": "sea",
-   "ar": "أمواج البحر",
-   "en": "Sea waves",
-   "cat": "water",
-   "file": "sounds/sea.ogg",
-   "size": 17407459,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Waves.ogg"
-  },
-  {
-   "id": "river",
-   "ar": "خرير النهر",
-   "en": "River",
-   "cat": "water",
-   "file": "sounds/river.mp3",
-   "size": 2306571,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:433589_jackthemurray_stream-river-water-up-close.wav"
-  },
-  {
-   "id": "creek",
-   "ar": "جدول ماء",
-   "en": "Creek",
-   "cat": "water",
-   "file": "sounds/creek.ogg",
-   "size": 13173956,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Salt_Creek_vbr.ogg"
-  },
-  {
-   "id": "water",
-   "ar": "ماء جارٍ",
-   "en": "Flowing water",
-   "cat": "water",
-   "file": "sounds/water.ogg",
-   "size": 4765503,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Water_flowing_pouring_trickling.ogg"
-  },
-  {
-   "id": "fire",
-   "ar": "نار هادئة",
-   "en": "Fire",
-   "cat": "fire",
-   "file": "sounds/fire.ogg",
-   "size": 511116,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Dry_grass_burning_in_open_fireplace.ogg"
-  },
-  {
-   "id": "birds",
-   "ar": "طيور الحديقة",
-   "en": "Garden birds",
-   "cat": "birds",
-   "file": "sounds/birds.ogg",
-   "size": 684932,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Birds_singing_in_garden.ogg"
-  },
-  {
-   "id": "dawn",
-   "ar": "عصافير الفجر",
-   "en": "Dawn birds",
-   "cat": "birds",
-   "file": "sounds/dawn.ogg",
-   "size": 10633133,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:R%C3%A9veil_des_oiseaux.ogg"
-  },
-  {
-   "id": "breeze",
-   "ar": "نسيم وطيور",
-   "en": "Breeze and birds",
-   "cat": "birds",
-   "file": "sounds/breeze.ogg",
-   "size": 422735,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg"
-  },
-  {
-   "id": "gulls",
-   "ar": "النوارس",
-   "en": "Seagulls",
-   "cat": "birds",
-   "file": "sounds/gulls.mp3",
-   "size": 595428,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3"
-  },
-  {
-   "id": "forest",
-   "ar": "مساء في الغابة",
-   "en": "Forest evening",
-   "cat": "nature",
-   "file": "sounds/forest.ogg",
-   "size": 3400889,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Waidachswald_Oberschefflenz_Abend_20250616_2005.ogg"
-  },
-  {
-   "id": "wind",
-   "ar": "الريح",
-   "en": "Wind",
-   "cat": "nature",
-   "file": "sounds/wind.ogg",
-   "size": 1112243,
-   "license": "CC0",
-   "source": "https://commons.wikimedia.org/wiki/File:Howling_wind.ogg"
-  },
-  {
-   "id": "frogs",
-   "ar": "ضفادع الليل",
-   "en": "Frogs",
-   "cat": "nature",
-   "file": "sounds/frogs.ogg",
-   "size": 316108,
-   "license": "Public domain",
-   "source": "https://commons.wikimedia.org/wiki/File:Edible_frogs,_sounds._May._The_Village_of_Krzemienica,_%C5%81%C3%B3d%C5%BA_Voivodeship,_Poland.ogg"
-  }
- ],
- "scenes": [
-  {
-   "id": "rainy",
-   "ar": "ليلة ممطرة",
-   "en": "Rainy night",
-   "subAr": "مطر · رعد بعيد",
-   "subEn": "Rain · far thunder",
-   "photos": "rain",
-   "mix": {
-    "rain-window": 80,
-    "thunder-far": 45
-   },
-   "radio": false
-  },
-  {
-   "id": "fire",
-   "ar": "دفء المدفأة",
-   "en": "By the fire",
-   "subAr": "نار هادئة · مطر",
-   "subEn": "Fire · rain",
-   "photos": "fireplace",
-   "mix": {
-    "fire": 80,
-    "rain": 25
-   },
-   "radio": false
-  },
-  {
-   "id": "sea",
-   "ar": "هدوء البحر",
-   "en": "Calm sea",
-   "subAr": "أمواج · نوارس",
-   "subEn": "Waves · gulls",
-   "photos": "seas",
-   "mix": {
-    "beach": 80,
-    "gulls": 20
-   },
-   "radio": false
-  },
-  {
-   "id": "forest",
-   "ar": "صباح الغابة",
-   "en": "Forest morning",
-   "subAr": "ماء · طيور",
-   "subEn": "Water · birds",
-   "photos": "forests",
-   "mix": {
-    "water": 45,
-    "birds": 70
-   },
-   "radio": false
-  },
-  {
-   "id": "dawn",
-   "ar": "فجر الجبال",
-   "en": "Mountain dawn",
-   "subAr": "عصافير · نهر",
-   "subEn": "Birds · river",
-   "photos": "mountains",
-   "mix": {
-    "dawn": 65,
-    "river": 40
-   },
-   "radio": false
-  },
-  {
-   "id": "night",
-   "ar": "ليل هادئ",
-   "en": "Quiet night",
-   "subAr": "ضفادع · نسيم",
-   "subEn": "Frogs · breeze",
-   "photos": "calm-night",
-   "mix": {
-    "frogs": 35,
-    "breeze": 40
-   },
-   "radio": false
-  },
-  {
-   "id": "reflect",
-   "ar": "لحظات التدبر",
-   "en": "Reflection",
-   "subAr": "إذاعة القرآن الكريم",
-   "subEn": "Quran radio",
-   "photos": "fog",
-   "mix": {},
-   "radio": true
-  }
- ]
+  "version": 2,
+  "groups": [
+    {
+      "id": "nature",
+      "ar": "الطبيعة",
+      "en": "Nature"
+    },
+    {
+      "id": "heritage",
+      "ar": "الهوية العربية",
+      "en": "Arabian heritage"
+    },
+    {
+      "id": "serenity",
+      "ar": "السكينة",
+      "en": "Serenity"
+    },
+    {
+      "id": "space",
+      "ar": "الفضاء",
+      "en": "Cosmos"
+    },
+    {
+      "id": "world",
+      "ar": "حول العالم",
+      "en": "Around the world"
+    }
+  ],
+  "categories": [
+    {
+      "id": "mountains",
+      "ar": "الجبال",
+      "en": "Mountains",
+      "group": "nature"
+    },
+    {
+      "id": "forests",
+      "ar": "الغابات",
+      "en": "Forests",
+      "group": "nature"
+    },
+    {
+      "id": "waterfalls",
+      "ar": "الشلالات",
+      "en": "Waterfalls",
+      "group": "nature"
+    },
+    {
+      "id": "lakes",
+      "ar": "البحيرات",
+      "en": "Lakes",
+      "group": "nature"
+    },
+    {
+      "id": "seas",
+      "ar": "البحار",
+      "en": "Seas",
+      "group": "nature"
+    },
+    {
+      "id": "meadows",
+      "ar": "المروج",
+      "en": "Meadows",
+      "group": "nature"
+    },
+    {
+      "id": "alula",
+      "ar": "العلا",
+      "en": "AlUla",
+      "group": "heritage"
+    },
+    {
+      "id": "rain",
+      "ar": "أجواء المطر",
+      "en": "Rain",
+      "group": "serenity"
+    },
+    {
+      "id": "fireplace",
+      "ar": "المدفأة",
+      "en": "Fireplace",
+      "group": "serenity"
+    },
+    {
+      "id": "fog",
+      "ar": "الضباب",
+      "en": "Mist",
+      "group": "serenity"
+    },
+    {
+      "id": "calm-night",
+      "ar": "هدوء الليل",
+      "en": "Calm night",
+      "group": "serenity"
+    },
+    {
+      "id": "galaxies",
+      "ar": "المجرات",
+      "en": "Galaxies",
+      "group": "space"
+    },
+    {
+      "id": "modern-cities",
+      "ar": "المدن الحديثة",
+      "en": "Cities",
+      "group": "world"
+    }
+  ],
+  "photos": [
+    {
+      "id": "mountains_1",
+      "cat": "mountains",
+      "file": "photos/mountains_1.jpg",
+      "thumb": "thumbs/mountains_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Passo_Pordoi-bops_01.jpg",
+      "size": 655279
+    },
+    {
+      "id": "mountains_2",
+      "cat": "mountains",
+      "file": "photos/mountains_2.jpg",
+      "thumb": "thumbs/mountains_2.jpg",
+      "license": "CC BY-SA 2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Cuernos_del_Paine_in_Torres_del_Paine_National_Park.jpg",
+      "size": 392261
+    },
+    {
+      "id": "mountains_3",
+      "cat": "mountains",
+      "file": "photos/mountains_3.jpg",
+      "thumb": "thumbs/mountains_3.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lagangarbh_cottage_with_Buachaille_Etive_M%C3%B2r.jpg",
+      "size": 542326
+    },
+    {
+      "id": "mountains_4",
+      "cat": "mountains",
+      "file": "photos/mountains_4.jpg",
+      "thumb": "thumbs/mountains_4.jpg",
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_(Unsplash).jpg",
+      "size": 373182
+    },
+    {
+      "id": "forests_1",
+      "cat": "forests",
+      "file": "photos/forests_1.jpg",
+      "thumb": "thumbs/forests_1.jpg",
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:Beech_and_ferns_in_Gullmarsskogen.jpg",
+      "size": 804555
+    },
+    {
+      "id": "forests_2",
+      "cat": "forests",
+      "file": "photos/forests_2.jpg",
+      "thumb": "thumbs/forests_2.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Beech_Forest_(AU),_Great_Otway_National_Park,_Californian_Redwoods_--_2019_--_1416.jpg",
+      "size": 949881
+    },
+    {
+      "id": "forests_3",
+      "cat": "forests",
+      "file": "photos/forests_3.jpg",
+      "thumb": "thumbs/forests_3.jpg",
+      "license": "CC0",
+      "source": "https://freenaturestock.com/license/",
+      "size": 318027
+    },
+    {
+      "id": "waterfalls_1",
+      "cat": "waterfalls",
+      "file": "photos/waterfalls_1.jpg",
+      "thumb": "thumbs/waterfalls_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sk%C3%B3gafoss_July_2014.JPG",
+      "size": 407834
+    },
+    {
+      "id": "lakes_1",
+      "cat": "lakes",
+      "file": "photos/lakes_1.jpg",
+      "thumb": "thumbs/lakes_1.jpg",
+      "license": "CC BY 2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lake_Bled_sunrise_(2).jpg",
+      "size": 366618
+    },
+    {
+      "id": "lakes_2",
+      "cat": "lakes",
+      "file": "photos/lakes_2.jpg",
+      "thumb": "thumbs/lakes_2.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lac_de_Montriond_06.jpg",
+      "size": 261314
+    },
+    {
+      "id": "lakes_3",
+      "cat": "lakes",
+      "file": "photos/lakes_3.jpg",
+      "thumb": "thumbs/lakes_3.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Gurudongmar_Lake_Sikkim,_India_(edit).jpg",
+      "size": 594946
+    },
+    {
+      "id": "lakes_4",
+      "cat": "lakes",
+      "file": "photos/lakes_4.jpg",
+      "thumb": "thumbs/lakes_4.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Shasta,_Lake_Siskiyou,_SW_view.jpg",
+      "size": 804080
+    },
+    {
+      "id": "seas_1",
+      "cat": "seas",
+      "file": "photos/seas_1.jpg",
+      "thumb": "thumbs/seas_1.jpg",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Elephant_Island_by_Landsat_8.jpeg",
+      "size": 217153
+    },
+    {
+      "id": "seas_2",
+      "cat": "seas",
+      "file": "photos/seas_2.jpg",
+      "thumb": "thumbs/seas_2.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Anantara_Kihavah_-_Aerial_Hero_Shot_2024.jpg",
+      "size": 510588
+    },
+    {
+      "id": "seas_3",
+      "cat": "seas",
+      "file": "photos/seas_3.jpg",
+      "thumb": "thumbs/seas_3.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:198_Granite_rock_in_La_Digue_Island_at_sunset_Photo_by_Giles_Laurent.jpg",
+      "size": 363920
+    },
+    {
+      "id": "seas_4",
+      "cat": "seas",
+      "file": "photos/seas_4.jpg",
+      "thumb": "thumbs/seas_4.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Grand_Anse-La_Digue-Seychellen.jpg",
+      "size": 426488
+    },
+    {
+      "id": "meadows_1",
+      "cat": "meadows",
+      "file": "photos/meadows_1.jpg",
+      "thumb": "thumbs/meadows_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Landscape_of_Bajura.jpg",
+      "size": 458057
+    },
+    {
+      "id": "alula_1",
+      "cat": "alula",
+      "file": "photos/alula_1.jpg",
+      "thumb": "thumbs/alula_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Madain_Saleh_2017_02.jpg",
+      "size": 523224
+    },
+    {
+      "id": "rain_1",
+      "cat": "rain",
+      "file": "photos/rain_1.jpg",
+      "thumb": "thumbs/rain_1.jpg",
+      "license": "CC0",
+      "source": "https://freenaturestock.com/license/",
+      "size": 435408
+    },
+    {
+      "id": "fireplace_1",
+      "cat": "fireplace",
+      "file": "photos/fireplace_1.jpg",
+      "thumb": "thumbs/fireplace_1.jpg",
+      "license": "CC BY 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Flaming_wood.JPG",
+      "size": 390068
+    },
+    {
+      "id": "fireplace_2",
+      "cat": "fireplace",
+      "file": "photos/fireplace_2.jpg",
+      "thumb": "thumbs/fireplace_2.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Campfire_flames_at_night.jpg",
+      "size": 339111
+    },
+    {
+      "id": "fireplace_3",
+      "cat": "fireplace",
+      "file": "photos/fireplace_3.jpg",
+      "thumb": "thumbs/fireplace_3.jpg",
+      "license": "CC BY 2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Campfire_(15621989189).jpg",
+      "size": 579968
+    },
+    {
+      "id": "fireplace_4",
+      "cat": "fireplace",
+      "file": "photos/fireplace_4.jpg",
+      "thumb": "thumbs/fireplace_4.jpg",
+      "license": "CC0",
+      "source": "https://freenaturestock.com/license/",
+      "size": 218886
+    },
+    {
+      "id": "fog_1",
+      "cat": "fog",
+      "file": "photos/fog_1.jpg",
+      "thumb": "thumbs/fog_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Wooden_walkway_leading_to_a_hut_with_straw_roof_in_front_of_karst_mountains_with_mist,_at_sunrise,_Vang_Vieng,_Laos.jpg",
+      "size": 579650
+    },
+    {
+      "id": "calm-night_1",
+      "cat": "calm-night",
+      "file": "photos/calm-night_1.jpg",
+      "thumb": "thumbs/calm-night_1.jpg",
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:Starry_sky_over_a_mountain_and_a_lake_(Unsplash).jpg",
+      "size": 329976
+    },
+    {
+      "id": "calm-night_2",
+      "cat": "calm-night",
+      "file": "photos/calm-night_2.jpg",
+      "thumb": "thumbs/calm-night_2.jpg",
+      "license": "CC0",
+      "source": "https://freenaturestock.com/license/",
+      "size": 455874
+    },
+    {
+      "id": "galaxies_1",
+      "cat": "galaxies",
+      "file": "photos/galaxies_1.jpg",
+      "thumb": "thumbs/galaxies_1.jpg",
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg",
+      "size": 400580
+    },
+    {
+      "id": "modern-cities_1",
+      "cat": "modern-cities",
+      "file": "photos/modern-cities_1.jpg",
+      "thumb": "thumbs/modern-cities_1.jpg",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Skylines_of_the_Central_Business_District,_Singapore_at_dusk.jpg",
+      "size": 590808
+    }
+  ],
+  "live": [
+    {
+      "id": "fire",
+      "ar": "المدفأة",
+      "en": "Fireplace",
+      "file": "live/fire.webm",
+      "thumb": "thumbs/live_fire.jpg",
+      "size": 13997265,
+      "license": "CC BY 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Fantastic-fireplace-fire-chimney-hearth-_background_-_texture_-_motion_graphics_-_free_video_library.webm"
+    }
+  ],
+  "sounds": [
+    {
+      "id": "rain",
+      "ar": "مطر",
+      "en": "Rain",
+      "cat": "rain",
+      "file": "sounds/rain-v2.mp3",
+      "size": 540151,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Rain_(1).ogg"
+    },
+    {
+      "id": "rain-window",
+      "ar": "مطر على الشباك",
+      "en": "Rain on the window",
+      "cat": "rain",
+      "file": "sounds/rain-window-v2.mp3",
+      "size": 980576,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg"
+    },
+    {
+      "id": "rain-veranda",
+      "ar": "مطر على الشرفة",
+      "en": "Rain on a veranda",
+      "cat": "rain",
+      "file": "sounds/rain-veranda-v2.mp3",
+      "size": 360533,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Rain_on_a_veranda_and_t.ogg"
+    },
+    {
+      "id": "rain-thunder",
+      "ar": "مطر ورعد",
+      "en": "Rain and thunder",
+      "cat": "rain",
+      "file": "sounds/rain-thunder-v2.mp3",
+      "size": 721650,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Rain_and_thunder_(1).ogg"
+    },
+    {
+      "id": "thunder-far",
+      "ar": "رعد بعيد",
+      "en": "Distant thunder",
+      "cat": "rain",
+      "file": "sounds/thunder-far-v2.mp3",
+      "size": 1322571,
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:Light_Rain_Distant_Thunder_July_5th_2016.wav"
+    },
+    {
+      "id": "storm",
+      "ar": "عاصفة رعدية",
+      "en": "Thunderstorm",
+      "cat": "rain",
+      "file": "sounds/storm-v2.mp3",
+      "size": 3053862,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Thunderstorm_after_hot_summer_day_17_minutes_01_of_04.ogg"
+    },
+    {
+      "id": "beach",
+      "ar": "موج على الشاطئ",
+      "en": "Waves on a beach",
+      "cat": "water",
+      "file": "sounds/beach-v2.mp3",
+      "size": 484981,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg"
+    },
+    {
+      "id": "sea",
+      "ar": "أمواج البحر",
+      "en": "Sea waves",
+      "cat": "water",
+      "file": "sounds/sea-v2.mp3",
+      "size": 3444759,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Waves.ogg"
+    },
+    {
+      "id": "river",
+      "ar": "خرير النهر",
+      "en": "River",
+      "cat": "water",
+      "file": "sounds/river-v2.mp3",
+      "size": 827603,
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:433589_jackthemurray_stream-river-water-up-close.wav"
+    },
+    {
+      "id": "creek",
+      "ar": "جدول ماء",
+      "en": "Creek",
+      "cat": "water",
+      "file": "sounds/creek-v2.mp3",
+      "size": 3502124,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Salt_Creek_vbr.ogg"
+    },
+    {
+      "id": "water",
+      "ar": "ماء جارٍ",
+      "en": "Flowing water",
+      "cat": "water",
+      "file": "sounds/water-v2.mp3",
+      "size": 1156119,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Water_flowing_pouring_trickling.ogg"
+    },
+    {
+      "id": "fire",
+      "ar": "نار هادئة",
+      "en": "Fire",
+      "cat": "fire",
+      "file": "sounds/fire-v2.mp3",
+      "size": 306617,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Dry_grass_burning_in_open_fireplace.ogg"
+    },
+    {
+      "id": "birds",
+      "ar": "طيور الحديقة",
+      "en": "Garden birds",
+      "cat": "birds",
+      "file": "sounds/birds-v2.mp3",
+      "size": 594382,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Birds_singing_in_garden.ogg"
+    },
+    {
+      "id": "dawn",
+      "ar": "عصافير الفجر",
+      "en": "Dawn birds",
+      "cat": "birds",
+      "file": "sounds/dawn-v2.mp3",
+      "size": 2099035,
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:R%C3%A9veil_des_oiseaux.ogg"
+    },
+    {
+      "id": "breeze",
+      "ar": "نسيم وطيور",
+      "en": "Breeze and birds",
+      "cat": "birds",
+      "file": "sounds/breeze-v2.mp3",
+      "size": 391253,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Gentle_breeze_and_birds_singing.ogg"
+    },
+    {
+      "id": "gulls",
+      "ar": "النوارس",
+      "en": "Seagulls",
+      "cat": "birds",
+      "file": "sounds/gulls-v2.mp3",
+      "size": 234205,
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3"
+    },
+    {
+      "id": "forest",
+      "ar": "مساء في الغابة",
+      "en": "Forest evening",
+      "cat": "nature",
+      "file": "sounds/forest-v2.mp3",
+      "size": 2299342,
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:Waidachswald_Oberschefflenz_Abend_20250616_2005.ogg"
+    },
+    {
+      "id": "wind",
+      "ar": "الريح",
+      "en": "Wind",
+      "cat": "nature",
+      "file": "sounds/wind-v2.mp3",
+      "size": 1540432,
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:Howling_wind.ogg"
+    },
+    {
+      "id": "frogs",
+      "ar": "ضفادع الليل",
+      "en": "Frogs",
+      "cat": "nature",
+      "file": "sounds/frogs-v2.mp3",
+      "size": 289062,
+      "license": "Public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Edible_frogs,_sounds._May._The_Village_of_Krzemienica,_%C5%81%C3%B3d%C5%BA_Voivodeship,_Poland.ogg"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "rainy",
+      "ar": "ليلة ممطرة",
+      "en": "Rainy night",
+      "subAr": "مطر · رعد بعيد",
+      "subEn": "Rain · far thunder",
+      "photos": "rain",
+      "mix": {
+        "rain-window": 80,
+        "thunder-far": 45
+      },
+      "radio": false
+    },
+    {
+      "id": "fire",
+      "ar": "دفء المدفأة",
+      "en": "By the fire",
+      "subAr": "نار هادئة · مطر",
+      "subEn": "Fire · rain",
+      "photos": "fireplace",
+      "mix": {
+        "fire": 80,
+        "rain": 25
+      },
+      "radio": false
+    },
+    {
+      "id": "sea",
+      "ar": "هدوء البحر",
+      "en": "Calm sea",
+      "subAr": "أمواج · نوارس",
+      "subEn": "Waves · gulls",
+      "photos": "seas",
+      "mix": {
+        "beach": 80,
+        "gulls": 20
+      },
+      "radio": false
+    },
+    {
+      "id": "forest",
+      "ar": "صباح الغابة",
+      "en": "Forest morning",
+      "subAr": "ماء · طيور",
+      "subEn": "Water · birds",
+      "photos": "forests",
+      "mix": {
+        "water": 45,
+        "birds": 70
+      },
+      "radio": false
+    },
+    {
+      "id": "dawn",
+      "ar": "فجر الجبال",
+      "en": "Mountain dawn",
+      "subAr": "عصافير · نهر",
+      "subEn": "Birds · river",
+      "photos": "mountains",
+      "mix": {
+        "dawn": 65,
+        "river": 40
+      },
+      "radio": false
+    },
+    {
+      "id": "night",
+      "ar": "ليل هادئ",
+      "en": "Quiet night",
+      "subAr": "ضفادع · نسيم",
+      "subEn": "Frogs · breeze",
+      "photos": "calm-night",
+      "mix": {
+        "frogs": 35,
+        "breeze": 40
+      },
+      "radio": false
+    },
+    {
+      "id": "reflect",
+      "ar": "لحظات التدبر",
+      "en": "Reflection",
+      "subAr": "إذاعة القرآن الكريم",
+      "subEn": "Quran radio",
+      "photos": "fog",
+      "mix": {},
+      "radio": true
+    }
+  ]
 }
