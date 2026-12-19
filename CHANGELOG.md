@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.4
+- **Home D-pad navigation fix:** Fixed CardStudio card layout coordinates so Left/Right moves smoothly across all Home cards and Up reaches the Control Center reliably.
+- **Greeting fix:** Fixed the top greeting disappearing after page rebuilds (leaving only the Wi-Fi icon) and added `"TV"` as the clean default greeting name until customized.
+- **Consistent default Home:** Standardized the default Home layout to a Depth scene background, 3 bottom cards (Prayer, Quran, Adhkar), and default `"TV"` greeting.
+
 ## 0.17.3
 - **Sidra Mobile companion support:** Full local-network API for [Sidra Mobile](https://github.com/Diagoo1/Sidra-Mobile) — pair once, edit Home cards & layouts live, manage prayer times, Quran library, backgrounds, screensaver, add-ons, backups and Floating Cards right from your phone.
 - **Floating Cards:** Optional lightweight glass overlay cards (next prayer, clock, adhkar, weather, composite) that inherit Sidra's exact glass design and global Glass Blur setting, with OLED pixel-shift/dim/hide protection, temporary 25s preview, and per-app rules. Disabled by default.

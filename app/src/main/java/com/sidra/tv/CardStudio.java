@@ -223,7 +223,8 @@ final class CardStudio extends FrameLayout {
             if(!layout.has(i)){tile.setVisibility(GONE);continue;}
             boolean added=tile.getVisibility()!=VISIBLE;
             tile.setVisibility(VISIBLE);
-            src[i]=new float[]{tile.getX()/scale,tile.getY()/scale,tile.getLayoutParams().width/scale,tile.getLayoutParams().height/scale};
+            LayoutParams curLp=(LayoutParams)tile.getLayoutParams();
+            src[i]=new float[]{curLp.leftMargin/scale,curLp.topMargin/scale,curLp.width/scale,curLp.height/scale};
             if(added){
                 src[i]=dst[i].clone();src[i][1]+=18;
                 tile.setAlpha(0);
@@ -243,11 +244,17 @@ final class CardStudio extends FrameLayout {
     private void position(float[][] from,float[][] to,float f){
         for(Tile v:tiles)if(layout.has(v.id)){
             float[] a=from[v.id],b=to[v.id];
-            v.setTranslationX(scale*(a[0]+(b[0]-a[0])*f));
-            v.setTranslationY(scale*(a[1]+(b[1]-a[1])*f));
+            int x=Math.round(scale*(a[0]+(b[0]-a[0])*f));
+            int y=Math.round(scale*(a[1]+(b[1]-a[1])*f));
             int w=Math.round(scale*(a[2]+(b[2]-a[2])*f));
             int h=Math.round(scale*(a[3]+(b[3]-a[3])*f));
-            if(w!=v.getLayoutParams().width||h!=v.getLayoutParams().height)v.setLayoutParams(new LayoutParams(w,h));
+            LayoutParams lp=(LayoutParams)v.getLayoutParams();
+            if(lp.leftMargin!=x||lp.topMargin!=y||lp.width!=w||lp.height!=h){
+                lp.leftMargin=x;lp.topMargin=y;lp.width=w;lp.height=h;
+                v.setLayoutParams(lp);
+            }
+            if(v.getTranslationX()!=0f)v.setTranslationX(0f);
+            if(v.getTranslationY()!=0f)v.setTranslationY(0f);
         }
     }
     private final class Tile extends GlassCard {
@@ -695,7 +702,7 @@ final class CardStudio extends FrameLayout {
         hud.setAlpha(0);hud.animate().alpha(1).setDuration(210).start();
     }
     private void recommended(){
-        layout=StudioLayout.read(deep?"1|1202|":"1|120232|");
+        layout=StudioLayout.read("1|120232|");
         selected=0;
     }
     private void chooseTool(){

@@ -132,6 +132,34 @@ final class DepthScenes {
         return s != null && ready(c, s) ? s : null;
     }
 
+    private static volatile boolean defaultHomeRunning;
+
+    /** Ensures fresh installs automatically get a default Depth scene on Home without overriding explicit user choices. */
+    static void ensureDefaultHome(final Context c, final Runnable onReady) {
+        if (defaultHomeRunning) return;
+        if (!"__unset__".equals(Prefs.get(c, "depth_home", "__unset__"))) return;
+        defaultHomeRunning = true;
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            try {
+                List<Scene> items = list(app);
+                if (items.isEmpty()) {
+                    refresh(app);
+                    items = list(app);
+                }
+                if (items.isEmpty()) return;
+                Scene chosen = items.get(0);
+                if (!ready(app, chosen) && !download(app, chosen, null)) return;
+                if ("__unset__".equals(Prefs.get(app, "depth_home", "__unset__"))) {
+                    Prefs.put(app, "depth_home", chosen.id);
+                    if (onReady != null) onReady.run();
+                }
+            } finally {
+                defaultHomeRunning = false;
+            }
+        }, "sidra-default-depth").start();
+    }
+
     static String mixMinutes(Context c) { return Prefs.get(c, "depth_mix_minutes", "5"); }
 
     // Let the minute glyph finish changing before a depth scene can rotate.

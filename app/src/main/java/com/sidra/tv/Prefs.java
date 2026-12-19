@@ -173,7 +173,8 @@ final class Prefs {
         boolean ar = L.ar(c);
         String name = get(c, ar ? "name_ar" : "name_en", "").trim();
         if (name.isEmpty()) name = get(c, ar ? "name_en" : "name_ar", "").trim();
-        return name.isEmpty() ? hello : hello + (ar ? " يا " : ", ") + name;
+        if (name.isEmpty()) name = "TV";
+        return hello + (ar ? " يا " : ", ") + name;
     }
 
     /** a counter the settings bumps when something changed, so the home knows to rebuild */

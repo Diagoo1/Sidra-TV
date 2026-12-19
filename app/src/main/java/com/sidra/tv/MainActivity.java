@@ -360,6 +360,12 @@ public class MainActivity extends Activity {
         buildPage();
         buildApps();
         content.postDelayed(() -> AdDns.first(this), 6000);
+        DepthScenes.ensureDefaultHome(this, () -> main.post(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                Prefs.bump(this);
+                if (resumed && !editingStudio()) recreate();
+            }
+        }));
         content.postDelayed(() -> { for (int i = 0; i < content.getChildCount(); i++) content.getChildAt(i).buildLayer(); }, 2500);
         if (show("quick")) {
             control = new ControlLayer(this, backdrop, new ControlLayer.Host() {
@@ -498,6 +504,7 @@ public class MainActivity extends Activity {
     }
 
     private void buildPage() {
+        paintedFor = "";
         content.removeAllViews();
         page = new FrameLayout(this);
         page.setClipChildren(false);
@@ -641,7 +648,7 @@ public class MainActivity extends Activity {
             // a scene holds the clock: the middle of the screen is its own. What stays is one row of up to three compact cards
             // over the dock, chosen apart from the usual layout (which is left as it is)
             java.util.List<GlassCard> row = new java.util.ArrayList<>();
-            for (String k : Prefs.get(this, "depth_cards", "prayer,verse").split(",")) {
+            for (String k : Prefs.get(this, "depth_cards", "prayer,verse,adhkar").split(",")) {
                 if (row.size() == 3) break;
                 if (k.equals("prayer")) row.add(cards.prayerBox);
                 else if (k.equals("verse")) { row.add(cards.verseBox); opensMushaf(cards.verseBox); }
