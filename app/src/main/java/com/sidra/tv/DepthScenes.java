@@ -134,9 +134,13 @@ final class DepthScenes {
 
     private static volatile boolean defaultHomeRunning;
 
-    /** Ensures fresh installs automatically get a default Depth scene on Home without overriding explicit user choices. */
+    /** Ensures ONLY brand-new fresh installs get a default Depth scene on Home — NEVER touches existing users on update. */
     static void ensureDefaultHome(final Context c, final Runnable onReady) {
         if (defaultHomeRunning) return;
+        if (Prefs.rev(c) > 0) return;
+        if (!Prefs.get(c, "bg", "").isEmpty()) return;
+        if (!Prefs.get(c, "home_clock", "").isEmpty()) return;
+        if (!Prefs.get(c, "studio_home", "").isEmpty()) return;
         if (!"__unset__".equals(Prefs.get(c, "depth_home", "__unset__"))) return;
         defaultHomeRunning = true;
         final Context app = c.getApplicationContext();

@@ -109,7 +109,8 @@ final class Backdrop extends FrameLayout {
             String custom=Prefs.get(getContext(),"sv_source","");
             if(!custom.isEmpty())want=custom;
         }
-        DepthScenes.Scene deep = depthUse == null || forced != null ? null : DepthScenes.active(getContext(), depthUse);
+        boolean isLive = want != null && (want.startsWith("live") || "live".equals(want));
+        DepthScenes.Scene deep = (depthUse == null || forced != null || isLive) ? null : DepthScenes.active(getContext(), depthUse);
         if (deep != null) {   // one picture that holds still, with the clock between its two layers
             boolean hi = DepthScenes.hi(getContext(), deep);
             String stampDeep = "depth#" + deep.id + "#" + hi + "#" + java.util.Arrays.toString(DepthScenes.placed(getContext(), deep, depthUse));

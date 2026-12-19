@@ -631,7 +631,11 @@ public class SettingsActivity extends Activity {
                 final String[] looks = ar ? new String[] {"أرقام", "عقارب"} : new String[] {"Digits", "Analog"};
                 final int dial = "analog".equals(Prefs.get(this, "home_clock", "digital")) ? 1 : 0;
                 row(R.drawable.ic_clock, hc, looks[dial], ar ? "الساعة أعلى الشاشة الرئيسية: أرقام أو عقارب" : "The clock at the top of the home screen: digits or a dial", true, false,
-                        () -> pick(hc, looks, dial, i -> { Prefs.put(this, "home_clock", i == 1 ? "analog" : "digital"); Prefs.bump(this); }));
+                        () -> pick(hc, looks, dial, i -> {
+                            Prefs.put(this, "home_clock", i == 1 ? "analog" : "digital");
+                            if (i == 1) Prefs.put(this, "depth_home", "");
+                            Prefs.bump(this);
+                        }));
                 if (dial == 1)
                     barRow(R.drawable.ic_clock, ar ? "حجم ساعة العقارب" : "Dial size", ar ? "يمين وشمال. الأكبر من ١٠٠٪ ياخد مكان كارت حالة الجهاز" : "Left and right. Above 100% it takes the device card's place",
                             Prefs.number(this, "home_clock_size", 100, 80, 200), 80, 200, 20, v -> { Prefs.put(this, "home_clock_size", "" + v); Prefs.bump(this); });
