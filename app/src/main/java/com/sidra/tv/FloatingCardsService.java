@@ -324,12 +324,12 @@ public final class FloatingCardsService extends Service {
             cardView.setTranslationX(shiftX);
             cardView.setTranslationY(shiftY);
 
-            int maxCardW = Math.round(Math.min(screenW * 0.42f, 440f * dens * spec.scale));
-            int padEdge = Math.round(16 * dens);
-            int xPx = Math.round((screenW - padEdge * 2 - maxCardW * 0.55f) * (spec.xPct / 100f)) + padEdge;
-            int yPx = Math.round((screenH - padEdge * 2 - 120 * dens * spec.scale) * (spec.yPct / 100f)) + padEdge;
-            xPx = Math.max(padEdge, Math.min(screenW - padEdge - Math.round(120 * dens), xPx));
-            yPx = Math.max(padEdge, Math.min(screenH - padEdge - Math.round(70 * dens), yPx));
+            int maxCardW = Math.round(Math.min(screenW * 0.36f, 340f * dens * spec.scale));
+            int padEdge = Math.round(14 * dens);
+            int xPx = Math.round((screenW - padEdge * 2 - maxCardW * 0.60f) * (spec.xPct / 100f)) + padEdge;
+            int yPx = Math.round((screenH - padEdge * 2 - 96 * dens * spec.scale) * (spec.yPct / 100f)) + padEdge;
+            xPx = Math.max(padEdge, Math.min(screenW - padEdge - Math.round(90 * dens), xPx));
+            yPx = Math.max(padEdge, Math.min(screenH - padEdge - Math.round(54 * dens), yPx));
 
             int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE

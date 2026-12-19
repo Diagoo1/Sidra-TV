@@ -739,6 +739,68 @@ public class SettingsActivity extends Activity {
                     if (fc.cards.isEmpty()) { fc.cards.add(FloatingCardsConfig.defaultFirstCard()); FloatingCardsConfig.save(this, fc); }
                     FloatingCardsService.showOnDemand(this, "", 25);
                 });
+            // Direct TV controls for Floating Card Position, Size, and Opacity
+            final FloatingCardsConfig.CardSpec firstCard = fc.cards.isEmpty() ? FloatingCardsConfig.defaultFirstCard() : fc.cards.get(0);
+            final String lblPos = ar ? "موقع الكارت العائم" : "Floating card position";
+            final String[] posLbls = ar
+                ? new String[]{"أعلى اليمين", "أعلى اليسار", "أسفل اليمين", "أسفل اليسار", "أعلى المنتصف", "أسفل المنتصف"}
+                : new String[]{"Top Right", "Top Left", "Bottom Right", "Bottom Left", "Top Center", "Bottom Center"};
+            final int[][] posVals = {{88, 6}, {6, 6}, {88, 86}, {6, 86}, {50, 6}, {50, 86}};
+            int curPos = 0;
+            int bestD = Integer.MAX_VALUE;
+            for (int i = 0; i < posVals.length; i++) {
+                int dist = Math.abs(firstCard.xPct - posVals[i][0]) + Math.abs(firstCard.yPct - posVals[i][1]);
+                if (dist < bestD) { bestD = dist; curPos = i; }
+            }
+            final int selPos = curPos;
+            row(R.drawable.ic_h_layout, lblPos, posLbls[selPos],
+                ar ? "اختر مكان ظهور الكارت فوق التطبيقات (أو اسحبه بحرية من تطبيق الموبايل)" : "Choose where the card floats over apps (or drag freely in Sidra Mobile)",
+                true, false, () -> pick(lblPos, posLbls, selPos, i -> {
+                    if (fc.cards.isEmpty()) fc.cards.add(firstCard);
+                    firstCard.xPct = posVals[i][0];
+                    firstCard.yPct = posVals[i][1];
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                }));
+            final String lblSize = ar ? "حجم الكارت العائم" : "Floating card size";
+            final String[] sizeLbls = ar
+                ? new String[]{"صغير جدًا (٥٥٪)", "صغير (٧٠٪)", "متوسط (٨٥٪)", "كبير (١٠٠٪)", "كبير جدًا (١٢٥٪)"}
+                : new String[]{"Extra Small (55%)", "Small (70%)", "Medium (85%)", "Large (100%)", "Extra Large (125%)"};
+            final float[] sizeVals = {0.55f, 0.70f, 0.85f, 1.00f, 1.25f};
+            int curSz = 1;
+            float bestSz = 99f;
+            for (int i = 0; i < sizeVals.length; i++) {
+                float diff = Math.abs(firstCard.scale - sizeVals[i]);
+                if (diff < bestSz) { bestSz = diff; curSz = i; }
+            }
+            final int selSz = curSz;
+            row(R.drawable.ic_shapes, lblSize, sizeLbls[selSz],
+                ar ? "صغّر الكارت ليكون مريحًا أثناء مشاهدة الأفلام أو كبّره للوضوح" : "Shrink for unobtrusive movie watching or enlarge for readability",
+                true, false, () -> pick(lblSize, sizeLbls, selSz, i -> {
+                    if (fc.cards.isEmpty()) fc.cards.add(firstCard);
+                    firstCard.scale = sizeVals[i];
+                    firstCard.fontScale = Math.max(0.70f, Math.min(1.25f, sizeVals[i] + 0.10f));
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                }));
+            final String lblOp = ar ? "شفافية الكارت العائم" : "Floating card opacity";
+            final String[] opLbls = {L.digits(this, "50%"), L.digits(this, "70%"), L.digits(this, "85%"), L.digits(this, "100%")};
+            final int[] opVals = {50, 70, 85, 100};
+            int curOp = 2;
+            int bestOp = 999;
+            for (int i = 0; i < opVals.length; i++) {
+                int diff = Math.abs(firstCard.opacity - opVals[i]);
+                if (diff < bestOp) { bestOp = diff; curOp = i; }
+            }
+            final int selOp = curOp;
+            row(R.drawable.ic_moon, lblOp, L.digits(this, firstCard.opacity + "%"),
+                ar ? "تحكّم في وضوح الكارت فوق الفيديو والتطبيقات" : "Adjust card transparency over video and apps",
+                true, false, () -> pick(lblOp, opLbls, selOp, i -> {
+                    if (fc.cards.isEmpty()) fc.cards.add(firstCard);
+                    firstCard.opacity = opVals[i];
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                }));
             final String lblShift = ar ? "حماية OLED — تحريك طفيف" : "OLED protection — subtle shift";
             row(R.drawable.ic_shapes, lblShift, "",
                 ar ? "يحرك الكارت بضع بكسلات دوريًا لحماية شاشات OLED" : "Subtle periodic pixel drift to protect OLED panels",
