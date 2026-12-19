@@ -68,7 +68,7 @@ public final class FloatingCardsService extends Service {
     private ExecutorService bg;
     private WindowManager wm;
     private FloatingCardsConfig cfg = FloatingCardsConfig.defaults();
-    private final Map<String, View> windows = new HashMap<>();
+    private final Map<String, android.widget.FrameLayout> windows = new HashMap<>();
     private final Map<String, WindowManager.LayoutParams> windowParams = new HashMap<>();
 
     private Content.Verse[] cachedVerses;
@@ -82,6 +82,31 @@ public final class FloatingCardsService extends Service {
     private boolean forceHidden = false;
     private DeviceStatus.Snap cachedDeviceSnap;
     private long lastDeviceReadMs = 0L;
+
+    // Main thread only. Preview is transient and never writes the profile on arrow presses.
+    private static FloatingCardsService instance;
+    private static FloatingCardsConfig.CardSpec draft;
+
+    static void previewPosition(Context ctx, FloatingCardsConfig.CardSpec card) {
+        draft = card;
+        startCompat(ctx, new Intent(ctx, FloatingCardsService.class).setAction(ACTION_SYNC));
+    }
+
+    static void endPosition(Context ctx) {
+        draft = null;
+        sync(ctx);
+    }
+
+    static void movePreview() {
+        FloatingCardsService service = instance;
+        if (service == null || draft == null) return;
+        View view = service.windows.get(draft.id);
+        WindowManager.LayoutParams lp = service.windowParams.get(draft.id);
+        if (view == null || lp == null || !view.isAttachedToWindow()) return;
+        position(lp, draft, service.getResources().getDisplayMetrics(), 0, 0);
+        try { service.wm.updateViewLayout(view, lp); }
+        catch (IllegalArgumentException detached) { /* Overlay permission changed during editing. */ }
+    }
 
     static void sync(Context ctx) {
         FloatingCardsConfig c = FloatingCardsConfig.load(ctx);
@@ -129,6 +154,7 @@ public final class FloatingCardsService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        instance = this;
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         bg = Executors.newSingleThreadExecutor();
         serviceStartMs = System.currentTimeMillis();
@@ -155,14 +181,14 @@ public final class FloatingCardsService extends Service {
             forceHidden = true;
             onDemandUntilMs = 0L;
             removeAllWindows();
-            if (!cfg.enabled) {
+            if (!cfg.enabled && draft == null) {
                 teardownAndStop();
                 return START_NOT_STICKY;
             }
             return START_NOT_STICKY;
         } else {
             forceHidden = false;
-            if (!cfg.enabled) {
+            if (!cfg.enabled && draft == null) {
                 teardownAndStop();
                 return START_NOT_STICKY;
             }
@@ -201,6 +227,10 @@ public final class FloatingCardsService extends Service {
             if (!running) return;
             cfg = FloatingCardsConfig.load(FloatingCardsService.this);
             long now = System.currentTimeMillis();
+            if (draft != null && FloatingCardsConfig.canDrawOverlays(FloatingCardsService.this)) {
+                renderCardsNow(now);
+                return;
+            }
             boolean onDemandActive = now < onDemandUntilMs;
 
             if ((!cfg.enabled && !onDemandActive) || !FloatingCardsConfig.canDrawOverlays(FloatingCardsService.this)) {
@@ -308,36 +338,28 @@ public final class FloatingCardsService extends Service {
         float dimMul = cfg.oledDimPct / 100f;
         MainActivity home = MainActivity.front;
         Backdrop homeBackdrop = (blurOn && home != null && !home.isFinishing() && !home.isDestroyed()) ? home.backdrop : null;
-        boolean crossWindowBlur = blurOn && homeBackdrop == null
-            && Build.VERSION.SDK_INT >= 31 && wm.isCrossWindowBlurEnabled();
+
 
         List<String> keepIds = new ArrayList<>();
         int shown = 0;
 
-        for (FloatingCardsConfig.CardSpec spec : cfg.cards) {
+        for (FloatingCardsConfig.CardSpec spec : draft == null ? cfg.cards : java.util.Collections.singletonList(draft)) {
             if (shown >= FloatingCardsConfig.MAX_CARDS) break;
-            if (!shouldShowCardNow(c, spec, now)) continue;
+            if (draft == null && !shouldShowCardNow(c, spec, now)) continue;
 
             keepIds.add(spec.id);
             View cardView = buildCardView(c, ar, spec, dens, blurOn, homeBackdrop);
-            cardView.setAlpha(Math.max(0.15f, Math.min(1f, (spec.opacity / 100f) * dimMul)));
-            cardView.setTranslationX(shiftX);
-            cardView.setTranslationY(shiftY);
-
-            int maxCardW = Math.round(Math.min(screenW * 0.36f, 340f * dens * spec.scale));
-            int padEdge = Math.round(14 * dens);
-            int xPx = Math.round((screenW - padEdge * 2 - maxCardW * 0.60f) * (spec.xPct / 100f)) + padEdge;
-            int yPx = Math.round((screenH - padEdge * 2 - 96 * dens * spec.scale) * (spec.yPct / 100f)) + padEdge;
-            xPx = Math.max(padEdge, Math.min(screenW - padEdge - Math.round(90 * dens), xPx));
-            yPx = Math.max(padEdge, Math.min(screenH - padEdge - Math.round(54 * dens), yPx));
-
+            cardView.setAlpha((spec.opacity / 100f) * dimMul);
+            // Anchor the window itself, including OLED motion, so its contents never clip.
+            int inset = Math.max(Math.round(16 * u), Math.round(6 * dens));
+            int roomW = Math.max(1, screenW - 2 * inset);
+            int roomH = Math.max(1, screenH - 2 * inset);
+            cardView.measure(View.MeasureSpec.makeMeasureSpec(roomW, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(roomH, View.MeasureSpec.AT_MOST));
             int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                 | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-            if (crossWindowBlur && !"minimal".equals(spec.bgStyle)) {
-                flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-            }
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -347,25 +369,31 @@ public final class FloatingCardsService extends Service {
                 flags,
                 PixelFormat.TRANSLUCENT
             );
-            if (crossWindowBlur && !"minimal".equals(spec.bgStyle) && Build.VERSION.SDK_INT >= 31) {
-                lp.setBlurBehindRadius(Math.round(34 * u));
-            }
-            lp.gravity = Gravity.TOP | Gravity.LEFT;
-            lp.x = xPx;
-            lp.y = yPx;
-
-            View prev = windows.get(spec.id);
-            if (prev != null) {
-                try { wm.removeViewImmediate(prev); } catch (RuntimeException ignored) {}
-            }
+            lp.width = cardView.getMeasuredWidth();
+            lp.height = cardView.getMeasuredHeight();
+            position(lp, spec, dm, draft == null ? Math.round(shiftX) : 0, draft == null ? Math.round(shiftY) : 0);
+            // Keep the same overlay surface while time/content changes over video.
+            android.widget.FrameLayout host = windows.get(spec.id);
             try {
-                wm.addView(cardView, lp);
-                windows.put(spec.id, cardView);
-                windowParams.put(spec.id, lp);
+                if (host == null || !host.isAttachedToWindow()) {
+                    host = new android.widget.FrameLayout(c);
+                    host.addView(cardView, -1, -1);
+                    wm.addView(host, lp);
+                    windows.put(spec.id, host);
+                    windowParams.put(spec.id, lp);
+                } else {
+                    host.removeAllViews();
+                    host.addView(cardView, -1, -1);
+                    WindowManager.LayoutParams old = windowParams.get(spec.id);
+                    if (old.width != lp.width || old.height != lp.height || old.gravity != lp.gravity
+                            || old.x != lp.x || old.y != lp.y) {
+                        wm.updateViewLayout(host, lp);
+                        windowParams.put(spec.id, lp);
+                    }
+                }
                 shown++;
             } catch (RuntimeException ignored) {}
         }
-
         // Remove any card windows no longer visible
         List<String> stale = new ArrayList<>();
         for (String id : windows.keySet()) {
@@ -379,6 +407,23 @@ public final class FloatingCardsService extends Service {
             }
         }
         activeWindowCount = windows.size();
+    }
+
+    private static void position(WindowManager.LayoutParams lp, FloatingCardsConfig.CardSpec spec,
+                                 DisplayMetrics dm, int dx, int dy) {
+        int inset = Math.max(Math.round(dm.widthPixels / 120f), Math.round(6 * dm.density));
+        int roomW = Math.max(1, dm.widthPixels - 2 * inset);
+        int roomH = Math.max(1, dm.heightPixels - 2 * inset);
+        int xPx = inset + Math.round((roomW - lp.width) * spec.xPct / 100f) + dx;
+        int yPx = inset + Math.round((roomH - lp.height) * spec.yPct / 100f) + dy;
+        // Physical screen edges stay the same in RTL and LTR, even as text changes width.
+        int horizontal = Gravity.LEFT, vertical = Gravity.TOP;
+        if (spec.xPct == 100) { horizontal = Gravity.RIGHT; xPx = inset - dx; }
+        else if (spec.xPct == 50) { horizontal = Gravity.CENTER_HORIZONTAL; xPx = dx; }
+        if (spec.yPct == 100) { vertical = Gravity.BOTTOM; yPx = inset - dy; }
+        lp.gravity = vertical | horizontal;
+        lp.x = xPx;
+        lp.y = yPx;
     }
 
     private boolean shouldShowCardNow(Context c, FloatingCardsConfig.CardSpec spec, long now) {
@@ -415,50 +460,33 @@ public final class FloatingCardsService extends Service {
         }
     }
 
-    /**
-     * Reuses SIDRA TV's exact GlassCard renderer, Glass theme palette, and Fonts typography:
-     * - Glass Blur ON over SIDRA Home: frosted GlassCard with existing Backdrop blurNew (zero extra blur work).
-     * - Glass Blur ON over external app/video: native FLAG_BLUR_BEHIND (Android 12+) or frosted charcoal veil fallback.
-     * - Glass Blur OFF: clear transparent GlassCard (0x4D1A1C24 + top sheen + diagonal specular rim).
-     */
+    // Never blur the window behind an overlay. External video stays untouched.
     private View buildCardView(Context c, boolean ar, FloatingCardsConfig.CardSpec spec,
                                float dens, boolean blurOn, Backdrop homeBackdrop) {
         float radiusPx = spec.cornerDp * dens * spec.scale;
-        GlassCard box = new GlassCard(c, radiusPx);
+        LinearLayout box;
+        if (spec.backing >= 0) {
+            box = new LinearLayout(c);
+            if (spec.backing > 0) {
+                int alpha = Math.round(255f * spec.backing / 100f);
+                box.setBackground(Glass.fill((alpha << 24) | 0x001A1C24, radiusPx));
+            }
+        } else {
+            GlassCard glass = new GlassCard(c, radiusPx);
+            glass.photo = false;
+            if ("minimal".equals(spec.bgStyle)) glass.tintColor = 0x261A1C24;
+            else if ("solid".equals(spec.bgStyle)) glass.tintColor = 0xCC1A1C24;
+            else if (blurOn && homeBackdrop != null) {
+                glass.source = homeBackdrop;
+                glass.photo = true;
+                glass.even = true;
+            } else glass.tintColor = blurOn ? 0x851A1C24 : 0x4D1A1C24;
+            box = glass;
+        }
         box.setOrientation(LinearLayout.VERTICAL);
         box.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         int pad = Math.round(spec.paddingDp * dens * spec.scale);
         box.setPadding(pad, Math.round(pad * 0.78f), pad, Math.round(pad * 0.78f));
-
-        if ("minimal".equals(spec.bgStyle)) {
-            box.photo = false;
-            box.source = null;
-            box.tintColor = 0x261A1C24;
-        } else if ("solid".equals(spec.bgStyle)) {
-            box.photo = false;
-            box.source = null;
-            box.tintColor = 0xCC1A1C24;
-        } else {
-            // Standard SIDRA Glass inheriting global Glass Blur + Atmosphere + High Contrast!
-            if (blurOn && homeBackdrop != null) {
-                box.source = homeBackdrop;
-                box.photo = true;
-                box.even = true;
-                box.tintColor = 0x4D1A1C24;
-            } else if (blurOn) {
-                // Over external app/video: frosted charcoal glass matching ControlLayer tiles (0x851A1C24)
-                // combined with native FLAG_BLUR_BEHIND on Android 12+ where supported
-                box.source = null;
-                box.photo = false;
-                box.tintColor = 0x851A1C24;
-            } else {
-                // Global Glass Blur OFF: pure transparent SIDRA Home glass (0x4D1A1C24 + sheen + specular rim)
-                box.source = null;
-                box.photo = false;
-                box.tintColor = 0x4D1A1C24;
-            }
-        }
-
         int accentColor = resolveAccent(spec);
         int textColor = resolveText(spec);
 
@@ -471,7 +499,7 @@ public final class FloatingCardsService extends Service {
                         LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(dens)));
                     dlp.topMargin = Math.round(6 * dens * spec.scale);
                     dlp.bottomMargin = Math.round(6 * dens * spec.scale);
-                    box.addView(div, dlp);
+                    if (spec.backing != 0) box.addView(div, dlp);
                 }
                 appendElementContent(c, ar, box, spec.elements.get(i), spec, dens, accentColor, textColor);
             }
@@ -660,6 +688,7 @@ public final class FloatingCardsService extends Service {
             bg.shutdownNow();
             bg = null;
         }
+        if (instance == this) instance = null;
         super.onDestroy();
     }
 

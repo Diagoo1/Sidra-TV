@@ -59,10 +59,11 @@ final class FloatingCardsConfig {
         String id = "fc_1";
         boolean enabled = true;
         String type = TYPE_NEXT_PRAYER;
-        int xPct = 88;            // 0..100 horizontal anchor %
-        int yPct = 6;             // 0..100 vertical anchor %
+        int xPct = 100;            // 0..100 horizontal anchor %
+        int yPct = 0;             // 0..100 vertical anchor %
         float scale = 0.75f;      // 0.55..1.60 (compact default so it never blocks movies)
-        int opacity = 82;         // 20..100
+        int opacity = 82;         // 5..100
+        int backing = -1;         // -1 follows glass style, 0..100 flat background opacity
         float fontScale = 0.90f;  // 0.70..1.50
         int textColor = 0xFFF5F1E8;
         int accentColor = 0xFFD9B25F;
@@ -86,10 +87,12 @@ final class FloatingCardsConfig {
             o.put("id", id);
             o.put("enabled", enabled);
             o.put("type", type);
+            o.put("position_v2", true);
             o.put("x_pct", xPct);
             o.put("y_pct", yPct);
             o.put("scale", Math.round(scale * 100f) / 100.0);
             o.put("opacity", opacity);
+            o.put("backing_pct", backing);
             o.put("font_scale", Math.round(fontScale * 100f) / 100.0);
             o.put("text_color", String.format("#%06X", textColor & 0xFFFFFF));
             o.put("accent_color", String.format("#%06X", accentColor & 0xFFFFFF));
@@ -120,10 +123,22 @@ final class FloatingCardsConfig {
             s.enabled = o.optBoolean("enabled", true);
             String t = o.optString("type", TYPE_NEXT_PRAYER);
             s.type = VALID_TYPES.contains(t) ? t : TYPE_NEXT_PRAYER;
-            s.xPct = clampInt(o.optInt("x_pct", 88), 0, 100);
-            s.yPct = clampInt(o.optInt("y_pct", 6), 0, 100);
+            s.xPct = clampInt(o.optInt("x_pct", 100), 0, 100);
+            s.yPct = clampInt(o.optInt("y_pct", 0), 0, 100);
+            // Old TV presets applied only to the first card. Keep arbitrary mobile positions.
+            if (idx == 0 && !o.has("position_v2")) {
+                if (s.xPct == 82 && s.yPct == 8) {
+                    s.xPct = 100;
+                    s.yPct = 0;
+                } else if ((s.yPct == 6 || s.yPct == 86)
+                        && (s.xPct == 6 || s.xPct == 50 || s.xPct == 88)) {
+                    s.xPct = s.xPct == 6 ? 0 : s.xPct == 88 ? 100 : 50;
+                    s.yPct = s.yPct == 6 ? 0 : 100;
+                }
+            }
             s.scale = clampFloat((float) o.optDouble("scale", 0.75), 0.55f, 1.60f);
-            s.opacity = clampInt(o.optInt("opacity", 82), 20, 100);
+            s.opacity = clampInt(o.optInt("opacity", 82), 5, 100);
+            s.backing = clampInt(o.optInt("backing_pct", -1), -1, 100);
             s.fontScale = clampFloat((float) o.optDouble("font_scale", 0.90), 0.70f, 1.50f);
             s.textColor = parseHexColor(o.optString("text_color", "#F5F1E8"), 0xFFF5F1E8);
             s.accentColor = parseHexColor(o.optString("accent_color", "#D9B25F"), 0xFFD9B25F);
@@ -174,8 +189,6 @@ final class FloatingCardsConfig {
         c.id = "fc_1";
         c.enabled = true;
         c.type = TYPE_NEXT_PRAYER;
-        c.xPct = 82;
-        c.yPct = 8;
         c.scale = 1.0f;
         c.opacity = 88;
         c.scheduleMode = SCHED_ALWAYS;

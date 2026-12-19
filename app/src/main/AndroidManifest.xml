@@ -149,6 +149,7 @@
         <activity android:name=".QuranLibActivity" android:exported="false" android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|navigation" android:windowSoftInputMode="stateHidden|adjustPan" />
         <activity android:name=".StorageActivity" android:exported="false" android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|navigation" android:windowSoftInputMode="stateHidden|adjustPan" />
         <activity android:name=".DevActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".HomeStyleActivity" android:exported="false" android:screenOrientation="landscape" />
 
         <service
             android:name=".DhikrBanner"

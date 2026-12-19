@@ -105,7 +105,7 @@ public class SetupActivity extends Activity {
         info = note(22, 0xFFF0D79A, t("قبل البدء: فعّل «تصحيح أخطاء USB» من خيارات المطوّر، واختر «السماح دائماً» حين يسألك التلفزيون.", "Before you start: turn on USB debugging in Developer options, and choose Always allow when the TV asks."));
         box.addView(info, below(26));
         View start = button(t("ابدأ الإعداد", "Start setup"), true, this::runSetup);
-        box.addView(buttons(start, button(t("تنظيف التطبيقات", "Clean up apps"), false, this::appsPage), button(t("تراجع", "Undo"), false, this::undo)), below(22));
+        box.addView(buttons(start, button(t("نمط الواجهة", "Home style"), false, () -> startActivity(new android.content.Intent(this, HomeStyleActivity.class))), button(t("تنظيف التطبيقات", "Clean up apps"), false, this::appsPage), button(t("تراجع", "Undo"), false, this::undo)), below(22));
         start.requestFocus();
     }
 

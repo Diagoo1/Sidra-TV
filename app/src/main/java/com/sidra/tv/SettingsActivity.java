@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Toast;
 import android.widget.FrameLayout;
@@ -455,6 +456,9 @@ public class SettingsActivity extends Activity {
         } else if (page.equals(SECTION)) {
             title.setText(sectionName(section));
             if (section == LOOK) {
+                row(R.drawable.ic_h_layout, ar ? "نمط الواجهة الرئيسية" : "Home interface style", HomeStyleActivity.label(this),
+                    ar ? "اختر بين الكلاسيكي الرقمي، ساعة العقارب، أو مشاهد العمق (يتزامن مع شاشة التوقف)" : "Pick Classic Digital, Classic Analog, or Depth Scenes (syncs with Screensaver)",
+                    true, false, () -> startActivity(new Intent(this, HomeStyleActivity.class)));
                 int shown = 0;
                 for (Object[] p : Prefs.PARTS) if (Prefs.on(this, (String) p[0])) shown++;
                 row(R.drawable.ic_h_layout, ar ? "الشاشة الرئيسية" : "Home Screen", L.digits(this, shown + (ar ? " من " : " of ") + Prefs.PARTS.length), ar ? "القالب وترتيب البطاقات وما يظهر منها" : "Layout, colour, app size, card order and which cards appear", true, false, () -> go(CARDS));
@@ -747,20 +751,28 @@ public class SettingsActivity extends Activity {
             final FloatingCardsConfig.CardSpec firstCard = fc.cards.isEmpty() ? FloatingCardsConfig.defaultFirstCard() : fc.cards.get(0);
             final String lblPos = ar ? "موقع الكارت العائم" : "Floating card position";
             final String[] posLbls = ar
-                ? new String[]{"أعلى اليمين", "أعلى اليسار", "أسفل اليمين", "أسفل اليسار", "أعلى المنتصف", "أسفل المنتصف"}
-                : new String[]{"Top Right", "Top Left", "Bottom Right", "Bottom Left", "Top Center", "Bottom Center"};
-            final int[][] posVals = {{88, 6}, {6, 6}, {88, 86}, {6, 86}, {50, 6}, {50, 86}};
+                ? new String[]{"أعلى اليمين", "أعلى اليسار", "أسفل اليمين", "أسفل اليسار", "أعلى المنتصف", "أسفل المنتصف", "تحريك حر"}
+                : new String[]{"Top Right", "Top Left", "Bottom Right", "Bottom Left", "Top Center", "Bottom Center", "Free move"};
+            final int[][] posVals = {{100, 0}, {0, 0}, {100, 100}, {0, 100}, {50, 0}, {50, 100}};
             int curPos = 0;
             int bestD = Integer.MAX_VALUE;
             for (int i = 0; i < posVals.length; i++) {
                 int dist = Math.abs(firstCard.xPct - posVals[i][0]) + Math.abs(firstCard.yPct - posVals[i][1]);
                 if (dist < bestD) { bestD = dist; curPos = i; }
             }
-            final int selPos = curPos;
+            final int selPos = bestD == 0 ? curPos : posVals.length;
             row(R.drawable.ic_h_layout, lblPos, posLbls[selPos],
                 ar ? "اختر مكان ظهور الكارت فوق التطبيقات (أو اسحبه بحرية من تطبيق الموبايل)" : "Choose where the card floats over apps (or drag freely in Sidra Mobile)",
                 true, false, () -> pick(lblPos, posLbls, selPos, i -> {
                     if (fc.cards.isEmpty()) fc.cards.add(firstCard);
+                    if (i == posVals.length) {
+                        if (!FloatingCardsConfig.canDrawOverlays(this)) {
+                            say(ar ? "امنح إذن الظهور فوق التطبيقات أولاً" : "Allow display over other apps first");
+                            return;
+                        }
+                        beginMove(firstCard);
+                        return;
+                    }
                     firstCard.xPct = posVals[i][0];
                     firstCard.yPct = posVals[i][1];
                     FloatingCardsConfig.save(this, fc);
@@ -788,8 +800,9 @@ public class SettingsActivity extends Activity {
                     FloatingCardsService.sync(this);
                 }));
             final String lblOp = ar ? "شفافية الكارت العائم" : "Floating card opacity";
-            final String[] opLbls = {L.digits(this, "50%"), L.digits(this, "70%"), L.digits(this, "85%"), L.digits(this, "100%")};
-            final int[] opVals = {50, 70, 85, 100};
+            final int[] opVals = {5, 10, 15, 20, 30, 40, 50, 70, 85, 100};
+            final String[] opLbls = new String[opVals.length];
+            for (int i = 0; i < opVals.length; i++) opLbls[i] = L.digits(this, opVals[i] + "%");
             int curOp = 2;
             int bestOp = 999;
             for (int i = 0; i < opVals.length; i++) {
@@ -802,6 +815,26 @@ public class SettingsActivity extends Activity {
                 true, false, () -> pick(lblOp, opLbls, selOp, i -> {
                     if (fc.cards.isEmpty()) fc.cards.add(firstCard);
                     firstCard.opacity = opVals[i];
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                }));
+            final String lblBacking = ar ? "خلفية الكارت العائم" : "Floating card background";
+            final int[] backgrounds = {-1, 0, 3, 5, 10, 15, 25, 40, 60};
+            String[] backLabels = new String[backgrounds.length];
+            backLabels[0] = ar ? "النمط الأصلي" : "Original style";
+            backLabels[1] = ar ? "نص فقط" : "Text only";
+            int chosen = 0;
+            for (int i = 1; i < backgrounds.length; i++) {
+                if (i > 1) backLabels[i] = L.digits(this, backgrounds[i] + "%");
+                if (backgrounds[i] == firstCard.backing) chosen = i;
+            }
+            final int selectedBacking = chosen;
+            row(R.drawable.ic_h_layout, lblBacking, backLabels[selectedBacking],
+                ar ? "نص فقط أو خلفية خفيفة بلا تمويه للفيديو. النسبة الأقل تُظهر ما وراء الكارت أكثر."
+                   : "Keep text visible without blurring video. Lower percentages reveal more of the picture.",
+                true, false, () -> pick(lblBacking, backLabels, selectedBacking, i -> {
+                    if (fc.cards.isEmpty()) fc.cards.add(firstCard);
+                    firstCard.backing = backgrounds[i];
                     FloatingCardsConfig.save(this, fc);
                     FloatingCardsService.sync(this);
                 }));
@@ -2117,6 +2150,92 @@ public class SettingsActivity extends Activity {
     protected void onRestart() {
         super.onRestart();
         if (named) { named = false; render(page.equals("welcome") ? null : ar ? "اسمك في التحية" : "Your name in the greeting"); }
+    }
+
+    private FloatingCardsConfig.CardSpec moving;
+    private FrameLayout moveLayer;
+    private TextView moveHint;
+
+    private void beginMove(FloatingCardsConfig.CardSpec card) {
+        moving = card;
+        moveLayer = new FrameLayout(this);
+        moveLayer.setClickable(true);
+        moveLayer.setBackgroundColor(0xBA071018);
+        moveHint = t(25, Glass.TEXT, Fonts.medium(this));
+        moveHint.setBackground(Glass.fill(0xAA18232D, px(40)));
+        moveHint.setPadding(px(34), px(14), px(34), px(14));
+        moveLayer.addView(moveHint, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL));
+        root.addView(moveLayer, new FrameLayout.LayoutParams(-1, -1));
+        updateMoveHint();
+        FloatingCardsService.previewPosition(this, card);
+    }
+
+    private void updateMoveHint() {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) moveHint.getLayoutParams();
+        lp.gravity = Gravity.CENTER_HORIZONTAL | (moving.yPct < 50 ? Gravity.BOTTOM : Gravity.TOP);
+        lp.topMargin = lp.bottomMargin = px(48);
+        moveHint.setLayoutParams(lp);
+        moveHint.setText(ar ? "حرّك بالأسهم     ·     OK للحفظ     ·     رجوع للإلغاء"
+                            : "Arrows to move     ·     OK to save     ·     Back to cancel");
+    }
+
+    private void endMove(boolean save) {
+        if (moving == null) return;
+        if (save) {
+            FloatingCardsConfig latest = FloatingCardsConfig.load(this);
+            if (latest.cards.isEmpty()) latest.cards.add(moving);
+            for (FloatingCardsConfig.CardSpec card : latest.cards) {
+                if (card.id.equals(moving.id)) {
+                    card.xPct = moving.xPct;
+                    card.yPct = moving.yPct;
+                    break;
+                }
+            }
+            FloatingCardsConfig.save(this, latest);
+        }
+        moving = null;
+        root.removeView(moveLayer);
+        moveLayer = null;
+        moveHint = null;
+        FloatingCardsService.endPosition(this);
+        if (save) render(ar ? "موقع الكارت العائم" : "Floating card position");
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if (moving == null) return super.dispatchKeyEvent(event);
+        int code = event.getKeyCode();
+        boolean up = event.getAction() == KeyEvent.ACTION_UP;
+        int dx = 0, dy = 0;
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: dx = -1; break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: dx = 1; break;
+            case KeyEvent.KEYCODE_DPAD_UP: dy = -1; break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: dy = 1; break;
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                if (up && !event.isCanceled()) endMove(true);
+                return true;
+            case KeyEvent.KEYCODE_BACK:
+            case KeyEvent.KEYCODE_ESCAPE:
+                if (up) endMove(false);
+                return true;
+            default: return super.dispatchKeyEvent(event);
+        }
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            int step = event.getRepeatCount() >= 5 ? 3 : 1;
+            int oldY = moving.yPct;
+            moving.xPct = Math.max(0, Math.min(100, moving.xPct + dx * step));
+            moving.yPct = Math.max(0, Math.min(100, moving.yPct + dy * step));
+            if ((oldY < 50) != (moving.yPct < 50)) updateMoveHint();
+            FloatingCardsService.movePreview();
+        }
+        return true;
+    }
+
+    @Override protected void onPause() {
+        endMove(false);
+        super.onPause();
     }
 
     private int ruleAt = -1;

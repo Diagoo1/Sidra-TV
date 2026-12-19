@@ -129,7 +129,27 @@ final class Prefs {
     static boolean on(Context c, String key) {
         boolean def = true;
         for (Object[] p : PARTS) if (p[0].equals(key)) def = (Boolean) p[3];
-        return sp(c).getBoolean("show_" + key, def);
+        SharedPreferences prefs = sp(c);
+        String name = "show_" + key;
+        try {
+            return prefs.getBoolean(name, def);
+        } catch (ClassCastException wrongType) {
+            // The first style picker stored visibility as strings. Repair this profile
+            // on first use, including switches not displayed on the current Home.
+            java.util.Map<String, ?> saved = prefs.getAll();
+            SharedPreferences.Editor repair = prefs.edit();
+            for (Object[] part : PARTS) {
+                String k = "show_" + part[0];
+                Object value = saved.get(k);
+                if (value instanceof String) {
+                    repair.putBoolean(k, "1".equals(value) || "true".equalsIgnoreCase((String) value));
+                }
+            }
+            repair.apply();
+            Object value = saved.get(name);
+            if (value instanceof Boolean) return (Boolean) value;
+            return value instanceof String ? "1".equals(value) || "true".equalsIgnoreCase((String) value) : def;
+        }
     }
 
     static void set(Context c, String key, boolean v) { sp(c).edit().putBoolean("show_" + key, v).apply(); }
