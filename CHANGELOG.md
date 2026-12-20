@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.7
+- First-time setup now walks you through TV setup, app management and a choice of three home styles. Use the remote arrows to review app actions before confirming.
+- Improved local sound checks, download retries and synchronized starts for ambient mixes. The 19 stereo tracks are available on demand.
+
 ## 0.17.6
 - **Unified Home activation & repair:** One safe pipeline across TV, install scripts, and Sidra Mobile that detects competing launchers, sets Sidra as default, safely disables competitors while protecting system and Wi-Fi owners, verifies the real `KEYCODE_HOME` press, auto-rolls back on failure, and shows the real reason. **Fix it** now launches the real repair flow.
 - **Fixed Android TV 11 setup crash:** Removed mid-setup `REQUEST_INSTALL_PACKAGES` appop (which triggered system `killUid`) and checked each permission before applying so `WRITE_SECURE_SETTINGS` (Ad Blocking) and subsequent steps complete cleanly.

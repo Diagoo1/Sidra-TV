@@ -241,7 +241,9 @@ public class MainActivity extends Activity {
         if (HomeActivator.recordHomeHit(this, getIntent())) { /* still build normally below so Home stays warm */ }
         lab(getIntent());
         Reciters.replaceRemoved(this);
-        boolean welcome = WelcomeActivity.due(this);
+        boolean setup = SetupActivity.firstInstall(this) && !getIntent().getBooleanExtra("sidra_pair", false);
+        boolean welcome = WelcomeActivity.due(this) && !setup;
+        if (setup) startActivity(new Intent(this, SetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("initial", true));
         if (welcome) startActivity(new Intent(this, WelcomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
         build();
         if (welcome) {

@@ -144,7 +144,7 @@ public final class HomeStyleActivity extends Activity {
         col.setPadding(px(72), px(54), px(72), px(48));
 
         TextView head = tv(44, Glass.TEXT, Fonts.bold(this));
-        head.setText(ar ? "اختر نمط واجهة سِدرة" : "Choose Your Sidra Style");
+        head.setText(!getIntent().getBooleanExtra("initial",false) ? (ar ? "اختر نمط واجهة سِدرة" : "Choose Your Sidra Style") : (ar ? "٣ من ٣   ·   اختر واجهة سِدرة" : "3 of 3   ·   Choose your style"));
         head.setGravity(Gravity.CENTER);
         col.addView(head);
 

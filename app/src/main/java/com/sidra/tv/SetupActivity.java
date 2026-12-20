@@ -46,7 +46,10 @@ public class SetupActivity extends Activity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     static final String EXTRA_REPAIR_HOME = "repair_home_only";
-    private boolean ar, busy, repairOnly;
+    private boolean ar, repairOnly;
+    private volatile boolean busy;
+    private static volatile boolean testingInitial;
+
     private float u;
     private int boxWidth = 1000;
     private LinearLayout box;
@@ -81,7 +84,14 @@ public class SetupActivity extends Activity {
         box = card;
         root.addView(card, new FrameLayout.LayoutParams(px(1000), -2, Gravity.CENTER));
         setContentView(root);
+        initial = !repairOnly && (testingInitial || getIntent().getBooleanExtra("initial", false));
         if (repairOnly) repairHomePage();
+        else if (initial && getIntent().hasExtra("result")) resultPage(getIntent());
+        else if (initial && testingInitial) {
+            page(1120,false);
+            stage(false);
+            box.addView(heading(t("جارٍ التحقق من زر الرئيسية…","Checking the Home button…")));
+        }
         else home();
     }
 
@@ -140,7 +150,7 @@ public class SetupActivity extends Activity {
                 mk(2, t("اختبار زر الهوم الفعلي…", "Testing real Home key…"), 0);
                 say(t("سيظهر سطح المكتب لحظة لاختبار زر الهوم ثم نعود تلقائيًا…", "Home will flash briefly to test the Home button, then return here…"));
                 HomeActivator.Result res = HomeActivator.activateAndVerify(this, a);
-                HomeActivator.bringToFront(a, PKG + "/.SetupActivity");
+                ui.post(() -> startActivity(new Intent(this,SetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).putExtra(EXTRA_REPAIR_HOME,repairOnly).putExtra("initial",initial)));
                 if (res.success()) {
                     mk(1, res.disabled.isEmpty()
                         ? t("سِدرة هي اللانشر الافتراضي دون حاجة لتعطيل أي تطبيق", "Sidra is default without disabling any package")
@@ -168,7 +178,12 @@ public class SetupActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (busy || i == null) return;
+        if (i == null) return;
+        if (initial && i.hasExtra("result")) {
+            resultPage(i);
+            return;
+        }
+        if (busy) return;
         setIntent(i);
         boolean wantRepair = i.getBooleanExtra(EXTRA_REPAIR_HOME, false);
         if (wantRepair != repairOnly) {
@@ -180,14 +195,78 @@ public class SetupActivity extends Activity {
 
     @Override protected void onStart() { super.onStart(); bd.start(); }
     @Override protected void onStop() { bd.stop(); super.onStop(); }
-    @Override public void onBackPressed() { if (busy) return; finish(); }
+    @Override public void onBackPressed() { if (busy) return; if (initial && reviewing) home(); else finish(); }
 
     // ---------- pages ----------
+    private boolean initial, reviewing;
+    static boolean firstInstall(Activity activity) {
+        android.content.SharedPreferences state = activity.getSharedPreferences("setup_flow", 0);
+        if (state.contains("seen")) return false;
+        try {
+            android.content.pm.PackageInfo pkg = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
+            state.edit().putBoolean("seen", true).apply();
+            return pkg.firstInstallTime == pkg.lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException ignored) { return false; }
+    }
+
+    private void style() {
+        if (!busy) startActivityForResult(new Intent(this, HomeStyleActivity.class).putExtra("initial",initial), 31);
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == 31 && result == RESULT_OK) {
+            startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            finish();
+        }
+    }
+
+    private void showSetupResult(String summary) {
+        ui.post(() -> startActivity(new Intent(this, SetupActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("initial",true).putExtra("result",summary)));
+    }
+
+    private void resultPage(Intent result) {
+        page(1180,false);
+        stage(false);
+        box.addView(heading(t("نتيجة الإعداد","Setup results")));
+        box.addView(note(27,Glass.TEXT,result.getStringExtra("result")),below(18));
+        View next = button(t("مراجعة التطبيقات","Review apps"),true,this::appsPage);
+        box.addView(buttons(next),below(24));
+        next.requestFocus();
+    }
+
+    private void stage(boolean apps) {
+        reviewing = apps;
+        if (!initial) return;
+        LinearLayout row = new LinearLayout(this);
+        String[] names = {t("التلفزيون","TV"), t("التطبيقات","Apps"), t("الواجهة","Style")};
+        for (int i=0;i<3;i++) {
+            boolean active = i == (apps ? 1 : 0);
+            TextView label = tv(23, active ? 0xff18212c : Glass.TEXT, Fonts.medium(this));
+            label.setGravity(Gravity.CENTER);
+            label.setText((i+1)+"   "+names[i]);
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setCornerRadius(px(30));
+            pill.setColor(active ? 0xf5ffffff : 0x22ffffff);
+            label.setBackground(pill);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,px(52),1);
+            lp.setMargins(px(6),0,px(6),0);
+            row.addView(label,lp);
+        }
+        row.setPadding(0,0,0,px(22));
+        box.addView(row);
+        if (Access.reduced(this)) return;
+        box.setAlpha(.55f);
+        box.animate().alpha(1f).setDuration(220).start();
+    }
+
     private void home() {
         page(1240, false);
+        stage(false);
         marks.clear();
         box.addView(heading(t("إعداد تلفزيوني", "TV setup")));
-        box.addView(note(24, Glass.SUB, t("الصلاحيات وخدمة الأسهم والتسريع، وسِدرة بدل الواجهة القديمة، ثم تختار ماذا تفعل بكل تطبيق.", "Permissions, arrows, speed-up, and Sidra in place of the old home screen, then you choose what happens to each app.")), below(10));
+        box.addView(note(24, Glass.SUB, t("يُفعّل الإعداد الصلاحيات وخدمة التنقّل بالأسهم، ويضبط سرعة الحركة ويجعل سِدرة واجهتك الرئيسية.", "Permissions, arrows, speed-up, and Sidra in place of the old home screen, then you choose what happens to each app.")), below(10));
 
         String[] steps = {t("الاتصال بتصحيح الأخطاء في التلفزيون", "Connect to the TV's debugging"), t("الصلاحيات", "Permissions"), t("خدمة الأسهم لباقي التطبيقات", "Arrows service for other apps"), t("الشاشة الرئيسية", "Home screen"), t("تسريع الحركات", "Faster animations")};
         for (int i = 0; i < steps.length; i++) {
@@ -206,7 +285,8 @@ public class SetupActivity extends Activity {
         info = note(22, 0xFFF0D79A, startHint);
         box.addView(info, below(26));
         View start = button(t("ابدأ الإعداد", "Start setup"), true, this::runSetup);
-        box.addView(buttons(start, button(t("نمط الواجهة", "Home style"), false, () -> startActivity(new android.content.Intent(this, HomeStyleActivity.class))), button(t("تنظيف التطبيقات", "Clean up apps"), false, this::appsPage), button(t("تراجع", "Undo"), false, this::undo)), below(22));
+        if (initial) box.addView(buttons(start, button(t("تخطّي إلى التطبيقات", "Skip to apps"), false, this::appsPage)), below(22));
+        else box.addView(buttons(start, button(t("نمط الواجهة", "Home style"), false, () -> startActivity(new android.content.Intent(this, HomeStyleActivity.class))), button(t("إدارة التطبيقات", "Clean up apps"), false, this::appsPage), button(t("تراجع", "Undo"), false, this::undo)), below(22));
         start.requestFocus();
     }
 
@@ -252,7 +332,7 @@ public class SetupActivity extends Activity {
         int count = Math.max(1, all.length);
         int gap = count >= 4 ? px(10) : px(14);
         int avail = Math.max(px(400), px(boxWidth) - px(96));
-        int bw = Math.min(px(260), Math.max(px(140), (avail - gap * 2 * count) / count));
+        int bw = Math.min(px(initial ? 440 : 260), Math.max(px(140), (avail - gap * 2 * count) / count));
         for (View b : all) {
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(bw, px(72));
             l.setMargins(gap, 0, gap, 0);
@@ -378,11 +458,12 @@ public class SetupActivity extends Activity {
                 }
                 mk(2, t("خدمة الأسهم تعمل", "Arrows service is on"), 1);
 
+                testingInitial = initial;
                 trace("home_activator");
                 mk(3, t("الشاشة الرئيسية", "Home screen"), 0);
                 say(t("جاري اختبار زر الهوم… ستظهر الرئيسية لحظة ثم نعود تلقائيًا.", "Testing the Home key… Home will appear briefly then return automatically."));
                 HomeActivator.Result res = HomeActivator.activateAndVerify(this, a);
-                HomeActivator.bringToFront(a, PKG + "/.SetupActivity");
+                ui.post(() -> startActivity(new Intent(this,SetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).putExtra(EXTRA_REPAIR_HOME,repairOnly).putExtra("initial",initial)));
                 if (res.success()) {
                     mk(3, res.message(ar), 1);
                 } else {
@@ -399,17 +480,25 @@ public class SetupActivity extends Activity {
                     ? t("انتهى الإعداد بدون أي إغلاق. لتحديث سِدرة لاحقًا اسمح بـ«تثبيت التطبيقات» من «صلّحها». نراجع التطبيقات الآن…",
                         "Setup finished cleanly. To install updates later, allow 'Install apps' from Fix it. Reviewing apps now…")
                     : t("انتهى الإعداد. الآن نراجع التطبيقات المثبتة…", "Setup done. Now let's go through the installed apps…"));
-                ui.postDelayed(() -> { if (!isFinishing() && !isDestroyed()) appsPage(); }, 3000);
+                if (initial) {
+                    String summary = res.message(ar) + "\n" + t("سرعة الحركات","Animation scale") + "   " +
+                        a.shell("settings get global animator_duration_scale").trim() + "×" +
+                        (needsInstallPerm ? "\n" + t("اسمح بتثبيت التحديثات لاحقًا من «صلّحها».","Allow updates later in Fix it.") : "");
+                    showSetupResult(summary);
+                } else ui.postDelayed(() -> { if (!isFinishing() && !isDestroyed()) appsPage(); }, 3000);
             } catch (java.io.IOException e) {
                 traceClear();
-                say(t("انقطع الاتصال أثناء الإعداد. السبب: ", "The connection dropped during setup. Reason: ") + safeMsg(e));
+                String reason = t("انقطع الاتصال أثناء الإعداد. السبب: ", "The connection dropped during setup. Reason: ") + safeMsg(e);
+                if (testingInitial) showSetupResult(reason); else say(reason);
             } catch (Exception e) {
                 traceClear();
                 Brain.note(this, "fix", "setup_err", e.getClass().getSimpleName() + ":" + safeMsg(e));
-                say(t("حدث خطأ أثناء الإعداد. السبب: ", "An error occurred during setup. Reason: ") + safeMsg(e));
+                String reason = t("حدث خطأ أثناء الإعداد. السبب: ", "An error occurred during setup. Reason: ") + safeMsg(e);
+                if (testingInitial) showSetupResult(reason); else say(reason);
             } finally {
                 if (a != null) a.close();
                 AdbSelf.forgetKey(this);
+                testingInitial = false;
                 busy = false;
             }
         }, "sidra-setup").start();
@@ -479,7 +568,7 @@ public class SetupActivity extends Activity {
             String label = String.valueOf(pm.getApplicationLabel(ai));
             if (label.trim().isEmpty()) label = p.substring(p.lastIndexOf('.') + 1);
             String note = known.get(p);
-            if (note != null) { first.add(new App(p, note, p, false, OFF)); continue; }
+            if (note != null) { first.add(new App(p, note, p, false, initial ? KEEP : OFF)); continue; }
             if (system && (PROTECTED.matcher(p).matches() || RISKY.matcher(p).matches()
                     || (pm.getLeanbackLaunchIntentForPackage(p) == null && pm.getLaunchIntentForPackage(p) == null))) continue;
             rest.add(new App(p, label, p, !system, KEEP));
@@ -493,8 +582,9 @@ public class SetupActivity extends Activity {
         if (busy) return;
         final List<App> apps = installed();
         page(1120, true);
-        box.addView(heading(t("التطبيقات المثبتة", "Installed apps")));
-        info = note(22, 0xFFF0D79A, t("اضغط موافق (OK) لتغيير الإجراء: إبقاء، تعطيل (قابل للتراجع)، أو إزالة نهائية.", "Press OK on an app to cycle: Keep, Disable (reversible), or Remove permanently."));
+        stage(true);
+        box.addView(heading(t("إدارة التطبيقات", "Installed apps")));
+        info = note(22, 0xFFF0D79A, t("استخدم السهمين الأيمن والأيسر أو زر (OK) لتغيير الخيار. لن تُطبّق التغييرات قبل تأكيدها.", "Use Left, Right or OK to change the action. Review changes before applying."));
         box.addView(info, below(6));
 
         LinearLayout list = new LinearLayout(this);
@@ -508,7 +598,7 @@ public class SetupActivity extends Activity {
             if (now != section) {
                 section = now;
                 TextView h = tv(24, 0xFFF0D79A, Fonts.bold(this));
-                h.setText(section == 0 ? t("ننصح بتعطيلها", "Recommended to disable") : section == 1 ? t("تطبيقات ثبّتها أنت", "Apps you installed") : t("تطبيقات جاءت مع التلفزيون", "Apps that came with the TV"));
+                h.setText(section == 0 ? t("تطبيقات يُنصح بتعطيلها", "Recommended to disable") : section == 1 ? t("التطبيقات التي ثبّتها المستخدم", "Apps you installed") : t("تطبيقات النظام المثبّتة مسبقًا", "Apps that came with the TV"));
                 LinearLayout.LayoutParams hp = below(22);
                 hp.setMarginStart(px(12));
                 list.addView(h, hp);
@@ -527,6 +617,12 @@ public class SetupActivity extends Activity {
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1f);
         sp.topMargin = px(10);
         box.addView(sc, sp);
+        if (initial) {
+            View keep = button(t("المتابعة دون تغييرات","Keep all & choose style"), true, this::style);
+            box.addView(buttons(keep, button(t("مراجعة التغييرات","Review changes"), false, () -> confirm(apps))), below(10));
+            keep.requestFocus();
+            return;
+        }
         box.addView(buttons(button(t("تطبيق الاختيارات", "Apply"), true, () -> confirm(apps)), button(t("رجوع", "Back"), false, this::home)), below(10));
         if (firstRow != null) firstRow.requestFocus();
     }
@@ -555,73 +651,99 @@ public class SetupActivity extends Activity {
         cp.setMarginEnd(px(22));
         r.addView(col, cp);
 
-        // Premium action pill button with crisp vector icon + label
-        final LinearLayout chip = new LinearLayout(this);
-        chip.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        chip.setOrientation(LinearLayout.HORIZONTAL);
-        chip.setGravity(Gravity.CENTER);
-        chip.setPadding(px(18), 0, px(20), 0);
-        final ImageView chipIcon = new ImageView(this);
-        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(px(26), px(26));
-        ip.setMarginEnd(px(9));
-        chip.addView(chipIcon, ip);
-        final TextView chipText = tv(22, 0xFFFFFFFF, Fonts.bold(this));
-        chipText.setSingleLine(true);
-        chip.addView(chipText, new LinearLayout.LayoutParams(-2, -2));
-        r.addView(chip, new LinearLayout.LayoutParams(px(164), px(54)));
-
-        final GradientDrawable back = new GradientDrawable(), tag = new GradientDrawable();
+        int count = a.removable ? 3 : 2;
+        boolean motion = !Access.reduced(this);
+        int[] colors = {0xff57ecb1, 0xffffcc62, 0xffff6d7a};
+        int[] icons = {R.drawable.ic_check, R.drawable.ic_np_pause, R.drawable.ic_bin};
+        String[] labels = {t("احتفاظ","Keep"),t("تعطيل","Disable"),t("حذف التطبيق","Remove")};
+        TextView hint = tv(22, Glass.TEXT, Fonts.bold(this));
+        hint.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        hint.setSingleLine(true);
+        hint.setAlpha(0);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(px(166),px(58));
+        hp.setMarginEnd(px(16));
+        r.addView(hint,hp);
+        int step=px(46), inset=px(5);
+        FrameLayout track=new FrameLayout(this);
+        track.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        GradientDrawable glass=new GradientDrawable(), dot=new GradientDrawable(), back=new GradientDrawable();
+        glass.setCornerRadius(px(30));
+        dot.setShape(GradientDrawable.OVAL);
         back.setCornerRadius(px(28));
-        tag.setCornerRadius(px(27));
+        track.setBackground(glass);
         r.setBackground(back);
-        chip.setBackground(tag);
-
-        final Runnable paint = () -> {
-            boolean f = r.isFocused();
-            back.setColor(f ? 0xFFFFFFFF : 0x17FFFFFF);
-            back.setStroke(f ? 0 : Math.max(1, px(1)), f ? 0 : 0x22FFFFFF);
-            name.setTextColor(f ? 0xFF1D1D1F : 0xFFFFFFFF);
-            pkg.setTextColor(f ? 0x991D1D1F : 0x80FFFFFF);
-            if (a.choice == KEEP) {
-                chipIcon.setImageResource(R.drawable.ic_check);
-                chipIcon.setColorFilter(f ? 0xFF047857 : 0xFF34D399);
-                chipText.setText(t("إبقاء", "Keep"));
-                chipText.setTextColor(f ? 0xFF064E3B : 0xFFD1FAE5);
-                tag.setColor(f ? 0x1A059669 : 0x2810B981);
-                tag.setStroke(Math.max(1, px(1.5f)), f ? 0x66059669 : 0x6634D399);
-            } else if (a.choice == OFF) {
-                chipIcon.setImageResource(R.drawable.ic_np_pause);
-                chipIcon.setColorFilter(0xFF1A1405);
-                chipText.setText(t("تعطيل", "Disable"));
-                chipText.setTextColor(0xFF1A1405);
-                tag.setColor(Glass.GOLD);
-                tag.setStroke(Math.max(1, px(1.5f)), 0x80FFF1C2);
-            } else {
-                chipIcon.setImageResource(R.drawable.ic_bin);
-                chipIcon.setColorFilter(0xFFFFFFFF);
-                chipText.setText(t("إزالة", "Remove"));
-                chipText.setTextColor(0xFFFFFFFF);
-                tag.setColor(0xFFE5484D);
-                tag.setStroke(Math.max(1, px(1.5f)), 0x88FF9A9E);
+        r.addView(track,new LinearLayout.LayoutParams(count*step+2*inset,step+2*inset));
+        View cursor=new View(this);
+        cursor.setBackground(dot);
+        cursor.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams circle=new FrameLayout.LayoutParams(step,step,Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        circle.leftMargin=inset;
+        track.addView(cursor,circle);
+        ImageView[] glyph=new ImageView[count];
+        for(int n=0;n<count;n++){
+            ImageView g=glyph[n]=new ImageView(this);
+            g.setImageResource(icons[n]);
+            FrameLayout.LayoutParams gp=new FrameLayout.LayoutParams(px(25),px(25),Gravity.LEFT|Gravity.CENTER_VERTICAL);
+            gp.leftMargin=inset+(ar?count-1-n:n)*step+(step-gp.width)/2;
+            track.addView(g,gp);
+        }
+        class Switch {
+            android.animation.ValueAnimator fade;
+            int tint=colors[a.choice];
+            void color(int c){
+                tint=c;
+                glass.setColor((c&0xffffff)|0x1d000000);
+                dot.setColor((c&0xffffff)|0x38000000);
+                hint.setTextColor(c);
             }
-        };
-        r.setOnFocusChangeListener((v, f) -> {
-            paint.run();
-            if (!Access.reduced(this)) {
-                r.animate().scaleX(f ? 1.015f : 1f).scaleY(f ? 1.015f : 1f).setDuration(160).start();
+            void render(boolean animate){
+                int target=colors[a.choice];
+                if(fade!=null) fade.cancel();
+                cursor.animate().cancel();
+                float x=(ar?count-1-a.choice:a.choice)*step;
+                if(animate && motion){
+                    cursor.animate().translationX(x).setDuration(380)
+                        .setInterpolator(new android.view.animation.PathInterpolator(.2f,.8f,.24f,1f)).start();
+                    fade=android.animation.ValueAnimator.ofArgb(tint,target);
+                    fade.setDuration(320);
+                    fade.addUpdateListener(v->color((int)v.getAnimatedValue()));
+                    fade.start();
+                }else{cursor.setTranslationX(x);color(target);}
+                for(int n=0;n<count;n++)glyph[n].setColorFilter(n==a.choice?target:0x85d4dfec);
+                hint.setText(labels[a.choice]);
+                r.setContentDescription(a.label+"، "+labels[a.choice]);
             }
+            final Runnable hide=()->hint.animate().alpha(0).translationX(ar?-px(7):px(7)).setDuration(motion?320:0).start();
+            void reveal(){
+                hint.removeCallbacks(hide);
+                hint.animate().cancel();
+                hint.animate().alpha(1).translationX(0).setDuration(motion?160:0).start();
+                hint.postDelayed(hide,1500);
+            }
+            void cycle(int delta){
+                a.choice=(a.choice+count+delta)%count;
+                render(true);
+                reveal();
+            }
+        }
+        Switch control=new Switch();
+        control.render(false);
+        back.setColor(0x17ffffff);
+        r.setOnFocusChangeListener((v,f)->{
+            back.setColor(f?0x99212d3b:0x17ffffff);
+            back.setStroke(f?Math.max(1,px(2)):0,0xd9ffffff);
+            if(f) control.reveal();
+            else {hint.removeCallbacks(control.hide);control.hide.run();}
+            if(motion)r.animate().scaleX(f?1.015f:1).scaleY(f?1.015f:1).setDuration(160).start();
         });
-        r.setOnClickListener(v -> {
-            a.choice = (a.choice + 1) % (a.removable ? 3 : 2);
-            paint.run();
-            if (!Access.reduced(this)) {
-                chip.animate().cancel();
-                chip.setScaleX(0.90f);
-                chip.setScaleY(0.90f);
-                chip.animate().scaleX(1f).scaleY(1f).setDuration(170).start();
-            }
+        r.setOnClickListener(v->control.cycle(1));
+        r.setOnKeyListener((v,key,event)->{
+            boolean left=key==android.view.KeyEvent.KEYCODE_DPAD_LEFT;
+            if(!left && key!=android.view.KeyEvent.KEYCODE_DPAD_RIGHT)return false;
+            if(event.getAction()==android.view.KeyEvent.ACTION_DOWN && event.getRepeatCount()==0)
+                control.cycle(left==ar?1:-1);
+            return true;
         });
-        paint.run();
         return r;
     }
 
@@ -633,19 +755,19 @@ public class SetupActivity extends Activity {
             if (a.choice == OFF) off++;
             if (a.choice == REMOVE) { removed++; gone.append(gone.length() > 0 ? "، " : "").append(a.label); }
         }
-        if (off + removed == 0) { info.setText(t("لم يُحدَّد أي تطبيق: ستبقى جميع التطبيقات كما هي.", "Nothing selected: every app will stay.")); return; }
+        if (off + removed == 0) { info.setText(t("لم تختر أي تطبيق للتعطيل أو الحذف.", "Nothing selected: every app will stay.")); return; }
         page(780, false);
         box.addView(heading(t("تأكيد التغييرات", "Confirm changes")));
         LinearLayout tiles = new LinearLayout(this);
         tiles.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         tiles.setGravity(Gravity.CENTER);
-        if (off > 0) tiles.addView(tile(off, t("للتعطيل", "to disable"), t("قابل للتراجع", "reversible"), 0xFFF0D79A), tileSize());
-        if (removed > 0) tiles.addView(tile(removed, t("للإزالة", "to remove"), t("إزالة نهائية مع البيانات", "permanent, with data"), 0xFFFF7A7F), tileSize());
+        if (off > 0) tiles.addView(tile(off, t("للتعطيل", "to disable"), t("يمكن تفعيله لاحقًا", "reversible"), 0xFFF0D79A), tileSize());
+        if (removed > 0) tiles.addView(tile(removed, t("للحذف", "to remove"), t("يشمل بيانات التطبيق", "permanent, with data"), 0xFFFF7A7F), tileSize());
         box.addView(tiles, below(24));
-        info = note(22, 0xFFFF9A9E, removed > 0 ? t("سيتم إزالة: ", "Removing: ") + gone : "");
+        info = note(22, 0xFFFF9A9E, removed > 0 ? t("ستُحذف التطبيقات التالية وبياناتها من الجهاز: ", "Removing: ") + gone : "");
         box.addView(info, below(removed > 0 ? 18 : 0));
         View no = button(t("رجوع", "Back"), false, this::appsPage);
-        box.addView(buttons(button(t("موافق، تم", "OK, Apply"), true, () -> apply(apps)), no), below(22));
+        box.addView(buttons(button(t("تأكيد وتنفيذ", "OK, Apply"), true, () -> apply(apps)), no), below(22));
         no.requestFocus();
     }
 
@@ -694,9 +816,17 @@ public class SetupActivity extends Activity {
                         if (a.shell("pm uninstall --user 0 " + x.pkg).contains("Success")) removed++; else failed++;
                     }
                 }
-                final String done = t("تم التنفيذ: عُطّل " + off + "، وأُزيل " + removed + (failed > 0 ? "، ورفض التلفزيون " + failed : "") + ". لا تنسَ إيقاف «تصحيح أخطاء USB».",
+                final String done = t("عدد التطبيقات المعطّلة: " + off + "، والمحذوفة: " + removed + (failed > 0 ? "، وتعذّر تنفيذ الإجراء على " + failed : "") + ". لا تنسَ إيقاف «تصحيح أخطاء USB».",
                         "Done: " + off + " disabled, " + removed + " removed" + (failed > 0 ? ", " + failed + " refused" : "") + ". Remember to turn USB debugging off.");
-                ui.post(() -> { home(); info.setText(done); });
+                ui.post(() -> {
+                    if (!initial) { home(); info.setText(done); return; }
+                    page(1120,false);
+                    stage(true);
+                    box.addView(note(26,Glass.TEXT,done));
+                    View next = button(t("اختيار الواجهة","Choose style"),true,this::style);
+                    box.addView(buttons(next),below(20));
+                    next.requestFocus();
+                });
             } catch (IOException e) {
                 say(t("انقطع الاتصال. أعد المحاولة.", "The connection dropped. Try again."));
             } finally {
@@ -741,11 +871,11 @@ public class SetupActivity extends Activity {
         r.setTypeface(Fonts.bold(this));
         final GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(px(38));
-        g.setColor(primary ? Glass.GOLD : 0x24FFFFFF);
+        g.setColor(primary ? (initial ? 0xCCFFFFFF : Glass.GOLD) : 0x24FFFFFF);
         r.setBackground(g);
         r.setTextColor(primary ? 0xFF1A1405 : 0xFFFFFFFF);
         r.setOnFocusChangeListener((v, f) -> {
-            g.setColor(f ? 0xFFFFFFFF : primary ? Glass.GOLD : 0x24FFFFFF);
+            g.setColor(f ? 0xFFFFFFFF : primary ? (initial ? 0xCCFFFFFF : Glass.GOLD) : 0x24FFFFFF);
             r.setTextColor(f ? 0xFF1A1405 : primary ? 0xFF1A1405 : 0xFFFFFFFF);
             r.animate().scaleX(f ? 1.05f : 1f).scaleY(f ? 1.05f : 1f).setDuration(200).start();
         });

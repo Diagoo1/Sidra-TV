@@ -32,7 +32,24 @@ public class MixerActivity extends Activity {
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private final MixPlayer player = new MixPlayer();
     private Map<String, Integer> mix;
-    private boolean ar;
+    private boolean ar, active;
+    private JSONObject displayed;
+    private final java.util.Set<String> retry = new java.util.HashSet<>();
+    private int generation;
+
+    private static void download(Context app, JSONObject sound, boolean force) throws IOException {
+        if (sound == null || sound.optString("file").isEmpty()) throw new IOException("Missing sound");
+        if (!force && MixPlayer.available(app, sound)) return;
+        java.io.File downloaded = Library.fetch(app, sound.optString("file"));
+        if (!downloaded.equals(MixPlayer.local(app, sound))) throw new IOException("Incomplete sound");
+    }
+
+    private void repaintRows() {
+        for (int i = 0; i < list.getChildCount(); i++)
+            if (list.getChildAt(i) instanceof Row) ((Row) list.getChildAt(i)).paint();
+        tickMixes();
+    }
+
     private float u;
     private LinearLayout list, sets;
     /** the ready mixes and what each holds, so the one playing is ticked */
@@ -61,13 +78,16 @@ public class MixerActivity extends Activity {
         ar = L.ar(this);
         u = getResources().getDisplayMetrics().widthPixels / 1920f;
         mix = MixPlayer.saved(this);
-        player.setErrorListener(failedId -> main.post(() -> {
-            if (isDestroyed()) return;
-            mix.remove(failedId);
-            MixPlayer.save(MixerActivity.this, mix);
-            Toast.makeText(MixerActivity.this, ar ? "تعذّر تشغيل هذا الصوت — أعد تحميله من القائمة" : "Could not play this sound — re-download it", Toast.LENGTH_SHORT).show();
-            tickMixes();
-        }));
+        player.setErrorListener((failedId, what, extra) -> {
+            android.util.Log.w("SidraMixer", "Playback failed: " + failedId + " (" + what + "/" + extra + ")");
+            retry.add(failedId);
+            main.post(() -> {
+                if (!active || isDestroyed() || isFinishing() || !retry.contains(failedId)) return;
+                repaintRows();
+                Toast.makeText(this, ar ? "تعذّر التشغيل. اختر الصوت لإعادة تنزيله" :
+                    "Playback failed. Select the sound to download it again.", Toast.LENGTH_SHORT).show();
+            });
+        });
 
         FrameLayout root = new FrameLayout(this);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -128,7 +148,8 @@ public class MixerActivity extends Activity {
             main.post(() -> {
                 if (isDestroyed()) return;
                 if (cat == null) hint.setText(ar ? "تعذّر الوصول للمكتبة. تأكد من الإنترنت" : "Cannot reach the library. Check the internet");
-                else if (list.getChildCount() <= 1 && chosen.isEmpty()) rows(cat);
+                else if (displayed == null || cat.optJSONArray("sounds") != null && !cat.optJSONArray("sounds").toString().equals(
+                        String.valueOf(displayed.optJSONArray("sounds")))) rows(cat);
             });
         });
     }
@@ -150,7 +171,11 @@ public class MixerActivity extends Activity {
     private void tickMixes() {
         for (Map.Entry<TextView, Map<String, Integer>> e : chosen.entrySet()) {
             TextView t = e.getKey();
-            boolean on = e.getValue().equals(mix);
+            boolean on = e.getValue().equals(mix) && java.util.Collections.disjoint(retry, mix.keySet());
+            if (on) for (String id : mix.keySet()) {
+                JSONObject sound = Library.byId(displayed, "sounds", id);
+                if (sound == null || !MixPlayer.available(this, sound)) { on = false; break; }
+            }
             android.graphics.drawable.Drawable room = new android.graphics.drawable.ColorDrawable(0);
             room.setBounds(0, 0, px(38), px(38));
             t.setPadding(px(22), 0, px(22), 0);
@@ -182,6 +207,10 @@ public class MixerActivity extends Activity {
     }
 
     private void rows(JSONObject cat) {
+        displayed = cat;
+        generation++;
+        fetching = false;
+        hint.setText(how);
         list.removeAllViews();
         sets.removeAllViews();
         chosen.clear();
@@ -201,7 +230,7 @@ public class MixerActivity extends Activity {
             else { chosen.values().iterator().next().clear(); chosen.values().iterator().next().putAll(mix); tickMixes(); }
         }));
         for (JSONObject s : sounds) list.addView(new Row(s));
-        player.play(this, mix);
+        if (active) player.play(this, mix);
         tickMixes();
         if (sets.getChildCount() > 0) sets.getChildAt(0).requestFocus();
     }
@@ -233,26 +262,32 @@ public class MixerActivity extends Activity {
         final TextView made = pill(name, () -> {
             if (fetching) return;
             fetching = true;
+            final int request = ++generation;
+            final java.util.Set<String> broken = new java.util.HashSet<>(retry);
+            final Map<String, Integer> selection = new java.util.LinkedHashMap<>(levels);
             hint.setText(ar ? "جارٍ تجهيز التشكيلة…" : "Getting the sounds…");
             final Context app = getApplicationContext();
             bg.execute(() -> {
                 boolean ok = true;
-                for (String id : levels.keySet()) {
+                for (String id : selection.keySet()) {
                     JSONObject s = Library.byId(cat, "sounds", id);
-                    if (s != null && !Library.has(app, s.optString("file"))) try { Library.get(app, s.optString("file")); } catch (IOException e) { ok = false; }
+                    try { download(app, s, broken.contains(id)); } catch (IOException e) { ok = false; break; }
                 }
                 final boolean done = ok;
                 main.post(() -> {
-                    if (isDestroyed()) return;
+                    if (!active || request != generation || isFinishing()) return;
                     fetching = false;
-                    if (!done) hint.setText(ar ? "تعذّر تحميل بعض الأصوات" : "Some sounds could not be downloaded");
-                    else hint.setText(how);
+                    if (!done) {
+                        hint.setText(ar ? "تعذّر التحميل، احتفظنا بالتشكيلة السابقة" : "Download failed. Your previous mix is unchanged.");
+                        return;
+                    }
+                    hint.setText(how);
+                    retry.removeAll(selection.keySet());
                     mix.clear();
-                    mix.putAll(levels);
+                    mix.putAll(selection);
                     MixPlayer.save(this, mix);
                     player.play(this, mix);
-                    tickMixes();
-                    for (int i = 0; i < list.getChildCount(); i++) if (list.getChildAt(i) instanceof Row) ((Row) list.getChildAt(i)).paint();
+                    repaintRows();
                 });
             });
         });
@@ -302,7 +337,7 @@ public class MixerActivity extends Activity {
             paint();
         }
 
-        private boolean here() { return Library.has(MixerActivity.this, sound.optString("file")); }
+        private boolean here() { return !retry.contains(id) && MixPlayer.available(MixerActivity.this, sound); }
 
         private void paint() {
             boolean f = isFocused();
@@ -314,31 +349,40 @@ public class MixerActivity extends Activity {
             ((LayoutParams) rest.getLayoutParams()).weight = 100 - level;
             fill.requestLayout();
             if (loading) value.setText(ar ? "جارٍ التحميل…" : "Downloading…");
+            else if (retry.contains(id)) value.setText(ar ? "إعادة التنزيل" : "Retry download");
             else if (!here()) value.setText(L.digits(MixerActivity.this, "⤓ " + Math.max(1, Math.round(sound.optInt("size") / 1048576f)) + (ar ? " م.ب" : " MB")));
             else value.setText(level == 0 ? (ar ? "متوقف" : "Off") : L.digits(MixerActivity.this, level + (ar ? "٪" : "%")));
         }
 
         private void toggle() {
-            if (loading) return;
+            if (loading || fetching) return;
             if (here()) { level(mix.containsKey(id) ? 0 : 50); return; }
+            final boolean force = retry.contains(id);
+            final int request = generation;
             loading = true;
             paint();
             final Context app = getApplicationContext();
             bg.execute(() -> {
                 boolean ok;
-                try { Library.get(app, sound.optString("file")); ok = true; } catch (IOException e) { ok = false; }
+                try { download(app, sound, force); ok = true; } catch (IOException e) { ok = false; }
                 final boolean done = ok;
                 main.post(() -> {
                     if (isDestroyed()) return;
                     loading = false;
-                    if (done) level(50);
+                    if (!active || request != generation || isFinishing()) { paint(); return; }
+                    if (done) {
+                        retry.remove(id);
+                        level(mix.containsKey(id) ? mix.get(id) : 50);
+                    }
                     else { Toast.makeText(app, ar ? "تعذّر التحميل" : "Download failed", Toast.LENGTH_SHORT).show(); paint(); }
                 });
             });
         }
 
         private void level(int v) {
-            if (!player.set(id, Library.file(MixerActivity.this, sound.optString("file")), v)) {
+            if (fetching || loading) return;
+            if ((v > 0 && !mix.containsKey(id) && mix.size() >= MixPlayer.MOST) || !player.set(id, MixPlayer.local(MixerActivity.this, sound), v)) {
+                paint();
                 Toast.makeText(MixerActivity.this, ar ? "خمسة أصوات تكفي. أوقف واحداً أولاً" : "Five sounds is the most. Switch one off first", Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -350,6 +394,10 @@ public class MixerActivity extends Activity {
 
         @Override
         public boolean onKeyDown(int key, KeyEvent e) {
+            if (!here() && mix.containsKey(id) && key == (ar ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT)) {
+                level(0);
+                return true;
+            }
             if ((key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) && here()) {
                 boolean up = key == (ar ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
                 int now = mix.containsKey(id) ? mix.get(id) : 0;
@@ -361,7 +409,28 @@ public class MixerActivity extends Activity {
         }
     }
 
-    @Override protected void onStart() { super.onStart(); QuranPlayer.stop(this); if (list.getChildCount() > 0) player.play(this, mix); Brain.voice(player); }
-    @Override protected void onStop() { Brain.silent(player); player.stop(); super.onStop(); }
+    @Override protected void onResume() {
+        super.onResume();
+        active = true;
+        QuranPlayer.stop(this);
+        player.back(); // Clear a hold that may have ended while this voice was unregistered.
+        Brain.voice(player);
+        if (displayed != null) {
+            retry.clear();
+            player.play(this, mix);
+            repaintRows();
+        }
+    }
+
+    @Override protected void onPause() {
+        active = false;
+        generation++;
+        fetching = false;
+        hint.setText(how);
+        Brain.silent(player);
+        player.stop();
+        super.onPause();
+    }
+
     @Override protected void onDestroy() { bg.shutdown(); super.onDestroy(); }
 }
