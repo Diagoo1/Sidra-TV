@@ -486,7 +486,7 @@ public final class FloatingCardsService extends Service {
                 glass.source = homeBackdrop;
                 glass.photo = true;
                 glass.even = true;
-            } else glass.tintColor = blurOn ? 0x851A1C24 : 0x4D1A1C24;
+            } else glass.tintColor = 0xE61A1C24;   // over another app there is no photo to blur, and it may be white: dark enough to read on
             box = glass;
         }
         box.setOrientation(LinearLayout.VERTICAL);
@@ -760,7 +760,7 @@ public final class FloatingCardsService extends Service {
         TextView big = mkTv(c, left, 19f * fs, text, Fonts.bold(c));
         String when = (ar ? "الأذان " : "Adhan ") + Dates.hm(c, adhan)
                 + (which < 0 ? "" : (ar ? "  ·  الإقامة " : "  ·  Iqama ") + Dates.hm(c, adhan + PrayerAlarm.iqamaAfter(c, six[which]) / 60.0));
-        TextView times = mkTv(c, when, 10.5f * fs, sub, Fonts.medium(c));
+        TextView times = mkTv(c, when, 11.5f * fs, text, Fonts.medium(c));
 
         // the card is as wide as its longest line; the time now is pushed to the far end of the first one
         for (TextView v : new TextView[]{title, time, big, times}) v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
