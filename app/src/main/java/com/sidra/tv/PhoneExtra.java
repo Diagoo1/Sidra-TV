@@ -26,6 +26,7 @@ final class PhoneExtra {
     private static List<Cities.Found> foundCities = new ArrayList<>();
     private static int pinFails;
     private static long unlockedUntil;
+    private static final MixPlayer mixer = new MixPlayer();
     private static long pinWait;
 
     static JSONObject handle(Context c, String page, JSONObject post) throws Exception {
@@ -91,6 +92,8 @@ final class PhoneExtra {
             case "sheikhs": sheikhs(p, arg); break;
             case "sheikh": sheikh(p, arg); break;
             case "pages": pages(p); break;
+            case "control": control(p); break;
+            case "more": more(p); break;
             default:
                 p.title = p.t("كل خواص التلفزيون", "All TV features");
                 p.open("apps", p.t("التطبيقات", "Apps"), p.t("الترتيب والاسم واللون والقفل والإزالة", "Order, name, colour, lock and removal"));
@@ -101,6 +104,8 @@ final class PhoneExtra {
                 p.open("auto", p.t("الروتين والقواعد", "Routines and rules"), "");
                 p.open("welcome", p.t("شاشة الترحيب", "Welcome screen"), "");
                 p.open("system", p.t("النظام", "System"), p.t("التحديثات وحجب الإعلانات وواي فاي الضيوف وأزرار الريموت", "Updates, ad blocking, guest Wi-Fi and remote buttons"));
+                p.open("control", p.t("مركز التحكم", "Control centre"), p.t("الصفوف الظاهرة وترتيبها وزر الترس", "Rows shown, their order, the cog"));
+                p.open("more", p.t("المزيد", "More"), p.t("التنبيهات والأصوات وجلسة العائلة", "Alerts, sounds and family sitting"));
                 p.open("pages", p.t("صفحات ورسائل ومناسبات", "Pages, messages and occasions"), "");
         }
     }
@@ -138,6 +143,10 @@ final class PhoneExtra {
         p.action("photo", p.t("الصورة التالية من صوري", "Next photo of mine as its picture"), "");
         if (Guard.hasPin(c)) p.toggle("lock", p.t("قفل بالرمز", "Lock with the PIN"), Guard.locked(c).contains(pkg));
         else p.info(p.t("القفل بالرمز", "Lock with the PIN"), p.t("اضبط رمزًا أولًا من «الملفات الشخصية والرمز»", "Set a PIN first under Profiles and PIN"));
+        List<String> who = Prefs.profiles(c);
+        if (Guard.hasPin(c)) for (int i = 1; i < who.size(); i++)
+            p.choice("limit:" + i, p.t("في ملف ", "In profile ") + who.get(i), "" + Guard.appState(c, i, pkg),
+                    "" + Guard.FREE, p.t("متاح", "Open"), "" + Guard.ASK_PIN, p.t("بالرمز", "Asks the PIN"), "" + Guard.GONE, p.t("مخفي", "Hidden"));
         if (userApp(c, pkg)) p.action("uninstall", p.t("إزالة التطبيق", "Uninstall"), p.t("سيطلب التلفزيون تأكيد الإزالة", "The TV will ask to confirm"));
     }
 
@@ -175,7 +184,14 @@ final class PhoneExtra {
     private static String appChange(Context c, String pkg, String id, String v) {
         if (find(c, pkg) == null) return "!" + (L.ar(c) ? "التطبيق غير موجود" : "App not found");
         List<String> fav = dock(c);
-        if (guarded(c) && (id.equals("lock") || id.equals("uninstall"))) return needPin(c);
+        if (guarded(c) && (id.equals("lock") || id.equals("uninstall") || id.startsWith("limit:"))) return needPin(c);
+        if (id.startsWith("limit:")) {
+            int who = Integer.parseInt(id.substring(6));
+            if (!Guard.hasPin(c) || who < 1 || who >= Prefs.profiles(c).size() || !v.matches("[0-2]")) return "!";
+            Guard.setAppState(c, who, pkg, Integer.parseInt(v));
+            refresh(c);
+            return null;
+        }
         switch (id) {
             case "grid_up": case "grid_down": {
                 List<String> order = new ArrayList<>();
@@ -319,8 +335,8 @@ final class PhoneExtra {
             return foundCities.isEmpty() ? "!" + (ar ? "لا توجد نتائج" : "Nothing found") : null;
         }
         if (id.equals("cities")) {
-            c.startActivity(new Intent(c, SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            return ar ? "نزّل الدليل من «الموقع» على التلفزيون" : "Download it under Location on the TV";
+            new Thread(() -> { try { Library.get(c.getApplicationContext(), Cities.FILE); } catch (java.io.IOException ignored) { } }).start();
+            return ar ? "بدأ التنزيل، افتح الصفحة بعد لحظات" : "Downloading, open the page again shortly";
         }
         if (id.startsWith("city:")) {
             int i = Integer.parseInt(id.substring(5));
@@ -396,7 +412,7 @@ final class PhoneExtra {
         boolean ar = L.ar(c);
         String wrong = "!" + (ar ? "الرمز غير صحيح، أو محاولات كثيرة" : "Wrong PIN, or too many tries");
         int cur = Prefs.profile(c), count = Prefs.profiles(c).size();
-        if (guarded(c) && !id.equals("unlock") && !id.startsWith("pin_") && !id.equals("rename")) return needPin(c);
+        if (guarded(c) && !id.equals("unlock") && !id.startsWith("pin_")) return needPin(c);
         switch (id) {
             case "unlock":
                 if (!currentPin(c, v.trim())) return wrong;
@@ -457,6 +473,7 @@ final class PhoneExtra {
             String[] pairs = new String[AdDns.HOSTS.length * 2];
             for (int i = 0; i < AdDns.HOSTS.length; i++) { pairs[2 * i] = "" + i; pairs[2 * i + 1] = AdDns.name(i, p.ar); }
             p.choice("dns", p.t("الخادم", "Server"), "" + AdDns.current(c), pairs);
+            p.text("dns_host", p.t("خادم آخر (اسم المضيف)", "Another server (host name)"), AdDns.current(c) < 0 ? AdDns.host(c) : "");
         } else p.info(p.t("غير مهيأ", "Not set up"), p.t("يُفعَّل مرة واحدة من التلفزيون", "It is allowed once on the TV"));
         p.head(p.t("واي فاي الضيوف", "Guest Wi-Fi"));
         p.text("wifi_name", p.t("اسم الشبكة", "Network name"), Prefs.get(c, "guest_wifi_name", ""));
@@ -485,6 +502,12 @@ final class PhoneExtra {
             if (!AdDns.supported() || !AdDns.allowed(c) || !v.matches("\\d") || Integer.parseInt(v) >= AdDns.HOSTS.length) return "!";
             AdDns.set(c, Integer.parseInt(v));
             return null;
+        }
+        if (id.equals("dns_host")) {
+            String host = v.trim().toLowerCase(java.util.Locale.US);
+            if (!AdDns.supported() || !AdDns.allowed(c) || !host.matches("[a-z0-9-]+(\\.[a-z0-9-]+)+")) return "!" + (ar ? "اسم مضيف غير صحيح" : "Not a host name");
+            AdDns.custom(c, host, ok -> { });
+            return ar ? "جارٍ التجربة، افتح الصفحة بعد لحظات" : "Trying it, open the page again shortly";
         }
         if (id.equals("wifi_name")) { Prefs.put(c, "guest_wifi_name", v.length() > 32 ? v.substring(0, 32) : v); return null; }
         if (id.equals("wifi_pass")) {
@@ -602,6 +625,9 @@ final class PhoneExtra {
         p.toggle("welcome_logo", p.t("الشعار", "Show the logo"), yes(Prefs.get(c, "welcome_logo", "1")));
         p.toggle("welcome_anim", p.t("الحركة", "Animation"), yes(Prefs.get(c, "welcome_anim", "1")));
         p.action("preview", p.t("عرضها على التلفزيون", "Show it on the TV"), "");
+        p.action("pick", p.t("اختيار صورتها على التلفزيون", "Choose its picture on the TV"), "");
+        p.action("arrange", p.t("ترتيب عناصرها على التلفزيون", "Arrange it on the TV"), "");
+        p.action("restore", p.t("استعادة شاشة الترحيب الأصلية", "Restore the original"), p.t("تُمسح نصوصك وصورتك", "Your lines and picture are removed"));
     }
 
     private static String welcomeChange(Context c, String id, String v) {
@@ -610,6 +636,10 @@ final class PhoneExtra {
         else if (id.matches("welcome2?_(ar|en)")) {
             if (v.trim().isEmpty()) Prefs.remove(c, id); else Prefs.put(c, id, v.length() > 60 ? v.substring(0, 60) : v);
         } else if (id.equals("preview")) return start(c, WelcomeActivity.class);
+        else if (id.equals("pick") || id.equals("arrange")) {
+            c.startActivity(new Intent(c, WelcomeActivity.class).putExtra(id, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return L.ar(c) ? "فُتحت على التلفزيون" : "Opened on the TV";
+        } else if (id.equals("restore")) WelcomeActivity.restore(c);
         else return "!";
         return null;
     }
@@ -623,6 +653,7 @@ final class PhoneExtra {
         p.open("sheikhs:quran", p.t("تلاوات حسب القارئ", "Recitations by reciter"), p.t("استماع وتنزيل", "Play and download"));
         p.head(p.t("ألبومات الصور", "Photo sets"));
         List<String> sets = PhotoSets.all(c);
+        p.action("set_new:", p.t("ألبوم جديد من الصور المرسلة من الهاتف", "New set from the photos sent from the phone"), "");
         if (sets.isEmpty()) p.info(p.t("لا توجد ألبومات", "No sets yet"), "");
         for (String s : sets) {
             p.text("set_name:" + s, p.t("ألبوم (", "Set (") + PhotoSets.files(c, s).size() + p.t(" صورة)", " pictures)"), PhotoSets.name(c, s));
@@ -690,6 +721,15 @@ final class PhoneExtra {
             }
             return "!";
         }
+        if (what.equals("set_new")) {
+            File[] sent = Library.mine(c).listFiles();
+            if (sent == null || sent.length == 0) return "!" + (ar ? "أرسل صورًا من الهاتف أولًا" : "Send photos from the phone first");
+            String fresh = String.valueOf(System.currentTimeMillis() / 1000);
+            int n = 0;
+            for (File f : sent) if (f.isFile() && n < 60) PhotoSets.add(c, fresh, (n++) + "_" + f.getName(), copyOf(c, f));
+            PhotoSets.rename(c, fresh, ar ? "من الهاتف" : "From the phone");
+            return null;
+        }
         if (!PhotoSets.all(c).contains(key)) return "!";
         if (what.equals("set_name")) PhotoSets.rename(c, key, v.length() > 30 ? v.substring(0, 30) : v);
         else if (what.equals("set_delete")) {
@@ -701,6 +741,87 @@ final class PhoneExtra {
             Prefs.put(c, "bg_source", "set:" + key);
             Prefs.put(c, "bg_stamp", String.valueOf(System.currentTimeMillis()));
             refresh(c);
+        } else return "!";
+        return null;
+    }
+
+    /** PhotoSets.add moves what it is given, so it gets a copy */
+    private static File copyOf(Context c, File f) throws java.io.IOException {
+        File out = new File(c.getCacheDir(), "set_" + f.getName());
+        java.nio.file.Files.copy(f.toPath(), out.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        return out;
+    }
+
+    // ---------- control centre ----------
+
+    private static void control(Page p) throws Exception {
+        Context c = p.c;
+        p.title = p.t("مركز التحكم", "Control centre");
+        p.choice("gear", p.t("زر الترس يفتح", "The cog opens"), Prefs.get(c, "gear", ""), "", p.t("إعدادات سِدرة", "Sidra settings"), "android", p.t("إعدادات أندرويد", "Android settings"), "device", p.t("إعدادات الجهاز", "This TV's settings"));
+        for (int row : PanelLayout.order(c)) {
+            String name = PanelLayout.ROWS[row][p.ar ? 0 : 1];
+            p.head(name);
+            if (row != PanelLayout.COG) p.toggle("show:" + row, p.t("يظهر", "Shown"), !PanelLayout.hidden(c, row));
+            p.action("up:" + row, p.t("قدّم: ", "Move up: ") + name, "");
+            p.action("down:" + row, p.t("أخّر: ", "Move down: ") + name, "");
+        }
+        p.action("reset", p.t("الترتيب الأصلي", "Original order"), "");
+    }
+
+    private static String controlChange(Context c, String id, String v) {
+        if (id.equals("gear")) {
+            if (!v.matches("|android|device")) return "!";
+            Prefs.put(c, "gear", v);
+            return null;
+        }
+        if (id.equals("reset")) { PanelLayout.restore(c); return null; }
+        int colon = id.indexOf(':');
+        if (colon < 0) return "!";
+        int row = Integer.parseInt(id.substring(colon + 1));
+        if (row < 0 || row >= PanelLayout.ROWS.length) return "!";
+        if (id.startsWith("show")) { if (yes(v) == PanelLayout.hidden(c, row)) PanelLayout.toggle(c, row); }
+        else PanelLayout.move(c, row, id.startsWith("up") ? -1 : 1);
+        return null;
+    }
+
+    // ---------- more ----------
+
+    private static void more(Page p) throws Exception {
+        Context c = p.c;
+        p.title = p.t("المزيد", "More");
+        p.head(p.t("مدة بقاء التنبيه (ثوانٍ)", "How long an alert stays (seconds)"));
+        for (String kind : new String[] {"alert_pre", "alert_iqama"})
+            p.choice(kind + "_secs", kind.equals("alert_pre") ? p.t("تنبيه ما قبل الأذان", "Before the adhan") : p.t("تنبيه الإقامة", "Iqama"),
+                    Prefs.get(c, kind + "_secs", "" + PrayerAlarm.seconds(c)), "5", "5", "10", "10", "15", "15", "20", "20", "30", "30", "45", "45", "60", "60");
+        p.head(p.t("خلطة الأصوات", "Sound mix"));
+        p.action("mix_play", p.t("تشغيل خلطتك", "Play your mix"), "");
+        p.action("mix_stop", p.t("إيقاف الخلطة", "Stop the mix"), "");
+        p.head(p.t("جلسة العائلة", "Family sitting"));
+        p.choice("gathering_every", p.t("تنبيه المرحلة (دقائق)", "Stage reminder (minutes)"), Prefs.get(c, "gathering_every", "0"), "0", p.t("بلا", "Off"), "5", "5", "10", "10");
+        List<String> stories = new ArrayList<>();
+        for (int i = 0; i < MajlisActivity.STORIES.length; i++) { stories.add("" + i); stories.add((String) MajlisActivity.STORIES[i][p.ar ? 1 : 2]); }
+        p.choice("gathering_story", p.t("قصة المجلس", "The story"), Prefs.get(c, "gathering_story", "0"), stories.toArray(new String[0]));
+        List<String> sets = new ArrayList<>(Arrays.asList("", p.t("بلا", "None")));
+        for (String s : PhotoSets.all(c)) { sets.add(s); sets.add(PhotoSets.name(c, s)); }
+        if (sets.size() > 2) {
+            p.head(p.t("صور الأجواء", "Pictures of the atmospheres"));
+            for (int i = 0; i < Atmosphere.IDS.length; i++)
+                p.choice("atmo_set_" + Atmosphere.IDS[i], (p.ar ? Atmosphere.AR : Atmosphere.EN)[i], Prefs.get(c, "atmo_set_" + Atmosphere.IDS[i], ""), sets.toArray(new String[0]));
+        }
+    }
+
+    private static String moreChange(Context c, String id, String v) {
+        boolean ar = L.ar(c);
+        if (id.matches("alert_(pre|iqama)_secs") && v.matches("5|10|15|20|30|45|60")) Prefs.put(c, id, v);
+        else if (id.equals("mix_play")) {
+            if (MixPlayer.saved(c).isEmpty()) return "!" + (ar ? "لا توجد خلطة محفوظة" : "No mix saved yet");
+            new Handler(Looper.getMainLooper()).post(() -> mixer.play(c.getApplicationContext(), MixPlayer.saved(c)));
+        } else if (id.equals("mix_stop")) new Handler(Looper.getMainLooper()).post(mixer::stop);
+        else if (id.equals("gathering_every") && v.matches("0|5|10")) Prefs.put(c, id, v);
+        else if (id.equals("gathering_story") && v.matches("\\d{1,2}") && Integer.parseInt(v) < MajlisActivity.STORIES.length) Prefs.put(c, id, v);
+        else if (id.startsWith("atmo_set_") && Arrays.asList(Atmosphere.IDS).contains(id.substring(9)) && (v.isEmpty() || PhotoSets.all(c).contains(v))) {
+            Prefs.put(c, id, v);
+            Atmosphere.changed(c);
         } else return "!";
         return null;
     }
@@ -751,7 +872,19 @@ final class PhoneExtra {
 
     // ---------- writing ----------
 
+    /** the phone's keyboard may type Arabic or Persian digits */
+    private static String latin(String v) {
+        StringBuilder b = new StringBuilder(v.length());
+        for (char ch : v.toCharArray()) {
+            if (ch >= '\u0660' && ch <= '\u0669') b.append((char) ('0' + ch - '\u0660'));
+            else if (ch >= '\u06f0' && ch <= '\u06f9') b.append((char) ('0' + ch - '\u06f0'));
+            else b.append(ch);
+        }
+        return b.toString();
+    }
+
     private static String change(Context c, String page, String id, String v) throws Exception {
+        if (id.matches("dim_from_m|dim_to_m|coords|unlock|pin_\\w+|routine:\\w+|rule_time:\\d+")) v = latin(v);
         int colon = page.indexOf(':');
         String kind = colon < 0 ? page : page.substring(0, colon);
         switch (kind) {
@@ -764,6 +897,8 @@ final class PhoneExtra {
             case "welcome": return welcomeChange(c, id, v);
             case "content": case "sheikh": return contentChange(c, page, id, v);
             case "pages": return pagesChange(c, id);
+            case "control": return controlChange(c, id, v);
+            case "more": return moreChange(c, id, v);
             default: return "!";
         }
     }
