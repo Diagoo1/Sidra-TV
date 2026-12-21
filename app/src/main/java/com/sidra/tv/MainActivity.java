@@ -320,6 +320,7 @@ public class MainActivity extends Activity {
         backdrop.allowLive = true;
         final int[] shade = {0x66000000, 0x33000000, 0x4D000000, 0xCC000000};
         backdrop.shade = shade;
+        backdrop.readAhead();
         backdrop.firstPhoto = () -> rootView.setBackground(null);   // the photo covers it all from now on
         root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
         final View scrim = new View(this);

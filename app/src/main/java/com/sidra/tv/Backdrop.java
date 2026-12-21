@@ -241,6 +241,33 @@ final class Backdrop extends FrameLayout {
         syncDepth();
     }
 
+    private Thread early;
+    private String earlyKey;
+    private volatile Bitmap[] earlyReady;
+
+    /**
+     * Reads the kept pictures on a thread of their own while the rest of the home is being built, so that {@link #atOnce} finds
+     * them ready. Called once the shade and {@link #allowLive} are set, since the key depends on them.
+     */
+    void readAhead() {
+        String was = getContext().getSharedPreferences("backdrop", 0).getString("on_show", "");
+        if (was.isEmpty()) return;
+        final String key = earlyKey = keptKey(was);
+        final Context app = getContext().getApplicationContext();
+        early = new Thread(() -> earlyReady = kept(app, key), "backdrop-read");
+        early.start();
+    }
+
+    /** what was read ahead under this key, or null; asked once, and nothing is held on to afterwards */
+    private Bitmap[] readAheadFor(String key) {
+        if (early == null) return null;
+        try { early.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        Bitmap[] ready = key.equals(earlyKey) ? earlyReady : null;
+        early = null;
+        earlyReady = null;
+        return ready;
+    }
+
     /** the home was closed by the TV to make room and is opening again: the photo it had is put up before anything is drawn */
     private boolean atOnce() {
         if (!allowLive || forced != null || live != null) return false;
@@ -248,7 +275,8 @@ final class Backdrop extends FrameLayout {
         int at = files.indexOf(was);
         if (at < 0) return false;
         final String key = keptKey(was);
-        Bitmap[] ready = kept(getContext(), key);
+        Bitmap[] ready = readAheadFor(key);
+        if (ready == null) ready = kept(getContext(), key);
         if (ready == null) {   // not kept (the first time, or another photo): made here as before, and kept for the next time
             Bitmap bm = decode(getContext(), was, getResources().getDisplayMetrics().widthPixels, scene != null);
             if (bm == null) return false;
