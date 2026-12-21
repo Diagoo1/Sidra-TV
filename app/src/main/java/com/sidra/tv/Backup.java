@@ -44,7 +44,11 @@ final class Backup {
 
     private static boolean ours(String name) { return name.equals("sidra") || name.equals("sidra_meta") || name.equals("sidra_guard") || name.equals("sidra_buttons") || name.equals("sidra_device") || name.matches("sidra_p\\d{1,2}") || name.startsWith("sidra_khatma"); }
 
-    private static boolean secret(String file, String key) { return file.equals("sidra_guard") && (key.equals("salt") || key.equals("hash") || key.equals("until")); }
+    /** what is true of this television only: it never goes into a copy, and a restore leaves it as it is */
+    private static final java.util.List<String> OF_THIS_TV = java.util.Arrays.asList(Ledger.KEY, "dns_before",
+            HomeActivator.PREF_VERIFIED, HomeActivator.PREF_LAST_STATUS, HomeActivator.PREF_LAST_DETAIL, HomeActivator.PREF_COMPETING);
+
+    private static boolean secret(String file, String key) { return OF_THIS_TV.contains(key) || file.equals("sidra_guard") && (key.equals("salt") || key.equals("hash") || key.equals("until")); }
 
     static void write(Context c, OutputStream to) throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(to)) {

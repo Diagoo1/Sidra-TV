@@ -33,7 +33,6 @@ final class HomeActivator {
 
     static final String PKG = "com.sidra.tv";
     static final String MAIN_ACT = "com.sidra.tv/.MainActivity";
-    static final String LEDGER = "setup_disabled";
     static final String PREF_VERIFIED = "home_verified_ok";
     static final String PREF_LAST_STATUS = "home_last_status";
     static final String PREF_LAST_DETAIL = "home_last_detail";
@@ -183,11 +182,9 @@ final class HomeActivator {
         if (r.success()) {
             Prefs.put(c, PREF_COMPETING, TextUtils.join(",", r.disabled));
             if (!r.disabled.isEmpty()) {
-                String ledger = Prefs.get(c, LEDGER, "");
-                Set<String> merged = new LinkedHashSet<>();
-                for (String s : ledger.split(",")) if (!s.trim().isEmpty()) merged.add(s.trim());
+                Set<String> merged = Ledger.read(c);
                 merged.addAll(r.disabled);
-                Prefs.put(c, LEDGER, TextUtils.join(",", merged));
+                Ledger.write(c, merged);
             }
             Brain.note(c, "fix", "home_ok", "off=" + r.disabled.size());
         } else {
@@ -210,6 +207,7 @@ final class HomeActivator {
             Result r = new Result(SIDRA_MISSING, disabledNow, refused, "", "", "",
                 "query-activities missing " + PKG, false);
             saveResult(c, r);
+            if (r.success()) Ledger.copy(a, Ledger.read(c));
             return r;
         }
 
@@ -244,6 +242,7 @@ final class HomeActivator {
             if (opened.contains(PKG + "/")) {
                 Result r = new Result(OK, disabledNow, refused, "", opened, prevHome, "", screenAwake);
                 saveResult(c, r);
+                if (r.success()) Ledger.copy(a, Ledger.read(c));
                 return r;
             }
             if (!opened.isEmpty()) {
@@ -306,6 +305,7 @@ final class HomeActivator {
         if (finalResolved && keyOk) {
             Result r = new Result(OK, disabledNow, refused, "", actualOpened, prevHome, "", screenAwake);
             saveResult(c, r);
+            if (r.success()) Ledger.copy(a, Ledger.read(c));
             return r;
         }
 
@@ -465,10 +465,6 @@ final class HomeActivator {
 
     /** Returns competing packages previously disabled by us so callers can inspect or restore. */
     static List<String> disabledLedger(Context c) {
-        String raw = Prefs.get(c, LEDGER, "");
-        if (raw.isEmpty()) return Arrays.asList();
-        List<String> out = new ArrayList<>();
-        for (String s : raw.split(",")) if (!s.trim().isEmpty()) out.add(s.trim());
-        return out;
+        return new ArrayList<>(Ledger.read(c));
     }
 }

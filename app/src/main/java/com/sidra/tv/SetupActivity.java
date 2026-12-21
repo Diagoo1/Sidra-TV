@@ -41,7 +41,8 @@ public class SetupActivity extends Activity {
     private static final Pattern PROTECTED = Pattern.compile("^(android|com\\.android\\..*|com\\.google\\.android\\.(gms|gsf|webview|permissioncontroller|packageinstaller|inputmethod.*|tvlauncher|tts|tv.*)|com\\.sidra\\.tv|com\\.google\\.android\\.apps\\.tv\\..*)$");
     /** system parts that must never be offered, even though they have an icon */
     private static final Pattern RISKY = Pattern.compile("(?i).*(factory|setting|menu|launcher|fota|inputmethod|keyboard|bluetooth|remote|tvui|tvinput|\\.tv\\.service|rmservice).*");
-    private static final String LEDGER = "setup_disabled";
+    /** updaters and screen casting that nothing above gives away */
+    private static final Pattern ESSENTIAL = Pattern.compile("(?i).*(update|upgrade|fota|[._]ota([._]|$)|miracast|mediashell|airplay|screencast|partnercustomizer).*");
     private static final int KEEP = 0, OFF = 1, REMOVE = 2;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -514,16 +515,16 @@ public class SetupActivity extends Activity {
             try {
                 a = open(t("اختر «السماح دائماً» على التلفزيون.", "Choose Always allow on the TV."));
                 if (a == null) return;
-                String ledger = Prefs.get(this, LEDGER, "");
                 int n = 0, stuck = 0;
                 // what the television would not turn back on stays written down, to be tried again; one it no longer has is let go
-                StringBuilder left = new StringBuilder();
-                for (String p : ledger.split(",")) if (!p.isEmpty()) {
+                java.util.Set<String> left = new java.util.LinkedHashSet<>();
+                for (String p : Ledger.withCopy(this, a)) {
                     String out = a.shell("pm enable --user 0 " + p);
                     if (out.contains("new state: enabled")) n++;
-                    else if (!out.contains("Unknown package")) { left.append(left.length() > 0 ? "," : "").append(p); stuck++; }
+                    else if (!out.contains("Unknown package")) { left.add(p); stuck++; }
                 }
-                Prefs.put(this, LEDGER, left.toString());
+                Ledger.write(this, left);
+                Ledger.copy(a, left);
                 for (String k : new String[] {"window_animation_scale", "transition_animation_scale", "animator_duration_scale"}) a.shell("settings put global " + k + " 1");
                 String cur = a.shell("settings get secure enabled_accessibility_services").trim();
                 if (cur.contains(SERVICE)) {
@@ -563,17 +564,31 @@ public class SetupActivity extends Activity {
         return m;
     }
 
+    /** packages of the television that the remote, the inputs or its updates depend on, told by what they do: never offered */
+    private java.util.Set<String> essential() {
+        PackageManager pm = getPackageManager();
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (android.view.inputmethod.InputMethodInfo i : ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).getInputMethodList()) out.add(i.getPackageName());
+        for (android.content.pm.ResolveInfo r : pm.queryIntentServices(new android.content.Intent("android.media.tv.TvInputService"), 0)) out.add(r.serviceInfo.packageName);
+        for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new android.content.Intent("android.settings.SYSTEM_UPDATE_SETTINGS"), 0)) out.add(r.activityInfo.packageName);
+        for (ApplicationInfo a : pm.getInstalledApplications(0))
+            if ((a.flags & ApplicationInfo.FLAG_SYSTEM) != 0 && ((a.flags & ApplicationInfo.FLAG_PERSISTENT) != 0 || ESSENTIAL.matcher(a.packageName).matches())) out.add(a.packageName);
+        return out;
+    }
+
     /** what is installed and switched on: the ones we recommend turning off first, then the apps the person can see */
     private List<App> installed() {
         PackageManager pm = getPackageManager();
         Map<String, String> known = recommended();
         List<App> first = new ArrayList<>(), rest = new ArrayList<>();
+        java.util.Set<String> kept = essential();
         for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
             String p = ai.packageName;
             if (!ai.enabled || p.startsWith(PKG)) continue;
             boolean system = (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
             String label = String.valueOf(pm.getApplicationLabel(ai));
             if (label.trim().isEmpty()) label = p.substring(p.lastIndexOf('.') + 1);
+            if (kept.contains(p)) continue;
             String note = known.get(p);
             if (note != null) { first.add(new App(p, note, p, false, initial ? KEEP : OFF)); continue; }
             if (system && (PROTECTED.matcher(p).matches() || RISKY.matcher(p).matches()
@@ -810,13 +825,16 @@ public class SetupActivity extends Activity {
             try {
                 a = open(t("اختر «السماح دائماً» على التلفزيون.", "Choose Always allow on the TV."));
                 if (a == null) return;
-                StringBuilder ledger = new StringBuilder(Prefs.get(this, LEDGER, ""));
+                java.util.Set<String> ledger = Ledger.withCopy(this, a);
+                java.util.Set<String> kept = essential();
                 int off = 0, removed = 0, failed = 0;
                 for (App x : apps) {
+                    if (x.choice != KEEP && kept.contains(x.pkg)) { failed++; continue; }
                     if (x.choice == OFF) {
                         if (a.shell("pm disable-user --user 0 " + x.pkg).contains("disabled")) {
-                            ledger.append(ledger.length() > 0 ? "," : "").append(x.pkg);
-                            Prefs.put(this, LEDGER, ledger.toString());   // saved at once, so Undo works even if the connection drops
+                            ledger.add(x.pkg);
+                            Ledger.write(this, ledger);   // saved at once, so Undo works even if the connection drops
+                            Ledger.copy(a, ledger);
                             off++;
                         } else failed++;
                     } else if (x.choice == REMOVE && x.removable) {
