@@ -515,9 +515,15 @@ public class SetupActivity extends Activity {
                 a = open(t("اختر «السماح دائماً» على التلفزيون.", "Choose Always allow on the TV."));
                 if (a == null) return;
                 String ledger = Prefs.get(this, LEDGER, "");
-                int n = 0;
-                for (String p : ledger.split(",")) if (!p.isEmpty()) { a.shell("pm enable --user 0 " + p); n++; }
-                Prefs.put(this, LEDGER, "");
+                int n = 0, stuck = 0;
+                // what the television would not turn back on stays written down, to be tried again; one it no longer has is let go
+                StringBuilder left = new StringBuilder();
+                for (String p : ledger.split(",")) if (!p.isEmpty()) {
+                    String out = a.shell("pm enable --user 0 " + p);
+                    if (out.contains("new state: enabled")) n++;
+                    else if (!out.contains("Unknown package")) { left.append(left.length() > 0 ? "," : "").append(p); stuck++; }
+                }
+                Prefs.put(this, LEDGER, left.toString());
                 for (String k : new String[] {"window_animation_scale", "transition_animation_scale", "animator_duration_scale"}) a.shell("settings put global " + k + " 1");
                 String cur = a.shell("settings get secure enabled_accessibility_services").trim();
                 if (cur.contains(SERVICE)) {
@@ -525,7 +531,8 @@ public class SetupActivity extends Activity {
                     for (String s : cur.split(":")) if (!s.equals(SERVICE) && !s.isEmpty()) v.append(v.length() > 0 ? ":" : "").append(s);
                     a.shell(v.length() == 0 ? "settings delete secure enabled_accessibility_services" : "settings put secure enabled_accessibility_services '" + v + "'");
                 }
-                say(t("تم التراجع: أُعيد تفعيل " + n + " تطبيق، والحركات عادية، وخدمة الأسهم متوقفة.", "Undone: " + n + " apps turned back on, animations normal, arrows service off."));
+                say(t("تم التراجع: أُعيد تفعيل " + n + " تطبيق، والحركات عادية، وخدمة الأسهم متوقفة." + (stuck > 0 ? " وتعذّر تفعيل " + stuck + "، وما زالت محفوظة: أعد المحاولة." : ""),
+                        "Undone: " + n + " apps turned back on, animations normal, arrows service off." + (stuck > 0 ? " " + stuck + " could not be turned on and are still listed: try again." : "")));
             } catch (java.io.IOException e) {
                 say(t("انقطع الاتصال. أعد المحاولة.", "The connection dropped. Try again."));
             } finally {
