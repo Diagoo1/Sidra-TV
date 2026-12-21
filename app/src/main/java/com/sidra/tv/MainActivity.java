@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
                 for (View v : new View[]{cards.verseBox, cards.prayerBox, cards.dhikrBox, smart})
                     if (v != null && v.getParent() == page) v.setVisibility(View.INVISIBLE);
                 studio = makeStudio();
+                studio.startFrom(shownCards());   // a first edit begins with the cards where they stand, not somewhere else
             }
             scroll.jump(0);
             if (nowBar != null) nowBar.hold(true);
@@ -121,6 +122,19 @@ public class MainActivity extends Activity {
         };
         if (Guard.settingsNeedPin(this) || (Guard.hasPin(this) && !Guard.mayEdit(this, Prefs.profile(this)))) Guard.ask(this, open);
         else open.run();
+    }
+
+    /** where the home's own cards stand, in the plane the editor works in; by the editor's numbers: 0 prayer, 1 verse, 3 adhkar */
+    private java.util.Map<Integer, int[]> shownCards() {
+        java.util.Map<Integer, int[]> at = new java.util.LinkedHashMap<>();
+        View[] mine = {cards.prayerBox, cards.verseBox, cards.dhikrBox};
+        int[] ids = {0, 1, 3};
+        for (int i = 0; i < mine.length; i++) {
+            if (mine[i].getParent() != page) continue;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mine[i].getLayoutParams();
+            at.put(ids[i], new int[]{Math.round(lp.leftMargin / u), Math.round(lp.topMargin / u), Math.round(lp.width / u), Math.round(lp.height / u)});
+        }
+        return at;
     }
 
     void closeStudio(boolean saved) {
@@ -156,6 +170,7 @@ public class MainActivity extends Activity {
     private View.OnScrollChangeListener pageLook;
     /** the photo the home page is carrying while it is off its place, or null when the page stands as usual */
     private android.graphics.Bitmap carried;
+    private long carriedMinute;
     private final android.graphics.Rect seam = new android.graphics.Rect();
     private static final android.graphics.Paint LAID = new android.graphics.Paint();
     static { LAID.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC)); }
@@ -168,6 +183,7 @@ public class MainActivity extends Activity {
                 carried = null;
                 page.setBackground(null);
                 page.setClipBounds(null);
+                carriedMinute = 0;
                 page.setLayerType(View.LAYER_TYPE_NONE, null);
                 veil.setTranslationY(0f);
                 veil.setAlpha(0f);
@@ -180,13 +196,15 @@ public class MainActivity extends Activity {
             android.graphics.Bitmap photo = backdrop.still();
             if (photo == null || backdrop.veiled == null) return false;   // a video, or between two photos: the usual way this time
             carried = photo;
-            page.setBackground(new Filled(photo));
+            page.setBackground(new Filled(photo, backdrop));
+            carriedMinute = System.currentTimeMillis() / 60_000L;
             veil.setAlpha(1f);
             veil.setVisibility(View.VISIBLE);
             backdrop.setVisibility(View.INVISIBLE);   // wholly covered from here on
         } else if (y < page.getHeight()) {
             android.graphics.Bitmap photo = backdrop.still();   // the photo changed while the apps were up
-            if (photo != null && photo != carried) { carried = photo; page.setBackground(new Filled(photo)); }
+            long minute = System.currentTimeMillis() / 60_000L;   // or the minute turned: a scene's clock is part of the picture
+            if (photo != null && (photo != carried || minute != carriedMinute)) { carried = photo; carriedMinute = minute; page.setBackground(new Filled(photo, backdrop)); }
         }
         // Where the scroll stands when the apps are up, less a little: the focus brings the page to rest a few steps short of
         // that when it comes to the first row from below, and no sliver of the home may show above the apps then.
@@ -208,13 +226,14 @@ public class MainActivity extends Activity {
         private final android.graphics.Bitmap photo;
         private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
         private final android.graphics.Matrix fit = new android.graphics.Matrix();
-        Filled(android.graphics.Bitmap photo) { this.photo = photo; }
+        private final Backdrop over;
+        Filled(android.graphics.Bitmap photo, Backdrop over) { this.photo = photo; this.over = over; }
         @Override protected void onBoundsChange(android.graphics.Rect b) {
             float s = Math.max(b.width() / (float) photo.getWidth(), b.height() / (float) photo.getHeight());
             fit.setScale(s, s);
             fit.postTranslate(Math.round((b.width() - photo.getWidth() * s) / 2f), Math.round((b.height() - photo.getHeight() * s) / 2f));
         }
-        @Override public void draw(android.graphics.Canvas c) { c.drawBitmap(photo, fit, paint); }
+        @Override public void draw(android.graphics.Canvas c) { c.drawBitmap(photo, fit, paint); over.drawDepth(c); }
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(android.graphics.ColorFilter f) { }
         @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
@@ -1322,7 +1341,6 @@ public class MainActivity extends Activity {
             v.setForeground(f ? rim : null);
             v.lift(f);
             cards.mushafFocus(f);
-            v.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(160).start();
         });
         v.setOnClickListener(x -> startActivity(new Intent(this, MushafActivity.class)));
     }

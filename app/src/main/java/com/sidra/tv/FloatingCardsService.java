@@ -532,11 +532,7 @@ public final class FloatingCardsService extends Service {
         int maxW = Math.round(360 * dens * spec.scale);
         switch (type) {
             case FloatingCardsConfig.TYPE_NEXT_PRAYER: {
-                NextPrayerInfo np = computeNextPrayer(c);
-                String[] clock = Dates.clock(c, Place.calendar(c));   // the time now sits with the prayer it counts towards
-                addLine(c, box, clock[0] + (clock[1].isEmpty() ? "" : " " + clock[1]), 13f * fs, accentColor, Fonts.bold(c), maxW);
-                addLine(c, box, np.name + " · " + np.timeStr, 15.5f * fs, textColor, Fonts.bold(c), maxW);
-                addLine(c, box, np.remainingStr, 14f * fs, textColor, Fonts.bold(c), maxW);
+                addNextPrayer(c, ar, box, fs, accentColor, textColor, subColor, maxW);
                 break;
             }
             case FloatingCardsConfig.TYPE_PRAYER_TIMES: {
@@ -732,6 +728,52 @@ public final class FloatingCardsService extends Service {
             out[i][1] = Dates.hm(c, hrs[i]);
         }
         return out;
+    }
+
+    /**
+     * The next prayer in three short lines: its name with the time now opposite, what is left in large figures, and when the
+     * adhan and the iqama are. Between an adhan and its iqama it stays on that prayer and counts down to the iqama.
+     */
+    private static void addNextPrayer(Context c, boolean ar, LinearLayout box, float fs, int accent, int text, int sub, int maxW) {
+        double[] hrs = todayFiveHours(c);
+        Calendar cal = Place.calendar(c);
+        double now = cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60.0;
+        int[] six = {PrayerTimes.FAJR, PrayerTimes.DHUHR, PrayerTimes.ASR, PrayerTimes.MAGHRIB, PrayerTimes.ISHA};
+        NextPrayerInfo np = computeNextPrayer(c);
+        String name = np.name, left = np.remainingStr;
+        double adhan = -1;
+        for (int i = 0; i < 5; i++) {
+            double iqama = hrs[i] + PrayerAlarm.iqamaAfter(c, six[i]) / 60.0;
+            if (now >= hrs[i] && now < iqama) {
+                int m = Math.max(1, (int) Math.round((iqama - now) * 60));
+                name = (ar ? PrayerAlarm.AR : PrayerAlarm.EN)[i];
+                left = L.digits(c, ar ? "الإقامة بعد " + m + " د" : "Iqama in " + m + "m");
+                adhan = hrs[i];
+            }
+        }
+        if (adhan < 0) for (int i = 0; i < 5; i++) if ((ar ? PrayerAlarm.AR : PrayerAlarm.EN)[i].equals(name)) adhan = hrs[i];
+        int which = java.util.Arrays.asList(ar ? PrayerAlarm.AR : PrayerAlarm.EN).indexOf(name);
+
+        String[] clock = Dates.clock(c, cal);
+        TextView title = mkTv(c, name, 15f * fs, text, Fonts.bold(c));
+        TextView time = mkTv(c, clock[0] + (clock[1].isEmpty() ? "" : " " + clock[1]), 13f * fs, accent, Fonts.bold(c));
+        TextView big = mkTv(c, left, 19f * fs, text, Fonts.bold(c));
+        String when = (ar ? "الأذان " : "Adhan ") + Dates.hm(c, adhan)
+                + (which < 0 ? "" : (ar ? "  ·  الإقامة " : "  ·  Iqama ") + Dates.hm(c, adhan + PrayerAlarm.iqamaAfter(c, six[which]) / 60.0));
+        TextView times = mkTv(c, when, 10.5f * fs, sub, Fonts.medium(c));
+
+        // the card is as wide as its longest line; the time now is pushed to the far end of the first one
+        for (TextView v : new TextView[]{title, time, big, times}) v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int room = Math.max(big.getMeasuredWidth(), times.getMeasuredWidth()) - title.getMeasuredWidth() - time.getMeasuredWidth();
+        LinearLayout top = new LinearLayout(c);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(title);
+        top.addView(new View(c), new LinearLayout.LayoutParams(Math.max(room, Math.round(22 * c.getResources().getDisplayMetrics().density * fs)), 1));
+        top.addView(time);
+        box.addView(top);
+        box.addView(big);
+        box.addView(times);
     }
 
     static NextPrayerInfo computeNextPrayer(Context c) {

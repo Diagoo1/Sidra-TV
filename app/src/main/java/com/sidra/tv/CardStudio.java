@@ -55,7 +55,7 @@ final class CardStudio extends FrameLayout {
     };
     private ValueAnimator transition;
     private float top;
-    private final boolean fresh;
+    private boolean fresh;
 
     static String key(boolean deep){return deep?"studio_depth":"studio_home";}
     CardStudio(MainActivity a,CardsRow cards,Backdrop photo,boolean depth,int edge,float unit){
@@ -736,6 +736,25 @@ final class CardStudio extends FrameLayout {
         text(c,hint,308,687,664,15,WHITE,false,true);
     }
     private static final int SELECT=5;
+    /** before the first edit: the cards as the home shows them now, so that opening the editor moves nothing */
+    void startFrom(java.util.Map<Integer,int[]> shown){
+        if(!fresh||shown.isEmpty())return;
+        StudioLayout l=StudioLayout.read("2||");
+        l.first.clear();l.second.clear();l.two=false;
+        int top=Integer.MAX_VALUE;
+        for(int[] r:shown.values())top=Math.min(top,r[1]);
+        for(java.util.Map.Entry<Integer,int[]> e:shown.entrySet()){
+            boolean lower=e.getValue()[1]>top+40;
+            if(lower)l.two=true;
+            l.span[e.getKey()]=2;
+            (lower?l.second:l.first).add(e.getKey());
+        }
+        for(java.util.List<Integer> row:java.util.Arrays.asList(l.first,l.second))   // the order in a row runs from the reading edge
+            row.sort((a,b)->ar?shown.get(b)[0]-shown.get(a)[0]:shown.get(a)[0]-shown.get(b)[0]);
+        for(java.util.Map.Entry<Integer,int[]> e:shown.entrySet())l.rect[e.getKey()]=e.getValue().clone();
+        l.free=true;
+        layout=l;selected=first();fresh=false;
+    }
     void begin(int id){
         if(layout.has(id))selected=id;
         if(fresh){

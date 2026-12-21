@@ -38,7 +38,19 @@ final class Backdrop extends FrameLayout {
         if (live != null) return null;
         ImageView on = front ? this.b : this.a, off = front ? this.a : this.b;
         if (off.getDrawable() != null || on.getAlpha() != 1f || on.getScaleX() != 1f) return null;
+        if (deepFront != null && (deepFront.getAlpha() != 1f || deepClock.getAlpha() != 1f)) return null;   // the scene's layers are still coming in
         return on.getDrawable() instanceof android.graphics.drawable.BitmapDrawable ? ((android.graphics.drawable.BitmapDrawable) on.getDrawable()).getBitmap() : null;
+    }
+    /** what a depth scene lays over the photo (the clock, and what stands in front of it), for a page that carries the photo away */
+    void drawDepth(android.graphics.Canvas c) {
+        if (deepFront == null) return;
+        for (android.view.View v : new android.view.View[]{deepClock, deepFront}) {
+            if (v.getVisibility() != VISIBLE) continue;
+            int save = c.save();
+            c.translate(v.getLeft(), v.getTop());
+            v.draw(c);
+            c.restoreToCount(save);
+        }
     }
     /** for pages that show the photo blurred behind them: pass over one that is nearly black or plain, the page would look shut */
     boolean clear;
