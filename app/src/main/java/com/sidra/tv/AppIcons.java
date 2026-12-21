@@ -47,6 +47,11 @@ final class AppIcons {
 
     static void drop() { CACHE.evictAll(); }
 
+    /** one app's pictures only: its icon, name or card changed, and the others are as good as they were */
+    static void drop(String pkg) {
+        for (String key : CACHE.snapshot().keySet()) if (key.startsWith(pkg + "@")) CACHE.remove(key);
+    }
+
     private static Bitmap make(Context c, String pkg, String label, int w, int h) {
         PackageManager pm = c.getPackageManager();
         if (Addons.is(pkg)) {

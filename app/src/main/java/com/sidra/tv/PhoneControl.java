@@ -95,7 +95,7 @@ final class PhoneControl {
                             if (am.has("name")) Prefs.put(c, "appname_" + pkg, clampStr(am.optString("name"), 24));
                             if (am.has("icon_only")) Prefs.put(c, "appicon_" + pkg, am.optBoolean("icon_only") ? "1" : "");
                         }
-                        AppIcons.drop();
+                        AppIcons.drop(pkg);
                         bumped = true;
                     }
                 }

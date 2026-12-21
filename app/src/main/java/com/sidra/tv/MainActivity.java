@@ -295,6 +295,7 @@ public class MainActivity extends Activity {
                     if (!wholePkg) return;
                 }
             }
+            AppIcons.drop(pkg);   // an update may bring a new icon
             main.removeCallbacks(reload);
             main.postDelayed(reload, 2000);
         }
@@ -1109,13 +1110,13 @@ public class MainActivity extends Activity {
         if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_edit, ar ? "لون البطاقة: " + AppIcons.COLOUR_NAMES[colourAt(app.pkg)][0] : "Tile colour: " + AppIcons.COLOUR_NAMES[colourAt(app.pkg)][1], () -> guarded(trusted, () -> {
             int next = (colourAt(app.pkg) + 1) % AppIcons.COLOURS.length;
             if (next == 0) Prefs.remove(this, "appcolor_" + app.pkg); else Prefs.put(this, "appcolor_" + app.pkg, AppIcons.COLOURS[next]);
-            AppIcons.drop();
+            AppIcons.drop(app.pkg);
             refreshHome(app.pkg);
             refocus(app.pkg);
         }));
         if (!Addons.is(app.pkg)) menuRow(box, dlg, R.drawable.ic_h_edit, Prefs.get(this, "appicon_" + app.pkg, "").equals("1") ? (ar ? "رجّع الصورة الأصلية" : "Use its own picture") : (ar ? "الأيقونة بدل الصورة العريضة" : "Icon instead of the wide picture"), () -> guarded(trusted, () -> {
             if (Prefs.get(this, "appicon_" + app.pkg, "").equals("1")) Prefs.remove(this, "appicon_" + app.pkg); else Prefs.put(this, "appicon_" + app.pkg, "1");
-            AppIcons.drop();
+            AppIcons.drop(app.pkg);
             refreshHome(app.pkg);
             refocus(app.pkg);
         }));
@@ -1125,7 +1126,7 @@ public class MainActivity extends Activity {
             if (mine.isEmpty()) { Toast.makeText(this, ar ? "مفيش صور: ضيف ألبوم من «الخلفيات والصور»" : "No photos yet: add a set under Backgrounds and photos", Toast.LENGTH_LONG).show(); return; }
             int at = mine.indexOf(Prefs.get(this, "appimg_" + app.pkg, ""));
             if (at + 1 < mine.size()) Prefs.put(this, "appimg_" + app.pkg, mine.get(at + 1)); else Prefs.remove(this, "appimg_" + app.pkg);
-            AppIcons.drop();
+            AppIcons.drop(app.pkg);
             refreshHome(app.pkg);
             refocus(app.pkg);
         }));
