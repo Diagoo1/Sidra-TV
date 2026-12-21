@@ -157,8 +157,13 @@ public final class FloatingCardsService extends Service {
         instance = this;
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         bg = Executors.newSingleThreadExecutor();
-        serviceStartMs = System.currentTimeMillis();
-        lastOledStepMs = serviceStartMs;
+        // The periodic cards count from when they were first put up, not from each time the service starts: a television that
+        // force stops us for every video would otherwise show one over each of them. A restart of the television starts afresh.
+        long now = System.currentTimeMillis(), booted = now - android.os.SystemClock.elapsedRealtime();
+        android.content.SharedPreferences kept = getSharedPreferences("sidra_floating", MODE_PRIVATE);
+        serviceStartMs = kept.getLong("since", 0);
+        if (serviceStartMs < booted || serviceStartMs > now) kept.edit().putLong("since", serviceStartMs = now).apply();
+        lastOledStepMs = now;
     }
 
     @Override
@@ -672,6 +677,7 @@ public final class FloatingCardsService extends Service {
     }
 
     private void teardownAndStop() {
+        getSharedPreferences("sidra_floating", MODE_PRIVATE).edit().remove("since").apply();   // turned off: next time counts from then
         running = false;
         main.removeCallbacksAndMessages(null);
         removeAllWindows();
