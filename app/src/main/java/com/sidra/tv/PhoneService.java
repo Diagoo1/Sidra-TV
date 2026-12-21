@@ -55,6 +55,8 @@ public final class PhoneService extends Service {
         owner=open?Prefs.profile(c):-1;
         layoutUntil=open?android.os.SystemClock.elapsedRealtime()+600000L:0;
     }
+    /** the phone changed who is using the TV: the window the person opened stays with it */
+    static void layoutFollow(android.content.Context c){ owner=Prefs.profile(c); }
     static boolean layoutOpen(android.content.Context c){
         return android.os.SystemClock.elapsedRealtime()<layoutUntil&&owner==Prefs.profile(c)
             &&!Scenes.guests(c)&&Guard.mayEdit(c,owner);

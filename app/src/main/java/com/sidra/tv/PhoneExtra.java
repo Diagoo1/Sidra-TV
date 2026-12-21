@@ -437,6 +437,7 @@ final class PhoneExtra {
                 break;
             default: return "!";
         }
+        PhoneService.layoutFollow(c);
         refresh(c);
         return null;
     }
