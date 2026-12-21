@@ -741,6 +741,8 @@ final class PhoneExtra {
             Prefs.put(c, "bg_source", "set:" + key);
             Prefs.put(c, "bg_stamp", String.valueOf(System.currentTimeMillis()));
             refresh(c);
+            if (DepthScenes.active(c, DepthScenes.HOME) != null)
+                return ar ? "حُفظت، وستظهر في الرئيسية عند إيقاف مشهد العمق" : "Saved; it shows on the home screen once the depth scene is off";
         } else return "!";
         return null;
     }
