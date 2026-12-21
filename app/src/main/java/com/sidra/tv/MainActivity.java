@@ -1758,8 +1758,11 @@ public class MainActivity extends Activity {
         if(i.getBooleanExtra("sidra_pair",false))setIntent(i);
         lab(i);
         if (mover != null) mover.finish(false);
-        if (resumed) scroll.glide(0);
-        else { Motion.arrive(700); scroll.jump(0); }   // coming back from an app: the home is at its top when it appears, it does not travel there
+        if (!resumed) {
+            Motion.arrive(700);
+            if (getCurrentFocus() != null) return;   // coming back from an app: everything is where the person left it
+            scroll.jump(0);
+        } else scroll.glide(0);
         if (dock != null && dock.getChildCount() > 0) dock.getChildAt(0).requestFocus();
     }
 

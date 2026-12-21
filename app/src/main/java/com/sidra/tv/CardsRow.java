@@ -104,7 +104,7 @@ final class CardsRow {
         @Override public void run() {
             if (!running) return;
             updatePrayerCountdown();
-            if (prayerCountdownTurn) main.postDelayed(this, 1000L);
+            if (prayerCountdownTurn) main.postDelayed(this, prayerTickIn);
         }
     };
 
@@ -125,7 +125,7 @@ final class CardsRow {
         prayerCountdownTurn = !prayerCountdownTurn;
         if (prayerCountdownTurn) {
             updatePrayerCountdown();
-            main.postDelayed(tickPrayer, 1000L);
+            main.postDelayed(tickPrayer, prayerTickIn);
         }
         if (Access.reduced(ctx)) { showPrayerPane(); return; }
         prayerFade = android.animation.ValueAnimator.ofFloat(countOpacity, prayerCountdownTurn ? 1f : 0f);
@@ -149,6 +149,18 @@ final class CardsRow {
     // Reserve the widest digit in each numeric slot. Colons keep their natural width.
     static void drawTimer(Canvas canvas, Paint paint, String time, float cx, float cy, float width) {
         if (time.isEmpty() || width <= 0) return;
+        if (time.indexOf(':') < 0) {   // minutes in words: one run of text, shrunk if the slot is narrow
+            Paint.Align was = paint.getTextAlign();
+            paint.setTextAlign(Paint.Align.CENTER);
+            float squeeze = Math.min(1f, width / Math.max(1f, paint.measureText(time)));
+            canvas.save();
+            canvas.translate(cx, cy);
+            canvas.scale(squeeze, squeeze);
+            canvas.drawText(time, 0, -(paint.ascent() + paint.descent()) / 2, paint);
+            canvas.restore();
+            paint.setTextAlign(was);
+            return;
+        }
         String digits = time.charAt(0) >= '٠' ? "٠١٢٣٤٥٦٧٨٩" : "0123456789";
         float cell = 0;
         for (int i=0;i<10;i++) cell=Math.max(cell,paint.measureText(digits,i,i+1));
@@ -528,6 +540,24 @@ final class CardsRow {
 
     private String clock12(double h) { return Dates.hm(ctx, h); }
 
+    /** when the countdown next reads differently, in milliseconds */
+    private long prayerTickIn = 1000L;
+
+    /**
+     * Whole minutes, rounded up, and seconds only in the last one: a countdown of seconds redraws the card every second, which
+     * a weak television cannot spare.
+     */
+    private String remaining(long rem, boolean ar) {
+        long minutes = (rem + 59) / 60;
+        long wait = rem > 60 ? rem - (minutes - 1) * 60 : 1;
+        prayerTickIn = wait * 1000L - System.currentTimeMillis() % 1000L + 20L;
+        if (rem <= 60) return L.digits(ctx, String.format(java.util.Locale.US, "%02d:%02d", rem / 60, rem % 60));
+        long h = minutes / 60, m = minutes % 60;
+        String hours = h == 0 ? "" : h + (ar ? " س" : " h");
+        String mins = m == 0 ? "" : m + (ar ? " د" : " min");
+        return L.digits(ctx, hours + (h > 0 && m > 0 ? (ar ? " و " : " ") : "") + mins);
+    }
+
     private void updatePrayerCountdown() {
         if (todayPrayerHours == null || todayPrayerHours.length < 6) return;
         boolean ar = L.ar(ctx);
@@ -557,11 +587,10 @@ final class CardsRow {
             prayerInIqama = true;
             String pLabel = (fri && iqamaPrayer == PrayerTimes.DHUHR) ? (ar ? "الجمعة" : "Jumu'ah") : (ar ? PRAYER_AR : PRAYER_EN)[iqamaPrayer];
             long rem = Math.max(0L, Math.round(iqamaEnd - nowSec));
-            long mm = rem / 60L, ss = rem % 60L;
             shortPrayer=(ar?"إقامة ":"Iqama · ")+pLabel;
             shortPrayerSub=ar?"استعد للصلاة":"Prepare for prayer";
             prayerCountLabel = ar ? ("المتبقي على إقامة " + pLabel) : ("Iqama for " + pLabel);
-            prayerCountClock = L.digits(ctx, String.format(java.util.Locale.US, "%02d:%02d", mm, ss));
+            prayerCountClock = remaining(rem, ar);
             prayerCountSub = ar ? "وقت الإقامة · استعد للصلاة" : "Iqama window · prepare for prayer";
             prayerProgress = (float) Math.max(0.0, Math.min(1.0, (nowSec - iqamaStart) / Math.max(1.0, iqamaEnd - iqamaStart)));
         } else {
@@ -587,13 +616,10 @@ final class CardsRow {
             }
             String pLabel = (fri && nextPIdx == PrayerTimes.DHUHR) ? (ar ? "الجمعة" : "Jumu'ah") : (ar ? PRAYER_AR : PRAYER_EN)[nextPIdx];
             long rem = Math.max(0L, Math.round(nextSec - nowSec));
-            long hh = rem / 3600L, mm = (rem % 3600L) / 60L, ss = rem % 60L;
             shortPrayer=(ar?"صلاة ":"Next · ")+pLabel;
             shortPrayerSub=clock12(nextHour);
             prayerCountLabel = ar ? ("المتبقي على صلاة " + pLabel) : ("Next prayer · " + pLabel);
-            prayerCountClock = L.digits(ctx, hh > 0
-                ? String.format(java.util.Locale.US, "%d:%02d:%02d", hh, mm, ss)
-                : String.format(java.util.Locale.US, "%02d:%02d", mm, ss));
+            prayerCountClock = remaining(rem, ar);
             prayerCountSub = (ar ? "موعد الأذان · " : "Adhan at · ") + clock12(nextHour);
             double span = Math.max(60.0, nextSec - prevSec);
             prayerProgress = (float) Math.max(0.0, Math.min(1.0, (nowSec - prevSec) / span));
@@ -601,8 +627,10 @@ final class CardsRow {
 
         // the same words set again would lay the card out again, every second: only the digits change that often
         if (!android.text.TextUtils.equals(prayerCountTitle.getText(), prayerCountLabel)) prayerCountTitle.setText(prayerCountLabel);
-        prayerCountDigits.setContentDescription(prayerCountClock);
-        prayerCountDigits.invalidate();
+        if (!android.text.TextUtils.equals(prayerCountDigits.getContentDescription(), prayerCountClock)) {
+            prayerCountDigits.setContentDescription(prayerCountClock);
+            prayerCountDigits.invalidate();
+        }
         prayerCountDigits.setTextColor(prayerInIqama ? Glass.LIGHT : Glass.TEXT);
         if (!android.text.TextUtils.equals(prayerCountFooter.getText(), prayerCountSub)) prayerCountFooter.setText(prayerCountSub);
         prayerBar.setTarget(prayerProgress, prayerInIqama);
@@ -773,7 +801,7 @@ final class CardsRow {
         main.removeCallbacks(rotateCards);
         main.removeCallbacks(tickPrayer);
         main.postDelayed(rotateCards, CARD_TURN_MS);
-        if (prayerCountdownTurn) main.postDelayed(tickPrayer, 1000L);
+        if (prayerCountdownTurn) main.postDelayed(tickPrayer, prayerTickIn);
     }
 
     private long stoppedAt;
