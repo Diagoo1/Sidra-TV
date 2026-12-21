@@ -84,3 +84,13 @@ def verifyMushaf = tasks.register('verifyMushaf') {
     }
 }
 tasks.named('preBuild').configure { dependsOn verifyMushaf }
+
+// the "what is new" lines must be rewritten for every version
+def newsFile = file('src/main/java/com/sidra/tv/WhatsNew.java')
+def newVersion = file('../VERSION').text.trim()
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    doFirst {
+        if (!newsFile.getText('UTF-8').contains('FOR = "' + newVersion + '"'))
+            throw new GradleException('Rewrite WhatsNew.java for ' + newVersion + ' and set FOR to it')
+    }
+}

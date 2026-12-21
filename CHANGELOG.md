@@ -2,6 +2,14 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.8
+- Moving between the home and the apps is faster and smoother.
+- You return to the same place after any app, and reminders survive opening YouTube.
+- A new floating prayer card: the time now, what is left, and the adhan and iqama times.
+- The card editor starts from where the cards are; the Mushaf card no longer shakes and the scene clock stays.
+- TV cleanup is safer and keeps its record for undo.
+- The prayer countdown shows minutes, which is lighter on the TV.
+
 ## 0.17.7
 - First-time setup now walks you through TV setup, app management and a choice of three home styles. Use the remote arrows to review app actions before confirming.
 - Improved local sound checks, download retries and synchronized starts for ambient mixes. The 19 stereo tracks are available on demand.
