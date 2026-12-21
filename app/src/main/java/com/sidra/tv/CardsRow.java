@@ -599,11 +599,12 @@ final class CardsRow {
             prayerProgress = (float) Math.max(0.0, Math.min(1.0, (nowSec - prevSec) / span));
         }
 
-        prayerCountTitle.setText(prayerCountLabel);
+        // the same words set again would lay the card out again, every second: only the digits change that often
+        if (!android.text.TextUtils.equals(prayerCountTitle.getText(), prayerCountLabel)) prayerCountTitle.setText(prayerCountLabel);
         prayerCountDigits.setContentDescription(prayerCountClock);
         prayerCountDigits.invalidate();
         prayerCountDigits.setTextColor(prayerInIqama ? Glass.LIGHT : Glass.TEXT);
-        prayerCountFooter.setText(prayerCountSub);
+        if (!android.text.TextUtils.equals(prayerCountFooter.getText(), prayerCountSub)) prayerCountFooter.setText(prayerCountSub);
         prayerBar.setTarget(prayerProgress, prayerInIqama);
         if (prayerCountdownTurn && onPrayerFrame != null) onPrayerFrame.run();
     }
