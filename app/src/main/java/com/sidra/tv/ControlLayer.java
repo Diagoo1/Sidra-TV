@@ -179,8 +179,9 @@ final class ControlLayer extends FrameLayout {
     private String wifiName() {
         Context c = getContext();
         if (c.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            if (c instanceof android.app.Activity && !meta().getBoolean("asked_wifi_name", false)) {
-                meta().edit().putBoolean("asked_wifi_name", true).apply();
+            if (c instanceof android.app.Activity && !BuildConfig.VERSION_NAME.equals(meta().getString("asked_wifi_name_for", ""))) {
+                // once per version: a "no" given once must not hide the name for good
+                meta().edit().putString("asked_wifi_name_for", BuildConfig.VERSION_NAME).apply();
                 ((android.app.Activity) c).requestPermissions(new String[] {android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, 7);
             }
             return null;

@@ -27,6 +27,9 @@ final class PhoneExtra {
     private static int pinFails;
     private static long unlockedUntil;
     private static final MixPlayer mixer = new MixPlayer();
+
+    /** the mix the phone started; another player of ours taking over stops it first */
+    static void stopMix() { Brain.silent(mixer); mixer.stop(); }
     private static long pinWait;
 
     static JSONObject handle(Context c, String page, JSONObject post) throws Exception {
@@ -759,7 +762,9 @@ final class PhoneExtra {
     private static void control(Page p) throws Exception {
         Context c = p.c;
         p.title = p.t("مركز التحكم", "Control centre");
-        p.choice("gear", p.t("زر الترس يفتح", "The cog opens"), Prefs.get(c, "gear", ""), "", p.t("إعدادات سِدرة", "Sidra settings"), "android", p.t("إعدادات أندرويد", "Android settings"), "device", p.t("إعدادات الجهاز", "This TV's settings"));
+        List<String> gear = new ArrayList<>(Arrays.asList("", p.t("إعدادات سِدرة", "Sidra settings"), "android", p.t("إعدادات أندرويد", "Android settings")));
+        if (DeviceStatus.makerSettings(c) != null) { gear.add("device"); gear.add(p.t("إعدادات الجهاز", "This TV\'s settings")); }
+        p.choice("gear", p.t("زر الترس يفتح", "The cog opens"), Prefs.get(c, "gear", ""), gear.toArray(new String[0]));
         for (int row : PanelLayout.order(c)) {
             String name = PanelLayout.ROWS[row][p.ar ? 0 : 1];
             p.head(name);
@@ -817,8 +822,11 @@ final class PhoneExtra {
         if (id.matches("alert_(pre|iqama)_secs") && v.matches("5|10|15|20|30|45|60")) Prefs.put(c, id, v);
         else if (id.equals("mix_play")) {
             if (MixPlayer.saved(c).isEmpty()) return "!" + (ar ? "لا توجد خلطة محفوظة" : "No mix saved yet");
-            new Handler(Looper.getMainLooper()).post(() -> mixer.play(c.getApplicationContext(), MixPlayer.saved(c)));
-        } else if (id.equals("mix_stop")) new Handler(Looper.getMainLooper()).post(mixer::stop);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                mixer.play(c.getApplicationContext(), MixPlayer.saved(c));
+                Brain.voice(mixer);   // so an adhan holds it, like every other sound of ours
+            });
+        } else if (id.equals("mix_stop")) new Handler(Looper.getMainLooper()).post(PhoneExtra::stopMix);
         else if (id.equals("gathering_every") && v.matches("0|5|10")) Prefs.put(c, id, v);
         else if (id.equals("gathering_story") && v.matches("\\d{1,2}") && Integer.parseInt(v) < MajlisActivity.STORIES.length) Prefs.put(c, id, v);
         else if (id.startsWith("atmo_set_") && Arrays.asList(Atmosphere.IDS).contains(id.substring(9)) && (v.isEmpty() || PhotoSets.all(c).contains(v))) {

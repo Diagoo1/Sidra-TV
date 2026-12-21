@@ -414,6 +414,7 @@ public class MixerActivity extends Activity {
         active = true;
         QuranPlayer.stop(this);
         player.back(); // Clear a hold that may have ended while this voice was unregistered.
+        PhoneExtra.stopMix();
         Brain.voice(player);
         if (displayed != null) {
             retry.clear();

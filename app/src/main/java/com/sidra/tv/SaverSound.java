@@ -48,6 +48,7 @@ final class SaverSound implements Brain.Voice {
     String play(final Context c, String m) {
         final boolean ar = L.ar(c);
         on = true;
+        PhoneExtra.stopMix();
         String shown = choose(c, m, ar);
         if (on) Brain.voice(this);
         return shown;
@@ -114,6 +115,7 @@ final class SaverSound implements Brain.Voice {
     /** a scene's own blend of sounds */
     String blend(Context c, java.util.Map<String, Integer> mix) {
         on = true;
+        PhoneExtra.stopMix();
         mixer.play(c, mix);
         Brain.voice(this);
         return null;

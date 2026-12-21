@@ -186,21 +186,25 @@ final class Guard {
         if (w != null) { w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); w.setDimAmount(0.6f); w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND); }
         final StringBuilder typed = new StringBuilder();
 
-        LinearLayout box = new LinearLayout(c);
+        // the same ground as the rest of Sidra: the person's picture, and the keypad on frosted glass over it
+        final Backdrop picture = new Backdrop(c, 3_600_000L);
+        picture.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { picture.start(); }
+            @Override public void onViewDetachedFromWindow(View v) { picture.stop(); }
+        });
+        final GlassCard box = new GlassCard(c, 56 * u);
+        box.source = picture;
+        box.tintColor = 0x401A1C24;
+        box.even = true;
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         box.setPadding(Math.round(60 * u), Math.round(44 * u), Math.round(60 * u), Math.round(44 * u));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF51A1C24);
-        bg.setCornerRadius(48 * u);
-        bg.setStroke(Math.max(1, Math.round(2 * u)), Glass.tone(0x66));
-        box.setBackground(bg);
 
         final TextView head = tv(c, 36 * u, Glass.TEXT, Fonts.bold(c));
         head.setText(title);
         box.addView(head);
-        final TextView dots = tv(c, 64 * u, Glass.GOLD, Fonts.medium(c));
+        final TextView dots = tv(c, 64 * u, Glass.TEXT, Fonts.medium(c));
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
         dl.topMargin = Math.round(16 * u); dl.bottomMargin = Math.round(20 * u);
         box.addView(dots, dl);
@@ -262,9 +266,15 @@ final class Guard {
             if (code == KeyEvent.KEYCODE_DEL) { back.run(); return true; }
             return false;
         });
-        dlg.setContentView(box);
+        android.widget.FrameLayout page = new android.widget.FrameLayout(c);
+        page.addView(picture, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(c);
+        shade.setBackgroundColor(0x59000000);
+        page.addView(shade, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        page.addView(box, new android.widget.FrameLayout.LayoutParams(Math.round(580 * u), -2, Gravity.CENTER));
+        dlg.setContentView(page);
         dlg.show();
-        if (w != null) { w.setLayout(Math.round(580 * u), WindowManager.LayoutParams.WRAP_CONTENT); w.setGravity(Gravity.CENTER); }
+        if (w != null) w.setLayout(-1, -1);
         return dlg;
     }
 
