@@ -411,7 +411,7 @@ public class MainActivity extends Activity {
                 if (resumed && !editingStudio()) recreate();
             }
         }));
-        content.postDelayed(() -> { for (int i = 0; i < content.getChildCount(); i++) content.getChildAt(i).buildLayer(); }, 2500);
+        content.postDelayed(() -> { for (int i = 0; i < content.getChildCount(); i++) if (content.getChildAt(i).isAttachedToWindow()) content.getChildAt(i).buildLayer(); }, 2500);
         if (show("quick")) {
             control = new ControlLayer(this, backdrop, new ControlLayer.Host() {
                 @Override public void blockContent(boolean block) { if (nowBar != null) nowBar.hold(block); scroll.setDescendantFocusability(block ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_AFTER_DESCENDANTS); scroll.animate().alpha(block ? 0f : 1f).setDuration(220).start(); }
