@@ -247,6 +247,7 @@ public class MainActivity extends Activity {
         if (setup) startActivity(new Intent(this, SetupActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("initial", true));
         if (welcome) startActivity(new Intent(this, WelcomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
         build();
+        if (!welcome && !setup) takePlace();
         if (welcome) {
             cover = new View(this);
             if (WelcomeActivity.picture(this).exists()) cover.setBackgroundColor(0xFF000000);
@@ -992,6 +993,32 @@ public class MainActivity extends Activity {
         main.postDelayed(() -> { View f = findTile(content, pkg); if (f != null && !isFinishing()) f.requestFocus(); }, 400);
     }
 
+    /**
+     * Some televisions close the home while another app plays, so where the person stood is written down on the way out and
+     * taken up again when the home is built anew. Kept until the television restarts.
+     */
+    private void keepPlace() {
+        android.content.SharedPreferences.Editor e = getSharedPreferences("sidra_place", MODE_PRIVATE).edit().clear();
+        View v = getCurrentFocus();
+        if (v instanceof AppTile && content != null)
+            for (View at = v; at.getParent() instanceof View; at = (View) at.getParent())
+                if (at.getParent() == content) { e.putString("pkg", ((AppTile) v).app.pkg).putInt("row", content.indexOfChild(at)).putLong("at", System.currentTimeMillis()); break; }
+        e.apply();
+    }
+
+    private void takePlace() {
+        android.content.SharedPreferences kept = getSharedPreferences("sidra_place", MODE_PRIVATE);
+        final String pkg = kept.getString("pkg", null);
+        final int row = kept.getInt("row", -1);
+        if (pkg == null || kept.getLong("at", 0) < System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()) return;
+        content.post(() -> {
+            View in = row >= 0 && row < content.getChildCount() ? content.getChildAt(row) : null;
+            View f = in instanceof ViewGroup ? findTile((ViewGroup) in, pkg) : null;
+            if (f == null) f = findTile(content, pkg);
+            if (f != null) f.requestFocus();
+        });
+    }
+
     private View findTile(ViewGroup g, String pkg) {
         for (int i = 0; i < g.getChildCount(); i++) {
             View v = g.getChildAt(i);
@@ -1604,6 +1631,7 @@ public class MainActivity extends Activity {
     private final Runnable sleepy = () -> keepAwake(false);
 
     @Override protected void onPause() {
+        keepPlace();
         resumed = false;
         if (front == this) front = null;
         atmoSound.stop();
