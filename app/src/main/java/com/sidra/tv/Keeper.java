@@ -14,7 +14,6 @@ public class Keeper extends NotificationListenerService {
     }
 
     @Override public void onListenerConnected() {
-        PrayerAlarm.schedule(this);
-        DhikrAlarm.restore(this);
+        Alarms.restore(this);
     }
 }

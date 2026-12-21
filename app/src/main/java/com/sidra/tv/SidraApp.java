@@ -55,6 +55,7 @@ public final class SidraApp extends Application {
         Fonts.k = Fonts.size(this) / 100f;
         Glass.paint(this);
         Dimmer.apply(this);
+        Alarms.restore(this);
         // TVs sleep rather than power off: an hour or more of dark screen counts as a new start for the welcome screen
         android.content.IntentFilter screen = new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF);
         screen.addAction(android.content.Intent.ACTION_SCREEN_ON);
