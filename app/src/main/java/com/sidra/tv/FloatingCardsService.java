@@ -309,6 +309,7 @@ public final class FloatingCardsService extends Service {
 
             // Smart low-frequency interval (NEVER 60fps!): 10s if periodic/on-demand, else 20-30s
             long nextMs = onDemandActive ? 5_000L : (hasFastSchedule(cfg) ? 10_000L : 30_000L);
+            nextMs = Math.min(nextMs, 60_200L - System.currentTimeMillis() % 60_000L);   // a clock on a card turns with the minute
             main.postDelayed(this, nextMs);
         }
     };
@@ -356,7 +357,7 @@ public final class FloatingCardsService extends Service {
             View cardView = buildCardView(c, ar, spec, dens, blurOn, homeBackdrop);
             cardView.setAlpha((spec.opacity / 100f) * dimMul);
             // Anchor the window itself, including OLED motion, so its contents never clip.
-            int inset = Math.max(Math.round(16 * u), Math.round(6 * dens));
+            int inset = Math.round(4 * u);
             int roomW = Math.max(1, screenW - 2 * inset);
             int roomH = Math.max(1, screenH - 2 * inset);
             cardView.measure(View.MeasureSpec.makeMeasureSpec(roomW, View.MeasureSpec.AT_MOST),
@@ -416,7 +417,7 @@ public final class FloatingCardsService extends Service {
 
     private static void position(WindowManager.LayoutParams lp, FloatingCardsConfig.CardSpec spec,
                                  DisplayMetrics dm, int dx, int dy) {
-        int inset = Math.max(Math.round(dm.widthPixels / 120f), Math.round(6 * dm.density));
+        int inset = Math.round(dm.widthPixels / 480f);
         int roomW = Math.max(1, dm.widthPixels - 2 * inset);
         int roomH = Math.max(1, dm.heightPixels - 2 * inset);
         int xPx = inset + Math.round((roomW - lp.width) * spec.xPct / 100f) + dx;
@@ -532,9 +533,10 @@ public final class FloatingCardsService extends Service {
         switch (type) {
             case FloatingCardsConfig.TYPE_NEXT_PRAYER: {
                 NextPrayerInfo np = computeNextPrayer(c);
-                addLine(c, box, ar ? "الصلاة القادمة" : "Next Prayer", 10.5f * fs, accentColor, Fonts.medium(c), maxW);
+                String[] clock = Dates.clock(c, Place.calendar(c));   // the time now sits with the prayer it counts towards
+                addLine(c, box, clock[0] + (clock[1].isEmpty() ? "" : " " + clock[1]), 13f * fs, accentColor, Fonts.bold(c), maxW);
                 addLine(c, box, np.name + " · " + np.timeStr, 15.5f * fs, textColor, Fonts.bold(c), maxW);
-                addLine(c, box, np.remainingStr, 11.5f * fs, subColor, Fonts.regular(c), maxW);
+                addLine(c, box, np.remainingStr, 14f * fs, textColor, Fonts.bold(c), maxW);
                 break;
             }
             case FloatingCardsConfig.TYPE_PRAYER_TIMES: {
