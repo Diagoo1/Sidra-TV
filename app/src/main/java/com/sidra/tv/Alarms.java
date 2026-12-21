@@ -16,6 +16,9 @@ final class Alarms {
         one("phone", () -> { if (Prefs.get(app, "phone", "0").equals("1") && !PhoneService.running) PhoneService.start(app); });
         one("floating cards", () -> FloatingCardsService.sync(app));
         new Thread(() -> {
+            // Home is built again after such a stop: the fonts and the Hijri calendar are a tenth of a second it need not wait for
+            one("fonts", () -> { Fonts.light(app); Fonts.regular(app); Fonts.medium(app); Fonts.bold(app); Fonts.quran(app); });
+            one("calendar", () -> Dates.hijri(app, java.util.Calendar.getInstance()));
             one("prayer", () -> PrayerAlarm.schedule(app));
             one("dhikr", () -> DhikrAlarm.restore(app));
             one("routines", () -> Routines.schedule(app));
