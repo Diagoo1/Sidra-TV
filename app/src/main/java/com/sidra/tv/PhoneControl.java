@@ -19,6 +19,7 @@ final class PhoneControl {
         if (domain == null) domain = "";
         boolean write = post != null && post.length() > 0;
         if (write && Scenes.guests(c)) return new JSONObject().put("ok", false).put("locked", true).put("reason", "guests");
+        if (domain.startsWith("extra:")) return PhoneExtra.handle(c, domain.substring(6), write ? post : null);
         switch (domain) {
             case "home": return home(c, post);
             case "scenes": return scenes(c, post);
@@ -680,6 +681,7 @@ final class PhoneControl {
                 List<String> profs = Prefs.profiles(c);
                 if (idx >= 0 && idx < profs.size() && !Guard.hasPin(c)) {
                     Prefs.setProfile(c, idx);
+                    Brain.profileChanged(c);
                     bumped = true;
                 }
             }

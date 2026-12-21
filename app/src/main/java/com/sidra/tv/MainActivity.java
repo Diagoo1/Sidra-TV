@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
     static int designShelf(String size){
         return 628-SIZES["s".equals(size)?0:"l".equals(size)?2:1][3];
     }
-    private int[] sizes() {
+    int[] sizes() {
         String s = Prefs.get(this, "tiles", "m");
         int[] size = SIZES[s.equals("s") ? 0 : s.equals("l") ? 2 : 1].clone();
         int places=Prefs.number(this,"dock_count",0,0,12);
