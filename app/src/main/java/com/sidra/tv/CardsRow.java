@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
 final class CardsRow {
     private static final String[] PRAYER_AR = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
     private static final String[] PRAYER_EN = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
-    private static final long VERSE_MS = 90_000, DHIKR_MS = 45_000, PRAYER_FLIP_MS = 12_000;
+    private static final long CARD_TURN_MS = 60_000;
 
     private final Context ctx;
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
@@ -70,6 +70,9 @@ final class CardsRow {
     CharSequence prayerValue(int i, boolean time) { return (time ? pTime[i] : pName[i]).getText(); }
     boolean prayerCountdownActive() { return prayerCountdownTurn && !prayerCountClock.isEmpty(); }
     boolean prayerInIqama() { return prayerInIqama; }
+    private String shortPrayer="", shortPrayerSub="";
+    CharSequence shortPrayerLabel(){return shortPrayer;}
+    CharSequence shortPrayerFooter(){return shortPrayerSub;}
     CharSequence prayerCountdownLabel() { return prayerCountLabel; }
     CharSequence prayerCountdownClock() { return prayerCountClock; }
     CharSequence prayerCountdownSub() { return prayerCountSub; }
@@ -87,14 +90,15 @@ final class CardsRow {
 
     private String lastPrayerKey = "";
 
-    private final Runnable nextVerse = new Runnable() {
-        @Override public void run() { rotateVerse(); if (running) main.postDelayed(this, VERSE_MS); }
-    };
-    private final Runnable nextDhikr = new Runnable() {
-        @Override public void run() { turnThirdCard(); if (running) main.postDelayed(this, DHIKR_MS); }
-    };
-    private final Runnable flipPrayer = new Runnable() {
-        @Override public void run() { turnPrayerCard(); if (running) main.postDelayed(this, PRAYER_FLIP_MS); }
+    // One main-thread turn for all three faces. The countdown keeps its own second tick.
+    private final Runnable rotateCards = new Runnable() {
+        @Override public void run() {
+            if (!running) return;
+            main.postDelayed(this, CARD_TURN_MS);
+            rotateVerse();
+            turnThirdCard();
+            turnPrayerCard();
+        }
     };
     private final Runnable tickPrayer = new Runnable() {
         @Override public void run() {
@@ -104,37 +108,67 @@ final class CardsRow {
         }
     };
 
+    private android.animation.ValueAnimator prayerFade;
+    float countOpacity;
+    Runnable onPrayerFrame;
+
+    private void prayerFrame(float amount) {
+        countOpacity = amount;
+        prayerListPane.setAlpha(1f - amount);
+        prayerCountPane.setAlpha(amount);
+        if (onPrayerFrame != null) onPrayerFrame.run();
+    }
+
     private void turnPrayerCard() {
-        if (todayPrayerHours == null) return;
+        if (!running || todayPrayerHours == null) return;
+        main.removeCallbacks(tickPrayer);
         prayerCountdownTurn = !prayerCountdownTurn;
         if (prayerCountdownTurn) {
             updatePrayerCountdown();
-            Motion.words(() -> {
-                showPrayerPane();
-                prayerListPane.setAlpha(1f);
-                prayerListPane.setTranslationY(0f);
-                Motion.words(() -> {}, prayerCountPane);
-            }, prayerListPane);
-            main.removeCallbacks(tickPrayer);
-            if (running) main.postDelayed(tickPrayer, 1000L);
-        } else {
-            main.removeCallbacks(tickPrayer);
-            Motion.words(() -> {
-                showPrayerPane();
-                prayerCountPane.setAlpha(1f);
-                prayerCountPane.setTranslationY(0f);
-                Motion.words(() -> {}, prayerListPane);
-            }, prayerCountPane);
+            main.postDelayed(tickPrayer, 1000L);
         }
-        notifyCards();
+        if (Access.reduced(ctx)) { showPrayerPane(); return; }
+        prayerFade = android.animation.ValueAnimator.ofFloat(countOpacity, prayerCountdownTurn ? 1f : 0f);
+        prayerFade.setDuration(760);
+        prayerFade.addUpdateListener(a -> prayerFrame((float)a.getAnimatedValue()));
+        prayerFade.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator a) {
+                prayerFade = null;
+                showPrayerPane();
+            }
+        });
+        prayerFade.start();
     }
 
     private void showPrayerPane() {
-        boolean showCount = prayerCountdownTurn && !prayerCountClock.isEmpty();
-        prayerListPane.setVisibility(showCount ? View.GONE : View.VISIBLE);
-        prayerCountPane.setVisibility(showCount ? View.VISIBLE : View.GONE);
+        prayerFrame(prayerCountdownActive() ? 1f : 0f);
         prayerDotsList.setIndex(0);
         prayerDotsCount.setIndex(1);
+    }
+
+    // Reserve the widest digit in each numeric slot. Colons keep their natural width.
+    static void drawTimer(Canvas canvas, Paint paint, String time, float cx, float cy, float width) {
+        if (time.isEmpty() || width <= 0) return;
+        String digits = time.charAt(0) >= '٠' ? "٠١٢٣٤٥٦٧٨٩" : "0123456789";
+        float cell = 0;
+        for (int i=0;i<10;i++) cell=Math.max(cell,paint.measureText(digits,i,i+1));
+        float colon=paint.measureText(":");
+        int separators=time.length()>5?2:1;
+        float total=cell*(time.length()-separators)+colon*separators;
+        canvas.save();
+        canvas.translate(cx,cy);
+        float fit=Math.min(1f,width/Math.max(1f,total));
+        canvas.scale(fit,fit);
+        float x=-total/2, y=-(paint.ascent()+paint.descent())/2;
+        Paint.Align old=paint.getTextAlign();
+        paint.setTextAlign(Paint.Align.CENTER);
+        for(int i=0;i<time.length();i++){
+            float advance=time.charAt(i)==':'?colon:cell;
+            canvas.drawText(time,i,i+1,x+advance/2,y,paint);
+            x+=advance;
+        }
+        paint.setTextAlign(old);
+        canvas.restore();
     }
 
     // ---------- the third card: adhkar, the week's weather, or both in turns ----------
@@ -230,23 +264,33 @@ final class CardsRow {
             cols.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
         }
         prayerListPane.addView(cols, new LinearLayout.LayoutParams(-1, 0, 1f));
-        prayerBox.addView(prayerListPane, new LinearLayout.LayoutParams(-1, -1));
+        android.widget.FrameLayout faces = new android.widget.FrameLayout(c);
+        prayerBox.addView(faces, new LinearLayout.LayoutParams(-1,-1));
+        faces.addView(prayerListPane, new android.widget.FrameLayout.LayoutParams(-1,-1));
 
         prayerCountPane = new LinearLayout(c);
         prayerCountPane.setOrientation(LinearLayout.VERTICAL);
-        prayerCountPane.setVisibility(View.GONE);
+        prayerCountPane.setAlpha(0f);
         prayerCountTitle = label(13, Glass.TEXT, Fonts.medium(c));
         prayerCountTitle.setMaxLines(1);
         prayerDotsCount = new DotsView(c, d);
         prayerDotsCount.setCount(2);
         prayerDotsCount.setIndex(1);
         prayerCountPane.addView(header(prayerCountTitle, null, 0, prayerDotsCount));
-        prayerCountDigits = label(22, Glass.TEXT, Fonts.bold(c));
+        prayerCountDigits = new TextView(c) {
+            @Override protected void onDraw(Canvas canvas) {
+                Paint p=getPaint();
+                p.setColor(getCurrentTextColor());
+                p.setTextSize(Math.min(dp(24),getHeight()*.68f));
+                drawTimer(canvas,p,prayerCountClock,getWidth()/2f,getHeight()/2f,getWidth());
+            }
+        };
+        style(prayerCountDigits,22,Glass.TEXT,Fonts.bold(c));
         prayerCountDigits.setMaxLines(1);
         prayerCountDigits.setIncludeFontPadding(false);
         prayerCountDigits.setGravity(Gravity.CENTER);
         prayerCountDigits.setTextDirection(View.TEXT_DIRECTION_LTR);
-        prayerCountDigits.setAutoSizeTextTypeUniformWithConfiguration(dp(12), dp(24), 1, TypedValue.COMPLEX_UNIT_PX);
+
         LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(-1, 0, 1f);
         dLp.topMargin = dp(2);
         dLp.bottomMargin = dp(2);
@@ -261,7 +305,7 @@ final class CardsRow {
         prayerCountFooter.setIncludeFontPadding(false);
         prayerCountFooter.setGravity(Gravity.CENTER);
         prayerCountPane.addView(prayerCountFooter, new LinearLayout.LayoutParams(-1, -2));
-        prayerBox.addView(prayerCountPane, new LinearLayout.LayoutParams(-1, -1));
+        faces.addView(prayerCountPane, new android.widget.FrameLayout.LayoutParams(-1,-1));
 
         // ---- verse ----
         verseBox = card(backdrop);
@@ -514,6 +558,8 @@ final class CardsRow {
             String pLabel = (fri && iqamaPrayer == PrayerTimes.DHUHR) ? (ar ? "الجمعة" : "Jumu'ah") : (ar ? PRAYER_AR : PRAYER_EN)[iqamaPrayer];
             long rem = Math.max(0L, Math.round(iqamaEnd - nowSec));
             long mm = rem / 60L, ss = rem % 60L;
+            shortPrayer=(ar?"إقامة ":"Iqama · ")+pLabel;
+            shortPrayerSub=ar?"استعد للصلاة":"Prepare for prayer";
             prayerCountLabel = ar ? ("المتبقي على إقامة " + pLabel) : ("Iqama for " + pLabel);
             prayerCountClock = L.digits(ctx, String.format(java.util.Locale.US, "%02d:%02d", mm, ss));
             prayerCountSub = ar ? "وقت الإقامة · استعد للصلاة" : "Iqama window · prepare for prayer";
@@ -542,6 +588,8 @@ final class CardsRow {
             String pLabel = (fri && nextPIdx == PrayerTimes.DHUHR) ? (ar ? "الجمعة" : "Jumu'ah") : (ar ? PRAYER_AR : PRAYER_EN)[nextPIdx];
             long rem = Math.max(0L, Math.round(nextSec - nowSec));
             long hh = rem / 3600L, mm = (rem % 3600L) / 60L, ss = rem % 60L;
+            shortPrayer=(ar?"صلاة ":"Next · ")+pLabel;
+            shortPrayerSub=clock12(nextHour);
             prayerCountLabel = ar ? ("المتبقي على صلاة " + pLabel) : ("Next prayer · " + pLabel);
             prayerCountClock = L.digits(ctx, hh > 0
                 ? String.format(java.util.Locale.US, "%d:%02d:%02d", hh, mm, ss)
@@ -552,11 +600,12 @@ final class CardsRow {
         }
 
         prayerCountTitle.setText(prayerCountLabel);
-        prayerCountDigits.setText(prayerCountClock);
+        prayerCountDigits.setContentDescription(prayerCountClock);
+        prayerCountDigits.invalidate();
         prayerCountDigits.setTextColor(prayerInIqama ? Glass.LIGHT : Glass.TEXT);
         prayerCountFooter.setText(prayerCountSub);
         prayerBar.setTarget(prayerProgress, prayerInIqama);
-        if (prayerCountdownTurn) notifyCards();
+        if (prayerCountdownTurn && onPrayerFrame != null) onPrayerFrame.run();
     }
 
     private String span(int mins) {
@@ -620,7 +669,7 @@ final class CardsRow {
         Motion.words(() -> {
             verseText.setTypeface(verseFont(v));
             verseText.setText(dressed(v));
-            verseText.write(150);
+            verseText.write(200);
             main.post(this::notifyCards);
             verseRef.setText(v.surah + " · " + L.digits(ctx, String.valueOf(v.ayah)) + (kahf ? (L.ar(ctx) ? "  ·  اقرأ الكهف اليوم" : "  ·  read Al-Kahf today") : ""));
         }, verseText, verseRef);
@@ -712,7 +761,7 @@ final class CardsRow {
             dhikrText.setTypeface(p.quran ? Fonts.quran(ctx) : Fonts.regular(ctx));
             dhikrText.setText(words);
             notifyCards();
-            dhikrText.write(250);
+            dhikrText.write(200);
             dhikrRef.setText(L.digits(dhikrRef.getContext(), p.source));
             dhikrCount.setText((p.count > 1 ? (ar ? L.digits(ctx, p.count + " مرات") : p.count + " times") : (ar ? "مرة واحدة" : "Once")) + which);
             dots.setIndex(pos);
@@ -720,13 +769,9 @@ final class CardsRow {
     }
 
     private void scheduleRotations() {
-        main.removeCallbacks(nextVerse);
-        main.removeCallbacks(nextDhikr);
-        main.removeCallbacks(flipPrayer);
+        main.removeCallbacks(rotateCards);
         main.removeCallbacks(tickPrayer);
-        main.postDelayed(nextVerse, VERSE_MS);
-        main.postDelayed(nextDhikr, DHIKR_MS);
-        main.postDelayed(flipPrayer, PRAYER_FLIP_MS);
+        main.postDelayed(rotateCards, CARD_TURN_MS);
         if (prayerCountdownTurn) main.postDelayed(tickPrayer, 1000L);
     }
 
@@ -748,10 +793,9 @@ final class CardsRow {
 
     void stop() {
         running = false;
+        if (prayerFade != null) prayerFade.cancel();
         stoppedAt = android.os.SystemClock.elapsedRealtime();
-        main.removeCallbacks(nextVerse);
-        main.removeCallbacks(nextDhikr);
-        main.removeCallbacks(flipPrayer);
+        main.removeCallbacks(rotateCards);
         main.removeCallbacks(tickPrayer);
     }
 

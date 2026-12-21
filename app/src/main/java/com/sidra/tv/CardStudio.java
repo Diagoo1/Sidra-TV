@@ -161,6 +161,7 @@ final class CardStudio extends FrameLayout {
         data.load(()->{if(isAttachedToWindow())update();});
         update();
     }
+    void updatePrayer(){tiles[0].invalidate();}
     void update(){data.dates();for(Tile t:tiles)if(t.getVisibility()==VISIBLE)t.invalidate();}
     private void note(String msg){Toast.makeText(host,msg,Toast.LENGTH_SHORT).show();}
     private void icon(Canvas c,int id,float x,float y,int size){
@@ -542,6 +543,68 @@ final class CardStudio extends FrameLayout {
             return super.dispatchKeyEvent(e);
         }
 
+        private void prayerLayer(Canvas c,float w,float h,boolean on,boolean timer,float opacity){
+            int save=c.getSaveCount();
+            if(opacity<1) c.saveLayerAlpha(0,0,w,h,Math.round(255*opacity));
+            drawPrayer(c,w,h,on,timer);
+            c.restoreToCount(save);
+        }
+
+        private void drawPrayer(Canvas c,float w,float h,boolean on,boolean timer){
+            if(timer){
+                float edge=w<190?10:14;
+                float topY=Math.max(13,h*.17f);
+                float headFont=Math.min(14,Math.max(10.5f,h*.12f));
+                text(c,w<235?dataRow.shortPrayerLabel():dataRow.prayerCountdownLabel(),ar?edge+24:edge,topY,w-edge*2-26,headFont,WHITE,false,false);
+                // 2-dot page indicator
+                float dotX=ar?edge+5:w-edge-14;
+                pen.setStyle(Paint.Style.FILL);
+                pen.setColor(0x59FFFFFF);c.drawCircle(dotX,topY,2.2f,pen);
+                pen.setColor(0xFFFFFFFF);c.drawCircle(dotX+8,topY,2.8f,pen);
+                // Live countdown digits (proportionally sized for any compact or wide card)
+                float digitSize=Math.min(38,Math.min(h*.24f,w*.15f));
+                pen.setTypeface(Fonts.bold(host));
+                pen.setTextSize(digitSize);
+                pen.setColor(dataRow.prayerInIqama()?Glass.LIGHT:WHITE);
+                CardsRow.drawTimer(c,pen,dataRow.prayerCountdownClock().toString(),w/2,h*.46f,w-edge*2);
+                // Smooth progress bar
+                float barY=h*.68f, barW=w-edge*2, barH=Math.max(3f,Math.min(4.5f,h*.038f));
+                box(c,edge,barY,barW,barH,barH/2f,0x33FFFFFF,0);
+                float fill=Math.max(barH,barW*dataRow.prayerProgress());
+                float fx=ar?edge+barW-fill:edge;
+                box(c,fx,barY,fill,barH,barH/2f,dataRow.prayerInIqama()?Glass.LIGHT:Glass.GOLD,0);
+                pen.setColor(0xFFFFFFFF);
+                c.drawCircle(ar?fx:fx+fill,barY+barH/2f,barH*.75f,pen);
+                // Target time / Iqama subtitle
+                float subFont=Math.min(12,Math.max(9.5f,h*.105f));
+                text(c,w<210?dataRow.shortPrayerFooter():dataRow.prayerCountdownSub(),edge,h*.855f,w-edge*2,subFont,SUB,false,true);
+                return;
+            }
+            if(w<264){
+                // Five rows keep each prayer and its time together even in a single slot.
+                float inset=8; float row=(h-2*inset)/5f;
+                float font=Math.min(16,Math.min(row*.63f,w*.08f));
+                float col=(w-30)/2f;
+                for(int j=0;j<5;j++){
+                    float y=inset+row*(j+.5f);
+                    boolean next=j==dataRow.upcoming;
+                    if(next)box(c,10,y-(row-1)/2,w-20,row-1,(row-1)/2,on?0x50ffffff:0x38ffffff,0xb3ffffff);
+                    text(c,dataRow.prayerValue(j,false),ar?15+col:15,y,col,font,next?WHITE:SUB,next,true);
+                    text(c,dataRow.prayerValue(j,true),ar?15:15+col,y,col,font,WHITE,next,true);
+                }
+                return;
+            }
+            header(c,w,h,0);
+            float cell=(w-20)/5, top=h<110?30:36, area=h-top-8;
+            for(int j=0;j<5;j++){
+                float x=ar?w-10-(j+1)*cell:10+j*cell;
+                boolean next=j==dataRow.upcoming;
+                if(next)box(c,x+1,top,cell-2,area,10,0x26ffffff,0x80ffffff);
+                text(c,dataRow.prayerValue(j,false),x+2,top+area*.28f,cell-4,Math.min(19,Math.min(area*.30f,cell*.24f)),next?WHITE:SUB,false,true);
+                text(c,dataRow.prayerValue(j,true),x+2,top+area*.72f,cell-4,Math.min(24,Math.min(area*.32f,cell*.245f)),WHITE,true,true);
+            }
+        }
+
         @Override protected void dispatchDraw(Canvas c){
             super.dispatchDraw(c);
             float w=getWidth()/scale;
@@ -562,44 +625,10 @@ final class CardStudio extends FrameLayout {
                 }
                 c.restore();return;
             }
-            if(id==0&&dataRow.prayerCountdownActive()){
-                float edge=w<190?10:14;
-                float topY=Math.max(13,h*.17f);
-                float headFont=Math.min(14,Math.max(10.5f,h*.12f));
-                text(c,dataRow.prayerCountdownLabel(),ar?edge+24:edge,topY,w-edge*2-26,headFont,WHITE,false,false);
-                // 2-dot page indicator
-                float dotX=ar?edge+5:w-edge-14;
-                pen.setStyle(Paint.Style.FILL);
-                pen.setColor(0x59FFFFFF);c.drawCircle(dotX,topY,2.2f,pen);
-                pen.setColor(0xFFFFFFFF);c.drawCircle(dotX+8,topY,2.8f,pen);
-                // Live countdown digits (proportionally sized for any compact or wide card)
-                float digitSize=Math.min(w<200?18:26,Math.max(12,Math.min(h*.22f,w*.15f)));
-                text(c,dataRow.prayerCountdownClock(),edge,h*.48f,w-edge*2,digitSize,dataRow.prayerInIqama()?Glass.LIGHT:WHITE,true,true);
-                // Smooth progress bar
-                float barY=h*.71f, barW=w-edge*2, barH=Math.max(3f,Math.min(4.5f,h*.038f));
-                box(c,edge,barY,barW,barH,barH/2f,0x33FFFFFF,0);
-                float fill=Math.max(barH,barW*dataRow.prayerProgress());
-                float fx=ar?edge+barW-fill:edge;
-                box(c,fx,barY,fill,barH,barH/2f,dataRow.prayerInIqama()?Glass.LIGHT:Glass.GOLD,0);
-                pen.setColor(0xFFFFFFFF);
-                c.drawCircle(ar?fx:fx+fill,barY+barH/2f,barH*.75f,pen);
-                // Target time / Iqama subtitle
-                float subFont=Math.min(12,Math.max(9.5f,h*.105f));
-                text(c,dataRow.prayerCountdownSub(),edge,h-Math.max(10,h*.115f),w-edge*2,subFont,SUB,false,true);
-                c.restore();return;
-            }
-            if(id==0&&w<264){
-                // Five rows keep each prayer and its time together even in a single slot.
-                float inset=8; float row=(h-2*inset)/5f;
-                float font=Math.min(16,Math.min(row*.67f,w*.087f));
-                float col=(w-30)/2f;
-                for(int j=0;j<5;j++){
-                    float y=inset+row*(j+.5f);
-                    boolean next=j==dataRow.upcoming;
-                    if(next)box(c,10,y-(row-1)/2,w-20,row-1,(row-1)/2,on?0x50ffffff:0x38ffffff,0xb3ffffff);
-                    text(c,dataRow.prayerValue(j,false),ar?15+col:15,y,col,font,next?WHITE:SUB,next,true);
-                    text(c,dataRow.prayerValue(j,true),ar?15:15+col,y,col,font,WHITE,next,true);
-                }
+            if(id==0){
+                float blend=dataRow.countOpacity;
+                if(blend<1) prayerLayer(c,w,h,on,false,1-blend);
+                if(blend>0) prayerLayer(c,w,h,on,true,blend);
                 c.restore();return;
             }
             header(c,w,h,count);
@@ -619,16 +648,7 @@ final class CardStudio extends FrameLayout {
             float center=(h+28)/2;
             float gap=Math.min(42,(h-32)*.39f);
             float primary=center-gap/2,secondary=center+gap/2;
-            if(id==0&&span>1){
-                float cell=(w-20)/5;
-                for(int j=0;j<5;j++){
-                    float x=ar?w-10-(j+1)*cell:10+j*cell;
-                    if(j==dataRow.upcoming)box(c,x+1,37,cell-2,h-46,11,0x26ffffff,0x80ffffff);
-                    text(c,dataRow.prayerValue(j,false),x+2,primary,cell-4,Math.min(19,13+(h-96)*.034f),j==dataRow.upcoming?WHITE:SUB,false,true);
-                    text(c,dataRow.prayerValue(j,true),x+2,secondary,cell-4,Math.min(24,16+(h-96)*.045f),WHITE,true,true);
-                }
-
-            }else{
+            {
                 CharSequence title,detail;
                 switch(id){
                     case 0:title=dataRow.prayerValue(dataRow.upcoming,true);detail=dataRow.prayerSummary();break;

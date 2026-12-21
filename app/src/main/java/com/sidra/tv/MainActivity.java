@@ -102,6 +102,7 @@ public class MainActivity extends Activity {
         CardStudio view = new CardStudio(this, cards, backdrop, studioDepth, edge, u);
         place(page, view, 0, 0, W, H);
         cards.onCardData = view::update;
+        cards.onPrayerFrame = view::updatePrayer;
         return view;
     }
 
@@ -649,6 +650,7 @@ public class MainActivity extends Activity {
         // cards
         studio = null;
         cards.onCardData = null;
+        cards.onPrayerFrame = null;
         studioDepth = deep;
         boolean custom = !Scenes.guests(this) && !Prefs.get(this, CardStudio.key(deep), "").isEmpty();
         cards.verseBox.setVisibility(View.VISIBLE);
