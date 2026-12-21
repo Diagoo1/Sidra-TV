@@ -277,6 +277,9 @@ final class PhoneControl {
         if (files != null) for (File f : files) if (f.isFile()) photos.put(f.getName());
         out.put("photos", photos);
         try { out.put("mix", new JSONObject(Prefs.get(c, "mix", "{}"))); } catch (Exception e) { out.put("mix", new JSONObject()); }
+        JSONArray sounds = new JSONArray();
+        for (JSONObject s : Library.list(Library.cached(c), "sounds")) sounds.put(new JSONArray().put(s.optString("id")).put(Library.name(c, s)));
+        out.put("sounds", sounds);
         JSONArray depthCat = new JSONArray();
         for (DepthScenes.Scene s : DepthScenes.list(c)) {
             depthCat.put(new JSONObject().put("id", s.id).put("ar", s.ar).put("en", s.en).put("ready", DepthScenes.ready(c, s)));
@@ -692,6 +695,8 @@ final class PhoneControl {
             else if ("open_sources".equals(action)) Sources.open(c);
             else if ("backup_save".equals(action) && PhoneService.adminLeft() > 0 && !Scenes.guests(c)) {
                 Backup.save(c);
+            } else if ("backup_save".equals(action)) {
+                return device(c, null).put("ok", false);
             } else if ("clean_temp".equals(action)) {
                 long freedKb = Storage.cleanTemporary(c) / 1024;
                 return device(c, null).put("cleaned_kb", freedKb);

@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.17.8";
+    static final String FOR = "0.17.9";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,19 +27,15 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "أصبح الانتقال بين الشاشة الرئيسية والتطبيقات أسرع وأكثر سلاسة.",
-                "تعود إلى الموضع نفسه بعد الرجوع من أي تطبيق، وتبقى التنبيهات والمواعيد قائمة بعد تشغيل يوتيوب.",
-                "كارت الصلاة العائم بتصميم جديد يعرض الوقت الحالي، والمتبقي، وموعدي الأذان والإقامة.",
-                "محرر الكروت يبدأ من أماكنها الحالية، وعولج اهتزاز كارت المصحف واختفاء ساعة المشاهد.",
-                "تنظيف التلفزيون أصبح أكثر أمانًا، ويحتفظ بسجل التراجع.",
-                "يُعرض العدّ التنازلي للصلاة بالدقائق، تخفيفًا على التلفزيون."
+                "أصبح بإمكانك ضبط معظم إعدادات التلفزيون من تطبيق سِدرة على الهاتف: التطبيقات، والوضع الليلي، والملفات الشخصية، والروتين، ومركز التحكم وغيرها.",
+                "تظهر في الهاتف قائمة أصوات الخلطة كاملةً.",
+                "عولج توقّف مفاجئ كان يقع أحيانًا عند إعادة بناء الشاشة الرئيسية.",
+                "لم يعد الهاتف يُظهر نجاح حفظ النسخة الاحتياطية إذا كان إذن النسخ مغلقًا."
         } : new String[] {
-                "Moving between the home and the apps is faster and smoother.",
-                "You return to the same place after any app, and reminders survive opening YouTube.",
-                "A new floating prayer card: the time now, what is left, and the adhan and iqama times.",
-                "The card editor starts from where the cards are; the Mushaf card no longer shakes and the scene clock stays.",
-                "TV cleanup is safer and keeps its record for undo.",
-                "The prayer countdown shows minutes, which is lighter on the TV."
+                "Most TV settings can now be changed from the Sidra phone app: apps, night mode, profiles, routines, the control centre and more.",
+                "The phone now lists every sound of the mix.",
+                "Fixed a sudden stop that could happen while the home screen was being rebuilt.",
+                "The phone no longer reports a saved backup when backup permission is closed."
         };
     }
 }

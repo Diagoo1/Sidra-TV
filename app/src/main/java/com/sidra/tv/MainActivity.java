@@ -1747,7 +1747,7 @@ public class MainActivity extends Activity {
             box.addView(t, l);
         }
         final TextView ok = text(16, 0xFF1B1710, Fonts.medium(this));
-        ok.setText(ar ? "تمام" : "OK");
+        ok.setText(ar ? "حسنًا" : "OK");
         ok.setGravity(Gravity.CENTER);
         ok.setBackground(Glass.fill(0xFFFFFFFF, px(14)));
         ok.setFocusable(true);

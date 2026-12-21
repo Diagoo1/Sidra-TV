@@ -2,6 +2,12 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.9
+- Most TV settings can now be changed from the Sidra phone app: apps, night mode, profiles, routines, the control centre and more.
+- The phone now lists every sound of the mix.
+- Fixed a sudden stop that could happen while the home screen was being rebuilt.
+- The phone no longer reports a saved backup when backup permission is closed.
+
 ## 0.17.8
 - Moving between the home and the apps is faster and smoother.
 - You return to the same place after any app, and reminders survive opening YouTube.
