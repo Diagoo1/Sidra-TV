@@ -36,12 +36,12 @@ final class GlideScroll extends ScrollView {
         float speed = android.provider.Settings.Global.getFloat(getContext().getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
         if (speed <= 0f) { scrollTo(0, y); return; }
         run = ObjectAnimator.ofInt(this, "scrollY", getScrollY(), y);
-        run.setDuration(Math.round(460 / speed));
+        run.setDuration(Math.round(320 / speed));
         run.setInterpolator(new PathInterpolator(0.3f, 0.12f, 0.2f, 1f));   // leaves at once but gently, never more than a small step in one frame, long to settle
         removeCallbacks(rest);
         busy = true;
         if (!moving) { moving = true; if (gliding != null) gliding.accept(true); }
-        postDelayed(rest, 760);   // after the glide, and long enough that a held key doesn't switch back and forth
+        postDelayed(rest, 620);   // after the glide, and long enough that a held key doesn't switch back and forth
         run.start();
     }
 

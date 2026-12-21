@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
     // whole screens laid one over another on every frame, on a TV whose chip manages about two. This way the home, photo
     // and all, is one finished picture that slides away, and the soft copy slides in under the apps: one screen a frame.
     // Standing still, either page looks exactly as it does the usual way.
-    /** which way: the usual one, unless {@code --es page_glide slide} came on the home's intent ({@code still} goes back), kept until changed */
+    /** which way: this one, unless {@code --es page_glide still} came on the home's intent ({@code slide} goes back), kept until changed */
     private boolean slidePages;
     private View.OnScrollChangeListener pageLook;
     /** the photo the home page is carrying while it is off its place, or null when the page stands as usual */
@@ -223,7 +223,7 @@ public class MainActivity extends Activity {
     private void lab(Intent i) {
         android.content.SharedPreferences lab = getSharedPreferences("lab", 0);
         if (i != null && i.hasExtra("page_glide")) lab.edit().putString("page_glide", String.valueOf(i.getStringExtra("page_glide"))).apply();
-        slidePages = "slide".equals(lab.getString("page_glide", "still"));
+        slidePages = !"still".equals(lab.getString("page_glide", "slide"));
     }
     private ImageView wifi;
 
@@ -1759,7 +1759,7 @@ public class MainActivity extends Activity {
         if(i.getBooleanExtra("sidra_pair",false))setIntent(i);
         lab(i);
         if (mover != null) mover.finish(false);
-        if (!resumed) {
+        if (!active) {   // stopped, so away in an app; Home on the home only pauses it, so "resumed" cannot tell them apart
             Motion.arrive(700);
             if (getCurrentFocus() != null) return;   // coming back from an app: everything is where the person left it
             scroll.jump(0);
