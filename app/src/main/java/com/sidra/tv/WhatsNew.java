@@ -30,12 +30,16 @@ final class WhatsNew {
                 "أصبح بإمكانك ضبط معظم إعدادات التلفزيون من تطبيق سِدرة على الهاتف: التطبيقات، والوضع الليلي، والملفات الشخصية، والروتين، ومركز التحكم وغيرها.",
                 "تظهر في الهاتف قائمة أصوات الخلطة كاملةً.",
                 "عولج توقّف مفاجئ كان يقع أحيانًا عند إعادة بناء الشاشة الرئيسية.",
-                "لم يعد الهاتف يُظهر نجاح حفظ النسخة الاحتياطية إذا كان إذن النسخ مغلقًا."
+                "لم يعد الهاتف يُظهر نجاح حفظ النسخة الاحتياطية إذا كان إذن النسخ مغلقًا.",
+                "شاشة الرمز السري بتصميم زجاجي جديد.",
+                "يظهر اسم شبكة الواي فاي في مركز التحكم بعد السماح بإذن الموقع."
         } : new String[] {
                 "Most TV settings can now be changed from the Sidra phone app: apps, night mode, profiles, routines, the control centre and more.",
                 "The phone now lists every sound of the mix.",
                 "Fixed a sudden stop that could happen while the home screen was being rebuilt.",
-                "The phone no longer reports a saved backup when backup permission is closed."
+                "The phone no longer reports a saved backup when backup permission is closed.",
+                "A new glass PIN screen.",
+                "The control centre shows the Wi-Fi name once location access is allowed."
         };
     }
 }

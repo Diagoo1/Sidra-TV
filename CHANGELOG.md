@@ -7,6 +7,8 @@
 - The phone now lists every sound of the mix.
 - Fixed a sudden stop that could happen while the home screen was being rebuilt.
 - The phone no longer reports a saved backup when backup permission is closed.
+- A new glass PIN screen.
+- The control centre shows the Wi-Fi name once location access is allowed.
 
 ## 0.17.8
 - Moving between the home and the apps is faster and smoother.
