@@ -12,6 +12,9 @@ final class Alarms {
 
     static void restore(Context c) {
         final Context app = c.getApplicationContext();
+        // the phone remote and the floating cards stop with the process too, and are wanted while the other app is in front
+        one("phone", () -> { if (Prefs.get(app, "phone", "0").equals("1") && !PhoneService.running) PhoneService.start(app); });
+        one("floating cards", () -> FloatingCardsService.sync(app));
         new Thread(() -> {
             one("prayer", () -> PrayerAlarm.schedule(app));
             one("dhikr", () -> DhikrAlarm.restore(app));
@@ -22,7 +25,7 @@ final class Alarms {
 
     /** one that fails must not take the others, or the home screen, down with it */
     private static void one(String name, Runnable set) {
-        try { set.run(); Log.i("Sidra", "alarms restored: " + name); }
-        catch (RuntimeException e) { Log.w("Sidra", "alarms not restored: " + name, e); }
+        try { set.run(); Log.i("Sidra", "restored: " + name); }
+        catch (RuntimeException e) { Log.w("Sidra", "not restored: " + name, e); }
     }
 }
