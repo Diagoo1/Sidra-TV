@@ -138,7 +138,8 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.17.11
+## What's new up to 0.17.12
+- **Report a problem:** scan a code on the TV to open a filled-in report.
 - **Your own home screen:** Pick from 11 cards, move and resize them, add a second row.
 - **Phone app:** Set most TV settings from your phone, and see why anything could not run.
 - **Floating cards:** Prayer, clock, adhkar and weather above other apps.
