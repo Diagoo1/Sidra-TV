@@ -27,6 +27,25 @@ Prayer times, dhikr reminders, a backgrounds gallery, relaxing scenes and sounds
 
 <p align="center"><img src="docs/screenshots/en/home.jpg" alt="Sidra home screen" width="860"></p>
 
+## 📱 New: Sidra Mobile, your TV on your phone
+
+Sidra has its own Android app. It is free, open source and runs on Android 9 or newer.
+
+<p align="center"><a href="https://diagoo1.github.io/Sidra-Mobile/"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/main/docs/screenshots/hero-en.jpg" alt="Sidra Mobile" width="860"></a></p>
+
+| | |
+|---|---|
+| 📲 **Install from your phone** | Finds the TV on your Wi-Fi and installs Sidra on it directly. |
+| 🎮 **A full remote** | Arrows, touchpad, volume, playback, apps and house messages. |
+| 🖼️ **Design the screen** | Arrange cards, clock and floating cards with a live preview. |
+| ⚙️ **TV settings** | Prayer, adhkar, Quran, backgrounds and care, without the TV remote. |
+
+<p align="center">
+  <a href="https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/get-apk-en.png" alt="Download Sidra Mobile" height="58"></a>
+  <a href="https://github.com/Diagoo1/Sidra-Mobile"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/get-github-en.png" alt="Sidra Mobile on GitHub" height="58"></a>
+</p>
+<p align="center"><a href="https://diagoo1.github.io/Sidra-Mobile/"><b>Sidra Mobile website →</b></a></p>
+
 ## What you get
 
 | | |
@@ -119,16 +138,15 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new in 0.15.0 (beta)
-- **Faster home:** up from a cold start in about 1.1 s instead of 1.9 s, with smoother motion.
-- **The family session and Quran stories:** a guided sitting around one story, and the remaining stories as told by Ibn Kathir.
-- **Guest Wi-Fi, Fix it, a new city picker** by country and governorate, and several khatmas with an archive.
-- **Atmosphere:** photos, glass tint, lighting and nature sound that follow dawn, day, sunset, night, Friday, Ramadan and Eid, or your own mood.
-- **Ready rules:** easier nights, calm sleep, Friday, morning and evening adhkar; one press on, one press back.
-- **Sidra's brain:** notices and sounds respect what is on screen and stay out of the adhan's way.
-- **House messages:** send now or later from your phone, with history, cancel and a repeat limit.
-- **Accessibility:** reduced motion, higher contrast and spoken labels.
-- **Clearer settings:** a fuller Settings search, and TV settings shared across profiles.
+## What's new up to 0.17.11
+- **Your own home screen:** Pick from 11 cards, move and resize them, add a second row.
+- **Phone app:** Set most TV settings from your phone, and see why anything could not run.
+- **Floating cards:** Prayer, clock, adhkar and weather above other apps.
+- **Depth scenes:** The clock sits behind the scene, and scenes can rotate.
+- **Faster and smoother:** Quicker moves between Home and apps, back to the same spot.
+- **Setup and Home button:** First-run setup, and a Home button fix that rolls back if it fails.
+- **Mushaf offline:** All 604 pages in their original script, offline.
+- **Richer sounds:** 19 stereo sounds for your mixes, downloaded on demand.
 
 **[Every release's notes →](CHANGELOG.md)**
 
