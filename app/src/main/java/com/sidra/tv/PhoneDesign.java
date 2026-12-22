@@ -107,6 +107,7 @@ final class PhoneDesign {
             Set<String> failed=new LinkedHashSet<>();   // one bad change never costs the person the others
             for(Iterator<String> it=delta.keys();it.hasNext();){
                 String k=it.next(),v=delta.getString(k);
+                if(values.has(k)&&v.equals(values.getString(k)))continue;   // already so: nothing to check, nothing to fail
                 boolean ok;
                 switch(k){
                     case "studio_home":case "studio_depth":ok=true;break;
@@ -143,8 +144,8 @@ final class PhoneDesign {
                 String tiles=edits.containsKey("tiles")?edits.get("tiles"):values.getString("tiles");
                 int edge=MainActivity.designEdge(c,tiles);
                 if(edits.containsKey("show_dock"))edge="0".equals(edits.get("show_dock"))?632:MainActivity.designShelf(tiles);
-                if((edits.containsKey(k)||edits.containsKey("tiles")||edits.containsKey("show_dock"))
-                        &&!validLayout(edits.containsKey(k)?edits.get(k):values.getString(k),k.equals("studio_depth"),edge,ar))
+                // only a layout being sent is judged: the remote lets the tile size change under a kept one, so does the phone
+                if(edits.containsKey(k)&&!validLayout(edits.get(k),k.equals("studio_depth"),edge,ar))
                     for(String drop:new String[]{k,"tiles","show_dock"}){if(edits.remove(drop)!=null)failed.add(drop);}   // the layout, or what would no longer fit it
             }
             if(edits.isEmpty()&&!failed.isEmpty())return new JSONObject().put("ok",false).put("failed",new org.json.JSONArray(failed));
