@@ -2,6 +2,13 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.11
+- The phone now says why a command could not run: app not installed, missing permission, or guest lock.
+- Changing floating cards from the phone no longer wipes what you changed on the TV.
+- The home screen updates as soon as the phone changes a setting, and the phone link restarts by itself if it stops.
+- Fixed the control centre overlapping and the bottom bar being cut on screens wider than 16:9.
+- Fixed the clock digits sometimes swapping places when the minute changed.
+
 ## 0.17.10
 - When the phone sends several changes, the valid ones are applied and you are told what could not be, instead of all being refused.
 - A setting you did not change no longer blocks saving the others.

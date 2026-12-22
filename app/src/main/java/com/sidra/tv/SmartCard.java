@@ -75,8 +75,8 @@ final class SmartCard extends GlassCard {
     private final Runnable next = this::advance;
 
     SmartCard(Context c, Backdrop backdrop) {
-        super(c, c.getResources().getDisplayMetrics().widthPixels / 1280f * 18);
-        u = c.getResources().getDisplayMetrics().widthPixels / 1280f;
+        super(c, MainActivity.homeScale(c) * 18);
+        u = MainActivity.homeScale(c);
         ar = L.ar(c);
         source = backdrop;
         tintColor = 0x261A1C24;

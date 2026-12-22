@@ -14,6 +14,10 @@ final class ClockTransition {
     private ClockTransition() { }
 
     static void update(TextView clock, CharSequence next) {
+        // a glyph drawn on its own counts as a neutral mark to Android's bidi, which moved a changed
+        // Arabic digit to the other end of the time: digits are pinned left to right
+        if (next.toString().chars().noneMatch(Character::isLetter))
+            next = new android.text.SpannableStringBuilder("\u202D").append(next);
         String previous = clock.getText().toString();
         if (previous.contentEquals(next)) return;
         if (previous.length() != next.length() || !clock.isShown() || !clock.isAttachedToWindow()

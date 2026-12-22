@@ -645,6 +645,7 @@ final class PhoneControl {
                     int active = 0;
                     for (Addons.Addon ad : Addons.ALL) if (Prefs.get(c, "cc_" + ad.id, "0").equals("1")) active++;
                     if (active < 2) Prefs.put(c, "cc_" + id, "1");
+                    else return device(c, null).put("ok", false).put("why", "full");
                 }
             }
             if (post.has("kids_sheikh")) Prefs.put(c, "kids_sheikh", clampStr(post.optString("kids_sheikh"), 48));
@@ -682,8 +683,10 @@ final class PhoneControl {
             if (post.has("profile_switch")) {
                 int idx = post.optInt("profile_switch", -1);
                 List<String> profs = Prefs.profiles(c);
-                if (idx >= 0 && idx < profs.size() && !Guard.hasPin(c)) {
+                if (Guard.hasPin(c)) return device(c, null).put("ok", false).put("why", "pin");
+                if (idx >= 0 && idx < profs.size()) {
                     Prefs.setProfile(c, idx);
+                    PhoneService.layoutFollow(c);
                     Brain.profileChanged(c);
                     bumped = true;
                 }
@@ -766,6 +769,7 @@ final class PhoneControl {
             if (!mayWriteSettings(c)) return new JSONObject().put("ok", false).put("locked", true);
             String action = post.optString("action", "");
             if ("show_now".equals(action)) {
+                if (!FloatingCardsConfig.canDrawOverlays(c)) return floating(c, null).put("ok", false).put("why", "perm");
                 FloatingCardsService.showOnDemand(c, post.optString("card_id", ""), post.optInt("seconds", 25));
             } else if ("hide_now".equals(action)) {
                 FloatingCardsService.hideNow(c);
@@ -786,6 +790,9 @@ final class PhoneControl {
                     c.startActivity(i);
                 } catch (RuntimeException ignored) {}
             } else if (post.has("config")) {
+                // changed on the TV or by another phone since this one read it: hand it back instead of writing over it
+                if (post.has("rev") && post.optInt("rev") != FloatingCardsConfig.load(c).toJson().toString().hashCode())
+                    return floating(c, null).put("ok", false).put("stale", true);
                 JSONObject cfgObj = post.optJSONObject("config");
                 if (cfgObj != null) {
                     FloatingCardsConfig next = FloatingCardsConfig.fromJson(cfgObj);
@@ -809,6 +816,7 @@ final class PhoneControl {
             .put("active_windows", FloatingCardsService.activeWindowCount)
             .put("max_cards", FloatingCardsConfig.MAX_CARDS)
             .put("config", cur.toJson())
+            .put("rev", cur.toJson().toString().hashCode())
             .put("preview_data", FloatingCardsService.buildLivePreviewData(c));
         return out;
     }

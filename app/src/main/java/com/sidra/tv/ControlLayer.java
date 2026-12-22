@@ -59,7 +59,9 @@ final class ControlLayer extends FrameLayout {
         super(c);
         this.host = host;
         this.backdrop = backdrop;
-        u = c.getResources().getDisplayMetrics().widthPixels / (float) W;
+        // drawn for 1920×1080: the tighter side decides, or a screen wider than 16:9 stacks the lower rows on each other
+        android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        u = Math.min(dm.widthPixels / (float) W, dm.heightPixels / 1080f);
         ar = L.ar(c);
         audio = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         setLayoutDirection(View.LAYOUT_DIRECTION_LTR);

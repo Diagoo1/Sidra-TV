@@ -253,6 +253,12 @@ public class MainActivity extends Activity {
 
     private int px(float v) { return Math.round(v * u); }
 
+    /** the home is drawn on a 1280×720 sheet: the tighter side sizes it, so a screen wider than 16:9 cuts nothing off the bottom */
+    static float homeScale(android.content.Context c) {
+        android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        return Math.min(dm.widthPixels / (float) W, dm.heightPixels / (float) H);
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         final Context app = getApplicationContext();
@@ -323,7 +329,7 @@ public class MainActivity extends Activity {
     // ---------- building ----------
 
     private void build() {
-        u = getResources().getDisplayMetrics().widthPixels / (float) W;
+        u = homeScale(this);
         ar = L.ar(this);
         builtLang = L.lang(this);
         builtRev = Prefs.rev(this);
@@ -793,7 +799,9 @@ public class MainActivity extends Activity {
                 }
             }
         }
-        content.addView(page, new LinearLayout.LayoutParams(-1, px(H)));
+        LinearLayout.LayoutParams sheet = new LinearLayout.LayoutParams(px(W), px(H));
+        sheet.gravity = Gravity.CENTER_HORIZONTAL;   // the spare width of a wider screen is shared by both sides
+        content.addView(page, sheet);
     }
 
     private GradientDrawable ring(float r) {

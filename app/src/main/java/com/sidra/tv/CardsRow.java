@@ -243,7 +243,7 @@ final class CardsRow {
 
     CardsRow(Context c, Backdrop backdrop) {
         ctx = c;
-        d = c.getResources().getDisplayMetrics().widthPixels / 1280f;
+        d = MainActivity.homeScale(c);
         final boolean ar = L.ar(c);
 
         // ---- prayer (dual-view: 5 prayers <-> live countdown / iqama with animated bar) ----

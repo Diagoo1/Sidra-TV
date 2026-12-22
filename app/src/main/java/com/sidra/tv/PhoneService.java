@@ -114,7 +114,7 @@ public final class PhoneService extends Service {
     static void admin(boolean open) { adminUntil = open ? android.os.SystemClock.elapsedRealtime() + ADMIN_MINUTES * 60_000L : 0; }
 
     private ServerSocket server;
-    private final ExecutorService pool = Executors.newFixedThreadPool(4);
+    private final ExecutorService pool = Executors.newFixedThreadPool(8);
     private static final Set<String> tokens = Collections.synchronizedSet(new HashSet<>());   // paired phones, kept so a restart does not ask again
     private final SecureRandom rnd = new SecureRandom();
     private int wrong, locks;
@@ -144,14 +144,20 @@ public final class PhoneService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel("phone", "Phone remote", NotificationManager.IMPORTANCE_MIN));
         Notification n = new Notification.Builder(this, "phone").setSmallIcon(R.drawable.ic_phone).setContentTitle("Sidra").setContentText(L.ar(this) ? "التحكم من الهاتف يعمل" : "Phone remote is on").build();
-        if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(41, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(41, n);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(41, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(41, n);
+        } catch (RuntimeException refused) {   // a restart Android will not allow from behind: the home starts it next time
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (!running) {
             tokens.addAll(getSharedPreferences("sidra_phone", MODE_PRIVATE).getStringSet("tokens", new HashSet<>()));
             code = String.format(java.util.Locale.US, "%04d", rnd.nextInt(10000));
             running = true;
             pool.execute(this::serve);
         }
-        return START_NOT_STICKY;
+        // Android may stop it to free memory while another app is in front: it has to come back by itself
+        return START_STICKY;
     }
 
     @Override public void onDestroy() {
@@ -165,12 +171,17 @@ public final class PhoneService extends Service {
 
     private void serve() {
         try {
-            server = new ServerSocket(PORT);
+            server = new ServerSocket();
+            server.setReuseAddress(true);   // a restart must not fail on the connection just closed
+            server.bind(new java.net.InetSocketAddress(PORT));
             while (running) {
                 final Socket s = server.accept();
                 pool.execute(() -> handle(s));
             }
-        } catch (IOException ignored) { }
+        } catch (IOException e) {
+            // not listening: say so, so that the home starts the service again
+            if (running) { running = false; stopSelf(); }
+        }
     }
 
     private void handle(Socket s) {
@@ -225,8 +236,8 @@ public final class PhoneService extends Service {
                     break;
                 case "/api/vol": body=vol(a.get("d")); break;
                 case "/api/sound": body=vol("read");break;
-                case "/api/launch": launch(a.get("pkg")); break;
-                case "/api/radio": radio(a.get("i")); break;
+                case "/api/launch": body = answer(launch(a.get("pkg"))); break;
+                case "/api/radio": body = answer(radio(a.get("i"))); break;
                 case "/api/stop": QuranPlayer.stop(this); IbtihalPlayer.stop(this); break;
                 case "/api/send": body = p[0].equals("POST") ? sent(in, length) : "{\"ok\":false}"; break;
                 case "/api/message": {
@@ -258,12 +269,30 @@ public final class PhoneService extends Service {
                 case "/api/control":
                     try {
                         org.json.JSONObject post = null;
-                        if (p[0].equals("POST") && length > 0 && length <= 65536) {
+                        // too big to read is refused out loud: unread, it would pass for a plain read and answer "ok"
+                        if (p[0].equals("POST") && length > 262144) {
+                            // read it away first: closing on unread bytes resets the connection and the reason is lost
+                            byte[] skip = new byte[8192];
+                            for (int left = Math.min(length, 4 * 1024 * 1024), r; left > 0 && (r = in.read(skip, 0, Math.min(skip.length, left))) > 0; ) left -= r;
+                            body = answer("big");
+                            break;
+                        }
+                        if (p[0].equals("POST") && length > 0) {
                             byte[] raw = new byte[length];
                             new DataInputStream(in).readFully(raw);
                             post = new org.json.JSONObject(new String(raw, StandardCharsets.UTF_8));
                         }
-                        body = PhoneControl.handle(this, a.get("domain"), post).toString();
+                        String does = post == null ? "" : post.optString("action", "");
+                        // Android drops a screen started from behind another app without saying so: say it instead
+                        if (post != null && (does.startsWith("open_") || does.equals("saver_preview") || post.has("addon_open")) && !canShow()) {
+                            // the button that opens a permission page cannot ask for that permission first
+                            body = answer(does.endsWith("_perm") ? "front" : "perm");
+                        } else {
+                            int before = Prefs.rev(this);
+                            body = PhoneControl.handle(this, a.get("domain"), post).toString();
+                            // the home on screen only rebuilds when it comes back, so rebuild it now
+                            if (Prefs.rev(this) != before) redraw();
+                        }
                     } catch (Exception invalid) {
                         body = "{\"ok\":false,\"error\":\"invalid_request\"}";
                     }
@@ -401,17 +430,39 @@ public final class PhoneService extends Service {
         return "{\"ok\":true,\"level\":"+level+",\"muted\":"+am.isStreamMute(stream)+"}";
     }
 
-    private void launch(String pkg) {
-        if (pkg == null) return;
-        for (AppRepo.App a : AppRepo.load(this, false)) if (a.pkg.equals(pkg)) { new android.os.Handler(getMainLooper()).post(() -> Guard.open(this, a.pkg, a.launch())); return; }
+    private static String answer(String why) { return why == null ? "{\"ok\":true}" : "{\"ok\":false,\"why\":\"" + why + "\"}"; }
+
+    /** false only where Android would drop the start: below 10 nothing is restricted, and a bound accessibility service is exempt */
+    private boolean canShow() {
+        return android.os.Build.VERSION.SDK_INT < 29 || SidraApp.top() != null || RemoteAccess.live != null
+            || android.provider.Settings.canDrawOverlays(this);
     }
 
-    private void radio(String i) {
+    private void redraw() {
+        new android.os.Handler(getMainLooper()).post(() -> {
+            MainActivity a = MainActivity.front;
+            if (a != null && !a.isFinishing() && !a.isDestroyed()) a.recreate();
+        });
+    }
+
+    /** null when the app was asked to open, otherwise why it was not */
+    private String launch(String pkg) {
+        for (AppRepo.App a : AppRepo.load(this, false)) if (a.pkg.equals(pkg)) {
+            if (Guard.blocked(this).contains(pkg)) return "blocked";
+            if (!canShow()) return "perm";
+            new android.os.Handler(getMainLooper()).post(() -> Guard.open(this, a.pkg, a.launch()));
+            return null;
+        }
+        return "missing";
+    }
+
+    private String radio(String i) {
         try {
             List<Reciters.Station> st = Reciters.stations(this);
             Reciters.Station x = st.get(Integer.parseInt(i));
             QuranPlayer.radio(this, x.name, x.url);
-        } catch (RuntimeException ignored) { }
+            return null;
+        } catch (RuntimeException e) { return "missing"; }
     }
 
     private static String esc(String s) { return s.replace("\\", "\\\\").replace("\"", "\\\""); }
