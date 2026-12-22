@@ -1,4 +1,4 @@
-"""Draws the README badges in Sidra's colours, set in Cairo.
+"""Draws the README badges in Sidra's colours, set in Sidra Pro.
 
 A headless Chrome draws them on a canvas (it shapes the Arabic properly), so the
 pictures look the same for every reader. The release number and the download
@@ -17,7 +17,7 @@ import tempfile
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FONT = pathlib.Path(__file__).parent / 'Cairo-Bold.ttf'
+FONT = ROOT / 'app/src/main/assets/fonts/SidraPro-Bold.ttf'
 PAGE = pathlib.Path(__file__).with_name('draw.js')
 REPO = os.environ.get('GITHUB_REPOSITORY', 'Diagoo1/Sidra-TV')
 
