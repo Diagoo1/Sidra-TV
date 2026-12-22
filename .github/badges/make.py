@@ -17,7 +17,7 @@ import tempfile
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FONT = ROOT / 'app/src/main/assets/fonts/Cairo-Bold.ttf'
+FONT = pathlib.Path(__file__).parent / 'Cairo-Bold.ttf'
 PAGE = pathlib.Path(__file__).with_name('draw.js')
 REPO = os.environ.get('GITHUB_REPOSITORY', 'Diagoo1/Sidra-TV')
 
