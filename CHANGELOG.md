@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.10
+- When the phone sends several changes, the valid ones are applied and you are told what could not be, instead of all being refused.
+- A setting you did not change no longer blocks saving the others.
+- The app tile size can be changed from the phone just as with the remote.
+
 ## 0.17.9
 - Most TV settings can now be changed from the Sidra phone app: apps, night mode, profiles, routines, the control centre and more.
 - The phone now lists every sound of the mix.

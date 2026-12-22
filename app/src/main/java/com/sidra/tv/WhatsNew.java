@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.17.9";
+    static final String FOR = "0.17.10";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,19 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "أصبح بإمكانك ضبط معظم إعدادات التلفزيون من تطبيق سِدرة على الهاتف: التطبيقات، والوضع الليلي، والملفات الشخصية، والروتين، ومركز التحكم وغيرها.",
-                "تظهر في الهاتف قائمة أصوات الخلطة كاملةً.",
-                "عولج توقّف مفاجئ كان يقع أحيانًا عند إعادة بناء الشاشة الرئيسية.",
-                "لم يعد الهاتف يُظهر نجاح حفظ النسخة الاحتياطية إذا كان إذن النسخ مغلقًا.",
-                "شاشة الرمز السري بتصميم زجاجي جديد.",
-                "يظهر اسم شبكة الواي فاي في مركز التحكم بعد السماح بإذن الموقع."
+                "عند إرسال عدة تعديلات من الهاتف يُطبَّق السليم منها، ويُخبرك بما تعذّر، بدل رفضها كلها.",
+                "لم تعد قيمة لم تغيّرها تمنع حفظ بقية التعديلات.",
+                "يمكن تغيير حجم أيقونات التطبيقات من الهاتف كما يُغيَّر بالريموت."
         } : new String[] {
-                "Most TV settings can now be changed from the Sidra phone app: apps, night mode, profiles, routines, the control centre and more.",
-                "The phone now lists every sound of the mix.",
-                "Fixed a sudden stop that could happen while the home screen was being rebuilt.",
-                "The phone no longer reports a saved backup when backup permission is closed.",
-                "A new glass PIN screen.",
-                "The control centre shows the Wi-Fi name once location access is allowed."
+                "When the phone sends several changes, the valid ones are applied and you are told what could not be, instead of all being refused.",
+                "A setting you did not change no longer blocks saving the others.",
+                "The app tile size can be changed from the phone just as with the remote."
         };
     }
 }
