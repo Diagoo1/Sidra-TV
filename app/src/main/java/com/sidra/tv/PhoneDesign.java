@@ -104,6 +104,7 @@ final class PhoneDesign {
             if(!revision.equals(post.optString("revision")))return new JSONObject().put("stale",true);
             JSONObject delta=post.getJSONObject("changes");
             Map<String,String> edits=new HashMap<>();
+            Set<String> failed=new LinkedHashSet<>();   // one bad change never costs the person the others
             for(Iterator<String> it=delta.keys();it.hasNext();){
                 String k=it.next(),v=delta.getString(k);
                 boolean ok;
@@ -136,14 +137,17 @@ final class PhoneDesign {
                     case "depth_cards":ok=v.matches("(prayer|verse|adhkar)(,(prayer|verse|adhkar)){0,2}")||v.isEmpty();break;
                     default:ok=switches.contains(k)&&v.matches("[01]");
                 }
-                if(!ok)return new JSONObject();
-                edits.put(k,v);
+                if(ok)edits.put(k,v); else failed.add(k);
             }
-            int edge=MainActivity.designEdge(c,delta.optString("tiles",values.getString("tiles")));
-            if(edits.containsKey("show_dock"))edge="0".equals(edits.get("show_dock"))?632:MainActivity.designShelf(delta.optString("tiles",values.getString("tiles")));
-            for(String k:new String[]{"studio_home","studio_depth"})
-                if((edits.containsKey(k)||edits.containsKey("tiles")||edits.containsKey("show_dock"))&&!validLayout(delta.optString(k,values.getString(k)),k.equals("studio_depth"),edge,ar))
-                    return new JSONObject().put("collision",true);
+            for(String k:new String[]{"studio_home","studio_depth"}){
+                String tiles=edits.containsKey("tiles")?edits.get("tiles"):values.getString("tiles");
+                int edge=MainActivity.designEdge(c,tiles);
+                if(edits.containsKey("show_dock"))edge="0".equals(edits.get("show_dock"))?632:MainActivity.designShelf(tiles);
+                if((edits.containsKey(k)||edits.containsKey("tiles")||edits.containsKey("show_dock"))
+                        &&!validLayout(edits.containsKey(k)?edits.get(k):values.getString(k),k.equals("studio_depth"),edge,ar))
+                    for(String drop:new String[]{k,"tiles","show_dock"}){if(edits.remove(drop)!=null)failed.add(drop);}   // the layout, or what would no longer fit it
+            }
+            if(edits.isEmpty()&&!failed.isEmpty())return new JSONObject().put("ok",false).put("failed",new org.json.JSONArray(failed));
             if(!PhoneService.layoutOpen(c)||profile!=Prefs.profile(c))return locked;
             Prefs.applyDesign(c,edits);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
@@ -152,7 +156,9 @@ final class PhoneDesign {
                 if(a!=null&&!a.isFinishing()&&!a.isDestroyed())a.recreate();
                 if(FloatingCardsService.running)FloatingCardsService.sync(c);
             });
-            return new JSONObject().put("ok",true);
+            JSONObject done=new JSONObject().put("ok",true);
+            if(!failed.isEmpty())done.put("failed",new org.json.JSONArray(failed));
+            return done;
         }
         if(!PhoneService.layoutOpen(c)||profile!=Prefs.profile(c))return locked;
         JSONObject edges=new JSONObject();
