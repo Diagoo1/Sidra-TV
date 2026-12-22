@@ -52,6 +52,7 @@ public final class SidraApp extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        ReportActivity.watchCrashes(this);
         Fonts.k = Fonts.size(this) / 100f;
         Glass.paint(this);
         Dimmer.apply(this);

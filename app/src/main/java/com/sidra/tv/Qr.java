@@ -3,20 +3,22 @@ package com.sidra.tv;
 import java.nio.charset.StandardCharsets;
 
 /**
- * A small QR code maker for the addresses Sidra shows: bytes, error level L, versions 1 to 5 (one block each, up to 106 bytes),
- * mask 0. Enough for a local address, and no library.
+ * A small QR code maker for the addresses Sidra shows: bytes, error level L, versions 1 to 9 (up to 230 bytes),
+ * mask 0. Enough for a local address or a short problem report, and no library.
  */
 final class Qr {
     private Qr() { }
 
-    private static final int[] DATA = {19, 34, 55, 80, 108}, ECC = {7, 10, 15, 20, 26};
+    private static final int[] DATA = {19, 34, 55, 80, 108, 136, 156, 194, 232}, ECC = {7, 10, 15, 20, 26, 18, 20, 24, 30}, BLOCKS = {1, 1, 1, 1, 1, 2, 2, 2, 2};
+    private static final int[][] ALIGN = {{6, 22, 38}, {6, 24, 42}, {6, 26, 46}};   // versions 7 to 9
+    private static final int[] VERSION = {0x07C94, 0x085BC, 0x09A99};
 
     /** true is a dark module; null where the text is too long */
     static boolean[][] make(String text) {
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         int v = 0;
-        while (v < 5 && bytes.length > DATA[v] - 2) v++;
-        if (v == 5) return null;
+        while (v < DATA.length && bytes.length > DATA[v] - 2) v++;
+        if (v == DATA.length) return null;
         int[] data = new int[DATA[v]];
         int[] at = {0};
         put(data, at, 4, 4);                       // byte mode
@@ -24,10 +26,15 @@ final class Qr {
         for (byte b : bytes) put(data, at, b & 255, 8);
         put(data, at, 0, Math.min(4, data.length * 8 - at[0]));
         for (int i = (at[0] + 7) / 8, k = 0; i < data.length; i++, k++) data[i] = k % 2 == 0 ? 0xEC : 0x11;
-        int[] ecc = remainder(data, ECC[v]);
-        int[] all = new int[data.length + ecc.length];
-        System.arraycopy(data, 0, all, 0, data.length);
-        System.arraycopy(ecc, 0, all, data.length, ecc.length);
+        // equal blocks, each with its own correction, written one byte from each in turn
+        int blocks = BLOCKS[v], size = data.length / blocks;
+        int[] all = new int[data.length + ECC[v] * blocks];
+        for (int k = 0; k < blocks; k++) {
+            int[] part = java.util.Arrays.copyOfRange(data, k * size, (k + 1) * size);
+            int[] ecc = remainder(part, ECC[v]);
+            for (int i = 0; i < size; i++) all[i * blocks + k] = part[i];
+            for (int i = 0; i < ecc.length; i++) all[data.length + i * blocks + k] = ecc[i];
+        }
 
         int n = 21 + 4 * v;
         boolean[][] m = new boolean[n][n], fixed = new boolean[n][n];
@@ -35,7 +42,17 @@ final class Qr {
         finder(m, fixed, 3, 3);
         finder(m, fixed, n - 4, 3);
         finder(m, fixed, 3, n - 4);
-        if (v > 0) for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) set(m, fixed, n - 7 + dx, n - 7 + dy, Math.max(Math.abs(dx), Math.abs(dy)) != 1);
+        if (v > 0 && v < 6) alignment(m, fixed, n - 7, n - 7);
+        if (v >= 6) {
+            int[] at2 = ALIGN[v - 6];
+            for (int y : at2) for (int x : at2)
+                if (!(x == 6 && y == 6) && !(x == 6 && y == n - 7) && !(x == n - 7 && y == 6)) alignment(m, fixed, x, y);
+            for (int i = 0; i < 18; i++) {
+                boolean dark = bit(VERSION[v - 6], i);
+                set(m, fixed, n - 11 + i % 3, i / 3, dark);
+                set(m, fixed, i / 3, n - 11 + i % 3, dark);
+            }
+        }
         format(m, fixed, n);
         int bit = 0;
         for (int right = n - 1; right >= 1; right -= 2) {
@@ -58,6 +75,10 @@ final class Qr {
     }
 
     private static void set(boolean[][] m, boolean[][] fixed, int x, int y, boolean dark) { m[y][x] = dark; fixed[y][x] = true; }
+
+    private static void alignment(boolean[][] m, boolean[][] fixed, int cx, int cy) {
+        for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) set(m, fixed, cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) != 1);
+    }
 
     private static void finder(boolean[][] m, boolean[][] fixed, int cx, int cy) {
         for (int dy = -4; dy <= 4; dy++) for (int dx = -4; dx <= 4; dx++) {

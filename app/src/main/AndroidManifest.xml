@@ -119,6 +119,7 @@
         <activity android:name=".WeatherActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".SendActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".BridgeActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".ReportActivity" android:exported="false" android:screenOrientation="landscape" />
         <receiver android:name=".MessageReceiver" android:exported="false" />
         <activity android:name=".AtmosphereActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".GuestWifiActivity" android:exported="false" android:screenOrientation="landscape" />

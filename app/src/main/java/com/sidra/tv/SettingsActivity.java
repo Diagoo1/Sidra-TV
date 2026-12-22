@@ -2000,6 +2000,8 @@ public class SettingsActivity extends Activity {
         android.net.NetworkInfo net = ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
         android.util.DisplayMetrics screen = getResources().getDisplayMetrics();
         Weather.Now weather = Weather.cached(this);
+        row(R.drawable.ic_h_info2, ar ? "أبلغ عن مشكلة" : "Report a problem", "", ar ? "رمز تفتحه بالموبايل وفيه تفاصيل جهازك" : "A code to open on your phone, with this TV's details", true, false,
+                () -> startActivity(new android.content.Intent(this, ReportActivity.class))).requestFocus();
         fact(ar ? "إصدار سِدرة" : "Sidra version", version);
         fact(ar ? "الجهاز" : "Device", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
         fact(ar ? "أندرويد" : "Android", android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")");
@@ -2013,7 +2015,6 @@ public class SettingsActivity extends Activity {
 
     private void fact(String name, String value) {
         View r = row(R.drawable.ic_h_info2, name, value, ar ? "صوّر الصفحة دي لو بتبلّغ عن مشكلة" : "Take a picture of this page when reporting a problem", false, false, () -> { });
-        if (list.getChildCount() == 1) r.requestFocus();
     }
 
     private void help() {

@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.17.11";
+    static final String FOR = "0.17.12";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,17 +27,9 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "أصبح الهاتف يوضّح سبب تعذّر أي أمر: تطبيق غير مثبّت، أو إذن ناقص، أو قفل الضيوف.",
-                "تعديل الكروت العائمة من الهاتف لم يعد يمحو ما غيّرته من التلفزيون.",
-                "تُحدَّث الشاشة الرئيسية فور تغيير الإعدادات من الهاتف، ويعود اتصال الهاتف تلقائيًا إذا توقف.",
-                "أُصلح تداخل مركز التحكم وقصّ الشريط السفلي على الشاشات الأعرض من 16:9.",
-                "أُصلح اختلال ترتيب أرقام الساعة أحيانًا عند تغيّر الدقيقة."
+                "«أبلغ عن مشكلة» في التشخيص: رمز تصوّره بالموبايل فيفتح بلاغًا جاهزًا على GitHub."
         } : new String[] {
-                "The phone now says why a command could not run: app not installed, missing permission, or guest lock.",
-                "Changing floating cards from the phone no longer wipes what you changed on the TV.",
-                "The home screen updates as soon as the phone changes a setting, and the phone link restarts by itself if it stops.",
-                "Fixed the control centre overlapping and the bottom bar being cut on screens wider than 16:9.",
-                "Fixed the clock digits sometimes swapping places when the minute changed."
+                "\"Report a problem\" under Diagnostics: scan a code with your phone to open a filled-in GitHub report."
         };
     }
 }

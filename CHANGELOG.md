@@ -2,6 +2,9 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.17.12
+- "Report a problem" under Diagnostics: scan a code with your phone to open a filled-in GitHub report.
+
 ## 0.17.11
 - The phone now says why a command could not run: app not installed, missing permission, or guest lock.
 - Changing floating cards from the phone no longer wipes what you changed on the TV.
