@@ -44,6 +44,7 @@ Sidra has its own Android app. It is free, open source and runs on Android 9 or 
   <a href="https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/get-apk-en.png" alt="Download Sidra Mobile" height="58"></a>
   <a href="https://github.com/Diagoo1/Sidra-Mobile"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/get-github-en.png" alt="Sidra Mobile on GitHub" height="58"></a>
 </p>
+<p align="center">Downloader code, full edition: <b><code>4149828</code></b><br>Or in the phone's browser: <a href="https://aftv.news/4149828"><b>aftv.news/4149828</b></a></p>
 <p align="center"><a href="https://diagoo1.github.io/Sidra-Mobile/"><b>Sidra Mobile website →</b></a></p>
 
 ## What you get
@@ -146,7 +147,10 @@ The signing key changed, so the old version cannot update itself: the new one in
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.17.12
+## What's new up to 0.18.0
+- **A code for the phone app:** `4149828` in Downloader.
+- **Sounds that give way:** background sounds and the Quran stop on their own when another app, such as YouTube, starts playing.
+- **A clearer prayer card:** a larger clock, and two new sizes up to 160%.
 - **Report a problem:** scan a code on the TV to open a filled-in report.
 - **Your own home screen:** Pick from 11 cards, move and resize them, add a second row.
 - **Phone app:** Set most TV settings from your phone, and see why anything could not run.

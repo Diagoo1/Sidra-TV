@@ -46,6 +46,7 @@
   <a href="https://github.com/Diagoo1/Sidra-Mobile/releases/latest/download/Sidra-Mobile.apk"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/get-apk-ar.png" alt="تحميل تطبيق الموبايل" height="58"></a>
   <a href="https://github.com/Diagoo1/Sidra-Mobile"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-Mobile/badges/get-github-ar.png" alt="التطبيق على GitHub" height="58"></a>
 </p>
+<p align="center">كود Downloader للنسخة الكاملة: <b><code>4149828</code></b><br>أو في متصفح الموبايل: <a href="https://aftv.news/4149828"><b>aftv.news/4149828</b></a></p>
 <p align="center"><a href="https://diagoo1.github.io/Sidra-Mobile/"><b>موقع التطبيق ←</b></a></p>
 
 ## المميزات
@@ -148,7 +149,10 @@
 
 <p align="center"><a href="docs/screenshots/ar/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-ar.png" alt="كل الصور" height="58"></a></p>
 
-## الجديد حتى 0.17.12
+## الجديد حتى 0.18.0
+- **كود لتطبيق الموبايل:** `4149828` في Downloader.
+- **أصوات تفسح المجال:** الخلفية والقرآن يتوقفان وحدهما عندما يبدأ تطبيق آخر، مثل YouTube، تشغيل الصوت.
+- **كارت صلاة أوضح:** ساعة أكبر، ومقاسان جديدان حتى ١٦٠٪.
 - **أبلغ عن مشكلة:** رمز على التلفزيون تصوّره فيفتح بلاغًا جاهزًا.
 - **شاشتك على ذوقك:** اختر من ١١ كارت، وحرّكها وغيّر أحجامها وأضف صفًا ثانيًا.
 - **تطبيق الموبايل:** اضبط معظم إعدادات التلفزيون من موبايلك، ويخبرك بسبب تعذّر أي أمر.
