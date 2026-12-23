@@ -22,7 +22,11 @@ final class Brain {
     static final int RUN = 0, LATER = 1, DROP = 2;
 
     /** a sound of Sidra's own that can step aside and come back */
-    interface Voice { void hold(); void back(); }
+    interface Voice {
+        void hold(); void back();
+        /** a background sound ends for good when another app takes the sound */
+        default void quit() {}
+    }
 
     private static final class Rule {
         final String when, name; final Predicate<Context> condition; final int then;
@@ -144,6 +148,21 @@ final class Brain {
     }
 
     static void silent(Voice v) { voices.remove(v); }
+
+    private static android.media.AudioFocusRequest ambience;
+
+    /** asked for whenever a background sound starts, so Android can tell us when a video or another app starts to play */
+    static void claimSound(Context c) {
+        android.media.AudioManager audio = (android.media.AudioManager) c.getApplicationContext().getSystemService(Context.AUDIO_SERVICE);
+        if (ambience == null) ambience = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                .setOnAudioFocusChangeListener(change -> {
+                    // a short loss (the adhan, a chime) is left to hold and back
+                    if (change != android.media.AudioManager.AUDIOFOCUS_LOSS) return;
+                    for (Voice v : new ArrayList<>(voices)) v.quit();
+                    QuranPlayer.yield();
+                }, main()).build();
+        audio.requestAudioFocus(ambience);
+    }
 
     static void sleeping(Context c, boolean on) {
         if (asleep == on) return;

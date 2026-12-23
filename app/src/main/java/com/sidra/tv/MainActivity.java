@@ -1662,6 +1662,7 @@ public class MainActivity extends Activity {
         keepPlace();
         resumed = false;
         if (front == this) front = null;
+        main.removeCallbacks(nature);
         atmoSound.stop();
         idle.removeCallbacks(goSaver);
         idle.removeCallbacks(goPure);
@@ -1672,13 +1673,26 @@ public class MainActivity extends Activity {
         super.onPause();
     }
 
+    // «أجواء حية»: a quiet nature sound on the home, only when asked for and only when nothing else is being heard.
+    // An app that was just left takes a moment to fall silent, so it is asked again a few times.
+    private int waits;
+    private final Runnable nature = new Runnable() {
+        @Override public void run() {
+            Context c = MainActivity.this;
+            atmoSound.stop();
+            if (!Atmosphere.on(c) || !Prefs.get(c, "atmo_sound", "0").equals("1") || SleepActivity.slept || QuranPlayer.playing != 0 || IbtihalPlayer.active()) return;
+            if (!backdrop.isLive() && Streamer.otherAudioPlaying(c)) {   // a silent video of our own counts as sound to Android
+                if (waits++ < 5) main.postDelayed(this, 1200);
+                return;
+            }
+            atmoSound.play(c, SaverSound.NATURE);
+            atmoSound.volume(0.35f);
+        }
+    };
     @Override
     protected void onResume() {
-        // «أجواء حية»: a quiet nature sound on the home, only when asked for and only when nothing else is being heard
-        if (Atmosphere.on(this) && Prefs.get(this, "atmo_sound", "0").equals("1") && !SleepActivity.slept && QuranPlayer.playing == 0 && !IbtihalPlayer.active()) {
-            atmoSound.play(this, SaverSound.NATURE);
-            atmoSound.volume(0.35f);
-        } else atmoSound.stop();
+        waits = 0;
+        nature.run();
         super.onResume();
         resumed = true;
         front = this;

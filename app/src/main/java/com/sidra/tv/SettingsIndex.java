@@ -93,6 +93,7 @@ final class SettingsIndex {
         new SettingsIndex(7, "parent", "تعيين رمز", "Set a PIN", "رمز pin كلمه سر", "الرقابة الأبوية", "Parental Control"),
         new SettingsIndex(7, "parent", "صلاحيات المستخدمين", "What each profile may do", "صلاحيات permissions", "الرقابة الأبوية", "Parental Control"),
         new SettingsIndex(7, "section", "تطبيقات الضيوف", "Apps for guests", "ضيوف guests", null, null),
+        new SettingsIndex(8, "phone", "تطبيق الموبايل", "The phone app", "تحميل تنزيل الريموت ابلكيشن اندرويد باركود download app apk qr", "التحكم من الهاتف", "Phone Remote"),
         new SettingsIndex(8, "phone", "جسر سِدرة", "Sidra bridge", "تكمل على الموبايل qr bridge", "التحكم من الهاتف", "Phone Remote"),
         new SettingsIndex(8, "phone", "واي فاي الضيوف", "Guest Wi-Fi", "شبكه ضيوف wifi guest", "التحكم من الهاتف", "Phone Remote"),
         new SettingsIndex(8, "phone", "رسائل البيت", "House messages", "رسايل رسالة سجل messages", "التحكم من الهاتف", "Phone Remote"),

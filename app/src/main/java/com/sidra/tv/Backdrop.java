@@ -54,6 +54,8 @@ final class Backdrop extends FrameLayout {
     }
     /** for pages that show the photo blurred behind them: pass over one that is nearly black or plain, the page would look shut */
     boolean clear;
+    boolean isLive() { return live != null; }
+
     boolean allowLive;   // only the screens that really show the picture play the video
     boolean drift;   // the screen saver: the photo comes closer very slowly, then goes back
     private final Random rnd = new Random();

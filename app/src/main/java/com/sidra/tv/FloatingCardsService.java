@@ -756,7 +756,7 @@ public final class FloatingCardsService extends Service {
 
         String[] clock = Dates.clock(c, cal);
         TextView title = mkTv(c, name, 15f * fs, text, Fonts.bold(c));
-        TextView time = mkTv(c, clock[0] + (clock[1].isEmpty() ? "" : " " + clock[1]), 13f * fs, accent, Fonts.bold(c));
+        TextView time = mkTv(c, clock[0] + (clock[1].isEmpty() ? "" : " " + clock[1]), 17f * fs, accent, Fonts.bold(c));
         TextView big = mkTv(c, left, 19f * fs, text, Fonts.bold(c));
         String when = (ar ? "الأذان " : "Adhan ") + Dates.hm(c, adhan)
                 + (which < 0 ? "" : (ar ? "  ·  الإقامة " : "  ·  Iqama ") + Dates.hm(c, adhan + PrayerAlarm.iqamaAfter(c, six[which]) / 60.0));

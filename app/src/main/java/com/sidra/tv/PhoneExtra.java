@@ -29,6 +29,12 @@ final class PhoneExtra {
     private static final MixPlayer mixer = new MixPlayer();
 
     /** the mix the phone started; another player of ours taking over stops it first */
+    static int startMix(Context c) {
+        int n = mixer.play(c.getApplicationContext(), MixPlayer.saved(c));
+        Brain.voice(mixer);   // so an adhan holds it, like every other sound of ours
+        return n;
+    }
+
     static void stopMix() { Brain.silent(mixer); mixer.stop(); }
     private static long pinWait;
 
@@ -822,10 +828,7 @@ final class PhoneExtra {
         if (id.matches("alert_(pre|iqama)_secs") && v.matches("5|10|15|20|30|45|60")) Prefs.put(c, id, v);
         else if (id.equals("mix_play")) {
             if (MixPlayer.saved(c).isEmpty()) return "!" + (ar ? "لا توجد خلطة محفوظة" : "No mix saved yet");
-            new Handler(Looper.getMainLooper()).post(() -> {
-                mixer.play(c.getApplicationContext(), MixPlayer.saved(c));
-                Brain.voice(mixer);   // so an adhan holds it, like every other sound of ours
-            });
+            new Handler(Looper.getMainLooper()).post(() -> startMix(c));
         } else if (id.equals("mix_stop")) new Handler(Looper.getMainLooper()).post(PhoneExtra::stopMix);
         else if (id.equals("gathering_every") && v.matches("0|5|10")) Prefs.put(c, id, v);
         else if (id.equals("gathering_story") && v.matches("\\d{1,2}") && Integer.parseInt(v) < MajlisActivity.STORIES.length) Prefs.put(c, id, v);

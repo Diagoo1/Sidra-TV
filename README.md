@@ -116,6 +116,14 @@ After installing the app: **Sidra → Settings → Device and maintenance → TV
 - **Windows:** `powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Ip <the-TV-address>` (adb is downloaded for you).
 - **macOS / Linux:** `sh scripts/install.sh <the-TV-address>` (needs `adb` and `curl`).
 
+### Moving from 0.17.12 or older
+The signing key changed, so the old version cannot update itself: the new one installs beside it as a separate app.
+1. Install the new version with **Downloader**, code **`2675484`**.
+2. To keep your settings: in the old one turn on **Phone Remote**, open **Settings copies from the phone** and download the copy to the phone.
+3. Turn Phone Remote off in the old one, on in the new one, and send it the copy.
+4. In the new one: **Backup**, then **Restore the copy sent from the phone**.
+5. Run **TV setup** in the new one to make it the home screen, then remove the old one.
+
 ### After installing
 - **Updates:** Settings, **Updates**. It checks the latest release here, downloads it and installs it over the old one with no conflict, and your settings stay.
 - **Put it back as it was:** TV setup, **Undo**. Apps you turned off come back, animations return to normal and the arrows service is switched off. To remove the app, use Android's own Uninstall.

@@ -9,8 +9,8 @@ param(
   [switch]$Restore     # only turn back on what this script turned off
 )
 $ErrorActionPreference = 'Stop'
-$pkg = 'com.sidra.tv'
-$svc = 'com.sidra.tv/com.sidra.tv.RemoteAccess'
+$pkg = 'com.sidra.tv.app'
+$svc = 'com.sidra.tv.app/com.sidra.tv.RemoteAccess'
 $home_ = Join-Path $env:LOCALAPPDATA 'SidraSetup'
 $adb = Join-Path $home_ 'platform-tools\adb.exe'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -74,7 +74,7 @@ function TopActivity {
 $script:lastOpened = ''
 function TestHomeKey {
   $cur = TopActivity
-  if ($cur -like "$pkg/.MainActivity*" -or $cur -like "$pkg/$pkg.MainActivity*") {
+  if ($cur -like "$pkg/com.sidra.tv.MainActivity*" -or $cur -like "$pkg/com.sidra.tv.MainActivity*") {
     A shell am start -a android.settings.SETTINGS | Out-Null
     Start-Sleep -Milliseconds 600
   }
@@ -84,14 +84,14 @@ function TestHomeKey {
     Start-Sleep -Milliseconds 450
     $a = TopActivity
     if ($a) { $script:lastOpened = $a }
-    if ($a -like "$pkg/.MainActivity*" -or $a -like "$pkg/$pkg.MainActivity*") { return $true }
+    if ($a -like "$pkg/com.sidra.tv.MainActivity*" -or $a -like "$pkg/com.sidra.tv.MainActivity*") { return $true }
     if ($i -ge 2 -and $a -and ($a -notlike "$pkg/*")) { return $false }
   }
   return $false
 }
 function ClaimHome {
   A shell cmd role add-role-holder --user 0 android.app.role.HOME $pkg | Out-Null
-  A shell cmd package set-home-activity "$pkg/.MainActivity" | Out-Null
+  A shell cmd package set-home-activity "$pkg/com.sidra.tv.MainActivity" | Out-Null
 }
 function SafeForWifi($owner) {
   $d = @(A shell "dumpsys wifi | grep -E 'mWifiInfo|ID: [0-9]+ SSID|cname='")

@@ -7,8 +7,8 @@
 set -e
 IP="$1"; APK="$2"
 [ -n "$IP" ] || { echo "usage: sh install.sh <tv-ip> [apk]"; exit 1; }
-PKG=com.sidra.tv
-SVC=com.sidra.tv/com.sidra.tv.RemoteAccess
+PKG=com.sidra.tv.app
+SVC=com.sidra.tv.app/com.sidra.tv.RemoteAccess
 adb connect "$IP:5555" </dev/null
 echo 'If the TV asks "Allow USB debugging?", choose Always allow.'
 A() { adb -s "$IP:5555" "$@" </dev/null; }   # adb must not eat what the person types at the questions
@@ -48,7 +48,7 @@ top_activity() {
 test_home_key() {
   cur_top=$(top_activity)
   case "$cur_top" in
-    $PKG/.MainActivity*|$PKG/$PKG.MainActivity*)
+    $PKG/com.sidra.tv.MainActivity*|$PKG/com.sidra.tv.MainActivity*)
       A shell am start -a android.settings.SETTINGS </dev/null >/dev/null 2>&1 || true
       sleep 0.6 ;;
   esac
@@ -58,14 +58,14 @@ test_home_key() {
     sleep 0.45
     LAST_OPENED=$(top_activity)
     case "$LAST_OPENED" in
-      $PKG/.MainActivity*|$PKG/$PKG.MainActivity*) return 0 ;;
+      $PKG/com.sidra.tv.MainActivity*|$PKG/com.sidra.tv.MainActivity*) return 0 ;;
     esac
   done
   return 1
 }
 claim_home() {
   A shell cmd role add-role-holder --user 0 android.app.role.HOME $PKG </dev/null >/dev/null 2>&1 || true
-  A shell cmd package set-home-activity $PKG/.MainActivity </dev/null >/dev/null 2>&1 || true
+  A shell cmd package set-home-activity $PKG/com.sidra.tv.MainActivity </dev/null >/dev/null 2>&1 || true
 }
 safe_for_wifi() {   # Android forgets a Wi-Fi network when the app that saved it is turned off
   d=$(A shell "dumpsys wifi | grep -E 'mWifiInfo|ID: [0-9]+ SSID|cname='" </dev/null | tr -d '\r')

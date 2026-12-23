@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
  * apps and asks what to keep, turn off (reversible) or, for apps the person installed, remove.
  */
 public class SetupActivity extends Activity {
-    private static final String PKG = "com.sidra.tv", SERVICE = "com.sidra.tv/com.sidra.tv.RemoteAccess";
+    private static final String PKG = BuildConfig.APPLICATION_ID, SERVICE = PKG + "/com.sidra.tv.RemoteAccess";
     private static final Pattern PROTECTED = Pattern.compile("^(android|com\\.android\\..*|com\\.google\\.android\\.(gms|gsf|webview|permissioncontroller|packageinstaller|inputmethod.*|tvlauncher|tts|tv.*)|com\\.sidra\\.tv|com\\.google\\.android\\.apps\\.tv\\..*)$");
     /** system parts that must never be offered, even though they have an icon */
     private static final Pattern RISKY = Pattern.compile("(?i).*(factory|setting|menu|launcher|fota|inputmethod|keyboard|bluetooth|remote|tvui|tvinput|\\.tv\\.service|rmservice).*");
@@ -442,7 +442,7 @@ public class SetupActivity extends Activity {
                 }
                 if (!Keeper.allowed(this)) {
                     trace("notification_listener");
-                    a.shell("cmd notification allow_listener " + PKG + "/" + PKG + ".Keeper");
+                    a.shell("cmd notification allow_listener " + PKG + "/com.sidra.tv.Keeper");
                 }
                 boolean needsInstallPerm = android.os.Build.VERSION.SDK_INT >= 26
                         && !getPackageManager().canRequestPackageInstalls();

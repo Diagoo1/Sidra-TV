@@ -31,8 +31,8 @@ import java.util.regex.Pattern;
 final class HomeActivator {
     private HomeActivator() { }
 
-    static final String PKG = "com.sidra.tv";
-    static final String MAIN_ACT = "com.sidra.tv/.MainActivity";
+    static final String PKG = BuildConfig.APPLICATION_ID;
+    static final String MAIN_ACT = PKG + "/com.sidra.tv.MainActivity";
     static final String PREF_VERIFIED = "home_verified_ok";
     static final String PREF_LAST_STATUS = "home_last_status";
     static final String PREF_LAST_DETAIL = "home_last_detail";
@@ -381,7 +381,7 @@ final class HomeActivator {
                 if (i == 2 || i == 5 || i == 8 || i == 11) {
                     String act = topComponent(a);
                     if (!act.isEmpty()) lastSeen = act;
-                    if (act.contains(PKG + "/.MainActivity") || act.contains(PKG + "/" + PKG + ".MainActivity")) {
+                    if (act.contains(PKG + "/com.sidra.tv.MainActivity") || act.contains(PKG + "/" + PKG + ".MainActivity")) {
                         return act;
                     }
                     if (!act.isEmpty() && !act.contains(PKG + "/")) {

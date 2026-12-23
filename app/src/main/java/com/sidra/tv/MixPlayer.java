@@ -40,6 +40,8 @@ final class MixPlayer implements Brain.Voice {
         for (String id : prepared) try { players.get(id).pause(); } catch (IllegalStateException ignored) { }
     }
 
+    @Override public void quit() { stop(); }
+
     @Override public void back() {
         held = false;
         for (String id : new java.util.ArrayList<>(prepared)) start(id, players.get(id));
@@ -107,6 +109,7 @@ final class MixPlayer implements Brain.Voice {
             if (source != null) set(e.getKey(), source, e.getValue());
         }
         joining = players.size() > 1;
+        if (!players.isEmpty()) Brain.claimSound(c);
         return players.size();
     }
 

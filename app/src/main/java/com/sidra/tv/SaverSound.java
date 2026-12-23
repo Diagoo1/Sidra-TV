@@ -35,6 +35,7 @@ final class SaverSound implements Brain.Voice {
     /** starts the chosen sound; returns the line to show on the screensaver, or null for silence */
     @Override public void hold() { s.pause(); mixer.hold(); }
     @Override public void back() { s.resume(); mixer.back(); }
+    @Override public void quit() { stop(); }
 
     String start(final Context c) {
         if (SleepActivity.slept) return null;   // someone fell asleep: stay quiet
@@ -50,7 +51,7 @@ final class SaverSound implements Brain.Voice {
         on = true;
         PhoneExtra.stopMix();
         String shown = choose(c, m, ar);
-        if (on) Brain.voice(this);
+        if (on) { Brain.voice(this); Brain.claimSound(c); }
         return shown;
     }
 
@@ -118,6 +119,7 @@ final class SaverSound implements Brain.Voice {
         PhoneExtra.stopMix();
         mixer.play(c, mix);
         Brain.voice(this);
+        Brain.claimSound(c);
         return null;
     }
 

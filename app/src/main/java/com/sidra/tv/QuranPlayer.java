@@ -37,6 +37,16 @@ public class QuranPlayer extends Service {
         return true;
     }
 
+    /** another app plays now: wait, paused, for the person to come back to it */
+    static void yield() {
+        held = false;
+        QuranPlayer p = live;
+        if (p == null || playing == 0 || paused) return;
+        paused = true;
+        p.s.pause();
+        announce(p);
+    }
+
     static void volume(float v) { QuranPlayer p = live; if (p != null) p.s.volume(v); }
 
     @Override public void onCreate() { super.onCreate(); live = this; }
@@ -69,6 +79,7 @@ public class QuranPlayer extends Service {
             if (playing == 0) { stopSelf(); return START_NOT_STICKY; }
             if (!i.hasExtra("brain")) held = false;   // pressed by the person
             paused = !paused;
+            if (!paused) Brain.claimSound(this);
             if (paused) s.pause();
             else if (playing == -1) s.play(radioUrl, failed -> stopSelf());   // a live station: join it again at "now"
             else s.resume();
@@ -77,6 +88,7 @@ public class QuranPlayer extends Service {
         }
         paused = false;
         held = false;
+        Brain.claimSound(this);
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel("quran", "Quran", NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(this, "quran").setSmallIcon(R.drawable.ic_book).setContentTitle(i != null && i.hasExtra("name") ? i.getStringExtra("name") : Prefs.get(this, "reciter_name", "")).build();

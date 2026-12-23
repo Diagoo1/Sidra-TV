@@ -2,6 +2,13 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.18.0
+- **A separate install.** The signing key changed, so 0.17.12 and older cannot update to it. How to move is in the [README](README.md).
+- Background sounds and the Quran stop on their own when another app, such as YouTube, starts playing.
+- A larger clock on the floating prayer card, and two new card sizes, up to 160%.
+- The phone app: a code to download it, in Settings under Phone Remote.
+- When the system refuses an update, the Updates page says so.
+
 ## 0.17.12
 - "Report a problem" under Diagnostics: scan a code with your phone to open a filled-in GitHub report.
 

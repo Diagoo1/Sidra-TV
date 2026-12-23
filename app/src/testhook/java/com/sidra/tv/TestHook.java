@@ -7,7 +7,7 @@ import android.content.Intent;
 
 /**
  * Test builds only. Puts the real alarm a few seconds ahead, so the reminder arrives the way it does on any day:
- *   adb shell am broadcast -n com.sidra.tv/.TestHook --es what adhan --ei secs 30     (what: adhan | dhikr | routine, with --es kind quiet|quran|sleep|morning|evening; --ei kind 1 = the reminder before the adhan)
+ *   adb shell am broadcast -n com.sidra.tv.app/com.sidra.tv.TestHook --es what adhan --ei secs 30     (what: adhan | dhikr | routine, with --es kind quiet|quran|sleep|morning|evening; --ei kind 1 = the reminder before the adhan)
  * Send it after the video is already on screen. Nothing to restore: the receiver sets the true next time after it rings.
  */
 public class TestHook extends BroadcastReceiver {
@@ -63,6 +63,36 @@ public class TestHook extends BroadcastReceiver {
             try { if (fs != null) for (java.io.File f : fs) { java.io.File to = Library.file(app, "fonts/" + f.getName()); to.getParentFile().mkdirs(); java.nio.file.Files.copy(f.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } }
             catch (java.io.IOException e) { android.util.Log.i("SidraBrain", "fontin " + e); }
             android.util.Log.i("SidraBrain", "fontin " + (fs == null ? 0 : fs.length));
+            return;
+        }
+        // the sounds that can play behind another app: --es what mix (the saved mix, as the phone starts it) | quran --ei n surah | radio
+        // --es what soundin: library files pushed to the app's outside folder (soundin/): catalog.json and the sounds
+        if ("soundin".equals(what)) {
+            java.io.File[] fs = new java.io.File(app.getExternalFilesDir(null), "soundin").listFiles();
+            if (fs != null) for (java.io.File f : fs) try {
+                java.io.File to = Library.file(app, (f.getName().endsWith(".json") ? "" : "sounds/") + f.getName());
+                to.getParentFile().mkdirs();
+                java.nio.file.Files.copy(f.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.io.IOException e) { android.util.Log.i("SidraBrain", "soundin " + e); }
+            android.util.Log.i("SidraBrain", "soundin " + (fs == null ? 0 : fs.length));
+            return;
+        }
+        if ("mix".equals(what)) { android.util.Log.i("SidraBrain", "mix " + PhoneExtra.startMix(app)); return; }
+        if ("quran".equals(what)) { QuranPlayer.start(app, i.getIntExtra("n", 112)); return; }
+        if ("toggle".equals(what)) { QuranPlayer.toggle(app); return; }
+        if ("state".equals(what)) { android.util.Log.i("SidraBrain", "state quran=" + QuranPlayer.playing + " paused=" + QuranPlayer.paused); return; }
+        // --es what card --es v type --ei n scale: one floating card over everything
+        if ("card".equals(what)) {
+            FloatingCardsConfig f = FloatingCardsConfig.defaults();
+            FloatingCardsConfig.CardSpec s = FloatingCardsConfig.defaultFirstCard();
+            if (i.getStringExtra("v") != null) s.type = i.getStringExtra("v");
+            s.scale = i.getIntExtra("n", 100) / 100f;
+            s.fontScale = Math.max(0.70f, Math.min(1.50f, s.scale + 0.10f));
+            f.enabled = true;
+            f.cards.clear();
+            f.cards.add(s);
+            FloatingCardsConfig.save(app, f);
+            FloatingCardsService.sync(app);
             return;
         }
         if ("calm".equals(what)) { Scenes.setHush(app, 0); return; }

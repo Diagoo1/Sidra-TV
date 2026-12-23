@@ -782,9 +782,9 @@ public class SettingsActivity extends Activity {
                 }));
             final String lblSize = ar ? "حجم الكارت العائم" : "Floating card size";
             final String[] sizeLbls = ar
-                ? new String[]{"صغير جدًا (٥٥٪)", "صغير (٧٠٪)", "متوسط (٨٥٪)", "كبير (١٠٠٪)", "كبير جدًا (١٢٥٪)"}
-                : new String[]{"Extra Small (55%)", "Small (70%)", "Medium (85%)", "Large (100%)", "Extra Large (125%)"};
-            final float[] sizeVals = {0.55f, 0.70f, 0.85f, 1.00f, 1.25f};
+                ? new String[]{"صغير جدًا (٥٥٪)", "صغير (٧٠٪)", "متوسط (٨٥٪)", "كبير (١٠٠٪)", "كبير جدًا (١٢٥٪)", "ضخم (١٤٥٪)", "أقصى حجم (١٦٠٪)"}
+                : new String[]{"Extra Small (55%)", "Small (70%)", "Medium (85%)", "Large (100%)", "Extra Large (125%)", "Huge (145%)", "Maximum (160%)"};
+            final float[] sizeVals = {0.55f, 0.70f, 0.85f, 1.00f, 1.25f, 1.45f, 1.60f};
             int curSz = 1;
             float bestSz = 99f;
             for (int i = 0; i < sizeVals.length; i++) {
@@ -797,7 +797,7 @@ public class SettingsActivity extends Activity {
                 true, false, () -> pick(lblSize, sizeLbls, selSz, i -> {
                     if (fc.cards.isEmpty()) fc.cards.add(firstCard);
                     firstCard.scale = sizeVals[i];
-                    firstCard.fontScale = Math.max(0.70f, Math.min(1.25f, sizeVals[i] + 0.10f));
+                    firstCard.fontScale = Math.max(0.70f, Math.min(1.50f, sizeVals[i] + 0.10f));
                     FloatingCardsConfig.save(this, fc);
                     FloatingCardsService.sync(this);
                 }));
@@ -1333,6 +1333,7 @@ public class SettingsActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Diagoo1/Sidra-TV/releases"))); }
                 catch (RuntimeException e) { android.widget.Toast.makeText(this, ar ? "لا يوجد تطبيق لفتحه" : "No app to open it", android.widget.Toast.LENGTH_LONG).show(); }
             });
+            row(R.drawable.ic_h_info2, ar ? "عندك نسخة قديمة؟" : "Have an older version?", "", ar ? "كيف تنتقل منها إلى الجديدة" : "How to move from it to the new one", true, false, () -> startActivity(new Intent(this, CompanionActivity.class).putExtra("old", true)));
         } else if (page.equals(PICK)) {
             title.setText(pickTitle);
             for (int i = 0; i < pickNames.length; i++) {
@@ -1426,6 +1427,7 @@ public class SettingsActivity extends Activity {
                 });
                 row(R.drawable.ic_lock, ar ? "رمز الاقتران" : "Pairing code", L.digits(this, PhoneService.code), ar ? "اكتبه مرة واحدة في الهاتف" : "Type it once on the phone", false, false, () -> { });
             }
+            row(R.drawable.ic_download, ar ? "تطبيق الموبايل" : "The phone app", "", ar ? "رمز تصوّره بالموبايل لتنزيل التطبيق" : "A code to scan with the phone to get the app", true, false, () -> startActivity(new Intent(this, CompanionActivity.class)));
             row(R.drawable.ic_book, ar ? "جسر سِدرة" : "Sidra bridge", "", ar ? "رمز تصوّره بالموبايل تكمّل عليه الأذكار" : "A code for the phone's camera: carry the adhkar on there", true, false, () -> startActivity(new android.content.Intent(this, BridgeActivity.class).putExtra("what", "adhkar")));
             row(R.drawable.ic_globe, ar ? "واي فاي الضيوف" : "Guest Wi-Fi", Prefs.get(this, "guest_wifi_name", ""), ar ? "رمز على الشاشة يتصل بيه موبايل الضيف بشبكة الضيوف" : "A code on screen that joins a guest's phone to the guest network", true, false, () -> startActivity(new android.content.Intent(this, GuestWifiActivity.class)));
             row(R.drawable.ic_bell, ar ? "رسائل البيت" : "House messages", "", ar ? "رسائل قصيرة من موبايلات البيت المسموح لها" : "Short messages from the phones you allow", true, false, () -> go(MSGS));

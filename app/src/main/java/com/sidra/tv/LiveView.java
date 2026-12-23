@@ -43,7 +43,7 @@ final class LiveView extends TextureView implements TextureView.SurfaceTextureLi
             mp.setLooping(true);
             mp.setVolume(0f, 0f);
             mp.setOnVideoSizeChangedListener((p, w, h) -> crop(w, h));
-            mp.setOnPreparedListener(p -> p.start());
+            mp.setOnPreparedListener(p -> { p.setVolume(0f, 0f); p.start(); });   // again: some TVs forget a volume set before the video is ready
             mp.setOnInfoListener((p, what, extra) -> {
                 if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) animate().alpha(1f).setDuration(600).start();
                 return false;

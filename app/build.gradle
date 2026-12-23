@@ -7,7 +7,7 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.sidra.tv'
+        applicationId 'com.sidra.tv.app'
         minSdk 26
         targetSdk 34
         versionCode vc(file('../VERSION').text.trim())

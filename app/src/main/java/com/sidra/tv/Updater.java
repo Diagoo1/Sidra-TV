@@ -33,6 +33,10 @@ final class Updater {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
+    /** who is watching the install that is under way: the system answers later, through InstallResult */
+    private static volatile Listener watching;
+    private static volatile boolean watchingAr;
+
     private Updater() { }
 
     static boolean newer(String remote, String mine) {
@@ -132,6 +136,8 @@ final class Updater {
                     }
                 }
                 post(l, "installing", ar ? "جارٍ التثبيت…" : "Installing…");
+                watching = l;
+                watchingAr = ar;
                 Intent cb = new Intent(c, InstallResult.class);
                 PendingIntent pend = PendingIntent.getBroadcast(c, id, cb, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
                 s.commit(pend.getIntentSender());
@@ -168,10 +174,20 @@ final class Updater {
     /** the system asks for the person's OK on the install; this passes that request on to the screen */
     public static class InstallResult extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
-            if (i.getIntExtra(PackageInstaller.EXTRA_STATUS, -1) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent go = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (go != null) c.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
             }
+            Listener l = watching;
+            watching = null;
+            if (l == null || status == PackageInstaller.STATUS_SUCCESS) return;
+            percent = -1;
+            boolean ar = watchingAr;
+            post(l, "error", status == PackageInstaller.STATUS_FAILURE_ABORTED ? (ar ? "لم يُثبَّت التحديث" : "The update was not installed")
+                    : status == PackageInstaller.STATUS_FAILURE_STORAGE ? (ar ? "لا توجد مساحة كافية للتحديث" : "Not enough space for the update")
+                    : ar ? "رفض النظام تثبيت التحديث. جرّب تثبيته من صفحة الإصدارات" : "The system refused the update. Try installing it from the releases page");
         }
     }
 }
