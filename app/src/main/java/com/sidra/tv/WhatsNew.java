@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.18.0";
+    static final String FOR = "0.18.1";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -29,11 +29,11 @@ final class WhatsNew {
         return ar ? new String[] {
                 "أصوات الخلفية والقرآن تتوقف وحدها عندما يبدأ تطبيق آخر، مثل YouTube، تشغيل الصوت.",
                 "الساعة في كارت الصلاة العائم أكبر، ومقاسان جديدان للكارت حتى ١٦٠٪.",
-                "تطبيق الموبايل: رمز لتنزيله من الإعدادات، ثم «التحكم من الهاتف»."
+                "تطبيق الموبايل: رمز وكود لتنزيله من الإعدادات، ثم «التحكم من الهاتف»."
         } : new String[] {
                 "Background sounds and the Quran stop on their own when another app, such as YouTube, starts playing.",
                 "A larger clock on the floating prayer card, and two new card sizes, up to 160%.",
-                "The phone app: a code to download it, in Settings under Phone Remote."
+                "The phone app: scan or type a code to download it, in Settings under Phone Remote."
         };
     }
 }

@@ -147,8 +147,8 @@ The signing key changed, so the old version cannot update itself: the new one in
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.18.0
-- **A code for the phone app:** `4149828` in Downloader.
+## What's new up to 0.18.1
+- **A code for the phone app:** `4149828` in Downloader, also shown in the TV's settings.
 - **Sounds that give way:** background sounds and the Quran stop on their own when another app, such as YouTube, starts playing.
 - **A clearer prayer card:** a larger clock, and two new sizes up to 160%.
 - **Report a problem:** scan a code on the TV to open a filled-in report.

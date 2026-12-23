@@ -9,7 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * «تطبيق الموبايل»: a code the phone's camera opens on the app's page, with the address beside it for a phone that cannot scan.
+ * «تطبيق الموبايل»: a code the phone's camera opens on the app's page, with a code to type beside it for a phone that cannot scan.
  * How to move from a copy that came before the new signing key is behind a button, so only who needs it reads it.
  * Extra "old" opens straight on that part.
  */
@@ -17,6 +17,8 @@ public class CompanionActivity extends AddonPage {
     static final String PAGE = "diagoo1.github.io/Sidra-Mobile";
     /** the Downloader app's code for Sidra TV; it always leads to the latest release */
     private static final String TV_CODE = "2675484";
+    /** the same for the full phone app; a browser takes it after aftv.news/ */
+    private static final String PHONE_CODE = "4149828";
 
     private Backdrop photo;
     private boolean old;
@@ -64,16 +66,19 @@ public class CompanionActivity extends AddonPage {
         View line = new View(this);
         line.setBackgroundColor(0x24FFFFFF);
         LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, Math.max(1, px(2)));
-        ll.setMargins(0, px(40), 0, px(40));
+        ll.setMargins(0, px(30), 0, px(30));
         side.addView(line, ll);
-        side.addView(way(R.drawable.ic_globe, t("أو اكتب العنوان", "Or type the address"), t("في متصفح الموبايل", "In the phone's browser")));
-        TextView address = text("", 32, 0xFFFFFFFF, Fonts.bold(this));
-        address.setText(PAGE);   // an address keeps its own digits
+        side.addView(way(R.drawable.ic_globe, t("أو اكتب الكود", "Or type the code"), t("في تطبيق Downloader، أو العنوان في متصفح الموبايل", "In Downloader, or the address in the phone's browser")));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, px(84));
+        cl.topMargin = px(26);
+        side.addView(code(PHONE_CODE), cl);
+        TextView address = text("", 28, 0xFFFFFFFF, Fonts.bold(this));
+        address.setText("aftv.news/" + PHONE_CODE);   // an address keeps its own digits
         address.setTextDirection(View.TEXT_DIRECTION_LTR);
         address.setSingleLine(true);
         address.setBackground(Glass.fill(0x24FFFFFF, px(24)));
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, px(84));
-        al.topMargin = px(28);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, px(60));
+        al.topMargin = px(14);
         side.addView(address, al);
         add(card, px(1320), -2, 40);
         space(1f);
@@ -85,7 +90,7 @@ public class CompanionActivity extends AddonPage {
                 t("الجديدة تُثبَّت بجانب القديمة. الخطوات من ٢ إلى ٤ لنقل إعداداتك فقط", "The new one installs beside the old one. Steps 2 to 4 are only for keeping your settings"));
         space(1f);
         View[] steps = {
-            step(1, R.drawable.ic_download, t("ثبّت الجديدة", "Install the new one"), t("افتح Downloader على التلفزيون واكتب الكود", "Open Downloader and type the code"), code()),
+            step(1, R.drawable.ic_download, t("ثبّت الجديدة", "Install the new one"), t("افتح Downloader على التلفزيون واكتب الكود", "Open Downloader and type the code"), code(TV_CODE)),
             step(2, R.drawable.ic_phone, t("خذ نسخة من القديمة", "Copy your settings"), t("شغّل «التحكم من الهاتف»، ثم نزّلها من «نسخ الإعدادات من الموبايل»", "In the old one: Phone Remote, then \"Settings copies from the phone\""), hint(t("التنزيل متاح ١٠ دقائق", "Open for 10 minutes"))),
             step(3, R.drawable.ic_refresh, t("أرسلها إلى الجديدة", "Send them over"), t("أوقف «التحكم من الهاتف» في القديمة، وشغّله في الجديدة، ثم أرسل النسخة", "Turn Phone Remote off in the old one, on in the new one, then send"), hint(t("للجديدة رمز اقتران خاص بها", "The new one has its own pairing code"))),
             step(4, R.drawable.ic_tick, t("استرجع إعداداتك", "Restore them"), t("في الجديدة: «النسخ الاحتياطي»، ثم «استرجاع النسخة المرسلة من الهاتف»", "In the new one: Backup, then \"Restore the copy sent from the phone\""), hint(t("الرمز السري لا يُنقل، عيّنه من جديد", "The PIN is not copied: set it again"))),
@@ -129,9 +134,9 @@ public class CompanionActivity extends AddonPage {
     }
 
     /** the number to type, in a gold frame of its own: the one thing on this page the eye must find first */
-    private View code() {
+    private View code(String number) {
         TextView b = text("", 46, Glass.LIGHT, Fonts.bold(this));
-        b.setText(TV_CODE);   // typed on a keyboard with Latin digits
+        b.setText(number);   // typed on a keyboard with Latin digits
         b.setTextDirection(View.TEXT_DIRECTION_LTR);
         b.setLetterSpacing(0.16f);
         android.graphics.drawable.GradientDrawable frame = Glass.fill(Glass.tone(0x2E), px(22));

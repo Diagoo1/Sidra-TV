@@ -2,6 +2,9 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.18.1
+- The phone app page shows the Downloader code for the full edition: `4149828`.
+
 ## 0.18.0
 - **A separate install.** The signing key changed, so 0.17.12 and older cannot update to it. How to move is in the [README](README.md).
 - Background sounds and the Quran stop on their own when another app, such as YouTube, starts playing.
