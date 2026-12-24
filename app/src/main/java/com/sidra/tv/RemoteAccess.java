@@ -7,22 +7,75 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 /**
- * Two jobs, only while the person has switched it on. The phone remote can steer other apps: move the focus, press, Back and Home.
- * And the remote's app buttons open their apps (see Buttons). It reads nothing on the screen by itself and keeps no record of key presses.
+ * Three jobs, only while the person has switched it on. The phone remote can steer other apps: move the focus, press, Back and Home.
+ * And the remote's app buttons open their apps (see Buttons).
+ * And the screen saver learns that an open app was left (see AppSaver). It reads nothing on the screen by itself and keeps no record of key presses.
  */
 public class RemoteAccess extends AccessibilityService {
     static volatile RemoteAccess live;
 
-    @Override protected void onServiceConnected() { live = this; }
-    @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
+    private AppSaver saver;
+
+    @Override protected void onServiceConnected() {
+        live = this;
+        if (saver == null) saver = new AppSaver(this);
+    }
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        // a mouse, or a remote app on a phone, sends no keys here: what it does to the page tells that someone is there
+        CharSequence by = e.getPackageName();
+        if (by == null || !by.toString().equals(getPackageName())) AppSaver.used();   // Sidra's own cards change by themselves
+        if (saver != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) saver.window(by);
+    }
     @Override public void onInterrupt() { }
-    @Override public boolean onUnbind(android.content.Intent i) { live = null; return super.onUnbind(i); }
+    @Override public boolean onUnbind(android.content.Intent i) {
+        live = null;
+        if (saver != null) { saver.stop(); saver = null; }
+        return super.onUnbind(i);
+    }
+
+    private static long healed;
+
+    /**
+     * Still switched on by the person, yet not running: some sets (TCL) forbid Android to start it while Sidra is closed, so it is lost at
+     * every update and restart. Started again from the home. Switched off by the person, it is no longer named there and is left alone.
+     */
+    static void heal(android.content.Context c) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (live != null || !AdDns.allowed(c) || healed != 0 && now - healed < 60_000L) return;
+        String on = android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (on == null || !(":" + on + ":").contains(":" + c.getPackageName() + "/" + RemoteAccess.class.getName() + ":")) return;
+        healed = now;
+        switchOn(c);
+    }
+
+    /** switches the service on without leaving the page, where TV setup has given Sidra the right to; false if the person has to do it */
+    static boolean switchOn(android.content.Context c) {
+        if (!AdDns.allowed(c)) return false;
+        try {
+            android.content.ContentResolver r = c.getContentResolver();
+            String mine = c.getPackageName() + "/" + RemoteAccess.class.getName(), key = android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES;
+            String cur = android.provider.Settings.Secure.getString(r, key);
+            String rest = "";   // the others, exactly as they were
+            if (cur != null) for (String one : cur.split(":")) if (!one.isEmpty() && !one.equals(mine)) rest += (rest.isEmpty() ? "" : ":") + one;
+            // named but not running (Android gives up on it after a force stop): only taking it out and putting it back starts it
+            boolean stuck = cur != null && !cur.equals(rest);
+            if (stuck) android.provider.Settings.Secure.putString(r, key, rest);
+            final String all = rest.isEmpty() ? mine : rest + ":" + mine;
+            // a moment apart, or Android sees only the end of it and finds nothing changed
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                android.provider.Settings.Secure.putString(r, key, all);
+                android.provider.Settings.Secure.putInt(r, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+            }, stuck ? 900 : 0);
+            return true;
+        } catch (RuntimeException e) { return false; }
+    }
 
     /** set while Settings waits for the person to press the button they want to teach */
     static volatile java.util.function.IntConsumer learner;
     private int swallow;   // the release of a button we took is ours too
 
     @Override protected boolean onKeyEvent(KeyEvent e) {
+        AppSaver.used();
         int scan = e.getScanCode();
         if (scan == 0 || Buttons.ordinary(e.getKeyCode())) return false;
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;

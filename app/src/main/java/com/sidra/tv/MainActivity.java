@@ -1589,7 +1589,7 @@ public class MainActivity extends Activity {
         if (!resumed) return;
         idle.removeCallbacks(goSaver);
         idle.removeCallbacks(sleepy);
-        int after = SaverSettings.afterMins(this);
+        int after = SaverPreview.ranOut ? 0 : SaverSettings.afterMins(this);
         keepAwake(after > 0);
         if (after > 0) idle.postDelayed(goSaver, after * 60000L);
         idle.removeCallbacks(goPure);
@@ -1657,7 +1657,7 @@ public class MainActivity extends Activity {
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
-    @Override public void onUserInteraction() { super.onUserInteraction(); unpure(); armIdle(); }
+    @Override public void onUserInteraction() { super.onUserInteraction(); SaverPreview.ranOut = false; unpure(); armIdle(); }
     private boolean resumed;
     private final Runnable sleepy = () -> keepAwake(false);
 
@@ -1720,6 +1720,7 @@ public class MainActivity extends Activity {
         armIdle();
         checkApps();
         main.postDelayed(this::whatsNew, 900);
+        main.postDelayed(() -> { if (resumed) RemoteAccess.heal(this); }, 5000);   // after Android has had its own chance to start it
         if (cards != null) cards.mushafPlace();
         if (studio != null) studio.refreshData();
         if (getCurrentFocus() == null) {

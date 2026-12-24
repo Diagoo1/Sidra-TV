@@ -63,7 +63,7 @@ public final class SidraApp extends Application {
         registerReceiver(new android.content.BroadcastReceiver() {
             private long off;
             @Override public void onReceive(android.content.Context c, android.content.Intent i) {
-                if (android.content.Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { off = android.os.SystemClock.elapsedRealtime(); return; }
+                if (android.content.Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { off = android.os.SystemClock.elapsedRealtime(); SaverPreview.ranOut = false; return; }
                 long slept = off == 0 ? 0 : android.os.SystemClock.elapsedRealtime() - off;
                 off = 0;
                 if (slept < WELCOME_AFTER || !Prefs.get(c, "welcome_on", "1").equals("1")) return;

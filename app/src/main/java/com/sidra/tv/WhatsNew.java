@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.20.0";
+    static final String FOR = "0.20.1";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "شاشة التوقف تظهر وحدها عند ترك الشاشة الرئيسية بلا لمس، ولم تعد تظهر فوق تطبيق مفتوح.",
-                "وقت ثابت للجمعة: إذا كان مسجدك يصليها في ساعة ثابتة، فعّله من «تعديل المواقيت».",
-                "للجمعة وقت للشتاء ووقت للصيف، ويتبدّلان وحدهما مع التوقيت الصيفي لمدينتك."
+                "شاشة التوقف تظهر داخل التطبيقات أيضًا، مثل YouTube، بعد توقف الفيديو وترك الريموت المدة التي تختارها.",
+                "ما دام الفيديو أو الصوت يعمل فلن تظهر، مهما طال.",
+                "تجدها في إعدادات «شاشة التوقف»: «تبدأ بعد» و«وأنت داخل تطبيق»."
         } : new String[] {
-                "The screen saver still starts by itself when the home screen is left idle, and no longer appears over an open app.",
-                "A fixed Jumu'ah time: if your mosque keeps one hour for it, turn it on under Adjust the times.",
-                "It has a winter and a summer hour, and follows your city's clock change by itself."
+                "The screen saver now comes inside apps too, such as YouTube, once the video has stopped and the remote is left for the time you chose.",
+                "While a video or sound is playing it never comes, however long it runs.",
+                "It is in the Screen Saver settings: Starts after, and Inside other apps."
         };
     }
 }

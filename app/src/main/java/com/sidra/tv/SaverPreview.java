@@ -10,6 +10,9 @@ import android.view.WindowManager;
 
 /** The screensaver shown on demand (from the settings), so it can be seen without waiting for the TV to idle; any key closes it. */
 public class SaverPreview extends Activity {
+    /** it ran for its whole time and no one has touched the TV since: the home then lets the TV sleep instead of starting over */
+    static volatile boolean ranOut;
+
     private SaverView view;
     private final Handler h = new Handler(Looper.getMainLooper());
 
@@ -31,7 +34,7 @@ public class SaverPreview extends Activity {
         super.onStart();
         view.start();
         int mins = getIntent().getIntExtra("mins", 0);   // 0: until a key is pressed (preview)
-        if (mins > 0) h.postDelayed(this::finish, mins * 60000L);
+        if (mins > 0) h.postDelayed(() -> { ranOut = true; finish(); }, mins * 60000L);
     }
     @Override protected void onStop() { h.removeCallbacksAndMessages(null); view.stop(); super.onStop(); finish(); }
     @Override public boolean onKeyDown(int k, KeyEvent e) { if (Volume.is(k)) return super.onKeyDown(k, e); finish(); return true; }

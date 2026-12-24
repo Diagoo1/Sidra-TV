@@ -407,6 +407,7 @@ public final class PhoneService extends Service {
     private boolean key(String k) {
         if(k==null||!k.matches("up|down|left|right|home|menu|ok|back"))return "none".equals(k);
         phoneKeyAt=android.os.SystemClock.elapsedRealtime();
+        AppSaver.used();
         if(k.equals("home")){
             if(SidraApp.top()==null&&RemoteAccess.live!=null&&RemoteAccess.press(k))return true;
             try{startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));return true;}

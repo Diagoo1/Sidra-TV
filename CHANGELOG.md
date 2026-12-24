@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.20.1
+- **The screen saver inside apps:** once a video has stopped and the remote is left for the time set under "Starts after", the TV returns home and the screen saver starts. While a video or sound is playing it never comes. In the Screen Saver settings under "Inside other apps"; it needs Sidra switched on once under Accessibility.
+- When the screen saver's time is over the TV is left to sleep as usual. It used to start over.
+- Fixed Sidra's Accessibility service: some TVs, such as TCL, stopped it at every update or restart. It now comes back by itself where TV setup was completed.
+
 ## 0.20.0
 - **A fixed Jumu'ah time (optional):** if your mosque keeps one hour for Jumu'ah, turn it on under "Adjust the times" and set a winter and a summer hour. It replaces Dhuhr on Fridays and follows your city's clock change.
 - Fixed the screen saver: it could appear over an open app if a remote button was pressed while that app was opening. It still starts by itself when the home screen is left idle.

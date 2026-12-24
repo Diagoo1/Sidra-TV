@@ -1497,13 +1497,28 @@ public class SettingsActivity extends Activity {
                         pick(pk, new String[] {ar ? "تبقى ظاهرة" : "Stays", ar ? "تختفي" : "Hidden"}, keep ? 0 : 1, i -> Prefs.put(this, "pure_keep", i == 0 ? "1" : "0")));
             }
             final String af = ar ? "تبدأ بعد" : "Starts after";
-            row(R.drawable.ic_h_gear2, af, SaverSettings.label(ar, SaverSettings.afterMins(this)), ar ? "تبدأ من الشاشة الرئيسية بعد هذه المدة بلا لمس" : "Starts from the home after this long untouched", true, false, () -> {
+            row(R.drawable.ic_h_gear2, af, SaverSettings.label(ar, SaverSettings.afterMins(this)), ar ? "تظهر وحدها إذا تُرك الريموت هذه المدة" : "Comes by itself once the remote is left for this long", true, false, () -> {
                 final int[] aa = SaverSettings.AFTER;
                 String[] nm = new String[aa.length];
                 int cu = 0;
                 for (int i = 0; i < aa.length; i++) { nm[i] = SaverSettings.label(ar, aa[i]); if (aa[i] == SaverSettings.afterMins(this)) cu = i; }
                 pick(af, nm, cu, i -> Prefs.put(this, "saver_after", String.valueOf(aa[i])));
             });
+            if (SaverSettings.afterMins(this) > 0) {
+                final String ov = ar ? "وأنت داخل تطبيق" : "Inside other apps";
+                final boolean on = AppSaver.wanted(this), ready = RemoteAccess.live != null;
+                row(R.drawable.ic_h_layout, ov, !on ? (ar ? "لا تظهر" : "Off") : ready ? (ar ? "تظهر إذا تُرك" : "When left idle") : (ar ? "اضغط للتفعيل" : "Press to switch on"),
+                        !on ? (ar ? "تظهر على الشاشة الرئيسية فقط" : "Only on the home screen")
+                                : ready ? (ar ? "تظهر إذا توقف الفيديو وتُرك الريموت. ولا تظهر أثناء التشغيل" : "Comes once the video has stopped and the remote is left. Never while playing")
+                                : (ar ? "تحتاج تفعيل «سِدرة» في تسهيلات الوصول مرة واحدة. لا تسجّل ما تضغطه" : "Needs Sidra switched on once under Accessibility. It records no presses"), true, false, () -> {
+                    if (on && !ready) {
+                        if (RemoteAccess.switchOn(this)) list.postDelayed(() -> render(ov), 2500);
+                        else RemoteAccess.openSettings(this);
+                        return;
+                    }
+                    pick(ov, ar ? new String[] {"تظهر إذا تُرك", "لا تظهر"} : new String[] {"When left idle", "Off"}, on ? 0 : 1, i -> Prefs.put(this, "saver_apps", i == 0 ? "1" : "0"));
+                });
+            }
             final String rn = ar ? "تعمل لمدة" : "Runs for";
             row(R.drawable.ic_h_gear2, rn, SaverSettings.runLabel(ar, SaverSettings.runMins(this)), ar ? "بعدها تنتهي وتُترك الشاشة للنوم العادي. «دائم» تبقى ما دامت شاشة التوقف ظاهرة" : "Then it ends and the TV is left to sleep as usual. Always keeps it on for as long as it shows", true, false, () -> {
                 final int[] rr = SaverSettings.RUN;
