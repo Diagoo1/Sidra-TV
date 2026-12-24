@@ -99,6 +99,7 @@ final class PrayerAlarm {
 
     static void schedule(Context c) {
         Context app = c.getApplicationContext();
+        SystemSaver.settle(app);   // whether the TV may go to sleep depends on the adhan
         AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
         am.cancel(intent(app, 0, 0, ADHAN));
         if (!enabled(app)) return;

@@ -2,6 +2,13 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.21.0
+- **Sidra as the TV's own screen saver:** Android itself starts it, so it comes in every app once the TV is left for the chosen time, and never while a video plays. It needs no Accessibility and nothing runs in the background for it. In the Screen Saver settings under "The TV's screen saver". It needs TV setup once, and the previous screen saver can be put back from the same place.
+- When its time is over the TV goes to sleep. With the adhan reminder on, the screen only goes dark, so the adhan still arrives on time.
+- The clock of a depth scene sometimes stood in front of the mountain instead of behind it.
+- The button for it used to open a page many TVs do not have.
+- TV setup switches it on, and allows Accessibility on Android 13 and later.
+
 ## 0.20.2
 - Fixed the screen saver inside apps on TVs that close Sidra when an app such as YouTube opens: Sidra's Accessibility service was switched off with it, and now comes back by itself within seconds. It needs TV setup completed and Sidra allowed to access notifications. If you switch the service off yourself, it stays off.
 

@@ -1589,7 +1589,7 @@ public class MainActivity extends Activity {
         if (!resumed) return;
         idle.removeCallbacks(goSaver);
         idle.removeCallbacks(sleepy);
-        int after = SaverPreview.ranOut ? 0 : SaverSettings.afterMins(this);
+        int after = SaverPreview.ranOut || SystemSaver.full(this) ? 0 : SaverSettings.afterMins(this);
         keepAwake(after > 0);
         if (after > 0) idle.postDelayed(goSaver, after * 60000L);
         idle.removeCallbacks(goPure);
@@ -1720,7 +1720,7 @@ public class MainActivity extends Activity {
         armIdle();
         checkApps();
         main.postDelayed(this::whatsNew, 900);
-        main.postDelayed(() -> { if (resumed) RemoteAccess.heal(this); }, 5000);   // after Android has had its own chance to start it
+        main.postDelayed(() -> { SystemSaver.settle(this); if (resumed) RemoteAccess.heal(this); }, 5000);   // after Android has had its own chance to start it
         if (cards != null) cards.mushafPlace();
         if (studio != null) studio.refreshData();
         if (getCurrentFocus() == null) {

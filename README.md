@@ -147,8 +147,8 @@ The signing key changed, so the old version cannot update itself: the new one in
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.20.2
-- **A screen saver that knows:** it comes when the TV is left, even inside an app, and never while a video or sound is playing.
+## What's new up to 0.21.0
+- **A screen saver that knows:** it comes when the TV is left, even inside an app, and never while a video is playing. It needs no Accessibility.
 - **A fixed Jumu'ah time:** one hour for winter and one for summer, where the mosque keeps a set time.
 - **Custom prayer angles:** set the Fajr and Isha angles yourself, on the TV or from the phone.
 - **A code for the phone app:** `4149828` in Downloader, also shown in the TV's settings.

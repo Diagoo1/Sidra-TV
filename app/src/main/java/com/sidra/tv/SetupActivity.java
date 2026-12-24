@@ -440,6 +440,14 @@ public class SetupActivity extends Activity {
                     trace("write_secure_settings");
                     a.shell("pm grant " + PKG + " android.permission.WRITE_SECURE_SETTINGS");
                 }
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    trace("restricted_settings");   // Android 13 greys out Accessibility for apps from outside the store
+                    a.shell("appops set " + PKG + " ACCESS_RESTRICTED_SETTINGS allow");
+                }
+                if (AppSaver.wanted(this) && SaverSettings.afterMins(this) > 0) {
+                    trace("screen_saver");
+                    SystemSaver.turnOn(this);
+                }
                 if (!Keeper.allowed(this)) {
                     trace("notification_listener");
                     a.shell("cmd notification allow_listener " + PKG + "/com.sidra.tv.Keeper");
@@ -526,6 +534,7 @@ public class SetupActivity extends Activity {
                 Ledger.write(this, left);
                 Ledger.copy(a, left);
                 for (String k : new String[] {"window_animation_scale", "transition_animation_scale", "animator_duration_scale"}) a.shell("settings put global " + k + " 1");
+                SystemSaver.turnOff(this);
                 String cur = a.shell("settings get secure enabled_accessibility_services").trim();
                 if (cur.contains(SERVICE)) {
                     StringBuilder v = new StringBuilder();

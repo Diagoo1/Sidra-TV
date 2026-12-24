@@ -483,7 +483,8 @@ final class Backdrop extends FrameLayout {
         deepFront.setLayoutParams(lp);
     }
 
-    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); placeFront(); }
+    /** after this layout, not inside it: a size given to a child in the middle of one is lost, and the layer stayed a single dot with the clock in front of the mountain */
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { super.onSizeChanged(w, h, ow, oh); post(this::placeFront); }
 
     /** frees the scene's layers (the memory is short, or the screen is gone); they come back by themselves when it is shown again */
     void trimDepth() {

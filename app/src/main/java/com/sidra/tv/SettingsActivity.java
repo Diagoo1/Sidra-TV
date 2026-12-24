@@ -1462,8 +1462,25 @@ public class SettingsActivity extends Activity {
         } else if (page.equals(SAVER)) {
             title.setText(ar ? "شاشة التوقف" : "Screen Saver");
             first = row(R.drawable.ic_h_photos, ar ? "معاينة" : "Preview", "", ar ? "شاهد شاشة التوقف الآن بصوتها" : "See the screen saver now, with its sound", false, false, () -> startActivity(new Intent(this, SaverPreview.class)));
-            row(R.drawable.ic_h_gear2, ar ? "تفعيلها كشاشة توقف للتلفزيون" : "Use as the TV's screen saver", "", ar ? "يفتح إعدادات شاشة التوقف في النظام لاختيار سِدرة" : "Opens the system screen saver settings so you can pick Sidra", false, false, () -> {
-                try { startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS)); } catch (RuntimeException e) { try { startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)); } catch (RuntimeException ignored) { } }
+            final String tvs = ar ? "شاشة توقف التلفزيون" : "The TV's screen saver";
+            final boolean official = SystemSaver.full(this), may = AdDns.allowed(this);
+            if (SaverSettings.afterMins(this) > 0) row(R.drawable.ic_h_gear2, tvs, official ? (ar ? "سِدرة" : "Sidra") : (ar ? "اضغط للتفعيل" : "Press to switch on"),
+                    official ? (ar ? "تظهر في كل التطبيقات إذا تُرك التلفزيون. ولا تظهر أثناء تشغيل فيديو" : "Comes in every app once the TV is left. Never while a video plays")
+                            : may ? (ar ? "الطريقة الأفضل: تعمل في كل التطبيقات، ولا تحتاج إلى تسهيلات الوصول" : "The best way: works in every app and needs no Accessibility")
+                            : (ar ? "أكمل «إعداد تلفزيوني» مرة واحدة لتظهر في كل التطبيقات" : "Complete TV setup once and it comes in every app"), true, false, () -> {
+                if (!may) {
+                    Toast.makeText(this, ar ? "شغّل «إعداد تلفزيوني» حتى النهاية، ثم ارجع إلى هنا" : "Run TV setup to the end, then come back here", Toast.LENGTH_LONG).show();
+                    startActivity(new Intent(this, SetupActivity.class));
+                    return;
+                }
+                if (!official) {   // never silent: a press that changes nothing says so
+                    boolean done = SystemSaver.turnOn(this);
+                    Toast.makeText(this, done ? (ar ? "تم. سِدرة هي شاشة توقف التلفزيون" : "Done. Sidra is the TV's screen saver")
+                            : (ar ? "لم يقبل التلفزيون التغيير. أعد «إعداد تلفزيوني» ثم حاول ثانية" : "The TV did not accept the change. Run TV setup again, then retry"), Toast.LENGTH_LONG).show();
+                    render(tvs);
+                    return;
+                }
+                pick(tvs, ar ? new String[] {"سِدرة", "كما كانت قبل سِدرة"} : new String[] {"Sidra", "As it was before Sidra"}, 0, k -> { if (k == 1) SystemSaver.turnOff(this); });
             });
             final String face = ar ? "شكل الساعة" : "Clock style";
             final String[] faces = ar ? new String[] {"رقمية متحركة", "عقارب"} : new String[] {"Animated digital", "Analog"};
@@ -1502,9 +1519,9 @@ public class SettingsActivity extends Activity {
                 String[] nm = new String[aa.length];
                 int cu = 0;
                 for (int i = 0; i < aa.length; i++) { nm[i] = SaverSettings.label(ar, aa[i]); if (aa[i] == SaverSettings.afterMins(this)) cu = i; }
-                pick(af, nm, cu, i -> Prefs.put(this, "saver_after", String.valueOf(aa[i])));
+                pick(af, nm, cu, i -> { Prefs.put(this, "saver_after", String.valueOf(aa[i])); SystemSaver.timeChanged(this); });
             });
-            if (SaverSettings.afterMins(this) > 0) {
+            if (SaverSettings.afterMins(this) > 0 && !official && (!may || RemoteAccess.live != null)) {
                 final String ov = ar ? "وأنت داخل تطبيق" : "Inside other apps";
                 final boolean on = AppSaver.wanted(this), ready = RemoteAccess.live != null;
                 row(R.drawable.ic_h_layout, ov, !on ? (ar ? "لا تظهر" : "Off") : ready ? (ar ? "تظهر إذا تُرك" : "When left idle") : (ar ? "اضغط للتفعيل" : "Press to switch on"),
@@ -1520,12 +1537,13 @@ public class SettingsActivity extends Activity {
                 });
             }
             final String rn = ar ? "تعمل لمدة" : "Runs for";
-            row(R.drawable.ic_h_gear2, rn, SaverSettings.runLabel(ar, SaverSettings.runMins(this)), ar ? "بعدها تنتهي وتُترك الشاشة للنوم العادي. «دائم» تبقى ما دامت شاشة التوقف ظاهرة" : "Then it ends and the TV is left to sleep as usual. Always keeps it on for as long as it shows", true, false, () -> {
+            row(R.drawable.ic_h_gear2, rn, SaverSettings.runLabel(ar, SaverSettings.runMins(this)), official ? PrayerAlarm.enabled(this) ? (ar ? "بعدها تسودّ الشاشة ويبقى التلفزيون جاهزًا للأذان" : "Then the screen goes dark, and the TV stays ready for the adhan") : (ar ? "بعدها ينام التلفزيون. «دائم» تبقى ظاهرة" : "Then the TV goes to sleep. Always keeps it showing")
+                    : ar ? "بعدها تنتهي وتُترك الشاشة للنوم العادي. «دائم» تبقى ما دامت شاشة التوقف ظاهرة" : "Then it ends and the TV is left to sleep as usual. Always keeps it on for as long as it shows", true, false, () -> {
                 final int[] rr = SaverSettings.RUN;
                 String[] nm = new String[rr.length];
                 int cu = 0;
                 for (int i = 0; i < rr.length; i++) { nm[i] = SaverSettings.runLabel(ar, rr[i]); if (rr[i] == SaverSettings.runMins(this)) cu = i; }
-                pick(rn, nm, cu, i -> Prefs.put(this, "saver_run", String.valueOf(rr[i])));
+                pick(rn, nm, cu, i -> { Prefs.put(this, "saver_run", String.valueOf(rr[i])); SystemSaver.timeChanged(this); });
             });
             final String zl = ar ? "حركة الصور" : "Photo movement";
             final boolean moving = !"off".equals(Prefs.get(this, "saver_zoom", "on"));

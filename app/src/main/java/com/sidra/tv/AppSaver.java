@@ -80,7 +80,7 @@ final class AppSaver {
         @Override public void run() {
             h.postDelayed(this, LOOK);
             int after = SaverSettings.afterMins(s);
-            if (after == 0 || !wanted(s) || busy()) {
+            if (after == 0 || !wanted(s) || SystemSaver.full(s) || busy()) {
                 used();
                 if (SystemClock.elapsedRealtime() > handing) dark();
                 return;

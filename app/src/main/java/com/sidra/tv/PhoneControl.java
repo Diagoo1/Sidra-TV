@@ -161,11 +161,11 @@ final class PhoneControl {
             }
             if (post.has("saver_after")) {
                 String v = post.optString("saver_after", "15");
-                if (v.matches("0|5|10|15|30")) Prefs.put(c, "saver_after", v);
+                if (v.matches("0|5|10|15|30")) { Prefs.put(c, "saver_after", v); SystemSaver.timeChanged(c); }
             }
             if (post.has("saver_run")) {
                 String v = post.optString("saver_run", "30");
-                if (v.matches("0|5|15|30|60|120")) Prefs.put(c, "saver_run", v);
+                if (v.matches("0|5|15|30|60|120")) { Prefs.put(c, "saver_run", v); SystemSaver.timeChanged(c); }
             }
             if (post.has("sleep_min")) {
                 String v = post.optString("sleep_min", "30");
