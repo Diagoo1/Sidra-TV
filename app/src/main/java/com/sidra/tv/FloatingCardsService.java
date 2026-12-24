@@ -704,16 +704,13 @@ public final class FloatingCardsService extends Service {
     }
 
     static double[] todayFiveHours(Context c) {
-        Place.City city = Place.city(c);
-        Place.Method m = Place.METHODS[Place.methodIndex(c)];
         Calendar cal = Place.calendar(c);
         LocalDate d = LocalDate.of(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
-        double tz = cal.getTimeZone().getOffset(cal.getTimeInMillis()) / 3600000.0;
-        double[] six = PrayerTimes.compute(d, city.lat, city.lng, tz, m.fajr, m.isha, m.ishaMin, Place.hanafi(c) ? 2 : 1);
+        double[] six = Place.times(c, d);   // the same times as the home and the adhan, adjustments included
         int[] idx = {0, 2, 3, 4, 5}; // Fajr, Dhuhr, Asr, Maghrib, Isha
         double[] five = new double[5];
         for (int i = 0; i < 5; i++) {
-            five[i] = six[idx[i]] + Place.shift(c, i) / 60.0;
+            five[i] = six[idx[i]];
         }
         return five;
     }

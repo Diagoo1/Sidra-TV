@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.19.0
+- **Custom angles for prayer times:** set the Fajr and Isha angles from 10° to 22°, or put Isha a fixed number of minutes after Maghrib. In the prayer settings under Method, or from the phone app 0.3.0.
+- Fixed the floating prayer card: "Adjust the times" was applied to the wrong prayer there. It now shows the same times as the home screen.
+- Fixed a square box that some devices showed behind the selected item.
+
 ## 0.18.1
 - The phone app page shows the Downloader code for the full edition: `4149828`.
 

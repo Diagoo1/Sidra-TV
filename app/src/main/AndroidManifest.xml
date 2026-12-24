@@ -117,7 +117,7 @@
         <receiver android:name=".Updater$InstallResult" android:exported="false" />
         <activity android:name=".MushafActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".WeatherActivity" android:exported="false" android:screenOrientation="landscape" />
-        <activity android:name=".SendActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".SendActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/Sidra.Clear" />
         <activity android:name=".BridgeActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".CompanionActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".ReportActivity" android:exported="false" android:screenOrientation="landscape" />
@@ -130,8 +130,8 @@
         <activity android:name=".MajlisActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".LearnActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".QuizActivity" android:exported="false" android:screenOrientation="landscape" />
-        <activity android:name=".GateActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <activity android:name=".WelcomeActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
+        <activity android:name=".GateActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/Sidra.Clear" />
+        <activity android:name=".WelcomeActivity" android:exported="false" android:theme="@style/Sidra.ClearFull" />
         <activity android:name=".SearchActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".DnsActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".SetupActivity" android:exported="false" android:screenOrientation="landscape" android:taskAffinity="com.sidra.tv.setup" android:launchMode="singleTask" android:excludeFromRecents="true" />

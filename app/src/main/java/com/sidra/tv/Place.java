@@ -116,7 +116,43 @@ final class Place {
     /** "auto" means the method of the city's own authorities */
     static boolean autoMethod(Context c) { return Prefs.get(c, "method", "auto").equals("auto"); }
 
+    /** the person's own angles, stored as the word "custom" and never as a place in the list */
+    static final int CUSTOM = -1;
+    /** angles are kept in tenths of a degree, so 18.5° is 185 */
+    static final int ANGLE_MIN = 100, ANGLE_MAX = 220, ISHA_MIN = 30, ISHA_MAX = 150;
+
+    static boolean customMethod(Context c) { return Prefs.get(c, "method", "auto").equals("custom"); }
+    static int fajrAngle(Context c) { return Prefs.number(c, "angle_fajr", 180, ANGLE_MIN, ANGLE_MAX); }
+    static int ishaAngle(Context c) { return Prefs.number(c, "angle_isha", 170, ANGLE_MIN, ANGLE_MAX); }
+    static int ishaMinutes(Context c) { return Prefs.number(c, "isha_min", 90, ISHA_MIN, ISHA_MAX); }
+    static boolean ishaByMinutes(Context c) { return Prefs.get(c, "isha_by", "angle").equals("min"); }
+
+    /** turns the person's own angles on; the first time they start from the method in use, so Fajr and Isha do not jump */
+    static void useCustom(Context c) {
+        if (customMethod(c)) return;
+        if (Prefs.get(c, "angle_fajr", "").isEmpty()) {
+            Method m = method(c);
+            Prefs.put(c, "angle_fajr", "" + Math.round(m.fajr * 10));
+            Prefs.put(c, "isha_by", m.isha > 0 ? "angle" : "min");
+            if (m.isha > 0) Prefs.put(c, "angle_isha", "" + Math.round(m.isha * 10));
+            else Prefs.put(c, "isha_min", "" + Math.round(m.ishaMin));
+        }
+        Prefs.put(c, "method", "custom");
+    }
+
+    static String degrees(int tenths) { return tenths / 10 + (tenths % 10 == 0 ? "" : "." + tenths % 10) + "°"; }
+
+    /** the method in use: one of the list, or the person's own angles */
+    static Method method(Context c) {
+        if (!customMethod(c)) return METHODS[methodIndex(c)];
+        boolean min = ishaByMinutes(c);
+        return new Method("زوايا مخصصة", "Custom angles", fajrAngle(c) / 10.0, min ? 0 : ishaAngle(c) / 10.0, min ? ishaMinutes(c) : 0,
+                L.ar(c) ? L.digits(c, "الفجر " + degrees(fajrAngle(c)) + "، العشاء " + (min ? "بعد المغرب بـ " + ishaMinutes(c) + " دقيقة" : degrees(ishaAngle(c))))
+                        : "Fajr " + degrees(fajrAngle(c)) + ", Isha " + (min ? ishaMinutes(c) + " min after Maghrib" : degrees(ishaAngle(c))));
+    }
+
     static int methodIndex(Context c) {
+        if (customMethod(c)) return CUSTOM;
         String m = Prefs.get(c, "method", "auto");
         if (!m.equals("auto")) try { return Math.max(0, Math.min(METHODS.length - 1, Integer.parseInt(m))); } catch (NumberFormatException ignored) { }
         return city(c).method;
@@ -129,7 +165,7 @@ final class Place {
     /** Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha for that day, as local clock hours of the city */
     static double[] times(Context c, LocalDate day) {
         City k = city(c);
-        Method m = METHODS[methodIndex(c)];
+        Method m = method(c);
         double tz = ZoneId.of(k.zone).getRules().getOffset(day.atTime(12, 0).atZone(ZoneId.of(k.zone)).toInstant()).getTotalSeconds() / 3600.0;
         double ishaMin = m.ishaMin;
         // Umm al-Qura puts Isha two hours after Maghrib through Ramadan

@@ -1092,7 +1092,7 @@ public class SettingsActivity extends Activity {
             }
         } else if (page.equals(PLACE)) {
             title.setText(ar ? "الصلاة" : "Prayer");
-            Place.Method cm = Place.METHODS[Place.methodIndex(this)];
+            Place.Method cm = Place.method(this);
             first = row(R.drawable.ic_h_pin2, ar ? "المدينة" : "City", Place.name(this), ar ? "المدينة التي تُحسب لها المواقيت والطقس" : "The city the prayer times and the weather are for", true, false, () -> go(CITY));
             row(R.drawable.ic_bell, ar ? "طريقة الحساب" : "Method", (Place.autoMethod(this) ? (ar ? "تلقائي · " : "Auto · ") : "") + (ar ? cm.ar : cm.en), cm.note, true, false, () -> go(METHOD));
             final String al = ar ? "حساب العصر" : "Asr";
@@ -1832,22 +1832,42 @@ public class SettingsActivity extends Activity {
             title.setText(ar ? "طريقة الحساب" : "Method");
             first = row(R.drawable.ic_bell, ar ? "تلقائي" : "Automatic", (ar ? Place.METHODS[Place.city(this).method].ar : Place.METHODS[Place.city(this).method].en), ar ? "الطريقة المتبعة في مدينتك" : "The method your city's authorities use", false, Place.autoMethod(this), () -> {
                 Prefs.put(this, "method", "auto");
-                Prefs.bump(this);
+                retime();
                 page = PLACE;
                 render(null);
             });
+            final String own = ar ? "زوايا مخصصة" : "Custom angles";
+            View cr = row(R.drawable.ic_bell, own, Place.customMethod(this) ? L.digits(this, Place.degrees(Place.fajrAngle(this))) : "",
+                    ar ? "حدّد زاوية الفجر والعشاء بنفسك" : "Set the Fajr and Isha angles yourself", true, Place.customMethod(this), () -> { Place.useCustom(this); retime(); go(ANGLES); });
+            if (Place.customMethod(this)) first = cr;
             for (int i = 0; i < Place.METHODS.length; i++) {
                 final int idx = i;
                 Place.Method m = Place.METHODS[i];
                 boolean sel = !Place.autoMethod(this) && Place.methodIndex(this) == i;
                 View c = row(R.drawable.ic_bell, ar ? m.ar : m.en, "", m.note, false, sel, () -> {
                     Prefs.put(this, "method", String.valueOf(idx));
-                    Prefs.bump(this);
+                    retime();
                     page = PLACE;
                     render(null);
                 });
                 if (sel) first = c;
             }
+        } else if (page.equals(ANGLES)) {
+            title.setText(ar ? "زوايا مخصصة" : "Custom angles");
+            double[] t = Place.times(this, Modes.today(this));
+            final boolean byMin = Place.ishaByMinutes(this);
+            final String tip = ar ? "يمين وشمال، عُشر درجة في كل مرة" : "Left and right, a tenth of a degree at a time";
+            final String gap = "  ·  ";
+            barRow(R.drawable.ic_clock, ar ? "زاوية الفجر" : "Fajr angle", L.digits(this, Place.degrees(Place.fajrAngle(this))) + gap + Dates.hm(this, t[PrayerTimes.FAJR]), tip,
+                    Place.fajrAngle(this), Place.ANGLE_MIN, Place.ANGLE_MAX, 1, v -> { Prefs.put(this, "angle_fajr", "" + v); retime(); });
+            final String by = ar ? "حساب العشاء" : "Isha by";
+            final String[] ways = ar ? new String[] {"بالزاوية", "بالدقائق بعد المغرب"} : new String[] {"Angle", "Minutes after Maghrib"};
+            row(R.drawable.ic_bell, by, ways[byMin ? 1 : 0], ar ? "بعض البلاد تحسب العشاء بعد المغرب بوقت ثابت" : "Some countries put Isha a fixed time after Maghrib", true, false,
+                    () -> pick(by, ways, byMin ? 1 : 0, i -> { Prefs.put(this, "isha_by", i == 1 ? "min" : "angle"); retime(); }));
+            if (byMin) barRow(R.drawable.ic_clock, ar ? "العشاء بعد المغرب" : "Isha after Maghrib", L.digits(this, Place.ishaMinutes(this) + (ar ? " د" : " min")) + gap + Dates.hm(this, t[PrayerTimes.ISHA]),
+                    ar ? "يمين وشمال، ٥ دقائق في كل مرة" : "Left and right, 5 minutes at a time", Place.ishaMinutes(this), Place.ISHA_MIN, Place.ISHA_MAX, 5, v -> { Prefs.put(this, "isha_min", "" + v); retime(); });
+            else barRow(R.drawable.ic_clock, ar ? "زاوية العشاء" : "Isha angle", L.digits(this, Place.degrees(Place.ishaAngle(this))) + gap + Dates.hm(this, t[PrayerTimes.ISHA]), tip,
+                    Place.ishaAngle(this), Place.ANGLE_MIN, Place.ANGLE_MAX, 1, v -> { Prefs.put(this, "angle_isha", "" + v); retime(); });
         } else {
             title.setText(ar ? "عن سِدرة" : "About");
             first = row(ar ? R.drawable.logo_card_ar : R.drawable.logo_card_en, ar ? "سِدرة" : "Sidra", BuildConfig.VERSION_NAME, ar ? "تطبيق أصلي بلا ودجات" : "A native launcher with no widgets", false, false, () -> { });
@@ -2072,7 +2092,7 @@ public class SettingsActivity extends Activity {
 
     /** coming back from the name page: show what was saved */
     private static final int FIND = 41;
-    private static final String OFFSETS = "offsets", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", RECIPES = "recipes", MYRULES = "myrules", RULE = "rule", PANEL = "panel", KHATMA = "khatma", MSGS = "msgs", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
+    private static final String OFFSETS = "offsets", ANGLES = "angles", PERMIT = "permit", DIAG = "diag", GUEST = "guest", ROUTINES = "routines", RECIPES = "recipes", MYRULES = "myrules", RULE = "rule", PANEL = "panel", KHATMA = "khatma", MSGS = "msgs", HELP = "help", CREDITS = "credits", CREDITS_PHOTOS = "credits_photos", CREDITS_LIBRARY = "credits_library";
 
     private void season(String which, int icon, String label, String about, String[] names) {
         final java.util.List<String> st = java.util.Arrays.asList(Modes.AUTO, Modes.ON, Modes.OFF);
@@ -2270,6 +2290,7 @@ public class SettingsActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (page.equals(PICK)) { page = pickBack; render(pickLabel); }
+        else if (page.equals(ANGLES)) { page = METHOD; render(null); }
         else if (page.equals(OFFSETS)) { page = PLACE; render(ar ? "تعديل المواقيت" : "Adjust the times"); }
         else if (page.equals(PERMIT) || page.equals(DIAG) || page.equals(HELP) || page.equals(GUEST) || page.equals(ROUTINES) || page.equals(RECIPES) || page.equals(PANEL) || page.equals(KHATMA)) toSection();
         else if (page.equals(RULE)) { page = MYRULES; render(null); }

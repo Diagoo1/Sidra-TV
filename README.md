@@ -53,7 +53,7 @@ Sidra has its own Android app. It is free, open source and runs on Android 9 or 
 |---|---|
 | 📖 **The Mushaf** | Reading, index, ayah-by-ayah recitation and tafsir, all with the remote. |
 | 🌤️ **Atmosphere** | Photos, glass tint, lighting and nature sound that follow dawn, day, sunset, night, Friday, Ramadan and Eid, or your own mood. |
-| 🕌 **Prayer & adhkar** | Times for your city, the Madinah adhan, a reminder before it, iqama. Morning and evening adhkar, and light salawat and tasbeeh reminders that stay out of the way while media plays. |
+| 🕌 **Prayer & adhkar** | Times for your city, by your country's method or angles you set, the Madinah adhan, a reminder before it, iqama. Morning and evening adhkar, and light salawat and tasbeeh reminders that stay out of the way while media plays. |
 | 👨‍👩‍👧 **Family session** | Read or reflect together, dhikr, 34 Quran stories with a drawing each, short lessons on wudu, prayer and manners, a family quiz, and a household khatma (several khatmas, with an archive). |
 | 🧠 **Sidra's brain** | Notices and sounds respect what is on screen and stay out of the adhan's way. Ready rules (easier nights, calm sleep, Friday, morning and evening adhkar): one press on, one press back. |
 | 🖼️ **Backgrounds** | Photo library, live wallpaper, your own photos, random mix. |
@@ -147,7 +147,8 @@ The signing key changed, so the old version cannot update itself: the new one in
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.18.1
+## What's new up to 0.19.0
+- **Custom prayer angles:** set the Fajr and Isha angles yourself, on the TV or from the phone.
 - **A code for the phone app:** `4149828` in Downloader, also shown in the TV's settings.
 - **Sounds that give way:** background sounds and the Quran stop on their own when another app, such as YouTube, starts playing.
 - **A clearer prayer card:** a larger clock, and two new sizes up to 160%.

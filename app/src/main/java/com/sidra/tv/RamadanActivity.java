@@ -65,7 +65,7 @@ public class RamadanActivity extends AddonPage {
         panel.addView(fast, wide(12));
         space(panel);
         TextView where = button(Place.name(this), false, () -> open("city"));
-        Place.Method m = Place.METHODS[Place.methodIndex(this)];
+        Place.Method m = Place.method(this);
         TextView how = button(t(m.ar, m.en), false, () -> open("method"));
         how.setSingleLine(true);
         how.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -189,7 +189,7 @@ public class RamadanActivity extends AddonPage {
 
     private void open(String page) { startActivity(new android.content.Intent(this, SettingsActivity.class).putExtra("page", page)); }
 
-    private String signature() { return Place.city(this).id + "/" + Place.methodIndex(this) + "/" + Dates.hijriShift(this); }
+    private String signature() { return Place.city(this).id + "/" + Place.methodIndex(this) + "/" + Place.method(this).note + "/" + Dates.hijriShift(this); }
 
     @Override protected void onRestart() {
         super.onRestart();

@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.18.1";
+    static final String FOR = "0.19.0";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "أصوات الخلفية والقرآن تتوقف وحدها عندما يبدأ تطبيق آخر، مثل YouTube، تشغيل الصوت.",
-                "الساعة في كارت الصلاة العائم أكبر، ومقاسان جديدان للكارت حتى ١٦٠٪.",
-                "تطبيق الموبايل: رمز وكود لتنزيله من الإعدادات، ثم «التحكم من الهاتف»."
+                "زوايا مخصصة: حدّد زاوية الفجر والعشاء بنفسك من إعدادات الصلاة، ثم «طريقة الحساب».",
+                "كارت الصلاة العائم يعرض مواقيت الشاشة الرئيسية نفسها، بما فيها تعديلاتك.",
+                "إطار العنصر المحدد منحني على كل الأجهزة، بلا مربع خلفه."
         } : new String[] {
-                "Background sounds and the Quran stop on their own when another app, such as YouTube, starts playing.",
-                "A larger clock on the floating prayer card, and two new card sizes, up to 160%.",
-                "The phone app: scan or type a code to download it, in Settings under Phone Remote."
+                "Custom angles: set the Fajr and Isha angles yourself, in the prayer settings under Method.",
+                "The floating prayer card shows the same times as the home screen, your adjustments included.",
+                "The selected item keeps its rounded frame on every device, with no square behind it."
         };
     }
 }

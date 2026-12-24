@@ -467,7 +467,20 @@ final class PhoneControl {
             }
             if (post.has("method")) {
                 String m = post.optString("method", "auto");
-                if ("auto".equals(m) || m.matches("1[0-4]|[0-9]")) { Prefs.put(c, "method", m); retime = true; bumped = true; }
+                if ("custom".equals(m)) { Place.useCustom(c); retime = true; bumped = true; }
+                else if ("auto".equals(m) || m.matches("1[0-4]|[0-9]")) { Prefs.put(c, "method", m); retime = true; bumped = true; }
+            }
+            for (String k : new String[]{"angle_fajr", "angle_isha"}) {
+                int v = post.optInt(k, 0);   // tenths of a degree
+                if (v >= Place.ANGLE_MIN && v <= Place.ANGLE_MAX) { Prefs.put(c, k, String.valueOf(v)); retime = true; bumped = true; }
+            }
+            if (post.has("isha_by")) {
+                String v = post.optString("isha_by", "angle");
+                if ("angle".equals(v) || "min".equals(v)) { Prefs.put(c, "isha_by", v); retime = true; bumped = true; }
+            }
+            if (post.has("isha_min")) {
+                int v = post.optInt("isha_min", 0);
+                if (v >= Place.ISHA_MIN && v <= Place.ISHA_MAX) { Prefs.put(c, "isha_min", String.valueOf(v)); retime = true; bumped = true; }
             }
             if (post.has("asr")) {
                 String a = post.optString("asr", "1");
@@ -575,6 +588,10 @@ final class PhoneControl {
            .put("place_en", ctObj.en)
            .put("city", Prefs.get(c, "city", "makkah"))
            .put("method", Prefs.get(c, "method", "auto"))
+           .put("angle_fajr", Place.fajrAngle(c))
+           .put("angle_isha", Place.ishaAngle(c))
+           .put("isha_by", Place.ishaByMinutes(c) ? "min" : "angle")
+           .put("isha_min", Place.ishaMinutes(c))
            .put("asr", Prefs.get(c, "asr", "1"))
            .put("hijri_adj", Prefs.number(c, "hijri_adj", 0, -2, 2))
            .put("alert_on", PrayerAlarm.enabled(c))
@@ -617,6 +634,7 @@ final class PhoneControl {
         for (int i = 0; i < Place.METHODS.length; i++) {
             methodsArr.put(new JSONObject().put("id", String.valueOf(i)).put("ar", Place.METHODS[i].ar).put("en", Place.METHODS[i].en));
         }
+        methodsArr.put(new JSONObject().put("id", "custom").put("ar", "\u0632\u0648\u0627\u064a\u0627 \u0645\u062e\u0635\u0635\u0629").put("en", "Custom angles"));
         out.put("methods", methodsArr);
         return out;
     }
