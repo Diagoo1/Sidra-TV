@@ -162,8 +162,31 @@ final class Place {
 
     static Calendar calendar(Context c) { return Calendar.getInstance(TimeZone.getTimeZone(city(c).zone)); }
 
-    /** Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha for that day, as local clock hours of the city */
+    // Jumu'ah at an hour the mosque keeps, as in much of Europe: one hour for winter time and one for summer time
+    static final int JUMUA_MIN = 11 * 60 + 30, JUMUA_MAX = 15 * 60 + 30;   // minutes of the day
+    static boolean fixedJumua(Context c) { return Prefs.get(c, "jumua_on", "0").equals("1"); }
+    static int jumua(Context c, boolean summer) { return Prefs.number(c, summer ? "jumua_summer" : "jumua_winter", summer ? 14 * 60 : 13 * 60, JUMUA_MIN, JUMUA_MAX); }
+
+    private static boolean summerTime(ZoneId zone, LocalDate day) { return zone.getRules().isDaylightSavings(day.atTime(12, 0).atZone(zone).toInstant()); }
+
+    /** whether the city's clock changes between winter and summer; where it does not, the winter hour serves all year */
+    static boolean clockChanges(Context c) {
+        ZoneId zone = ZoneId.of(city(c).zone);
+        int year = LocalDate.now(zone).getYear();
+        return summerTime(zone, LocalDate.of(year, 1, 1)) != summerTime(zone, LocalDate.of(year, 7, 1));
+    }
+
+    /** Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha for that day, as local clock hours of the city; on a Friday the noon slot is Jumu'ah */
     static double[] times(Context c, LocalDate day) {
+        double[] t = worked(c, day);
+        if (fixedJumua(c) && day.getDayOfWeek() == java.time.DayOfWeek.FRIDAY)
+            // never past Asr: in a northern winter that comes early, and the day's prayers must stay in order
+            t[PrayerTimes.DHUHR] = Math.min(jumua(c, clockChanges(c) && summerTime(ZoneId.of(city(c).zone), day)) / 60.0, t[PrayerTimes.ASR] - 0.25);
+        return t;
+    }
+
+    /** the same, as worked out from the sun: Dhuhr even on a Friday */
+    static double[] worked(Context c, LocalDate day) {
         City k = city(c);
         Method m = method(c);
         double tz = ZoneId.of(k.zone).getRules().getOffset(day.atTime(12, 0).atZone(ZoneId.of(k.zone)).toInstant()).getTotalSeconds() / 3600.0;

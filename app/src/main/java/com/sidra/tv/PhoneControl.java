@@ -474,6 +474,11 @@ final class PhoneControl {
                 int v = post.optInt(k, 0);   // tenths of a degree
                 if (v >= Place.ANGLE_MIN && v <= Place.ANGLE_MAX) { Prefs.put(c, k, String.valueOf(v)); retime = true; bumped = true; }
             }
+            if (post.has("jumua_on")) { Prefs.put(c, "jumua_on", post.optBoolean("jumua_on") ? "1" : "0"); retime = true; bumped = true; }
+            for (String k : new String[]{"jumua_winter", "jumua_summer"}) {
+                int v = post.optInt(k, 0);   // minutes of the day
+                if (v >= Place.JUMUA_MIN && v <= Place.JUMUA_MAX) { Prefs.put(c, k, String.valueOf(v)); retime = true; bumped = true; }
+            }
             if (post.has("isha_by")) {
                 String v = post.optString("isha_by", "angle");
                 if ("angle".equals(v) || "min".equals(v)) { Prefs.put(c, "isha_by", v); retime = true; bumped = true; }
@@ -592,6 +597,10 @@ final class PhoneControl {
            .put("angle_isha", Place.ishaAngle(c))
            .put("isha_by", Place.ishaByMinutes(c) ? "min" : "angle")
            .put("isha_min", Place.ishaMinutes(c))
+           .put("jumua_on", Place.fixedJumua(c))
+           .put("jumua_two", Place.clockChanges(c))
+           .put("jumua_winter", Place.jumua(c, false))
+           .put("jumua_summer", Place.jumua(c, true))
            .put("asr", Prefs.get(c, "asr", "1"))
            .put("hijri_adj", Prefs.number(c, "hijri_adj", 0, -2, 2))
            .put("alert_on", PrayerAlarm.enabled(c))

@@ -1122,7 +1122,7 @@ public class SettingsActivity extends Activity {
         } else if (page.equals(OFFSETS)) {
             title.setText(ar ? "تعديل المواقيت" : "Adjust the times");
             final String[] names = ar ? new String[] {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"} : new String[] {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
-            double[] t = Place.times(this, Modes.today(this));
+            double[] t = Place.worked(this, Modes.today(this));
             for (int i = 0; i < names.length; i++) {
                 if (i == PrayerTimes.SUNRISE) continue;
                 final int k = i, now = Place.shift(this, i);
@@ -1131,6 +1131,19 @@ public class SettingsActivity extends Activity {
                 String by = now == 0 ? "" : (now > 0 ? "+" : "−") + Math.abs(now) + (ar ? " د · " : " min · ");
                 barRow(R.drawable.ic_clock, names[i], L.digits(this, by + clock), ar ? "يمين وشمال دقيقة بدقيقة" : "Left and right, a minute at a time", now, -30, 30, 1,
                         v -> { Prefs.put(this, "adj_" + k, "" + v); retime(); });
+            }
+            final String jn = ar ? "وقت ثابت للجمعة" : "Fixed Jumu'ah time";
+            final boolean jOn = Place.fixedJumua(this);
+            row(R.drawable.ic_bell, jn, jOn ? (ar ? "مفعّل" : "On") : (ar ? "متوقف" : "Off"), ar ? "لو مسجدك يصلي الجمعة في ساعة ثابتة، يحل محل الظهر يوم الجمعة" : "Where the mosque keeps one hour for Jumu'ah; it replaces Dhuhr on Fridays", false, false,
+                    () -> { Prefs.put(this, "jumua_on", jOn ? "0" : "1"); retime(); render(jn); });
+            if (jOn) {
+                final boolean two = Place.clockChanges(this);
+                for (final boolean summer : two ? new boolean[] {false, true} : new boolean[] {false}) {
+                    int at = Place.jumua(this, summer);
+                    barRow(R.drawable.ic_clock, !two ? (ar ? "وقت الجمعة" : "Jumu'ah") : summer ? (ar ? "الجمعة صيفًا" : "Jumu'ah in summer") : (ar ? "الجمعة شتاءً" : "Jumu'ah in winter"), Dates.hm(this, at / 60.0),
+                            two ? (ar ? "٥ دقائق في كل مرة. يتبدّل وحده مع التوقيت الصيفي" : "5 minutes at a time. It follows the clock change by itself") : (ar ? "يمين وشمال، ٥ دقائق في كل مرة" : "Left and right, 5 minutes at a time"),
+                            at, Place.JUMUA_MIN, Place.JUMUA_MAX, 5, v -> { Prefs.put(this, summer ? "jumua_summer" : "jumua_winter", "" + v); retime(); });
+                }
             }
         } else if (page.equals(DIAG)) {
             title.setText(ar ? "التشخيص" : "Diagnostics");

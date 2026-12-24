@@ -1578,12 +1578,15 @@ public class MainActivity extends Activity {
 
     private final android.os.Handler idle = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable goSaver = () -> {
+        if (!this.resumed) return;   // only ever over the home, never over an app being watched
         int run = SaverSettings.runMins(this);
         startActivity(new Intent(this, SaverPreview.class).putExtra("mins", run));
     };
 
     /** (re)arm the idle timer: the home keeps the screen awake while a saver is wanted, and the saver ends by itself */
     private void armIdle() {
+        // a press that arrives while the app just opened is still loading reaches the home behind it: it must not start the count again
+        if (!resumed) return;
         idle.removeCallbacks(goSaver);
         idle.removeCallbacks(sleepy);
         int after = SaverSettings.afterMins(this);

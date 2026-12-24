@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.20.0
+- **A fixed Jumu'ah time (optional):** if your mosque keeps one hour for Jumu'ah, turn it on under "Adjust the times" and set a winter and a summer hour. It replaces Dhuhr on Fridays and follows your city's clock change.
+- Fixed the screen saver: it could appear over an open app if a remote button was pressed while that app was opening. It still starts by itself when the home screen is left idle.
+
 ## 0.19.0
 - **Custom angles for prayer times:** set the Fajr and Isha angles from 10° to 22°, or put Isha a fixed number of minutes after Maghrib. In the prayer settings under Method, or from the phone app 0.3.0.
 - Fixed the floating prayer card: "Adjust the times" was applied to the wrong prayer there. It now shows the same times as the home screen.

@@ -617,6 +617,7 @@ public final class PhoneService extends Service {
             double curH = now.get(java.util.Calendar.HOUR_OF_DAY) + now.get(java.util.Calendar.MINUTE) / 60.0;
             String[] pAr = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
             String[] pEn = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
+            if (Modes.friday(this)) { pAr[2] = "الجمعة"; pEn[2] = "Jumu'ah"; }
             org.json.JSONArray pArr = new org.json.JSONArray();
             int nextIdx = 0;
             int nextSlot = 0;

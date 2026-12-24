@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.19.0";
+    static final String FOR = "0.20.0";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "زوايا مخصصة: حدّد زاوية الفجر والعشاء بنفسك من إعدادات الصلاة، ثم «طريقة الحساب».",
-                "كارت الصلاة العائم يعرض مواقيت الشاشة الرئيسية نفسها، بما فيها تعديلاتك.",
-                "إطار العنصر المحدد منحني على كل الأجهزة، بلا مربع خلفه."
+                "شاشة التوقف تظهر وحدها عند ترك الشاشة الرئيسية بلا لمس، ولم تعد تظهر فوق تطبيق مفتوح.",
+                "وقت ثابت للجمعة: إذا كان مسجدك يصليها في ساعة ثابتة، فعّله من «تعديل المواقيت».",
+                "للجمعة وقت للشتاء ووقت للصيف، ويتبدّلان وحدهما مع التوقيت الصيفي لمدينتك."
         } : new String[] {
-                "Custom angles: set the Fajr and Isha angles yourself, in the prayer settings under Method.",
-                "The floating prayer card shows the same times as the home screen, your adjustments included.",
-                "The selected item keeps its rounded frame on every device, with no square behind it."
+                "The screen saver still starts by itself when the home screen is left idle, and no longer appears over an open app.",
+                "A fixed Jumu'ah time: if your mosque keeps one hour for it, turn it on under Adjust the times.",
+                "It has a winter and a summer hour, and follows your city's clock change by itself."
         };
     }
 }
