@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.20.1";
+    static final String FOR = "0.20.2";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,10 +27,12 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
+                "إصلاح: على بعض التلفزيونات كانت شاشة التوقف لا تظهر داخل التطبيقات، لأن التلفزيون يغلق سِدرة عند فتح تطبيق.",
                 "شاشة التوقف تظهر داخل التطبيقات أيضًا، مثل YouTube، بعد توقف الفيديو وترك الريموت المدة التي تختارها.",
                 "ما دام الفيديو أو الصوت يعمل فلن تظهر، مهما طال.",
                 "تجدها في إعدادات «شاشة التوقف»: «تبدأ بعد» و«وأنت داخل تطبيق»."
         } : new String[] {
+                "Fixed: on some TVs the screen saver did not come inside apps, because the TV closes Sidra when an app opens.",
                 "The screen saver now comes inside apps too, such as YouTube, once the video has stopped and the remote is left for the time you chose.",
                 "While a video or sound is playing it never comes, however long it runs.",
                 "It is in the Screen Saver settings: Starts after, and Inside other apps."

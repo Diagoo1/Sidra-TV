@@ -18,6 +18,7 @@ public class RemoteAccess extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         live = this;
+        chosen(this, true);
         if (saver == null) saver = new AppSaver(this);
     }
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
@@ -29,6 +30,7 @@ public class RemoteAccess extends AccessibilityService {
     @Override public void onInterrupt() { }
     @Override public boolean onUnbind(android.content.Intent i) {
         live = null;
+        if (!named(this)) chosen(this, false);   // switched off by the person; a set that kills Sidra never gets this far
         if (saver != null) { saver.stop(); saver = null; }
         return super.onUnbind(i);
     }
@@ -36,17 +38,29 @@ public class RemoteAccess extends AccessibilityService {
     private static long healed;
 
     /**
-     * Still switched on by the person, yet not running: some sets (TCL) forbid Android to start it while Sidra is closed, so it is lost at
-     * every update and restart. Started again from the home. Switched off by the person, it is no longer named there and is left alone.
+     * Switched on by the person, yet not running. Some sets (TCL) forbid Android to start it while Sidra is closed, so it is lost at every
+     * update and restart: the home starts it again. Others (Hikeen) force-stop Sidra when a video app opens, which also strikes it off
+     * Android's list: Keeper, which the system brings back at once, puts it back. Switched off by the person, it is left alone.
      */
     static void heal(android.content.Context c) {
         long now = android.os.SystemClock.elapsedRealtime();
         if (live != null || !AdDns.allowed(c) || healed != 0 && now - healed < 60_000L) return;
-        String on = android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        if (on == null || !(":" + on + ":").contains(":" + c.getPackageName() + "/" + RemoteAccess.class.getName() + ":")) return;
+        if (!named(c) && !note(c).getBoolean("access_on", false)) return;
         healed = now;
         switchOn(c);
+        // Android may still hold the stop against it and only write the name down: taken out and put in once more, it starts
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (live == null && named(c)) switchOn(c); }, 4000);
     }
+
+    /** on Android's own list of services that are switched on */
+    private static boolean named(android.content.Context c) {
+        String on = android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return on != null && (":" + on + ":").contains(":" + c.getPackageName() + "/" + RemoteAccess.class.getName() + ":");
+    }
+
+    /** for the whole set, not for one profile */
+    private static android.content.SharedPreferences note(android.content.Context c) { return c.getSharedPreferences("sidra_access", MODE_PRIVATE); }
+    private static void chosen(android.content.Context c, boolean on) { note(c).edit().putBoolean("access_on", on).apply(); }
 
     /** switches the service on without leaving the page, where TV setup has given Sidra the right to; false if the person has to do it */
     static boolean switchOn(android.content.Context c) {

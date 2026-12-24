@@ -15,5 +15,7 @@ public class Keeper extends NotificationListenerService {
 
     @Override public void onListenerConnected() {
         Alarms.restore(this);
+        // the same stop switches the accessibility service off; a moment later, once Android has finished with it
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> RemoteAccess.heal(getApplicationContext()), 3000);
     }
 }

@@ -2,6 +2,9 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.20.2
+- Fixed the screen saver inside apps on TVs that close Sidra when an app such as YouTube opens: Sidra's Accessibility service was switched off with it, and now comes back by itself within seconds. It needs TV setup completed and Sidra allowed to access notifications. If you switch the service off yourself, it stays off.
+
 ## 0.20.1
 - **The screen saver inside apps:** once a video has stopped and the remote is left for the time set under "Starts after", the TV returns home and the screen saver starts. While a video or sound is playing it never comes. In the Screen Saver settings under "Inside other apps"; it needs Sidra switched on once under Accessibility.
 - When the screen saver's time is over the TV is left to sleep as usual. It used to start over.
