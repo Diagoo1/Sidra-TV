@@ -424,12 +424,14 @@ public class MainActivity extends Activity {
         buildPage();
         buildApps();
         content.postDelayed(() -> AdDns.first(this), 6000);
-        DepthScenes.ensureDefaultHome(this, () -> main.post(() -> {
+        final Runnable sceneCame = () -> main.post(() -> {
             if (!isFinishing() && !isDestroyed()) {
                 Prefs.bump(this);
                 if (resumed && !editingStudio()) recreate();
             }
-        }));
+        });
+        DepthScenes.ensureDefaultHome(this, sceneCame);
+        DepthScenes.bringBack(this, sceneCame);
         content.postDelayed(() -> { for (int i = 0; i < content.getChildCount(); i++) if (content.getChildAt(i).isAttachedToWindow()) content.getChildAt(i).buildLayer(); }, 2500);
         if (show("quick")) {
             control = new ControlLayer(this, backdrop, new ControlLayer.Host() {

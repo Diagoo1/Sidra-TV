@@ -342,12 +342,19 @@ public final class PhoneService extends Service {
         return c < 0 && sb.length() == 0 ? null : sb.toString();
     }
 
-    private void backup(OutputStream out) throws IOException {
-        ByteArrayOutputStream zip = new ByteArrayOutputStream();
-        Backup.write(this, zip);
-        out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=\"Sidra-backup.zip\"\r\nContent-Length: " + zip.size() + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes());
-        zip.writeTo(out);
-        out.flush();
+    private synchronized void backup(OutputStream out) throws IOException {
+        File zip = new File(getCacheDir(), "Sidra-to-phone.zip");
+        try {
+            Backup.forPhone(this, zip);
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=\"Sidra-backup.zip\"\r\nContent-Length: " + zip.length() + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes());
+            try (InputStream in = new java.io.FileInputStream(zip)) {
+                byte[] b = new byte[16384];
+                for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+            }
+            out.flush();
+        } finally {
+            zip.delete();
+        }
     }
 
     /** a copy sent from the phone is only kept; it is applied on the TV, by whoever may open the settings there */

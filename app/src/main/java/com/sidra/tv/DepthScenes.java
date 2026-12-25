@@ -175,6 +175,38 @@ final class DepthScenes {
         }, "sidra-default-depth").start();
     }
 
+    private static volatile boolean bringing;
+
+    /** after a restore: the choices came back, the scenes' pictures may not be on this TV. Remembered until they are, for the TV may be offline now */
+    static void want(Context c) { c.getSharedPreferences("backup_note", Context.MODE_PRIVATE).edit().putBoolean("depth", true).apply(); }
+
+    /** fetches the scenes a restored copy asks for. Never on its own: someone who cleared the library to make room did not ask for them */
+    static void bringBack(final Context c, final Runnable onReady) {
+        final Context app = c.getApplicationContext();
+        final android.content.SharedPreferences note = app.getSharedPreferences("backup_note", Context.MODE_PRIVATE);
+        if (bringing || !note.getBoolean("depth", false)) return;
+        bringing = true;
+        new Thread(() -> {
+            try {
+                java.util.Set<String> ids = new java.util.HashSet<>();
+                for (int i = 0; i < Prefs.profiles(app).size(); i++)
+                    for (String key : new String[] {"depth_home", "depth_saver"}) ids.add(app.getSharedPreferences(i == 0 ? "sidra" : "sidra_p" + i, Context.MODE_PRIVATE).getString(key, ""));
+                ids.remove("");
+                if (!ids.isEmpty() && list(app).isEmpty()) refresh(app);
+                if (!ids.isEmpty() && list(app).isEmpty()) return;   // offline: the next start of the home tries again
+                boolean all = true, news = false;
+                for (Scene s : list(app)) {
+                    if (!ids.contains(s.id) && !ids.contains("mix") || ready(app, s)) continue;
+                    if (download(app, s, null)) news = true; else all = false;
+                }
+                if (all) note.edit().remove("depth").apply();
+                if (news && onReady != null) onReady.run();
+            } finally {
+                bringing = false;
+            }
+        }, "sidra-depth-back").start();
+    }
+
     static String mixMinutes(Context c) { return Prefs.get(c, "depth_mix_minutes", "5"); }
 
     // Let the minute glyph finish changing before a depth scene can rotate.

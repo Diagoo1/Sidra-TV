@@ -593,7 +593,7 @@ public class SettingsActivity extends Activity {
             } else if (section == DEVICE) {
                 row(R.drawable.ic_h_gear2, ar ? "إعداد تلفزيوني" : "TV setup", "", ar ? "يجهّز سِدرة من التلفزيون نفسه: الصلاحيات، الأسهم، الشاشة الرئيسية، التسريع، وتنظيف التطبيقات" : "Sets Sidra up from the TV itself: permissions, arrows, home screen, speed-up and cleaning up apps", true, false, () -> startActivity(new Intent(this, SetupActivity.class)));
                 row(R.drawable.ic_refresh, ar ? "المساحة والتنظيف" : "Storage and cleanup", "", ar ? "شوف إيه واخد المساحة، وامسح المؤقت والمنزّلات والتطبيقات اللي مش محتاجها" : "See what takes the room; remove temporary files, downloads and apps you do not need", true, false, () -> asManager(() -> startActivity(new Intent(this, StorageActivity.class))));
-                row(R.drawable.ic_download, ar ? "النسخ الاحتياطي" : "Backup", Backup.saved(this).exists() ? when(Backup.saved(this)) : "", ar ? "احفظ كل إعداداتك واسترجعها، أو انقلها إلى تلفزيون آخر" : "Save all your settings and bring them back, or move them to another TV", true, false, () -> asManager(() -> go(BACKUP)));
+                row(R.drawable.ic_download, ar ? "النسخ الاحتياطي" : "Backup", Backup.copies(this).isEmpty() ? "" : when(Backup.copies(this).get(0)), ar ? "احفظ كل إعداداتك واسترجعها، أو انقلها إلى تلفزيون آخر" : "Save all your settings and bring them back, or move them to another TV", true, false, () -> asManager(() -> go(BACKUP)));
                 boolean homeOk = isDefaultHome() && (HomeActivator.competingEnabledLaunchers(this).isEmpty() || "1".equals(Prefs.get(this, HomeActivator.PREF_VERIFIED, "")));
                 String homeVal = !isDefaultHome() ? (ar ? "ليست سِدرة" : "Not Sidra") : (!homeOk ? (ar ? "تحتاج تأكيد" : "Needs verify") : (ar ? "سِدرة" : "Sidra"));
                 row(R.drawable.ic_h_home, ar ? "الشاشة الرئيسية الافتراضية" : "Default Home", homeVal, ar ? "يعيّن سِدرة، يعطّل اللانشر المنافس بأمان، ويختبر زر الهوم مع تراجع تلقائي عند الفشل" : "Sets Sidra, safely disables competing launcher, verifies Home key with auto-rollback", true, false, () -> makeDefaultHome());
@@ -1040,15 +1040,17 @@ public class SettingsActivity extends Activity {
             }
         } else if (page.equals(BACKUP)) {
             title.setText(ar ? "النسخ الاحتياطي" : "Backup");
-            final java.io.File mine = Backup.saved(this), sent = Backup.fromPhone(this);
+            final java.util.List<java.io.File> copies = Backup.copies(this);
+            final java.io.File sent = Backup.fromPhone(this);
             final String save = ar ? "حفظ نسخة الآن" : "Save a copy now";
-            first = row(R.drawable.ic_download, save, mine.exists() ? when(mine) : "", ar ? "كل الملفات والإعدادات والصلاحيات وأزرار الريموت و«صوري». الرمز السري لا يُحفظ فيها" : "Every profile, setting, limit, remote button and My photos. The PIN is not stored in it", false, false, () -> {
-                try { Backup.save(this); say(ar ? "حُفظت النسخة" : "Copy saved"); }
-                catch (java.io.IOException e) { say(ar ? "تعذّر حفظ النسخة" : "Could not save the copy"); }
-                render(save);
+            first = row(R.drawable.ic_download, save, saving ? (ar ? "جارٍ…" : "Working…") : copies.isEmpty() ? "" : when(copies.get(0)), ar ? "تُحفظ في مجلد التنزيلات على التلفزيون، وتبقى بعد حذف سِدرة. فيها كل الملفات والإعدادات والصور، ولا يُحفظ فيها الرمز السري ولا كلمة سر واي فاي الضيوف" : "Kept in the TV's Downloads folder, and stays there if Sidra is removed. Every profile, setting and picture; not the PIN, nor the guest Wi-Fi password", false, false, () -> {
+                if (android.os.Build.VERSION.SDK_INT < 30 && !Backup.maySearch(this)) { saveAfter = true; askFiles(); return; }
+                saveCopy(save);
             });
-            if (mine.exists()) restoreRow(mine, ar ? "استرجاع النسخة المحفوظة" : "Restore the saved copy", when(mine));
+            for (int i = 0; i < copies.size(); i++)
+                restoreRow(copies.get(i), (ar ? "استرجاع النسخة المحفوظة" : "Restore the saved copy") + (i == 0 ? "" : L.digits(this, " " + (i + 1))), when(copies.get(i)));
             if (sent.exists()) restoreRow(sent, ar ? "استرجاع النسخة المرسلة من الهاتف" : "Restore the copy sent from the phone", when(sent));
+            if (!Backup.maySearch(this)) row(R.drawable.ic_search, ar ? "البحث عن نسخة سابقة" : "Look for an earlier copy", "", ar ? "بعد حذف سِدرة وتثبيتها من جديد: اسمح لها بالوصول إلى الملفات، فتظهر هنا النسخة المحفوظة في التنزيلات" : "After removing and installing Sidra again: allow it to reach the files, and the copy in Downloads shows here", true, false, this::askFiles);
             row(R.drawable.ic_phone, ar ? "عبر الهاتف" : "Through your phone", "", ar ? "من صفحة الهاتف تنزّل النسخة وتحتفظ بها، أو ترسل نسخة إلى هذا التلفزيون أو تلفزيون آخر" : "From the phone page, download the copy to keep, or send one to this TV or another", true, false, () -> go(PHONE));
         } else if (page.equals(SOURCES)) {
             title.setText(ar ? "المصادر" : "Sources");
@@ -1955,18 +1957,71 @@ public class SettingsActivity extends Activity {
         row(R.drawable.ic_refresh, label, armed ? (ar ? "اضغط ثانية للتأكيد" : "Press again") : value, ar ? "تحل محل كل الإعدادات الحالية و«صوري»" : "Replaces all current settings and My photos", false, armed, () -> {
             if (!armed) { sure = label; render(label); return; }
             sure = "";
-            try {
-                Backup.restore(this, file);
-                DhikrAlarm.schedule(this);
-                PrayerAlarm.schedule(this);
-                Routines.schedule(this);
-                say(ar ? "تم استرجاع الإعدادات" : "Settings restored");
-                recreate();
-            } catch (java.io.IOException e) {
-                say(ar ? "الملف غير سليم، ولم يتغير شيء" : "That file is damaged; nothing was changed");
-                render(label);
-            }
+            if (saving) return;
+            saving = true;
+            say(ar ? "جارٍ الاسترجاع…" : "Restoring…");
+            final String[] failed = {null};
+            final android.content.Context app = getApplicationContext();
+            new Thread(() -> {   // with a video in it a copy takes a while: not on the screen's thread
+                try {
+                    Backup.restore(app, file);
+                    DhikrAlarm.schedule(app);
+                    PrayerAlarm.schedule(app);
+                    Routines.schedule(app);
+                } catch (Backup.NoRoom e) {
+                    failed[0] = ar ? "لا توجد مساحة كافية على التلفزيون، ولم يتغير شيء" : "Not enough space on the TV; nothing was changed";
+                } catch (java.io.IOException e) {
+                    failed[0] = ar ? "الملف غير سليم، ولم يتغير شيء" : "That file is damaged; nothing was changed";
+                }
+                runOnUiThread(() -> {
+                    saving = false;
+                    android.widget.Toast.makeText(app, failed[0] != null ? failed[0] : ar ? "تم استرجاع الإعدادات" : "Settings restored", android.widget.Toast.LENGTH_LONG).show();
+                    if (isDestroyed()) return;
+                    if (failed[0] == null) recreate(); else render(label);
+                });
+            }).start();
         });
+    }
+
+    private boolean saving, saveAfter;   // a copy is being made or put back; save as soon as the right to the files is given
+
+    private void saveCopy(final String label) {
+        if (saving) return;
+        saving = true;
+        render(label);
+        final int[] how = {-1};
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            try { how[0] = Backup.save(app); } catch (java.io.IOException ignored) { }
+            runOnUiThread(() -> {
+                saving = false;
+                android.widget.Toast.makeText(app, how[0] < 0 ? (ar ? "تعذّر حفظ النسخة" : "Could not save the copy")
+                        : (how[0] & Backup.NO_VIDEO) != 0 ? (ar ? "حُفظت النسخة من دون الفيديو، فالمساحة لا تكفيه" : "Copy saved without the video: there is no room for it")
+                        : (how[0] & Backup.OUTSIDE) != 0 ? (ar ? "حُفظت النسخة في مجلد التنزيلات" : "Copy saved in Downloads")
+                        : (ar ? "حُفظت النسخة داخل سِدرة فقط، وتُحذف معها" : "Copy saved inside Sidra only: it goes if Sidra is removed"), android.widget.Toast.LENGTH_LONG).show();
+                if (!isDestroyed() && page.equals(BACKUP)) render(label);
+            });
+        }).start();
+    }
+
+    /** the right to see the files other installations left; the page is drawn again on the way back */
+    private void askFiles() {
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            requestPermissions(new String[] {android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 78);
+            return;
+        }
+        for (Intent i : new Intent[] {new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, android.net.Uri.parse("package:" + getPackageName())), new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)}) {
+            try { startActivityForResult(i, 77); return; } catch (RuntimeException ignored) { }
+        }
+        say(ar ? "هذا التلفزيون لا يفتح صفحة الإذن. أرسل النسخة من الهاتف" : "This TV cannot open that page. Send the copy from the phone");
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] what, int[] result) {
+        super.onRequestPermissionsResult(code, what, result);
+        if (code != 78) return;
+        boolean save = saveAfter;
+        saveAfter = false;
+        if (save) saveCopy(null); else render(null);
     }
 
     /** the times or the date changed: alarms are set again and the home redrawn */

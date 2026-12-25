@@ -31,7 +31,7 @@ final class AppIcons {
 
     /** @param label written small under an icon that stands in for a banner; "" where the name is already shown elsewhere */
     static void get(final Context app, final String pkg, final String label, final int w, final int h, final Done done) {
-        final String key = pkg + "@" + w + "x" + h + (label.isEmpty() ? "|bare" : "|") + Prefs.get(app, "appcolor_" + pkg, "") + Prefs.get(app, "appicon_" + pkg, "") + Prefs.get(app, "appimg_" + pkg, "");
+        final String key = pkg + "@" + w + "x" + h + (label.isEmpty() ? "|bare" : "|" + label + "|") + Prefs.get(app, "appcolor_" + pkg, "") + Prefs.get(app, "appicon_" + pkg, "") + Prefs.get(app, "appimg_" + pkg, "");
         Bitmap hit = CACHE.get(key);
         if (hit != null) { done.got(hit); return; }
         POOL.execute(() -> {

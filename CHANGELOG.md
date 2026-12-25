@@ -2,6 +2,12 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.21.2
+- **The backup stays after Sidra is removed:** it is now kept in the TV's Downloads folder. After installing again: Settings, Backup, Look for an earlier copy. A factory reset still erases it, so keep a copy on the phone too.
+- **The backup holds more:** the welcome picture, your own video, the guests' apps and the quiz's record. A large video (about 70 MB or more) is left out of the phone's copy. The PIN is never saved in any copy, nor the guest Wi-Fi password in the TV's.
+- The depth scenes you chose are downloaded by themselves after a restore.
+- Fixed: after a restore a card kept the app's old name until Sidra was started again.
+
 ## 0.21.1
 - **The clock of the depth scenes, laid out anew:** it stands plainly behind the mountain, with its colon over the peak, even spaces between the digits, and the Arabic zero in its right place. When the minute turns, the old digit leaves before the new one comes, and nothing jumps when 9 turns to 10 or AM to PM.
 - **App names:** under Settings, choose whether the name is inside the card, as now, or under it. The choice stays through updates.

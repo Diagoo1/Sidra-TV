@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.21.1";
+    static final String FOR = "0.21.2";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "ساعة المشاهد بترتيب جديد: تقف خلف الجبل بوضوح، بمسافات متساوية وحركة أهدأ عند تغيّر الدقيقة.",
-                "أسماء التطبيقات: اختر من الإعدادات أن تكون داخل الكارت أو تحته.",
-                "إصلاحات في ظهور الجبل وفي التنقل بين الصفحة الرئيسية والتطبيقات."
+                "النسخة الاحتياطية تُحفظ الآن في مجلد «التنزيلات»، وتبقى بعد حذف سِدرة.",
+                "أصبح فيها أيضًا: صورة الترحيب، والفيديو الخاص بك، وتطبيقات الضيوف، وسجل المسابقة.",
+                "إعادة ضبط المصنع تمسحها، فاحتفظ بنسخة على الهاتف أيضًا."
         } : new String[] {
-                "The clock of the depth scenes is laid out anew: plainly behind the mountain, evenly spaced, and calmer when the minute turns.",
-                "App names: choose in Settings whether they are inside the card or under it.",
-                "Fixes to how the mountain appears and to moving between the home and the apps."
+                "The backup is now kept in the Downloads folder, and stays there after Sidra is removed.",
+                "It also holds the welcome picture, your own video, the guests' apps and the quiz's record.",
+                "A factory reset erases it, so keep a copy on the phone too."
         };
     }
 }
