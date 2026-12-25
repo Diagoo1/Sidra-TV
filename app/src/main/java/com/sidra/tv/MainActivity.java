@@ -196,7 +196,7 @@ public class MainActivity extends Activity {
             android.graphics.Bitmap photo = backdrop.still();
             if (photo == null || backdrop.veiled == null) return false;   // a video, or between two photos: the usual way this time
             carried = photo;
-            page.setBackground(new Filled(photo, backdrop));
+            page.setBackground(new Filled(photo, backdrop, page));
             carriedMinute = System.currentTimeMillis() / 60_000L;
             veil.setAlpha(1f);
             veil.setVisibility(View.VISIBLE);
@@ -204,7 +204,7 @@ public class MainActivity extends Activity {
         } else if (y < page.getHeight()) {
             android.graphics.Bitmap photo = backdrop.still();   // the photo changed while the apps were up
             long minute = System.currentTimeMillis() / 60_000L;   // or the minute turned: a scene's clock is part of the picture
-            if (photo != null && (photo != carried || minute != carriedMinute)) { carried = photo; carriedMinute = minute; page.setBackground(new Filled(photo, backdrop)); }
+            if (photo != null && (photo != carried || minute != carriedMinute)) { carried = photo; carriedMinute = minute; page.setBackground(new Filled(photo, backdrop, page)); }
         }
         // Where the scroll stands when the apps are up, less a little: the focus brings the page to rest a few steps short of
         // that when it comes to the first row from below, and no sliver of the home may show above the apps then.
@@ -227,13 +227,26 @@ public class MainActivity extends Activity {
         private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
         private final android.graphics.Matrix fit = new android.graphics.Matrix();
         private final Backdrop over;
-        Filled(android.graphics.Bitmap photo, Backdrop over) { this.photo = photo; this.over = over; }
-        @Override protected void onBoundsChange(android.graphics.Rect b) {
-            float s = Math.max(b.width() / (float) photo.getWidth(), b.height() / (float) photo.getHeight());
+        private final int side;   // how far in from the background's edge the page begins: on a screen that is not 16:9
+        Filled(android.graphics.Bitmap photo, Backdrop over, View page) {
+            this.photo = photo;
+            this.over = over;
+            int[] a = new int[2], b = new int[2];
+            page.getLocationInWindow(a);
+            over.getLocationInWindow(b);
+            side = a[0] - b[0];
+            int w = over.getWidth(), h = over.getHeight();
+            float s = Math.max(w / (float) photo.getWidth(), h / (float) photo.getHeight());
             fit.setScale(s, s);
-            fit.postTranslate(Math.round((b.width() - photo.getWidth() * s) / 2f), Math.round((b.height() - photo.getHeight() * s) / 2f));
+            fit.postTranslate(Math.round((w - photo.getWidth() * s) / 2f), Math.round((h - photo.getHeight() * s) / 2f));
         }
-        @Override public void draw(android.graphics.Canvas c) { c.drawBitmap(photo, fit, paint); over.drawDepth(c); }
+        @Override public void draw(android.graphics.Canvas c) {
+            int save = c.save();
+            c.translate(-side, 0);
+            c.drawBitmap(photo, fit, paint);
+            over.drawDepth(c);
+            c.restoreToCount(save);
+        }
         @Override public void setAlpha(int a) { }
         @Override public void setColorFilter(android.graphics.ColorFilter f) { }
         @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
@@ -877,7 +890,7 @@ public class MainActivity extends Activity {
             dockBox.setLayoutParams(shelf);
             dockBox.setVisibility(n0 == 0 ? View.GONE : View.VISIBLE);
             for (int i = 0; i < fav.size(); i++) {
-                final AppTile t = tile(fav.get(i), tw, th, i == fav.size() - 1 ? 0 : gap);
+                final AppTile t = tile(fav.get(i), tw, th, i == fav.size() - 1 ? 0 : gap, false);
                 t.setOnFocusChangeListener((v, f) -> {
                     t.focused(f);
                     if (f) scroll.glide(0);
@@ -933,14 +946,14 @@ public class MainActivity extends Activity {
         int n = 0;
         for (AppRepo.App a : apps) {
             if (n % perRow == 0) {
-                row = new LinearLayout(this);
+                row = new NameRow(this, th2);
                 row.setLayoutDirection(L.dir(this));
                 row.setClipChildren(Glider.on(this));   // an app that grows then paints its own patch again, not the whole row
                 row.setClipToPadding(false);
-                row.setPadding(px(52), px(14), px(52), px(26));
+                row.setPadding(px(52), px(14), px(52), NameRow.on(this) ? ((NameRow) row).room() : px(26));
                 content.addView(row, new LinearLayout.LayoutParams(-1, -2));
             }
-            final AppTile gt = tile(a, tw2, th2, px(size[7]));
+            final AppTile gt = tile(a, tw2, th2, px(size[7]), NameRow.on(this));
             gridTiles.add(gt);
             if (n < perRow) gt.setOnFocusChangeListener((v, f) -> { gt.focused(f); if (f) scroll.glide(allLabel.getTop() - px(36)); });   // coming down from the dock opens the whole page at once
             row.addView(gt);
@@ -962,21 +975,21 @@ public class MainActivity extends Activity {
         label.setGravity(Gravity.START);
         label.setPadding(px(52), px(10), px(52), 0);
         recentBox.addView(label, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout row = new LinearLayout(this);
+        NameRow row = new NameRow(this, px(sizes()[6]));
         row.setLayoutDirection(L.dir(this));
         row.setClipChildren(Glider.on(this));
         row.setClipToPadding(false);
-        row.setPadding(px(52), px(14), px(52), px(22));
+        row.setPadding(px(52), px(14), px(52), NameRow.on(this) ? row.room() : px(22));
         for (AppRepo.App a : found) {
-            final AppTile t = tile(a, px(sizes()[5]), px(sizes()[6]), px(sizes()[7]));
+            final AppTile t = tile(a, px(sizes()[5]), px(sizes()[6]), px(sizes()[7]), NameRow.on(this));
             t.setOnFocusChangeListener((v, f) -> { t.focused(f); if (f) scroll.glide(recentBox.getTop() - px(24)); });
             row.addView(t);
         }
         recentBox.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    private AppTile tile(final AppRepo.App a, int w, int h, int endMargin) {
-        final AppTile t = new AppTile(this, a, w, h);
+    private AppTile tile(final AppRepo.App a, int w, int h, int endMargin, boolean named) {
+        final AppTile t = new AppTile(this, a, w, h, named);
         t.setOnFocusChangeListener((v, f) -> t.focused(f));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
         lp.setMarginEnd(endMargin);
@@ -1231,6 +1244,7 @@ public class MainActivity extends Activity {
         if (!tiles.contains(held)) return;
         held.requestFocus();
         content.setClipChildren(false);
+        for (AppTile t : tiles) if (t.getParent() instanceof NameRow) ((NameRow) t.getParent()).quiet(true);   // the names would stay behind in the old places
         for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(false);   // the carried app rides over its neighbours
         // A row kept as one picture ends at its own edges: an app carried into another row was cut off whole, and only the
         // empty plate went with it. While an app is carried, the row it belongs to is drawn as it is; the others stay pictures.
@@ -1248,6 +1262,7 @@ public class MainActivity extends Activity {
             mover = null;
             rootView.removeView(moveHint);
             for (View row : kept) row.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            for (AppTile t : tiles) if (t.getParent() instanceof NameRow) ((NameRow) t.getParent()).quiet(false);
             if (order == null) { for (AppTile t : tiles) ((ViewGroup) t.getParent()).setClipChildren(Glider.on(this)); held.requestFocus(); return; }
             if (inDock) {   // those that do not fit at this size stay saved after the ones on screen
                 java.util.List<String> whole = new java.util.ArrayList<>(order);

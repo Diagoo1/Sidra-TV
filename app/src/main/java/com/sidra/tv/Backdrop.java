@@ -247,12 +247,14 @@ final class Backdrop extends FrameLayout {
         if (shown.getDrawable() != null) { if (zoomed == shown) main.postDelayed(resume, ARRIVE_MS); else drift(shown); }
         // coming back to the home keeps the photo that was there: changing it on arrival reads as a flicker
         ImageView now = front ? b : a;
-        if (now.getDrawable() == null && atOnce()) main.postDelayed(next, rotationDelay());
+        boolean same = now.getDrawable() != null && java.util.Objects.equals(before, loaded);
+        if (now.getDrawable() == null && atOnce()) same = true;
+        if (same && !java.util.Objects.equals(before, loaded)) main.postDelayed(next, rotationDelay());
         else if (now.getDrawable() == null) main.post(next);
         else if (!java.util.Objects.equals(before, loaded)) main.post(next);
         else if (mixesDepth()) main.postDelayed(next, rotationDelay());
         else main.postDelayed(next, Math.max(20_000, period() - (android.os.SystemClock.elapsedRealtime() - changedAt)));
-        syncDepth();
+        if (same || scene == null) syncDepth();   // otherwise with its own picture, when that one is shown: a mountain came up alone on a dark screen
     }
 
     private Thread early;
@@ -376,7 +378,7 @@ final class Backdrop extends FrameLayout {
     private static final long DEPTH_FADE_MS = 680;
     private long depthRevealAt;
     private long nextClockMinute() {
-        return 60_000L - System.currentTimeMillis() % 60_000L + 20L;
+        return Math.min(5_000L, 60_000L - System.currentTimeMillis() % 60_000L + 20L);   // looked at every few seconds: the TV may have slept or had its clock set, and the same time is not painted twice
     }
 
     private final Runnable deepTick = new Runnable() {
@@ -397,6 +399,8 @@ final class Backdrop extends FrameLayout {
             if(DepthScenes.SAVER.equals(depthUse)?"0".equals(Prefs.get(c,"sv_clock","1")):!Prefs.on(c,"clock"))deepClock.setVisibility(INVISIBLE);
             deepFront = new ImageView(c);
             deepFront.setScaleType(ImageView.ScaleType.FIT_XY);
+            deepClock.setAlpha(0f);   // both come in when their picture is there
+            deepFront.setAlpha(0f);
             addView(deepClock, new LayoutParams(-1, -1));   // order: photo, glass clock, the layer in front
             addView(deepFront, new LayoutParams(1, 1));
             deepKey = "";
@@ -427,13 +431,10 @@ final class Backdrop extends FrameLayout {
                             if (deepFront == null || !key.equals(deepKey)) return;
                             deepClock.animate().cancel();
                             deepFront.animate().cancel();
-                            if (Access.reduced(c)) {
-                                deepClock.setAlpha(1f);
-                                deepFront.setAlpha(1f);
-                            } else {
-                                deepClock.animate().alpha(1f).setDuration(240).start();
-                                deepFront.animate().alpha(1f).setDuration(240).start();
-                            }
+                            // the mountain is whole before the clock begins to show, so the clock is never seen through it
+                            deepFront.setAlpha(1f);
+                            if (Access.reduced(c)) deepClock.setAlpha(1f);
+                            else deepClock.animate().alpha(1f).setStartDelay(0).setDuration(320).start();
                         };
                         if (delay > 0) main.postDelayed(reveal, delay);
                         else reveal.run();
@@ -449,7 +450,8 @@ final class Backdrop extends FrameLayout {
     private android.graphics.RectF depthZone(DepthScenes.Scene sc) {
         float[] at = DepthScenes.placed(getContext(), sc, depthUse);
         float cx = at[0], top = at[1], dh = at[2];
-        return new android.graphics.RectF(Math.max(0f, cx - 0.34f), Math.max(0f, top - 0.04f), Math.min(1f, cx + 0.34f), Math.min(1f, top + dh + 0.07f));
+        float half = Math.max(0.34f, dh * 1.5f);
+        return new android.graphics.RectF(Math.max(0f, cx - half), Math.max(0f, top - 0.04f), Math.min(1f, cx + half), Math.min(1f, top + dh + 0.07f));
     }
 
     private static Bitmap regionOf(String path, android.graphics.RectF part, Bitmap.Config cfg, int[] shade, boolean alpha) {
@@ -477,9 +479,12 @@ final class Backdrop extends FrameLayout {
     private void placeFront() {
         if (deepFront == null || scene == null || getWidth() == 0) return;
         android.graphics.RectF z = depthZone(scene);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(z.width() * getWidth()), Math.round(z.height() * getHeight()));
-        lp.leftMargin = Math.round(z.left * getWidth());
-        lp.topMargin = Math.round(z.top * getHeight());
+        android.graphics.RectF photo = DepthScenes.cover(getWidth(), getHeight());   // on the picture as it is shown, not on the screen: on one that is not 16:9 there were two mountains
+        int l = Math.round(photo.left + z.left * photo.width()), t = Math.round(photo.top + z.top * photo.height());
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(photo.left + z.right * photo.width()) - l, Math.round(photo.top + z.bottom * photo.height()) - t);
+        lp.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
+        lp.leftMargin = l;
+        lp.topMargin = t;
         deepFront.setLayoutParams(lp);
     }
 
@@ -532,11 +537,13 @@ final class Backdrop extends FrameLayout {
                     // Retire the previous scene's own clock and mask together.
                     deepClock.animate().cancel();
                     deepFront.animate().cancel();
-                    deepClock.animate().alpha(0f).setDuration(190).start();
-                    deepFront.animate().alpha(0f).setDuration(190).start();
+                    deepClock.animate().alpha(0f).setStartDelay(0).setDuration(150).start();
+                    final View mask = deepFront;
+                    main.postDelayed(() -> mask.setAlpha(0f), 160);   // only once there is no clock left to cover
                     // Commit the incoming mask and clock only once the outgoing ones are hidden.
                     main.postDelayed(() -> { if (isAttachedToWindow() && running && gen == transitionGen) syncDepth(); }, 195);
                 } else {
+                    if (depthPhoto && !Access.reduced(c)) depthRevealAt = android.os.SystemClock.uptimeMillis() + DEPTH_FADE_MS;   // the first picture is still coming in
                     syncDepth();
                 }
                 final ImageView in = front ? a : b, out = front ? b : a;

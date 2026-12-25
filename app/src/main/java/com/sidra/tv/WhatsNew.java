@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.21.0";
+    static final String FOR = "0.21.1";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "سِدرة الآن شاشة توقف التلفزيون نفسه: تظهر في كل التطبيقات إذا تُرك التلفزيون، ولا تحتاج إلى تسهيلات الوصول.",
-                "ما دام الفيديو يعمل فلن تظهر، مهما طال.",
-                "للتفعيل: إعدادات «شاشة التوقف»، ثم «شاشة توقف التلفزيون». تحتاج إلى «إعداد تلفزيوني» مرة واحدة."
+                "ساعة المشاهد بترتيب جديد: تقف خلف الجبل بوضوح، بمسافات متساوية وحركة أهدأ عند تغيّر الدقيقة.",
+                "أسماء التطبيقات: اختر من الإعدادات أن تكون داخل الكارت أو تحته.",
+                "إصلاحات في ظهور الجبل وفي التنقل بين الصفحة الرئيسية والتطبيقات."
         } : new String[] {
-                "Sidra can now be the TV's own screen saver: it comes in every app once the TV is left, and needs no Accessibility.",
-                "While a video is playing it never comes, however long it runs.",
-                "To switch it on: Screen Saver settings, then The TV's screen saver. It needs TV setup once."
+                "The clock of the depth scenes is laid out anew: plainly behind the mountain, evenly spaced, and calmer when the minute turns.",
+                "App names: choose in Settings whether they are inside the card or under it.",
+                "Fixes to how the mountain appears and to moving between the home and the apps."
         };
     }
 }

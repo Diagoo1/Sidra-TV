@@ -29,8 +29,9 @@ final class AppIcons {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
 
+    /** @param label written small under an icon that stands in for a banner; "" where the name is already shown elsewhere */
     static void get(final Context app, final String pkg, final String label, final int w, final int h, final Done done) {
-        final String key = pkg + "@" + w + "x" + h + "|" + Prefs.get(app, "appcolor_" + pkg, "") + Prefs.get(app, "appicon_" + pkg, "") + Prefs.get(app, "appimg_" + pkg, "");
+        final String key = pkg + "@" + w + "x" + h + (label.isEmpty() ? "|bare" : "|") + Prefs.get(app, "appcolor_" + pkg, "") + Prefs.get(app, "appicon_" + pkg, "") + Prefs.get(app, "appimg_" + pkg, "");
         Bitmap hit = CACHE.get(key);
         if (hit != null) { done.got(hit); return; }
         POOL.execute(() -> {
@@ -98,7 +99,7 @@ final class AppIcons {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setShader(new LinearGradient(0, 0, w, h, shade(base, 1.0f), shade(base, 0.55f), Shader.TileMode.CLAMP));
             cv.drawRect(0, 0, w, h, p);
-            int s = Math.round(h * 0.62f), top = Math.round(h * 0.09f);
+            int s = Math.round(h * (label.isEmpty() ? 0.62f : 0.58f)), top = label.isEmpty() ? (h - s) / 2 : Math.round(h * 0.09f);
             icon.setBounds((w - s) / 2, top, (w + s) / 2, top + s);
             cv.save();
             android.graphics.Path clip = new android.graphics.Path();   // square icons get softened corners, so none looks cut out of a block
@@ -106,15 +107,14 @@ final class AppIcons {
             cv.clipPath(clip);
             icon.draw(cv);
             cv.restore();
-            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);   // the name, under the icon, as the banner-less tiles of the dock have it
-            tp.setTypeface(Fonts.regular(c));
+            if (label.isEmpty()) return out;
+            android.text.TextPaint tp = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);   // the name, under the icon, as the banner-less tiles of the dock have it
+            tp.setTypeface(Fonts.medium(c));
             tp.setColor(0xFFF5F1E8);
-            tp.setTextSize(h * 0.085f);
+            tp.setTextSize(h * 0.13f);   // read from the sofa
             tp.setTextAlign(Paint.Align.CENTER);
-            String t = label;
-            while (tp.measureText(t) > w * 0.9f && t.length() > 3) t = t.substring(0, t.length() - 2);
-            if (t.length() < label.length()) t = t + "…";
-            cv.drawText(t, w / 2f, h * 0.93f, tp);
+            CharSequence t = android.text.TextUtils.ellipsize(label, tp, w * 0.9f, android.text.TextUtils.TruncateAt.END);
+            cv.drawText(t, 0, t.length(), w / 2f, h * 0.88f, tp);
             return out;
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {
             return null;

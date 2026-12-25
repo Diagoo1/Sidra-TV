@@ -64,80 +64,113 @@ final class GlassClockView extends View {
     }
 
     private final android.graphics.RectF dot = new android.graphics.RectF();
-    private float dotSize, topY, heightY;
+    private float topY, heightY;
 
-    /** the time with the same paint everywhere; the colon is two square dots drawn by hand (fill or line follows the paint's style) */
-    private void drawTime(Canvas cv, Paint p, float x0, float base) {
-        int ci = digits.indexOf(':');
-        if (ci < 0) { cv.drawText(digits, x0, base, p); return; }
-        String a = digits.substring(0, ci), b = digits.substring(ci + 1);
-        float wa = groupWidth(a,oldDigits.contains(":")?oldDigits.substring(0,oldDigits.indexOf(':')):""), wc = colonAdvance;
-        int oldColon = oldDigits.indexOf(':');
-        String oldHours = oldColon >= 0 ? oldDigits.substring(0, oldColon) : "";
-        String oldMinutes = oldColon >= 0 ? oldDigits.substring(oldColon + 1) : "";
-        drawDigits(cv, p, a, oldHours, x0, base);
-        drawDigits(cv, p, b, oldMinutes, x0 + wa + wc, base);
-        float mx = x0 + wa + wc / 2f, r = dotSize * 0.12f;
-        for (float f : new float[] {0.33f, 0.67f}) {
-            dot.set(mx - dotSize / 2, topY + heightY * f - dotSize / 2, mx + dotSize / 2, topY + heightY * f + dotSize / 2);
-            cv.drawRoundRect(dot, r, r, p);
+    // Every measure is a part of the digits' height, so the time looks the same at any size.
+    private static final float GAP = 0.12f, COLON = 0.50f, MIDDLE = 0.47f, ZERO = 0.115f, DOT = 0.052f, UPPER = 0.29f, LOWER = 0.59f;
+
+    /** the time with the same paint everywhere, laid out from the colon outwards: the colon never moves, whatever the digits */
+    private void drawTime(Canvas cv, Paint p, float colon, float base) {
+        int ci = digits.indexOf(':'), oldColon = oldDigits.indexOf(':');
+        String a = digits.substring(0, Math.max(0, ci)), b = digits.substring(ci + 1);
+        String oldHours = oldColon >= 0 ? oldDigits.substring(0, oldColon) : "", oldMinutes = oldColon >= 0 ? oldDigits.substring(oldColon + 1) : "";
+        drawDigits(cv, p, a, oldHours, colon - heightY * COLON / 2f - groupWidth(a, oldHours), base);
+        drawDigits(cv, p, b, oldMinutes, colon + heightY * COLON / 2f, base);
+        float r = heightY * DOT;
+        for (float f : new float[] {UPPER, LOWER}) {
+            dot.set(colon - r, topY + heightY * f - r, colon + r, topY + heightY * f + r);
+            cv.drawRoundRect(dot, r * 0.3f, r * 0.3f, p);
         }
+    }
+
+    /** the glyph in a place counted from the right ("" when the number is shorter), so 9 turning to 10 keeps its last place and gains one before it */
+    private static String at(String number, int fromRight) {
+        int i = number.length() - 1 - fromRight;
+        return i < 0 ? "" : number.substring(i, i + 1);
     }
 
     private void drawDigits(Canvas canvas, Paint paint, String next, String old, float x, float y) {
-        for (int i = 0; i < next.length(); i++) {
-            String glyph = next.substring(i, i + 1);
-            String previous = next.length() == old.length() ? old.substring(i, i + 1) : glyph;
-            float advance=advance(glyph,previous);
-            float center = x + advance / 2f;
-            int alpha = paint.getAlpha();
-            float travel = paint.getTextSize() * 0.055f;
-            if (progress < 1f && !previous.equals(glyph)) {
-                paint.setAlpha(Math.round(alpha * Math.max(0f, 1f - progress / 0.72f)));
-                canvas.drawText(previous, center - inkCenter(previous), y - travel * progress, paint);
-                paint.setAlpha(Math.round(alpha * Math.max(0f, (progress - 0.14f) / 0.86f)));
+        int places = progress < 1f ? Math.max(next.length(), old.length()) : next.length();
+        int alpha = paint.getAlpha();
+        float travel = heightY * 0.09f;
+        for (int k = places - 1; k >= 0; k--) {
+            String glyph = at(next, k), previous = old.isEmpty() || progress >= 1f ? glyph : at(old, k);
+            float width = width(glyph, previous), center = x + width / 2f;
+            if (previous.equals(glyph)) drawDigit(canvas, paint, glyph, center, y, 0f);
+            else {   // the old one is nearly gone before the new one is seen: two digits one over the other cannot be read
+                float gone = Math.min(1f, progress / 0.55f), come = Math.max(0f, (progress - 0.40f) / 0.60f);
+                if (!previous.isEmpty() && gone < 1f) {
+                    paint.setAlpha(Math.round(alpha * (1f - gone)));
+                    drawDigit(canvas, paint, previous, center, y, -travel * gone);
+                }
+                if (!glyph.isEmpty() && come > 0f) {
+                    paint.setAlpha(Math.round(alpha * come));
+                    drawDigit(canvas, paint, glyph, center, y, travel * (1f - come));
+                }
+                paint.setAlpha(alpha);
             }
-            canvas.drawText(glyph, center - inkCenter(glyph),
-                    previous.equals(glyph) ? y : y + travel * (1f - progress), paint);
-            paint.setAlpha(alpha);
-            x += advance;
+            x += width + (k > 0 ? heightY * GAP * share(glyph, previous) : 0f);
         }
     }
 
+    /** how much of a place is there: whole, or part of it while a digit is being added or taken away */
+    private float share(String glyph, String previous) {
+        return (glyph.isEmpty() ? 0f : progress) + (previous.isEmpty() ? 0f : 1f - progress);
+    }
+
+    /** the Arabic zero is a dot: the font sets it low, beside the lower dot of the colon, where "10:" read as "1.:"; here it stands at the middle of the line, and larger */
+    private void drawDigit(Canvas canvas, Paint paint, String glyph, float center, float y, float shift) {
+        if (glyph.equals("\u0660")) canvas.drawCircle(center, topY + heightY * MIDDLE + shift, heightY * ZERO, paint);
+        else canvas.drawText(glyph, center - inkCenter(glyph), y + shift, paint);
+    }
+
+    /** am/pm. Each letter keeps the place its own width gives it: placed by the new letter's width, the leaving one jumped against the digits */
     private void drawGlyph(Canvas canvas, Paint paint, String next, String old, float x, float y) {
         if (progress >= 1f || next.equals(old)) {
             canvas.drawText(next, x, y, paint);
             return;
         }
         int alpha = paint.getAlpha();
-        float travel = paint.getTextSize() * 0.055f;
-        paint.setAlpha(Math.round(alpha * Math.max(0f, 1f - progress / 0.72f)));
-        canvas.drawText(old, x, y - travel * progress, paint);
-        paint.setAlpha(Math.round(alpha * Math.max(0f, (progress - 0.14f) / 0.86f)));
-        canvas.drawText(next, x, y + travel * (1f - progress), paint);
+        float travel = heightY * 0.05f, gone = Math.min(1f, progress / 0.55f), come = Math.max(0f, (progress - 0.40f) / 0.60f);
+        boolean arabic = !next.isEmpty() && next.charAt(0) >= 0x0600;   // on the left of the number, so it is the right edge that stays
+        if (!old.isEmpty() && gone < 1f) {
+            paint.setAlpha(Math.round(alpha * (1f - gone)));
+            canvas.drawText(old, arabic ? x + paint.measureText(next) - paint.measureText(old) : x, y - travel * gone, paint);
+        }
+        if (come > 0f) {
+            paint.setAlpha(Math.round(alpha * come));
+            canvas.drawText(next, x, y + travel * (1f - come), paint);
+        }
         paint.setAlpha(alpha);
     }
 
-    private float colonAdvance, letterGap;
-    private final Rect ink=new Rect();
-    private float inkCenter(String glyph){
-        fill.getTextBounds(glyph,0,glyph.length(),ink);
+
+    private final Rect ink = new Rect();
+
+    private float inkCenter(String glyph) {
+        fill.getTextBounds(glyph, 0, glyph.length(), ink);
         return ink.exactCenterX();
     }
-    private float inkWidth(String glyph){
-        fill.getTextBounds(glyph,0,glyph.length(),ink);
-        return ink.width();
+
+    private float inkWidth(String glyph) {
+        if (glyph.isEmpty()) return 0f;
+        if (glyph.equals("\u0660")) return heightY * 0.25f;
+        fill.getTextBounds(glyph, 0, glyph.length(), ink);
+        return Math.max(heightY * 0.15f, ink.width());
     }
-    private float advance(String glyph,String previous){
-        float width=inkWidth(glyph);
-        if(progress<1f&&!glyph.equals(previous))width=progress*width+(1-progress)*inkWidth(previous);
-        return Math.max(heightY*.16f,width)+letterGap;
+
+    /** what a digit takes; while it changes, half-way between the two, so its neighbours slide rather than jump */
+    private float width(String glyph, String previous) {
+        float w = inkWidth(glyph);
+        return progress < 1f && !glyph.equals(previous) ? progress * w + (1 - progress) * inkWidth(previous) : w;
     }
-    private float groupWidth(String group,String old){
-        float sum=0;
-        for(int i=0;i<group.length();i++){
-            String glyph=group.substring(i,i+1);
-            sum+=advance(glyph,group.length()==old.length()?old.substring(i,i+1):glyph);
+
+    private float groupWidth(String next, String old) {
+        int places = progress < 1f ? Math.max(next.length(), old.length()) : next.length();
+        float sum = 0;
+        for (int k = places - 1; k >= 0; k--) {
+            String glyph = at(next, k), previous = old.isEmpty() || progress >= 1f ? glyph : at(old, k);
+            sum += width(glyph, previous) + (k > 0 ? heightY * GAP * share(glyph, previous) : 0f);
         }
         return sum;
     }
@@ -155,7 +188,10 @@ final class GlassClockView extends View {
                 (android.os.SystemClock.uptimeMillis() - changedAt) / (float) CHANGE_MS);
         progress = elapsed * elapsed * (3f - 2f * elapsed);
         if (elapsed < 1f) postInvalidateOnAnimation();
-        int w = getWidth(), h = getHeight();
+        android.graphics.RectF photo = DepthScenes.cover(getWidth(), getHeight());   // everything is measured on the picture, so clock and mountain cannot part
+        int w = Math.round(photo.width()), h = Math.round(photo.height());
+        int whole = cv.save();
+        cv.translate(photo.left, photo.top);
         float cx = at[0] * w, top = at[1] * h, dh = at[2] * h;
         // the size that gives the digits their height
         fill.setTextSize(100);
@@ -169,42 +205,45 @@ final class GlassClockView extends View {
             p.setLetterSpacing(-0.02f);
         }
         float base = top - box.top * k;   // the baseline that puts the top of the digits at `top`
-        heightY=dh;
-        letterGap=dh*.105f;
-        colonAdvance=dh*.32f;
-        float half=(groupWidth(digits.replace(":",""),oldDigits.replace(":",""))+
-                (digits.contains(":")?colonAdvance:0f))/2f;
-        float left = cx - half, right = cx + half, bottom = top + dh;
-        dotSize = dh * 0.13f;
         topY = top;
         heightY = dh;
+        int ci = digits.indexOf(':'), oldCi = oldDigits.indexOf(':');
+        float left = cx - dh * COLON / 2f - groupWidth(digits.substring(0, Math.max(0, ci)), oldCi >= 0 ? oldDigits.substring(0, oldCi) : "");
+        float right = cx + dh * COLON / 2f + groupWidth(digits.substring(ci + 1), oldCi >= 0 ? oldDigits.substring(oldCi + 1) : "");
+        float bottom = top + dh;
         float line = Math.max(1.5f, h / 700f);
-        // am/pm: drawn exactly like the digits (same paints, same widening, same glass, same rim), only smaller, standing on the digits' baseline (its usual place), covered by the foreground like everything else;
+        // am/pm: drawn exactly like the digits (same paints, same widening, same glass, same rim), only smaller, level with their middle, clear of the scenery;
         // in Arabic it reads after the number, so it stands on the left, in English on the right
         final boolean arabic = !period.isEmpty() && period.charAt(0) >= 0x0600;
-        final float psize = size * (arabic ? 0.24f : 0.26f);
-        float px = 0, lx = left, rx = right, pbase = top + dh * 0.55f;   // a little above the digits' baseline, so its tail clears the trees and the letter can be told
+        final float psize = size * (arabic ? 0.30f : 0.26f);
+        float px = 0, lx = left, rx = right, pbase = base;
         if (!period.isEmpty()) {
             Paint m = fill;
             m.setTextSize(psize);
             float pw = m.measureText(period);
+            m.getTextBounds(period, 0, period.length(), ink);
+            pbase = top + dh * MIDDLE - ink.exactCenterY();   // level with the middle of the digits
             m.setTextSize(size);
-            px = arabic ? left - dh * 0.10f - pw : right + dh * 0.10f;
+            px = arabic ? left - dh * 0.14f - pw : right + dh * 0.14f;
             lx = Math.min(left, px);
             rx = Math.max(right, px + pw);
+            if (progress < 1f) {   // the leaving letter may be the wider one: the glass must reach it too
+                lx -= psize;
+                rx += psize;
+            }
         }
 
         final float low = bottom + (period.isEmpty() ? 0f : psize * 0.6f);   // the tail of the letter hangs under the digits' baseline: the glass fill must reach it too
         edge.setStrokeWidth(line * 5);
         edge.setColor(0x29000000);
-        drawTime(cv, edge, left, base);
+        drawTime(cv, edge, cx, base);
         drawPeriod(cv, edge, px, pbase, psize, size);
 
         // the digits filled with the scenery behind them
         int layer = cv.saveLayer(lx - line * 10, top - line * 10, rx + line * 10, low + line * 10, null);
         fill.setColor(0xFFFFFFFF);
         fill.setXfermode(null);
-        drawTime(cv, fill, left, base);
+        drawTime(cv, fill, cx, base);
         drawPeriod(cv, fill, px, pbase, psize, size);
         ColorMatrix m = new ColorMatrix();
         m.setSaturation(sc.sat);
@@ -224,12 +263,13 @@ final class GlassClockView extends View {
         // the rim: a faint fill and a fine line round every digit
         rim.setStyle(Paint.Style.FILL);
         rim.setColor((sc.rim & 0x00FFFFFF) | 0x1A000000);
-        drawTime(cv, rim, left, base);
+        drawTime(cv, rim, cx, base);
         drawPeriod(cv, rim, px, pbase, psize, size);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(line);
         rim.setColor((sc.rim & 0x00FFFFFF) | (Math.round(255 * sc.rimA) << 24));
-        drawTime(cv, rim, left, base);
+        drawTime(cv, rim, cx, base);
         drawPeriod(cv, rim, px, pbase, psize, size);
+        cv.restoreToCount(whole);
     }
 }

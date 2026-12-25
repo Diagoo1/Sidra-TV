@@ -52,11 +52,22 @@ final class GlideScroll extends ScrollView {
         scrollTo(0, y);
     }
 
+    private int under;   // what belongs to the focused view below it: the name of an app
+
+    @Override public void requestChildFocus(android.view.View child, android.view.View focused) {
+        android.view.ViewParent row = focused.getParent();
+        under = row instanceof NameRow && NameRow.on(getContext()) ? ((NameRow) row).room() : 0;
+        super.requestChildFocus(child, focused);
+    }
+
     // the framework would jump (or use its own short scroll) to show the focused tile; glide there instead
     @Override
     protected int computeScrollDeltaToGetChildRectOnScreen(Rect rect) {
+        rect.bottom += under;
         int delta = super.computeScrollDeltaToGetChildRectOnScreen(rect);
-        if (delta != 0) glide(getScrollY() + delta);
+        // on the way up to something of the first screen, go all the way: a second press stopped the page half-way between the two
+        if (delta < 0 && rect.bottom <= getHeight()) glide(0);
+        else if (delta != 0) glide(getScrollY() + delta);
         return 0;
     }
 }

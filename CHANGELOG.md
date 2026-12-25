@@ -2,6 +2,13 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.21.1
+- **The clock of the depth scenes, laid out anew:** it stands plainly behind the mountain, with its colon over the peak, even spaces between the digits, and the Arabic zero in its right place. When the minute turns, the old digit leaves before the new one comes, and nothing jumps when 9 turns to 10 or AM to PM.
+- **App names:** under Settings, choose whether the name is inside the card, as now, or under it. The choice stays through updates.
+- The sources and licences are now one page, with a code that opens them on GitHub.
+- Fixed: a second mountain could appear on screens that are not 16:9, the mountain could show alone while Sidra opened, and the clock could follow a change of the TV's time up to a minute late.
+- Fixed: pressing Up twice quickly could stop the page half-way.
+
 ## 0.21.0
 - **Sidra as the TV's own screen saver:** Android itself starts it, so it comes in every app once the TV is left for the chosen time, and never while a video plays. It needs no Accessibility and nothing runs in the background for it. In the Screen Saver settings under "The TV's screen saver". It needs TV setup once, and the previous screen saver can be put back from the same place.
 - When its time is over the TV goes to sleep. With the adhan reminder on, the screen only goes dark, so the adhan still arrives on time.

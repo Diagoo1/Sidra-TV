@@ -37,9 +37,18 @@ final class DepthScenes {
         // the clock, as parts of the screen: its centre, where its digits start and how tall they are
         float cx = 0.5f, top = 0.17f, h = 0.27f, bright = 1.15f, sat = 1.12f, fill = 0.88f, rimA = 0.55f, wide = 0.8f;
         int rim = 0xFFFFFFFF;
+        float peak = -1f;   // the top of what stands in front of the middle of the clock (the mountain), or -1 when it is not known
         float sCx = 0.5f, sTop = 0.17f, sH = 0.27f;   // the same for the screensaver
         String name(boolean arabic) { return arabic ? ar : en; }
     }
+
+    /**
+     * The clock is stood by the mountain's peak, not by a fixed line: its colon is right over the peak, and the mountain rises in
+     * front of the lower part of the digits on both sides (this much of their height at the peak itself, less down the slopes).
+     * So the clock is plainly behind the mountain, and no digit loses what tells it from another.
+     */
+    private static final float TALL = 0.30f, FOOT = 0.37f;
+    private static final float HEAD = 0.12f;   // the greeting and the date are above this line
 
     private static List<Scene> all;
     private static long stamp;
@@ -76,6 +85,8 @@ final class DepthScenes {
                     JSONObject v = k.optJSONObject("saver");
                     if (v != null) { s.sCx = (float) v.optDouble("cx", s.cx); s.sTop = (float) v.optDouble("top", s.top); s.sH = (float) v.optDouble("h", s.h); }
                 }
+                s.peak = (float) o.optDouble("peak", s.id.equals("golden") ? 0.339 : s.id.equals("night") ? 0.32 : -1);
+                if (s.peak > 0) { s.h = s.sH = TALL; s.top = s.sTop = s.peak + FOOT * TALL - TALL; s.cx = s.sCx = (float) o.optDouble("peakX", 0.496); }
                 if (s.bg != null && s.fg != null && s.glass != null) out.add(s);
             }
         } catch (IOException | org.json.JSONException | NumberFormatException ignored) { }
@@ -181,9 +192,16 @@ final class DepthScenes {
         float size = number(c, "depth_" + use + "_size", 100) / 100f, dy = number(c, "depth_" + use + "_dy", 0) / 100f, dx = number(c, "depth_" + use + "_dx", 0) / 100f;
         size = Math.max(0.6f, Math.min(1.4f, size));
         float nh = h * size;
-        float ntop = Math.max(0.04f, Math.min(0.5f, top + (h - nh) / 2f + Math.max(-0.2f, Math.min(0.2f, dy))));
+        float still = s.peak > 0 ? Math.max(HEAD, s.peak + FOOT * nh - nh) : top + (h - nh) / 2f;   // another size keeps the same foot behind the peak
+        float ntop = Math.max(0.04f, Math.min(0.5f, still + Math.max(-0.2f, Math.min(0.2f, dy))));
         ntop = Math.min(ntop, 0.49f - nh);   // the digits never reach the row of cards below
         return new float[] {Math.max(0.3f, Math.min(0.7f, cx + Math.max(-0.2f, Math.min(0.2f, dx)))), ntop, nh};
+    }
+
+    /** where a 16:9 scene lies on a view of any shape: filling it, cut evenly, as the photo itself is shown */
+    static android.graphics.RectF cover(int w, int h) {
+        float s = Math.max(w / 16f, h / 9f), pw = 16f * s, ph = 9f * s;
+        return new android.graphics.RectF((w - pw) / 2f, (h - ph) / 2f, (w + pw) / 2f, (h + ph) / 2f);
     }
 
     private static int number(Context c, String key, int def) {

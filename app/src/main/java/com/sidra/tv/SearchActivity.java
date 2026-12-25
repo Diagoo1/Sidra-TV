@@ -360,7 +360,7 @@ public class SearchActivity extends Activity {
                 results.addView(row);
             }
             final AppRepo.App a = found.get(i);
-            final AppTile t = new AppTile(this, a, px(300), px(170));
+            final AppTile t = new AppTile(this, a, px(300), px(170), false);
             t.setOnFocusChangeListener((v, f) -> t.focused(f));
             t.setOnClickListener(v -> {
                 if (a.pkg.equals(getPackageName())) startActivity(new Intent(this, SettingsActivity.class));

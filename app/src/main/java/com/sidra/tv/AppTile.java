@@ -20,7 +20,8 @@ final class AppTile extends FrameLayout {
     private final View ring;
     private final float radius;
 
-    AppTile(Context c, AppRepo.App app, int wPx, int hPx) {
+    /** @param named its name is shown under it, so the picture does not carry it too */
+    AppTile(Context c, AppRepo.App app, int wPx, int hPx, boolean named) {
         super(c);
         this.app = app;
         radius = hPx * 0.14f;
@@ -37,7 +38,7 @@ final class AppTile extends FrameLayout {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); }
         });
         addView(pic, new LayoutParams(-1, -1));
-        AppIcons.get(c.getApplicationContext(), app.pkg, app.label, wPx, hPx, (Bitmap b) -> { if (b != null) { pic.setImageBitmap(b); pic.setBackground(null); } });   // the dark fill only stands in until the picture is here
+        AppIcons.get(c.getApplicationContext(), app.pkg, named ? "" : app.label, wPx, hPx, (Bitmap b) -> { if (b != null) { pic.setImageBitmap(b); pic.setBackground(null); } });   // the dark fill only stands in until the picture is here
 
         ring = new View(c) { @Override public boolean hasOverlappingRendering() { return false; } };   // fades without an off-screen buffer
         // a glass frame just outside the icon, so a bright icon can never hide it and nothing crops it

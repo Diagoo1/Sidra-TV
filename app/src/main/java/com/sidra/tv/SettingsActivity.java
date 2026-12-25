@@ -536,6 +536,9 @@ public class SettingsActivity extends Activity {
                 final String per = ar ? "عدد التطبيقات في الصف" : "Apps in each row";
                 row(R.drawable.ic_h_layout, per, countNames[count], ar ? "عدد الأعمدة في قايمة كل التطبيقات" : "Columns in the list of all apps", true, false,
                         () -> pick(per, countNames, count, i -> { Prefs.put(this, "columns", String.valueOf(counts[i])); Prefs.bump(this); }));
+                final String under = ar ? "أسماء التطبيقات" : "App names";
+                row(R.drawable.ic_h_info2, under, NameRow.on(this) ? (ar ? "تحت الكارت" : "Under the card") : (ar ? "داخل الكارت" : "Inside the card"), ar ? "مكان اسم التطبيق في قائمة كل التطبيقات. اضغط للتبديل" : "Where an app's name goes in the list of all apps. Select to switch", false, false, () -> {
+                    Prefs.put(this, "app_names", NameRow.on(this) ? "0" : "1"); Prefs.bump(this); render(under); });
                 row(R.drawable.ic_h_hide, ar ? "التطبيقات المخفية" : "Hidden Apps", L.digits(this, String.valueOf(Prefs.hidden(this).size())), ar ? "التطبيقات التي أخفيتها من القائمة" : "Apps you hid from the list", true, false, () -> go(HIDDEN));
                 row(R.drawable.ic_h_gear2, ar ? "التطبيقات المثبتة" : "Installed apps", "", ar ? "معلومات التطبيق ومساحته وحذفه، من إعدادات التلفزيون" : "An app's details, storage and removal, in the TV's settings", true, false, () -> asManager(() -> { try { startActivity(new Intent(Settings.ACTION_APPLICATION_SETTINGS)); } catch (RuntimeException ignored) { } }));
             } else if (section == PEOPLE) {
@@ -1110,6 +1113,7 @@ public class SettingsActivity extends Activity {
             part("banner");
         } else if (page.equals(CREDITS)) {
             title.setText(ar ? "المصادر والتراخيص" : "Sources and licences");
+            row(R.drawable.ic_h_globe2, ar ? "الصفحة على GitHub" : "The page on GitHub", "", ar ? "افتحها على موبايلك بالكاميرا" : "Open it on your phone with the camera", true, false, () -> startActivity(new Intent(this, SourcesPage.class)));
             row(R.drawable.ic_h_person2, ar ? "صور القراء" : "Reciters' photographs", L.digits(this, "" + Credits.PHOTOS.length), ar ? "رخصة كل صورة ومصدرها" : "Each picture's licence and source", true, false, () -> go(CREDITS_PHOTOS));
             row(R.drawable.ic_h_photos, ar ? "مكتبة الصور والأصوات" : "Picture and sound library", L.digits(this, "" + Credits.LIBRARY.length), ar ? "المؤلف والرخصة والمصدر لكل ملف" : "Author, licence and source of each file", true, false, () -> go(CREDITS_LIBRARY));
             credits(Credits.MAIN);
@@ -1919,9 +1923,6 @@ public class SettingsActivity extends Activity {
             first = row(ar ? R.drawable.logo_card_ar : R.drawable.logo_card_en, ar ? "سِدرة" : "Sidra", BuildConfig.VERSION_NAME, ar ? "تطبيق أصلي بلا ودجات" : "A native launcher with no widgets", false, false, () -> { });
             row(R.drawable.ic_person, ar ? "المطوّر" : "Developer", ar ? "طارق صادق" : "Tarek Sadek", ar ? "صُنع بكل حب بواسطة طارق صادق" : "Made with love by Tarek Sadek", true, false, () -> startActivity(new Intent(this, DevActivity.class)));
             row(R.drawable.ic_h_info2, ar ? "المصادر والتراخيص" : "Sources and licences", "", ar ? "من أين جاء كل شيء، وبأي رخصة" : "Where everything comes from, and under what licence", true, false, () -> go(CREDITS));
-            row(R.drawable.ic_book, ar ? "الخطوط" : "Fonts", "Sidra Pro · KFGQPC", ar ? "سدرة برو وخط المصحف العثماني (حفص)" : "Sidra Pro and the Uthmanic Hafs Quran font", false, false, () -> { });
-            row(R.drawable.ic_shapes, ar ? "مبني على" : "Built on", "APL Launcher", ar ? "تصميم APL Launcher (MIT، Knikt)" : "Design from APL Launcher (MIT, Knikt)", false, false, () -> { });
-            row(R.drawable.ic_image, ar ? "الخلفية" : "Background", "designed by Freepik", ar ? "خلفية شاشة الترحيب" : "The welcome screen's background", false, false, () -> { });
         }
         if (focusLabel != null) for (int i = 0; i < list.getChildCount(); i++) if (focusLabel.equals(list.getChildAt(i).getTag())) { first = list.getChildAt(i); break; }
         if (first == null) first = list.getChildAt(0);
