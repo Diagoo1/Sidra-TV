@@ -476,7 +476,8 @@ final class PhoneExtra {
         String waiting = Updater.waiting(c);
         p.info(p.t("الإصدار المثبت", "Installed version"), BuildConfig.VERSION_NAME + (waiting == null ? "" : " · " + p.t("يتوفر ", "available ") + waiting));
         p.action("check", p.t("البحث عن تحديث", "Check for an update"), "");
-        if (waiting != null) p.action("install", p.t("تنزيل التحديث وتثبيته", "Download and install"), p.t("سيطلب التلفزيون تأكيد التثبيت", "The TV will ask to confirm"));
+        if (waiting != null && !Installer.BUILT_IN) p.info(p.t("كيف تحدّثها؟", "How to update"), Installer.where(p.ar));
+        else if (waiting != null) p.action("install", p.t("تنزيل التحديث وتثبيته", "Download and install"), p.t("سيطلب التلفزيون تأكيد التثبيت", "The TV will ask to confirm"));
         p.head(p.t("حجب الإعلانات (DNS)", "Ad blocking (DNS)"));
         if (AdDns.supported() && AdDns.allowed(c)) {
             String[] pairs = new String[AdDns.HOSTS.length * 2];
@@ -504,6 +505,7 @@ final class PhoneExtra {
             return ar ? "جارٍ البحث، افتح الصفحة مرة أخرى" : "Looking, open the page again";
         }
         if (id.equals("install")) {
+            if (!Installer.BUILT_IN) return Installer.where(ar);
             Updater.run(c, ar, (state, text) -> { });
             return ar ? "بدأ التنزيل، أكّد التثبيت على التلفزيون" : "Downloading, confirm on the TV";
         }

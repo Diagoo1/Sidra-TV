@@ -71,7 +71,7 @@ final class Health {
                     ar ? "المنبهات الدقيقة غير مسموحة" : "Exact alarms are not allowed",
                     ar ? "افتح الإعداد" : "Open the setting", new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", me), null));
 
-        if (Build.VERSION.SDK_INT >= 26 && !c.getPackageManager().canRequestPackageInstalls())
+        if (Installer.BUILT_IN && !Installer.allowed(c))
             found.add(new Finding("install", ar ? "التحديث لن يتثبت من داخل سِدرة" : "Updates cannot install from inside Sidra",
                     ar ? "تثبيت التطبيقات غير مسموح لسِدرة" : "Sidra may not install apps",
                     ar ? "امنح الصلاحية" : "Allow it", new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, me), null));

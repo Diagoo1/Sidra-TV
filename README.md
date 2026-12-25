@@ -171,6 +171,8 @@ The signing key changed, so the old version cannot update itself: the new one in
 ./gradlew restoreMushaf  # once on a fresh checkout, requires network access
 ./gradlew assembleRelease
 ```
+This builds two files: `direct`, the one on GitHub, updates itself; `store`, for app stores, cannot install anything and leaves updating to the store.
+
 The restore task copies only the reader assets from the checksum-verified v0.15.2 APK. See [NOTICE](NOTICE.md) for attribution.
 
 Edit `VERSION` first (the version code comes from it). Releases are signed with one stable key so each update installs over the last.

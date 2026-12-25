@@ -16,6 +16,13 @@ android {
 
     buildFeatures { buildConfig true }
 
+    // the same app twice: direct (GitHub) updates itself, store (app stores) leaves updating to the store
+    flavorDimensions 'from'
+    productFlavors {
+        direct { dimension 'from'; isDefault = true }
+        store { dimension 'from' }
+    }
+
     signingConfigs {
         release {
             if (System.getenv('SIDRA_KEYSTORE_PATH')) {
@@ -42,7 +49,7 @@ android {
 
 static int vc(String v) { def p = v.tokenize('.').collect { it as int }; return p[0] * 10000 + p[1] * 100 + p[2] }
 
-// ./gradlew assembleRelease -PtestHook : adds the adb trigger for reminders. Never pass it for a build that is shared.
+// ./gradlew assembleDirectRelease -PtestHook : adds the adb trigger for reminders. Never pass it for a build that is shared.
 if (project.hasProperty('testHook')) {
     android.sourceSets.release.manifest.srcFile 'src/testhook/AndroidManifest.xml'
     android.sourceSets.release.java.srcDir 'src/testhook/java'

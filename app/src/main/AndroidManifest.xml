@@ -9,7 +9,6 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Android gives the name of the Wi-Fi network only to apps allowed to know the location; asked once, from the control centre -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -114,7 +113,6 @@
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".Updater$InstallResult" android:exported="false" />
         <activity android:name=".MushafActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".WeatherActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".SendActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/Sidra.Clear" />

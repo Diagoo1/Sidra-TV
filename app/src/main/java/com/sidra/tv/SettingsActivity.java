@@ -621,7 +621,7 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_h_info2, ar ? "التشخيص" : "Diagnostics", "", ar ? "معلومات الجهاز وسِدرة، لما يكون فيه مشكلة" : "About this TV and Sidra, for when something is wrong", true, false, () -> go(DIAG));
                 row(R.drawable.ic_book, ar ? "المساعدة" : "Help", "", ar ? "إزاي تستخدم سِدرة بالريموت" : "How to use Sidra with the remote", true, false, () -> go(HELP));
                 final String waits = Updater.waiting(this);
-                row(R.drawable.ic_refresh, ar ? "التحديثات" : "Updates", waits == null ? BuildConfig.VERSION_NAME : (ar ? "● جديد " : "● New ") + waits.replace("v", ""), ar ? "ابحث عن إصدار جديد وثبّته" : "Look for a new version and install it", true, false, () -> go(UPDATES));
+                row(R.drawable.ic_refresh, ar ? "التحديثات" : "Updates", waits == null ? BuildConfig.VERSION_NAME : (ar ? "● جديد " : "● New ") + waits.replace("v", ""), Installer.BUILT_IN ? (ar ? "ابحث عن إصدار جديد وثبّته" : "Look for a new version and install it") : ar ? "اعرف إن كان هناك إصدار جديد" : "See if a new version is out", true, false, () -> go(UPDATES));
             }
             View back = focusLabel == null ? null : list.findViewWithTag(focusLabel);
             if (back != null) first = back;
@@ -1326,8 +1326,8 @@ public class SettingsActivity extends Activity {
             });
         } else if (page.equals(UPDATES)) {
             title.setText(ar ? "التحديثات" : "Updates");
-            final String ck = ar ? "تحديث الآن" : "Update now";
-            first = row(R.drawable.ic_refresh, ck, updateText == null ? "" : updateText, ar ? "يبحث عن إصدار جديد، وإن وجده ينزّله ويثبّته فوق الحالي دون مسح إعداداتك" : "Looks for a new version, downloads it and installs it over this one; your settings stay", false, false, () -> {
+            final String ck = Installer.BUILT_IN ? (ar ? "تحديث الآن" : "Update now") : ar ? "ابحث عن تحديث" : "Check for an update";
+            first = row(R.drawable.ic_refresh, ck, updateText == null ? "" : updateText, Installer.where(ar), false, false, () -> {
                 if (updating) return;
                 updating = true;
                 Updater.run(this, ar, (state, text) -> {
@@ -2114,7 +2114,7 @@ public class SettingsActivity extends Activity {
         permit(ar ? "الظهور فوق التطبيقات" : "Display over apps", Settings.canDrawOverlays(this), ar ? "تنبيه الصلاة والأذكار فوق أي تطبيق" : "Prayer and dhikr notices over any app", new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me));
         String listeners = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         permit(ar ? "معرفة ما يعمل الآن" : "Now playing", listeners != null && listeners.contains(getPackageName() + "/"), ar ? "الوصول للإشعارات، لمعرفة وإيقاف ما يشتغل" : "Notification access, to see and pause what plays", new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
-        permit(ar ? "تثبيت التحديثات" : "Installing updates", android.os.Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(), ar ? "علشان التحديث ينزل من جوه سِدرة" : "So updates install from inside Sidra", new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, me));
+        if (Installer.BUILT_IN) permit(ar ? "تثبيت التحديثات" : "Installing updates", Installer.allowed(this), ar ? "علشان التحديث ينزل من جوه سِدرة" : "So updates install from inside Sidra", new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, me));
         boolean files = android.os.Build.VERSION.SDK_INT >= 30 ? android.os.Environment.isExternalStorageManager() : checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED;
         permit(ar ? "الملفات" : "Files", files, ar ? "للمساحة والتنظيف وصورك من التلفزيون" : "For storage cleanup and your own pictures", new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
         permit(ar ? "منع الإعلانات" : "Ad blocking", checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == android.content.pm.PackageManager.PERMISSION_GRANTED,

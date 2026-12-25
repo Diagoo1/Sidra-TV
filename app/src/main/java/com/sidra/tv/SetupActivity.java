@@ -452,11 +452,10 @@ public class SetupActivity extends Activity {
                     trace("notification_listener");
                     a.shell("cmd notification allow_listener " + PKG + "/com.sidra.tv.Keeper");
                 }
-                boolean needsInstallPerm = android.os.Build.VERSION.SDK_INT >= 26
-                        && !getPackageManager().canRequestPackageInstalls();
+                boolean needsInstallPerm = !Installer.allowed(this);
                 mk(1, needsInstallPerm
                     ? t("تم منح الصلاحيات الأساسية (تثبيت التحديثات يُفعّل من «صلّحها» دون إغلاق التطبيق)", "Core permissions granted (allow updates from 'Fix it' without restarting setup)")
-                    : t("تم منح الصلاحيات (العرض فوق التطبيقات، التحديثات، التنبيهات، البطارية، ثبات الأذان)", "Permissions granted (overlay, updates, alarms, battery, reminders)"), 1);
+                    : t("تم منح الصلاحيات (العرض فوق التطبيقات، التنبيهات، البطارية، ثبات الأذان)", "Permissions granted (overlay, alarms, battery, reminders)"), 1);
 
                 trace("accessibility");
                 mk(2, t("خدمة الأسهم لباقي التطبيقات", "Arrows service for other apps"), 0);
