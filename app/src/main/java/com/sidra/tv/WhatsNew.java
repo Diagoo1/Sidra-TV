@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.21.2";
+    static final String FOR = "0.21.3";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,11 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "النسخة الاحتياطية تُحفظ الآن في مجلد «التنزيلات»، وتبقى بعد حذف سِدرة.",
-                "أصبح فيها أيضًا: صورة الترحيب، والفيديو الخاص بك، وتطبيقات الضيوف، وسجل المسابقة.",
-                "إعادة ضبط المصنع تمسحها، فاحتفظ بنسخة على الهاتف أيضًا."
+                "إصلاح ساعة شاشة التوقف: لم تعد الأرقام تتبدّل أماكنها عند تغيّر الدقيقة.",
+                "لوحة البحث وكتابة الاسم فيها الآن «ى» و«أ» و«إ» و«آ» و«ئ» و«ؤ»."
         } : new String[] {
-                "The backup is now kept in the Downloads folder, and stays there after Sidra is removed.",
-                "It also holds the welcome picture, your own video, the guests' apps and the quiz's record.",
-                "A factory reset erases it, so keep a copy on the phone too."
+                "Fixed the screensaver clock: digits no longer change places when the minute turns.",
+                "The search and name keyboard now has ى أ إ آ ئ ؤ."
         };
     }
 }

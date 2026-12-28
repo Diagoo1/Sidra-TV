@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.21.3
+- **Fixed the screensaver clock:** a digit moved to the other end of the time when the minute turned, so the clock read scrambled. The old digit's shadow no longer stays behind the new one.
+- **Search and name keyboard:** added ى أ إ آ ئ ؤ.
+
 ## 0.21.2
 - **The backup stays after Sidra is removed:** it is now kept in the TV's Downloads folder. After installing again: Settings, Backup, Look for an earlier copy. A factory reset still erases it, so keep a copy on the phone too.
 - **The backup holds more:** the welcome picture, your own video, the guests' apps and the quiz's record. A large video (about 70 MB or more) is left out of the phone's copy. The PIN is never saved in any copy, nor the guest Wi-Fi password in the TV's.

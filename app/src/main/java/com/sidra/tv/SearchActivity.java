@@ -24,7 +24,7 @@ import java.util.Locale;
  * opening goes through the same PIN check as the home, and nothing typed is kept or sent anywhere.
  */
 public class SearchActivity extends Activity {
-    private static final String AR = "ابتثجحخدذرزسشصضطظعغفقكلمنهويةء", EN = "abcdefghijklmnopqrstuvwxyz";
+    private static final String AR = "ابتثجحخدذرزسشصضطظعغفقكلمنهويةءىأإآئؤ", EN = "abcdefghijklmnopqrstuvwxyz";
     private static final String[][] NAMES = {
         {"youtube", "يوتيوب يوتوب"}, {"netflix", "نتفليكس نتفلكس"}, {"amazonvideo", "برايم امازون prime"}, {"shahid", "شاهد"},
         {"chrome", "كروم متصفح"}, {"vending", "متجر بلاي play"}, {"spotify", "سبوتيفاي"}, {"disney", "ديزني"}, {"facebook", "فيسبوك"},
