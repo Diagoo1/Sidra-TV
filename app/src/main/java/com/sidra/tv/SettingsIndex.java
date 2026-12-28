@@ -51,6 +51,8 @@ final class SettingsIndex {
         new SettingsIndex(8, "section", "التحكم من الهاتف", "Phone Remote", "موبايل phone", null, null),
         new SettingsIndex(8, "section", "زر الترس في مركز التحكم", "The cog in the control centre", "settings", null, null),
         new SettingsIndex(9, "section", "اللغة", "Language", "عربي انجليزي", null, null),
+        new SettingsIndex(9, "section", "التاريخ الأساسي", "Main date", "هجري ميلادي تاريخ", null, null),
+        new SettingsIndex(9, "section", "خط التاريخين", "Date style", "عريض هجري ميلادي تاريخ", null, null),
         new SettingsIndex(9, "section", "نظام الساعة", "Clock format", "24 12", null, null),
         new SettingsIndex(9, "section", "شكل الأرقام", "Numbers", "123", null, null),
         new SettingsIndex(9, "section", "تقليل الحركة", "Reduce motion", "حركه animation انيميشن motion", null, null),

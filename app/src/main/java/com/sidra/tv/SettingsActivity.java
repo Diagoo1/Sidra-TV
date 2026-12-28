@@ -573,6 +573,16 @@ public class SettingsActivity extends Activity {
                         }));
                 final String clk = ar ? "نظام الساعة" : "Clock format";
                 row(R.drawable.ic_clock, clk, L.digits(this, Dates.h24(this) ? (ar ? "٢٤ ساعة" : "24-hour") : (ar ? "١٢ ساعة" : "12-hour")), ar ? "يظهر في الساعة الكبيرة ومركز التحكم والمواقيت وشاشة التوقف" : "Used on the home clock, control centre, prayer times and the screen saver", true, false, () -> pick(clk, new String[] {L.digits(this, ar ? "١٢ ساعة" : "12-hour"), L.digits(this, ar ? "٢٤ ساعة" : "24-hour")}, Dates.h24(this) ? 1 : 0, i -> Prefs.put(this, "clock24", i == 1 ? "1" : "0")));
+                final String df = ar ? "التاريخ الأساسي" : "Main date";
+                final String[] cals = ar ? new String[] {"الهجري", "الميلادي"} : new String[] {"Hijri", "Gregorian"};
+                final int cal = Dates.gregFirst(this) ? 1 : 0;
+                row(R.drawable.ic_clock, df, cals[cal], ar ? "يظهر أولًا وبخط أعرض، والآخر تحته أو بعده" : "Shown first and larger; the other one follows", true, false,
+                        () -> pick(df, cals, cal, i -> { Prefs.put(this, "date_first", i == 1 ? "greg" : "hijri"); Prefs.bump(this); }));
+                final String dw = ar ? "خط التاريخين" : "Date style";
+                final String[] looks = ar ? new String[] {"الأساسي أعرض", "الاثنين بنفس الخط"} : new String[] {"Main date bolder", "Both alike"};
+                final int look = Dates.alike(this) ? 1 : 0;
+                row(R.drawable.ic_clock, dw, looks[look], ar ? "الأساسي أوضح من الآخر، أو الاثنين بالحجم والخط نفسه" : "The main date stands out, or the two look the same", true, false,
+                        () -> pick(dw, looks, look, i -> { Prefs.put(this, "date_weight", i == 1 ? "both" : "main"); Prefs.bump(this); }));
                 if (ar) {
                     final String num = "شكل الأرقام";
                     row(R.drawable.ic_clock, num, L.western(this) ? "123" : "١٢٣", "الواجهة تبقى عربية، وتختار أنت شكل الأرقام في الساعة والتاريخ والمواقيت", true, false, () -> pick(num, new String[] {"عربية  ١٢٣", "إنجليزية  123"}, L.western(this) ? 1 : 0, i -> { Prefs.put(this, "digits", i == 1 ? "en" : ""); Prefs.bump(this); }));

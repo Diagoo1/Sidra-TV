@@ -2,6 +2,9 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.22.0
+- **Your main date:** Hijri or Gregorian, under Settings, General and accessibility. It sits on top in bold with the other under it, on the home screen, the screen saver and the floating cards. Date style can make both alike. Hijri is the default.
+
 ## 0.21.3
 - **Fixed the screensaver clock:** a digit moved to the other end of the time when the minute turned, so the clock read scrambled. The old digit's shadow no longer stays behind the new one.
 - **Search and name keyboard:** added ى أ إ آ ئ ؤ.

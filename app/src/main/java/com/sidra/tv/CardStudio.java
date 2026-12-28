@@ -61,8 +61,8 @@ final class CardStudio extends FrameLayout {
     CardStudio(MainActivity a,CardsRow cards,Backdrop photo,boolean depth,int edge,float unit){
         super(a);
         host=a;dataRow=cards;backgroundPhoto=photo;ar=L.ar(a);deep=depth;bottom=edge;scale=unit;
-        names=ar?new String[]{"مواقيت الصلاة","القرآن الكريم","الطقس","الأذكار","الساعة","الصور","إذاعات القرآن","المشغّل الحالي","التاريخ الهجري","حالة الجهاز","العدّ التنازلي"}:
-            new String[]{"Prayer times","Quran","Weather","Adhkar","Clock","Photos","Quran Radio","Now playing","Hijri date","Device status","Countdown"};
+        names=ar?new String[]{"مواقيت الصلاة","القرآن الكريم","الطقس","الأذكار","الساعة","الصور","إذاعات القرآن","المشغّل الحالي","التاريخ","حالة الجهاز","العدّ التنازلي"}:
+            new String[]{"Prayer times","Quran","Weather","Adhkar","Clock","Photos","Quran Radio","Now playing","Date","Device status","Countdown"};
         data=new StudioData(a);
         placeName=Place.name(host);
         showIcons=Weather.pictures(host);
@@ -665,7 +665,7 @@ final class CardStudio extends FrameLayout {
                         detail=dataRow.dhikrCountLabel();break;
                     case 4:
                         title=data.clock;
-                        detail=span==1?data.weekday:data.civil;break;
+                        detail=span==1?data.weekday:Dates.gregFirst(host)?data.civil:data.hijri;break;
                     case 5:
                         title=data.photos;
                         detail=span==1?t("صوري","My photos"):t("عرض وإدارة الصور على التلفزيون","Manage photos on the TV");break;
@@ -673,8 +673,9 @@ final class CardStudio extends FrameLayout {
                         title=data.radio;
                         detail=span==1?data.radioState:data.radioState+"  ·  "+data.stations;break;
                     case HIJRI:
-                        title=data.hijri;
-                        detail=span==1?data.weekday:data.civil;break;
+                        boolean solar=Dates.gregFirst(host);
+                        title=solar?data.civil.substring(data.civil.indexOf(ar?'،':',')+2):data.hijri;
+                        detail=span==1?data.weekday:solar?data.hijri:data.civil;break;
                     case DEVICE:
                         title=data.memory;
                         detail=span==1?data.storage:data.capacity;break;

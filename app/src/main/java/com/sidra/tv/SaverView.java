@@ -94,7 +94,9 @@ final class SaverView extends FrameLayout {
 
         float right = 1230;   // the right edge of the content, in grid units
         hijri = tv(26, Glass.TEXT, Fonts.medium(getContext())); put(root, hijri, 700, 26, right - 700, true);
-        greg = tv(13, Glass.SUB, Fonts.regular(getContext())); put(root, greg, 700, 66, right - 700, true);
+        boolean alike = Dates.alike(getContext());
+        greg = alike ? tv(26, Glass.TEXT, Fonts.medium(getContext())) : tv(13, Glass.SUB, Fonts.regular(getContext()));
+        put(root, greg, 700, 66, right - 700, true);
         // the weather in the top corner: the coloured picture, and beside it the temperature and the city
         float textX = 43;
         if (Weather.pictures(getContext())) {
@@ -340,8 +342,12 @@ final class SaverView extends FrameLayout {
             trimClock();
         }
         String g = Dates.gregorian(getContext(), now);
-        hijri.setText(g.substring(0, g.indexOf(ar ? '،' : ',')) + (ar ? "، " : ", ") + Dates.hijri(getContext(), now));
-        greg.setText(Dates.gregorian(getContext(), now) + L.digits(getContext(), " " + now.get(Calendar.YEAR)));
+        String lunar = g.substring(0, g.indexOf(ar ? '،' : ',')) + (ar ? "، " : ", ") + Dates.hijri(getContext(), now);
+        String solar = g + L.digits(getContext(), " " + now.get(Calendar.YEAR));
+        // the upper line is the large one: it takes the calendar the person put first
+        boolean first = Dates.gregFirst(getContext());
+        hijri.setText(first ? solar : lunar);
+        greg.setText(first ? lunar : solar);
     }
 
     /** the digits large and the am/pm letter small, with the colon and the letter in gold */

@@ -641,10 +641,10 @@ public class MainActivity extends Activity {
         if (show("date")) {
             date = text(16, Glass.TEXT, Fonts.medium(this));
             date.setGravity(Gravity.CENTER);
-            date.setMaxLines(1);
-            date.setAutoSizeTextTypeUniformWithConfiguration(px(9), px(16), 1, android.util.TypedValue.COMPLEX_UNIT_PX);   // a long month name shrinks instead of being cut (a single LINE would switch the shrinking off)
+            date.setMaxLines(2);   // the chosen calendar above, the other under it
+            date.setAutoSizeTextTypeUniformWithConfiguration(px(9), px(16), 1, android.util.TypedValue.COMPLEX_UNIT_PX);   // a long month name shrinks instead of being cut
             lift(date);
-            place(page, date, colX, deep ? 60 : 140 + lower, colW, 30);
+            place(page, date, colX, deep ? 52 : 131 + lower, colW, 52);
         }
         wxIcon = null;
         wxTemp = null;
@@ -676,7 +676,7 @@ public class MainActivity extends Activity {
             wxIcon = new WeatherIcon(this);
             wx.addView(wxIcon, new LinearLayout.LayoutParams(px(40), px(40)));
             opensWeather(wx);
-            place(page, wx, 995, 178 + lower, 249, 69);
+            place(page, wx, 995, 189 + lower, 249, 66);
         } else if (!deep && show("weather")) {
             weatherLine = text(12, Glass.SUB, Fonts.regular(this));
             weatherLine.setGravity(Gravity.START);
@@ -1343,7 +1343,7 @@ public class MainActivity extends Activity {
             ClockTransition.update(time, clock);
             ClockTransition.update(period, t[1]);
         }
-        if (date != null) date.setText(Dates.gregorian(this, now) + (ar ? " – " : " – ") + Dates.hijri(this, now));
+        if (date != null) date.setText(Dates.both(this, now, "\n"));
         if (greeting != null) {
             boolean fri = Modes.friday(this), ram = Modes.ramadan(this);
             String hello;
@@ -1649,7 +1649,7 @@ public class MainActivity extends Activity {
             Calendar now = Calendar.getInstance();
             String[] t = Dates.clock(MainActivity.this, now);
             ((TextView) pureBar.findViewWithTag("t")).setText(t[0]);
-            ((TextView) pureBar.findViewWithTag("d")).setText(t[1] + "  ·  " + Dates.gregorian(MainActivity.this, now) + " – " + Dates.hijri(MainActivity.this, now));
+            ((TextView) pureBar.findViewWithTag("d")).setText(android.text.TextUtils.concat(t[1] + "  ·  ", Dates.both(MainActivity.this, now, " – ")));
             idle.postDelayed(this, 20000);
         }
     };

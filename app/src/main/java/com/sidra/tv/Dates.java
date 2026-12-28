@@ -67,6 +67,24 @@ final class Dates {
         return L.digits(c, h.get(ChronoField.DAY_OF_MONTH) + " ") + month + L.digits(c, " " + h.get(ChronoField.YEAR)) + (ar ? " هـ" : " AH");
     }
 
+    /** which calendar leads wherever the date shows: the Hijri one, unless the person chose the Gregorian */
+    static boolean gregFirst(Context c) { return Prefs.get(c, "date_first", "hijri").equals("greg"); }
+
+    /** true when the person wants the two dates written alike, not the chosen one above the other */
+    static boolean alike(Context c) { return Prefs.get(c, "date_weight", "main").equals("both"); }
+
+    /** both dates, the chosen one first: it is the bold one, unless the two are to look alike */
+    static CharSequence both(Context c, Calendar now, String between) {
+        boolean g = gregFirst(c), same = alike(c);
+        android.text.SpannableStringBuilder s = new android.text.SpannableStringBuilder(g ? gregorian(c, now) : hijri(c, now));
+        s.setSpan(new FontSpan(Fonts.bold(c)), 0, s.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int cut = s.length();
+        s.append(between).append(g ? hijri(c, now) : gregorian(c, now));
+        s.setSpan(new FontSpan(same ? Fonts.bold(c) : Fonts.regular(c)), cut, s.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (!same) s.setSpan(new android.text.style.RelativeSizeSpan(0.82f), cut, s.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return s;
+    }
+
     static boolean morning(Calendar now) { return now.get(Calendar.HOUR_OF_DAY) < 12; }
 
     static Locale locale(Context c) { return new Locale(L.lang(c)); }

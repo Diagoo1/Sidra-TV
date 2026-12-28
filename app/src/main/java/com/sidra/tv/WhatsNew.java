@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.21.3";
+    static final String FOR = "0.22.0";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,11 +27,11 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "إصلاح ساعة شاشة التوقف: لم تعد الأرقام تتبدّل أماكنها عند تغيّر الدقيقة.",
-                "لوحة البحث وكتابة الاسم فيها الآن «ى» و«أ» و«إ» و«آ» و«ئ» و«ؤ»."
+                "اختر التاريخ الأساسي: الهجري أو الميلادي، من الإعدادات ثم «عام وإمكانية الوصول».",
+                "الأساسي يظهر في الأعلى بخط عريض، ويمكنك جعل التاريخين بنفس الخط من «خط التاريخين»."
         } : new String[] {
-                "Fixed the screensaver clock: digits no longer change places when the minute turns.",
-                "The search and name keyboard now has ى أ إ آ ئ ؤ."
+                "Choose your main date, Hijri or Gregorian, under Settings, General and accessibility.",
+                "The main date sits on top in bold; Date style can make both alike."
         };
     }
 }

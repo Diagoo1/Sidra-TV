@@ -560,8 +560,10 @@ public final class FloatingCardsService extends Service {
                 String[] clk = Dates.clock(c, now);
                 String clockLine = clk[0] + (clk[1].isEmpty() ? "" : (" " + clk[1]));
                 addLine(c, box, clockLine, 21f * fs, textColor, Fonts.bold(c), maxW);
-                addLine(c, box, Dates.hijri(c, now), 11f * fs, accentColor, Fonts.medium(c), maxW);
-                addLine(c, box, Dates.gregorian(c, now), 10f * fs, subColor, Fonts.regular(c), maxW);
+                boolean g = Dates.gregFirst(c);
+                boolean same = Dates.alike(c);
+                addLine(c, box, g ? Dates.gregorian(c, now) : Dates.hijri(c, now), 11f * fs, accentColor, Fonts.bold(c), maxW);
+                addLine(c, box, g ? Dates.hijri(c, now) : Dates.gregorian(c, now), (same ? 11f : 10f) * fs, same ? accentColor : subColor, same ? Fonts.bold(c) : Fonts.regular(c), maxW);
                 break;
             }
             case FloatingCardsConfig.TYPE_ADHKAR_VERSE: {
