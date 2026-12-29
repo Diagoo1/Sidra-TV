@@ -346,7 +346,7 @@ final class SmartCard extends GlassCard {
         icon.setImageResource(p.icon);
         title.setText(p.title);
         note.setText(p.note);
-        body.setText(p.cells == null ? p.body : "");
+        body.setText(p.cells == null ? Content.numbered(body.getContext(), p.body, p.face == Fonts.quran(body.getContext())) : "");
         foot.setText(p.foot);
         String of = parts.size() < 2 ? "" : L.digits(getContext(), (part + 1) + "/" + parts.size());
         middle.setText(p.middle.isEmpty() || of.isEmpty() ? p.middle + of : p.middle + "  ·  " + of);

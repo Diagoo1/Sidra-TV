@@ -18,7 +18,7 @@ final class Bridge {
     static String page(Context c, String what, String at, String ayah) {
         boolean ar = L.ar(c);
         StringBuilder b = new StringBuilder("<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>سِدرة</title><style>"
-                + "@font-face{font-family:khatt;src:url(/font)}body{margin:0;padding:22px;background:#14151b;color:#fff;font-family:sans-serif;line-height:2;text-align:center}"
+                + "@font-face{font-family:khatt;src:url(/font)}@font-face{font-family:hafs;src:url(/font-hafs)}.card.h{font-family:hafs,serif;font-size:25px;line-height:2.2}body{margin:0;padding:22px;background:#14151b;color:#fff;font-family:sans-serif;line-height:2;text-align:center}"
                 + "h1{font-size:20px;opacity:.7;font-weight:400}.q{font-family:khatt,serif;font-size:26px;line-height:2.3;text-align:justify;text-align-last:center}"
                 + ".card{background:#ffffff14;border:1px solid #ffffff22;border-radius:22px;padding:18px;margin:14px 0;font-size:21px}.card small{display:block;opacity:.6;font-size:13px}"
                 + "mark{background:#ffffff33;color:#fff;border-radius:8px;padding:0 4px}a{color:#fff;text-decoration:none;display:inline-block;background:#ffffff1f;border-radius:30px;padding:8px 26px;margin:14px 6px}</style></head><body>");
@@ -55,7 +55,8 @@ final class Bridge {
             b.append("<h1>").append(morning ? (ar ? "أذكار الصباح" : "Morning adhkar") : (ar ? "أذكار المساء" : "Evening adhkar")).append("</h1>");
             for (Content.Dhikr d : Content.adhkar(c)) {
                 if (!d.when.equals(when) && !d.when.equals("both")) continue;
-                b.append("<div class=\"card\" data-n=\"").append(d.count).append("\">").append(esc(d.text))
+                // from the Quran: the Hafs font draws each ayah's digits inside their ornament
+                b.append(d.quran ? "<div class=\"card h\" data-n=\"" : "<div class=\"card\" data-n=\"").append(d.count).append("\">").append(esc(d.text))
                         .append("<small>").append(esc(d.source)).append("</small><small class=\"left\">×").append(d.count).append("</small></div>");
             }
             // a tap counts one off

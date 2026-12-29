@@ -708,9 +708,9 @@ final class CardsRow {
 
     private CharSequence dressed(Content.Verse v) {
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
-        sb.append("﴿").setSpan(new FontSpan(Fonts.regular(ctx)), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append("﴿").setSpan(new FontSpan(Fonts.brackets(ctx)), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.append(v.text);
-        sb.append("﴾").setSpan(new FontSpan(Fonts.regular(ctx)), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append("﴾").setSpan(new FontSpan(Fonts.brackets(ctx)), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (v.khatt && khatt != null)
             for (int i = 0; i < sb.length(); i++) if (sb.charAt(i) == ' ') sb.setSpan(new android.text.style.ScaleXSpan(2.2f), i, i + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return sb;
@@ -739,7 +739,7 @@ final class CardsRow {
         java.util.List<String> out = new java.util.ArrayList<>();
         int w = dhikrText.getWidth(), h = dhikrText.getHeight() - dhikrText.getPaddingTop() - dhikrText.getPaddingBottom();
         if (w > 0 && h > 0) {
-            android.text.StaticLayout l = smallest(dhikrText, x.text, x.quran ? Fonts.quran(ctx) : Fonts.regular(ctx), 17, w);
+            android.text.StaticLayout l = smallest(dhikrText, Content.numbered(ctx, x.text, x.quran), x.quran ? Fonts.quran(ctx) : Fonts.regular(ctx), 17, w);
             for (int from = 0, n = l.getLineCount(); from < n; ) {
                 int to = from;
                 while (to < n && l.getLineBottom(to) - l.getLineTop(from) <= h) to++;
@@ -788,7 +788,7 @@ final class CardsRow {
             dhikrIcon.setImageResource(morning ? R.drawable.ic_sun : R.drawable.ic_moon);
             dhikrWhen.setText(morning ? (ar ? "حتى الضحى" : "until Duha") : (ar ? "حتى الفجر" : "until Fajr"));
             dhikrText.setTypeface(p.quran ? Fonts.quran(ctx) : Fonts.regular(ctx));
-            dhikrText.setText(words);
+            dhikrText.setText(Content.numbered(ctx, words, p.quran));
             notifyCards();
             dhikrText.write(200);
             dhikrRef.setText(L.digits(dhikrRef.getContext(), p.source));

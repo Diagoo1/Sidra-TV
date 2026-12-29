@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.23.1
+- **Fixed:** the ayah numbers in the adhkar, the cards and the stories now sit inside their ornament, as in the Mushaf.
+- **Fixed:** the brackets around an ayah looked like plain angles; they are ornate now.
+- **The depth clock:** the hour has two figures (03:53), so the time sits evenly on both sides.
+
 ## 0.23.0
 - **A new Mushaf page:** a decorated border, surah bands and a page medallion. The professional look is written in the King Fahd Complex's Hafs font and needs no download; the pages an earlier version downloaded are removed. The simple look keeps its lettering inside the same page. New colour: white and teal.
 - **Fixed in the simple look:** an ayah's number could start the next line, three words were written as two, and words stood far apart.

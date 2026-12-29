@@ -183,7 +183,11 @@ public class StoryActivity extends AddonPage {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         card.setPadding(px(48), px(24), px(48), px(28));
-        TextView quran = text(ayah.replace(" ", "\u2002") + "\u2002﴿" + L.digits(this, String.valueOf(number)) + "﴾", 46, 0xFFFFFFFF, mushaf.khatt);
+        // the ayah's number inside its ornament, as in the Mushaf, whichever digits the app is set to
+        StringBuilder end = new StringBuilder();
+        for (char d : String.valueOf(number).toCharArray()) end.append((char) ('\u0660' + d - '0'));
+        TextView quran = text("", 46, 0xFFFFFFFF, mushaf.khatt);
+        quran.setText(Content.numbered(this, ayah.replace(" ", "\u2002") + "\u2002" + end, true));
         quran.setGravity(Gravity.START);
         quran.setTextDirection(View.TEXT_DIRECTION_RTL);
         quran.setLineSpacing(0, 1.25f);

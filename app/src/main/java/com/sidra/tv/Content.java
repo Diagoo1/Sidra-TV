@@ -16,6 +16,21 @@ final class Content {
     static final class Verse { String text, surah, key; int ayah; boolean khatt; }
     static final class Dhikr { String text, source, when; int count; boolean quran; }
 
+    private static android.graphics.Typeface ornaments;
+
+    /**
+     * A dhikr from the Quran with each ayah's number inside its ornament, as in the Mushaf: the digits alone are set in
+     * the Mushaf's Hafs font, which draws the ornament around them.
+     */
+    static synchronized CharSequence numbered(Context c, String text, boolean quran) {
+        if (!quran) return text;
+        if (ornaments == null) ornaments = android.graphics.Typeface.createFromAsset(c.getAssets(), "mushaf-fine/MushafHafs.ttf");
+        android.text.SpannableString s = new android.text.SpannableString(text);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[\u0660-\u0669]+").matcher(text);
+        while (m.find()) s.setSpan(new FontSpan(ornaments), m.start(), m.end(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return s;
+    }
+
     private static JSONArray read(Context c, String name) throws IOException, org.json.JSONException {
         try (InputStream in = c.getAssets().open(name)) {
             ByteArrayOutputStream o = new ByteArrayOutputStream();
@@ -55,7 +70,10 @@ final class Content {
                 Dhikr d = new Dhikr();
                 d.text = o.optString("uthmani", o.getString("text"));
                 if (d.text.isEmpty()) d.text = o.getString("text");
-                d.quran = !o.optString("quran").isEmpty(); d.source = o.optString("source"); d.when = o.optString("when", "both"); d.count = o.optInt("count", 1);
+                d.quran = !o.optString("quran").isEmpty();
+                // the Quran font draws an ayah's digits inside its ornament by itself; the sign before them made a
+                // second, empty ornament with the number beside it
+                if (d.quran) d.text = d.text.replace("\u06dd", ""); d.source = o.optString("source"); d.when = o.optString("when", "both"); d.count = o.optInt("count", 1);
                 out[i] = d;
             }
             return out;

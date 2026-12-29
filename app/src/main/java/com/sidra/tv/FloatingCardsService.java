@@ -568,7 +568,7 @@ public final class FloatingCardsService extends Service {
             }
             case FloatingCardsConfig.TYPE_ADHKAR_VERSE: {
                 String head, body, ref;
-                boolean isQuranVerse = false;
+                boolean isQuranVerse = false, numbers = false;
                 boolean showVerse = (contentRotIdx % 2 == 0) && cachedVerses != null && cachedVerses.length > 0;
                 if (showVerse) {
                     Content.Verse v = cachedVerses[Math.abs(contentRotIdx) % cachedVerses.length];
@@ -581,13 +581,14 @@ public final class FloatingCardsService extends Service {
                     head = ar ? "ذكر" : "Dhikr";
                     body = d.text;
                     ref = d.source;
+                    isQuranVerse = numbers = d.quran;
                 } else {
                     head = ar ? "ذكر" : "Dhikr";
                     body = ar ? "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ" : "SubhanAllah wa bihamdihi, SubhanAllahil Adheem";
                     ref = "";
                 }
                 addLine(c, box, head, 10.5f * fs, accentColor, Fonts.medium(c), maxW);
-                addLine(c, box, body, 12.5f * fs, textColor, isQuranVerse ? Fonts.quran(c) : Fonts.regular(c), maxW);
+                addLine(c, box, Content.numbered(c, body, numbers), 12.5f * fs, textColor, isQuranVerse ? Fonts.quran(c) : Fonts.regular(c), maxW);
                 if (ref != null && !ref.isEmpty()) {
                     addLine(c, box, ref, 10f * fs, subColor, Fonts.regular(c), maxW);
                 }
@@ -625,7 +626,7 @@ public final class FloatingCardsService extends Service {
         }
     }
 
-    private static TextView mkTv(Context c, String txt, float sp, int color, Typeface face) {
+    private static TextView mkTv(Context c, CharSequence txt, float sp, int color, Typeface face) {
         TextView tv = new TextView(c);
         tv.setText(txt);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
@@ -636,7 +637,7 @@ public final class FloatingCardsService extends Service {
         return tv;
     }
 
-    private static void addLine(Context c, LinearLayout box, String txt, float sp, int color, Typeface face, int maxW) {
+    private static void addLine(Context c, LinearLayout box, CharSequence txt, float sp, int color, Typeface face, int maxW) {
         TextView tv = mkTv(c, txt, sp, color, face);
         tv.setMaxWidth(maxW);
         tv.setMaxLines(3);

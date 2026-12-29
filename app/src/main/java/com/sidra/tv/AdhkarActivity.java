@@ -128,7 +128,7 @@ public class AdhkarActivity extends AddonPage {
             Content.Dhikr d = shown.get(at);
             left = d.count;
             body.setTypeface(d.quran ? Fonts.quran(this) : Fonts.medium(this));
-            body.setText(d.text);
+            body.setText(Content.numbered(this, d.text, d.quran));
             counted();
             return;
         }

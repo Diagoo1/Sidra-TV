@@ -323,9 +323,9 @@ final class SaverView extends FrameLayout {
         if (verses == null || verses.length == 0) return;
         Content.Verse v = verses[vi++ % verses.length];
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
-        sb.append("﴿").setSpan(new FontSpan(Fonts.regular(getContext())), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append("﴿").setSpan(new FontSpan(Fonts.brackets(getContext())), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.append(v.text);
-        sb.append("﴾").setSpan(new FontSpan(Fonts.regular(getContext())), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append("﴾").setSpan(new FontSpan(Fonts.brackets(getContext())), sb.length() - 1, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         Motion.words(() -> {
             vText.setText(sb);
             vRef.setText(v.surah + " · " + L.digits(getContext(), String.valueOf(v.ayah)));

@@ -210,8 +210,8 @@ public final class PhoneService extends Service {
             if (path.equals("/")) { send(out, "text/html; charset=utf-8", page().getBytes(StandardCharsets.UTF_8)); return; }
             // the reading carried to the phone: public text, nothing of the household's, so no pairing
             if (path.equals("/r")) { send(out, "text/html; charset=utf-8", Bridge.page(this, a.get("k"), a.get("p"), a.get("a")).getBytes(StandardCharsets.UTF_8)); return; }
-            if (path.equals("/font")) {
-                try (InputStream f = getAssets().open("mushaf/khatt.otf")) {
+            if (path.equals("/font") || path.equals("/font-hafs")) {
+                try (InputStream f = getAssets().open(path.equals("/font") ? "mushaf/khatt.otf" : "mushaf-fine/MushafHafs.ttf")) {
                     ByteArrayOutputStream bo = new ByteArrayOutputStream();
                     byte[] b = new byte[16384];
                     for (int n; (n = f.read(b)) > 0; ) bo.write(b, 0, n);

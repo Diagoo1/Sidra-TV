@@ -32,6 +32,14 @@ final class Fonts {
         return quran;
     }
 
+    private static Typeface brackets;
+
+    /** the ornate ayah brackets: the Quran fonts have none, and the application font draws them as plain angles */
+    static Typeface brackets(Context c) {
+        if (brackets == null) brackets = Typeface.createFromAsset(c.getAssets(), "fonts/NotoNaskhArabic-Marks.ttf");
+        return brackets;
+    }
+
     /** the face of the scene clock: the app's medium */
     static Typeface clock(Context c) { return medium(c); }
 

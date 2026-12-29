@@ -54,6 +54,8 @@ final class GlassClockView extends View {
 
     /** the new time; nothing is repainted when it is the one already shown */
     void time(String d, String p) {
+        // two places for the hour as for the minutes: the colon stands on the mountain, and "3:53" leaned to one side
+        if (d.indexOf(':') == 1) d = (d.charAt(0) >= '\u0660' ? "\u0660" : "0") + d;
         if (d.equals(digits) && p.equals(period)) return;
         oldDigits = digits;
         oldPeriod = period;

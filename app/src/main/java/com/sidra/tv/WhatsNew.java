@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.23.0";
+    static final String FOR = "0.23.1";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,11 +27,11 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "المصحف بشكل جديد: إطار وزخارف للسور، والشكل الاحترافي جاهز بدون تنزيل.",
-                "التلاوة متصلة بين الآيات، ويمكنك اختيار السورة كاملة وسرعة القراءة من الإعدادات ثم «القرآن»."
+                "أرقام الآيات أصبحت داخل الفاصلة كما في المصحف، في الأذكار والكروت والقصص.",
+                "ساعة خلفية العمق أصبحت متوازنة: 03:53 بدل 3:53."
         } : new String[] {
-                "The Mushaf has a new page, and the professional look needs no download.",
-                "No gap between ayat; choose whole surah and reading speed under Settings, Quran."
+                "Each ayah's number now sits inside its ornament, in the adhkar, the cards and the stories.",
+                "The depth clock is balanced now: 03:53 instead of 3:53."
         };
     }
 }
