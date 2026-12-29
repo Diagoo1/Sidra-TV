@@ -72,7 +72,6 @@ final class Storage {
         add(out, ar ? "الابتهالات" : "Ibtihalat", ar ? "قوايمك هتفضل، والمقاطع هتشتغل أونلاين" : "Your lists stay; the tracks will play online", new File(files, "ibtihalat"), ".mp3");
         add(out, ar ? "الأذكار الصوتية" : "Adhkar audio", ar ? "تتنزّل تاني لما تسمعها" : "Fetched again when you play them", new File(files, "husn"), ".mp3");
         add(out, ar ? "تلاوة المصحف المحفوظة" : "Kept ayah recitations", ar ? "تشتغل أونلاين بعد المسح" : "They will still play online", new File(files, "recite_kept"), null);
-        add(out, ar ? "صفحات المصحف المطبوع" : "Printed Mushaf pages", ar ? "هتحتاج تنزّلها تاني علشان تشوف الطبعة" : "You will need to download them again", new File(files, "mushaf-print"), null);
         add(out, ar ? "التفسير" : "Tafsir", ar ? "يتنزّل تاني لما تفتحه" : "Fetched again when you open it", new File(files, "tafsir"), null);
         // the library's own folders (backgrounds, sounds, cities): what the person imported is elsewhere and is not listed
         File[] library = new File(files, "library").listFiles();

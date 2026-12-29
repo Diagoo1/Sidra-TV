@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.23.0
+- **A new Mushaf page:** a decorated border, surah bands and a page medallion. The professional look is written in the King Fahd Complex's Hafs font and needs no download; the pages an earlier version downloaded are removed. The simple look keeps its lettering inside the same page. New colour: white and teal.
+- **Fixed in the simple look:** an ayah's number could start the next line, three words were written as two, and words stood far apart.
+- **Recitation in the Mushaf:** no gap between ayat. Under Settings, Quran: whole surah (Al-Husary, Al-Minshawi, Abdul Basit, Al-Afasy, Al-Muaiqly, Al-Ajamy), and the reading speed.
+
 ## 0.22.0
 - **Your main date:** Hijri or Gregorian, under Settings, General and accessibility. It sits on top in bold with the other under it, on the home screen, the screen saver and the floating cards. Date style can make both alike. Hijri is the default.
 

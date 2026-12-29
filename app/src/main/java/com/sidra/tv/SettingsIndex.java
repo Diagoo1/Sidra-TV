@@ -33,6 +33,8 @@ final class SettingsIndex {
         new SettingsIndex(5, "place", "تنبيه الصلاة", "Prayer Reminder", "اذان الأذان adhan اقامه الإقامة iqama", "الصلاة", "Prayer"),
         new SettingsIndex(5, "section", "أذكار منبّهة", "Dhikr Reminders", "ذكر تسبيح", null, null),
         new SettingsIndex(5, "section", "الأوضاع الخاصة", "Special Modes", "جمعه رمضان عيد ذي الحجه friday eid", null, null),
+        new SettingsIndex(4, "section", "تلاوة المصحف", "Mushaf recitation", "متصلة السورة كاملة ايه قطع gapless", "القرآن", "Quran"),
+        new SettingsIndex(4, "section", "سرعة التلاوة", "Recitation speed", "سريع بطيء speed", "القرآن", "Quran"),
         new SettingsIndex(4, "section", "المصحف الشريف", "The Mushaf", "قران quran", null, null),
         new SettingsIndex(4, "section", "التلاوة", "Recitation", "قارئ شيخ reciter اذاعه radio", null, null),
         new SettingsIndex(0, "section", "أجواء الراحة", "Relax scenes", "مشاهد مطر بحر", null, null),

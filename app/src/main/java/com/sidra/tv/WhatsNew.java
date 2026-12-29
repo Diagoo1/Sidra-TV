@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.22.0";
+    static final String FOR = "0.23.0";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,11 +27,11 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "اختر التاريخ الأساسي: الهجري أو الميلادي، من الإعدادات ثم «عام وإمكانية الوصول».",
-                "الأساسي يظهر في الأعلى بخط عريض، ويمكنك جعل التاريخين بنفس الخط من «خط التاريخين»."
+                "المصحف بشكل جديد: إطار وزخارف للسور، والشكل الاحترافي جاهز بدون تنزيل.",
+                "التلاوة متصلة بين الآيات، ويمكنك اختيار السورة كاملة وسرعة القراءة من الإعدادات ثم «القرآن»."
         } : new String[] {
-                "Choose your main date, Hijri or Gregorian, under Settings, General and accessibility.",
-                "The main date sits on top in bold; Date style can make both alike."
+                "The Mushaf has a new page, and the professional look needs no download.",
+                "No gap between ayat; choose whole surah and reading speed under Settings, Quran."
         };
     }
 }

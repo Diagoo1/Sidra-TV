@@ -503,6 +503,18 @@ public class SettingsActivity extends Activity {
                 row(R.drawable.ic_clock, ar ? "الروتين اليومي" : "Daily routines", "", ar ? "أذكار أو قرآن أو نوم هادئ في وقت تختاره كل يوم" : "Adhkar, Quran or calm sleep at a time you choose, every day", true, false, () -> go(ROUTINES));
             } else if (section == RECITE) {
                 row(R.drawable.ic_book, ar ? "المصحف الشريف" : "The Mushaf", "", ar ? "افتح المصحف وكمّل من آخر صفحة" : "Open the Mushaf where you left it", true, false, () -> startActivity(new Intent(this, MushafActivity.class)));
+                final String[] flowKeys = {"gapless", "surah", "each"};
+                final String[] flows = ar ? new String[] {"متصلة بين الآيات", "السورة كاملة", "آية آية"} : new String[] {"No gap between ayat", "Whole surah", "Ayah by ayah"};
+                final int flow = Math.max(0, java.util.Arrays.asList(flowKeys).indexOf(Prefs.get(this, "recite_flow", "gapless")));
+                final String flowName = ar ? "تلاوة المصحف" : "Mushaf recitation";
+                row(R.drawable.ic_h_person2, flowName, flows[flow], ar ? "السورة كاملة متاحة للحصري والمنشاوي وعبد الباسط والعفاسي والمعيقلي والعجمي، وغيرهم يقرأ متصلاً" : "Whole surah: Al-Husary, Al-Minshawi, Abdul Basit, Al-Afasy, Al-Muaiqly and Al-Ajamy; others play with no gap", true, false,
+                        () -> pick(flowName, flows, flow, i -> Prefs.put(this, "recite_flow", flowKeys[i])));
+                final String[] speedKeys = {"1", "1.25", "1.5"};
+                final String[] speeds = ar ? new String[] {"عادية", "أسرع قليلاً (١٫٢٥)", "أسرع (١٫٥)"} : new String[] {"Normal", "A little faster (1.25)", "Faster (1.5)"};
+                final int speed = Math.max(0, java.util.Arrays.asList(speedKeys).indexOf(Prefs.get(this, "recite_speed", "1")));
+                final String speedName = ar ? "سرعة التلاوة" : "Recitation speed";
+                row(R.drawable.ic_clock, speedName, speeds[speed], ar ? "سرعة قراءة القارئ في المصحف" : "How fast the reciter reads in the Mushaf", true, false,
+                        () -> pick(speedName, speeds, speed, i -> Prefs.put(this, "recite_speed", speedKeys[i])));
                 row(R.drawable.ic_h_person2, ar ? "ختمة البيت" : "Household khatma", Khatma.running(this) ? L.digits(this, Khatma.title(this, Khatma.cur(this)) + " · " + Khatma.finished(this) + (ar ? " من ٣٠" : " of 30")) : "", ar ? "ختمة للبيت أو لشخص، وأرشيف للختمات" : "Share the juz among the family and mark what was read", true, false, () -> go(KHATMA));
                 row(R.drawable.ic_h_person2, ar ? "المجلس" : "The family session", "", ar ? "قراءة وتدبر وذكر وقصص وسؤال وجواب مع أهل البيت" : "Reading, reflection, dhikr, stories and a quiz together", true, false, () -> startActivity(new Intent(this, MajlisActivity.class)));
                 row(R.drawable.ic_clock, ar ? "اللحظات" : "Moments", "", SmartCard.on(this) ? (ar ? "سطر في الكارت الذكي قرب المغرب وبعد الفجر ويوم الجمعة، ومش بيشتغل غير بضغطك" : "A line in the smart card near Maghrib, after Fajr and on Friday; nothing starts unless you press") : (ar ? "بيظهر في الكارت الذكي: اختاره من «كروت الرئيسية» الأول" : "Shown in the smart card: choose it under Home cards first"), false, Moments.on(this), () -> { Prefs.put(this, "moments", Moments.on(this) ? "0" : "1"); Prefs.bump(this); render(ar ? "اللحظات" : "Moments"); });

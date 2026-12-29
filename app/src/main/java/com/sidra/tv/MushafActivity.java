@@ -95,6 +95,11 @@ public class MushafActivity extends Activity {
     private int choice;           // the theme the person picked, or MushafThemeEngine.AUTO
     private MediaPlayer player;
     private boolean ready;        // the player has its sound and can be paused or started
+    private MediaPlayer next;     // the sound that follows, waiting so that no gap is heard
+    private boolean nextReady;
+    private int[] starts;         // a whole surah is playing: where each of its ayat begins
+    private int streamed;         // which surah that is
+    private String streamedBy;
     private final java.util.concurrent.ExecutorService fetcher = java.util.concurrent.Executors.newFixedThreadPool(2);
     private boolean playing, paused, basmala;
     private int times;            // how often the current ayah has been heard
@@ -217,14 +222,20 @@ public class MushafActivity extends Activity {
         book.requestFocus();
         awake();
         final Context app = getApplicationContext();
-        fetcher.execute(() -> Recitations.trim(app));
+        fetcher.execute(() -> {
+            Recitations.trim(app);
+            // the pages an earlier version downloaded for its professional look
+            java.io.File old = new java.io.File(app.getFilesDir(), "mushaf-print");
+            java.io.File[] files = old.listFiles();
+            if (files != null) for (java.io.File f : files) f.delete();
+            old.delete();
+        });
         // the Mushaf opens on its index; the keys are told once the book is open
         hint.setAlpha(0f);
         String look = Prefs.get(this, "mushaf_style", "");
         // asked on first opening, and again if a download was left unfinished
-        if (look.isEmpty() || (look.equals("print") && !MushafPrint.ready(this) && !MushafPrint.running())) openChooser(true);
+        if (look.isEmpty()) openChooser(true);
         else {
-            if (MushafPrint.running()) MushafPrint.watch(landed);
             final int asked = getIntent().getIntExtra("surah", 0);
             if (asked >= 1 && asked <= 114) {
                 final int first = asked * 1000 + Math.max(1, getIntent().getIntExtra("from", 1)), last = getIntent().getIntExtra("to", 0);
@@ -294,8 +305,6 @@ public class MushafActivity extends Activity {
             @Override public void open() {
                 closeChooser();
                 redraw();
-                // still on its way: the pages change when it lands
-                if (MushafPrint.running()) MushafPrint.watch(landed);
                 if (first) openIndex(true);
             }
 
@@ -316,19 +325,6 @@ public class MushafActivity extends Activity {
             book.requestFocus();
         }
     }
-
-    private final MushafPrint.Progress landed = new MushafPrint.Progress() {
-        @Override public void at(int percent) { }
-        @Override public void done(String error) {
-            handler.post(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                if (error == null) {
-                    redraw();
-                    say(ar ? "تم: المصحف الآن بالشكل الاحترافي" : "Done: the Mushaf now has the professional look");
-                } else say(ar ? "تعذّر التنزيل. أعد المحاولة من قائمة المصحف" : "The download failed. Try again from the menu");
-            });
-        }
-    };
 
     private int px(float v) { return Math.round(v * u); }
 
@@ -853,6 +849,8 @@ public class MushafActivity extends Activity {
         lit = true;
         show(key);
         if (explaining) meaning.show(key, heading(key));
+        // a whole surah's recording has its own basmala
+        if (wholeSurah(key)) basmala = false;
         sound(basmala ? 1001 : key);
     }
 
@@ -868,6 +866,7 @@ public class MushafActivity extends Activity {
     }
 
     private void sound(int key) {
+        if (wholeSurah(key)) { stream(key / 1000); return; }
         release();
         playing = true;
         paused = false;
@@ -882,9 +881,10 @@ public class MushafActivity extends Activity {
         p.setOnPreparedListener(x -> {
             if (player != p) return;
             ready = true;
-            if (!paused) p.start();
+            if (!paused) { p.start(); pace(p); }
             // the next ayah is fetched while this one is heard, so it follows without a wait
             if (number < 6236) fetch(app, edition, rate, number + 1, null);
+            queue(p);
         });
         p.setOnCompletionListener(x -> { if (player == p) ended(); });
         p.setOnErrorListener((x, a, b) -> {
@@ -901,6 +901,163 @@ public class MushafActivity extends Activity {
                 silent();
             }
         });
+    }
+
+    private String flow() { return Prefs.get(this, "recite_flow", "gapless"); }
+
+    private void pace(MediaPlayer p) {
+        float speed;
+        try { speed = Float.parseFloat(Prefs.get(this, "recite_speed", "1")); } catch (NumberFormatException e) { speed = 1; }
+        try {
+            if (speed != p.getPlaybackParams().getSpeed()) p.setPlaybackParams(p.getPlaybackParams().setSpeed(speed));
+        } catch (RuntimeException unsupported) { }
+    }
+
+    /** readies what will be heard after this ayah within its surah: the same ayah again, or the one after */
+    private void queue(MediaPlayer now) {
+        if (!flow().equals("gapless")) return;
+        final int key;
+        if (basmala || times + 1 < repeat) key = chosen;
+        else if ((until == 0 || chosen < until) && chosen % 1000 < mushaf.surahAyat[chosen / 1000]) key = chosen + 1;
+        else return;
+        final String edition = RECITERS[reciter][0];
+        fetch(getApplicationContext(), edition, Integer.parseInt(RECITERS[reciter][3]), through(key), file -> {
+            if (player != now || file == null || next != null) return;
+            MediaPlayer p = new MediaPlayer();
+            next = p;
+            p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            p.setOnPreparedListener(x -> {
+                if (next != p || player != now) return;
+                try { now.setNextMediaPlayer(p); nextReady = true; } catch (RuntimeException tooLate) { }
+            });
+            p.setOnErrorListener((x, a, b) -> {
+                if (next == p) { next = null; nextReady = false; p.release(); }
+                else if (player == p) silent();
+                return true;
+            });
+            try { p.setDataSource(file.getPath()); p.prepareAsync(); }
+            catch (IOException | RuntimeException e) { next = null; p.release(); }
+        });
+    }
+
+    /** what was waiting no longer follows: the number of turns changed */
+    private void requeue() {
+        if (next != null) {
+            try { player.setNextMediaPlayer(null); } catch (RuntimeException ignored) { }
+            next.release();
+            next = null;
+            nextReady = false;
+        }
+        if (player != null && ready && starts == null) queue(player);
+    }
+
+    /** the waiting sound has started by itself: it becomes the one playing, and the page follows it */
+    private void follow() {
+        MediaPlayer p = next;
+        next = null;
+        nextReady = false;
+        player.release();
+        player = p;
+        p.setOnCompletionListener(x -> { if (player == p) ended(); });
+        if (basmala) basmala = false;
+        else if (times + 1 < repeat) times++;
+        else {
+            times = 0;
+            chosen++;
+            lit = true;
+            show(chosen);
+            if (explaining) meaning.show(chosen, heading(chosen));
+        }
+        if (paused) p.pause(); else pace(p);
+        refreshBar();
+        final int number = through(chosen);
+        if (number < 6236) fetch(getApplicationContext(), RECITERS[reciter][0], Integer.parseInt(RECITERS[reciter][3]), number + 1, null);
+        queue(p);
+    }
+
+    private boolean wholeSurah(int key) { return flow().equals("surah") && SurahStream.has(RECITERS[reciter][0]); }
+
+    /** the surah as one recording: the pages follow its clock. Moving within the surah only seeks */
+    private void stream(int surah) {
+        final String edition = RECITERS[reciter][0];
+        basmala = false;
+        if (starts != null && streamed == surah && edition.equals(streamedBy) && player != null && ready) {
+            paused = false;
+            seek(chosen % 1000);
+            player.start();
+            pace(player);
+            refreshBar();
+            return;
+        }
+        release();
+        playing = true;
+        paused = false;
+        awake();
+        refreshBar();
+        final MediaPlayer p = new MediaPlayer();
+        player = p;
+        p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+        final Context app = getApplicationContext();
+        final int ayat = mushaf.surahAyat[surah];
+        p.setOnPreparedListener(x -> {
+            if (player != p) return;
+            ready = true;
+            seek(chosen % 1000);
+            if (!paused) { p.start(); pace(p); }
+            handler.post(clock);
+        });
+        // the end of the recording is the end of the surah's last ayah
+        p.setOnCompletionListener(x -> { if (player == p) { chosen = surah * 1000 + ayat; ended(); } });
+        p.setOnErrorListener((x, a, b) -> {
+            if (player == p) silent();
+            return true;
+        });
+        fetcher.execute(() -> {
+            int[] got = null;
+            try { got = SurahStream.starts(app, edition, surah, ayat); } catch (IOException | RuntimeException ignored) { }
+            final int[] times = got;
+            handler.post(() -> {
+                if (player != p) return;
+                try {
+                    if (times == null) throw new IOException();
+                    starts = times;
+                    streamed = surah;
+                    streamedBy = edition;
+                    p.setDataSource(SurahStream.url(edition, surah));
+                    p.prepareAsync();
+                } catch (IOException | RuntimeException e) {
+                    silent();
+                }
+            });
+        });
+    }
+
+    /** to an ayah's beginning; the first one keeps the basmala before it */
+    private void seek(int ayah) {
+        player.seekTo(ayah <= 1 ? 0 : starts[ayah - 1], MediaPlayer.SEEK_CLOSEST);
+    }
+
+    private final Runnable clock = new Runnable() {
+        @Override public void run() {
+            if (player == null || starts == null) return;
+            if (ready && !paused) {
+                int ayah = chosen % 1000, at = player.getCurrentPosition() + 120;
+                if (ayah < starts.length && at >= starts[ayah]) passed();
+            }
+            if (player != null && starts != null) handler.postDelayed(this, 80);
+        }
+    };
+
+    /** the recording has run into the next ayah */
+    private void passed() {
+        if (++times < repeat) { seek(chosen % 1000); return; }
+        if (until != 0 && chosen >= until) { until = 0; stopSound(); openTafsir(); return; }
+        times = 0;
+        chosen++;
+        lit = true;
+        show(chosen);
+        if (explaining) meaning.show(chosen, heading(chosen));
+        refreshBar();
     }
 
     /** the ayah counted through the whole Quran, as the recitations are numbered */
@@ -927,12 +1084,18 @@ public class MushafActivity extends Activity {
     }
 
     private void ended() {
-        if (basmala) {
+        if (next != null && nextReady) { follow(); return; }
+        if (starts != null) {
+            // a whole surah has finished; its last ayah may still have turns left
+            if (++times < repeat) { seek(chosen % 1000); player.start(); handler.removeCallbacks(clock); handler.post(clock); return; }
+            release();
+            times = repeat;
+        } else if (basmala) {
             basmala = false;
             sound(chosen);
             return;
         }
-        if (++times < repeat) {
+        if (player != null && ++times < repeat) {
             player.seekTo(0);
             player.start();
             return;
@@ -947,6 +1110,13 @@ public class MushafActivity extends Activity {
 
     private void release() {
         ready = false;
+        nextReady = false;
+        starts = null;
+        handler.removeCallbacks(clock);
+        if (next != null) {
+            next.release();
+            next = null;
+        }
         if (player != null) {
             player.release();
             player = null;
@@ -1055,8 +1225,8 @@ public class MushafActivity extends Activity {
         head.setText(ar ? "المصادر والحقوق" : "Sources and rights");
         sheet.addView(head, new LinearLayout.LayoutParams(-1, -2));
         String[][] all = {
-                {ar ? "رسم مصحف المدينة" : "The Madinah print", (ar ? "خطوط مجمع الملك فهد لطباعة المصحف الشريف · البرواز من تطبيق وحي (مركز تفسير)" : "King Fahd Complex page fonts · frame art from the Wahy app (Tafsir Center)")},
-                {ar ? "خط المصحف" : "Mushaf font", "Digital Khatt · © 2020–2024 Amine Anane, © 2024 Tarteel Inc.\nSIL Open Font License 1.1"},
+                {ar ? "المصحف الاحترافي" : "The professional look", ar ? "خط حفص، مجمع الملك فهد · أسماء السور: Tarteel (CC BY 4.0) · الأسطر كطبعة ١٤٤١هـ · تلاوة السورة كاملة وتوقيتها: mp3quran.net" : "Hafs font, King Fahd Complex · surah names: Tarteel (CC BY 4.0) · lines of the 1441H print · whole-surah sound and timing: mp3quran.net"},
+                {ar ? "خط المصحف العادي" : "Simple look's font", "Digital Khatt · © 2020–2024 Amine Anane, © 2024 Tarteel Inc.\nSIL Open Font License 1.1"},
                 {ar ? "النص وتقسيم الصفحات" : "Text and page layout", (ar ? "مصحف المدينة، ٦٠٤ صفحات · من " : "The Madinah Mushaf, 604 pages · from ") + "Quranic Universal Library (qul.tarteel.ai)"},
                 {ar ? "التلاوة" : "Recitation", "AlQuran Cloud (alquran.cloud) · " + (ar ? "للاستخدام الشخصي والتعليمي" : "for personal and educational use")},
                 {ar ? "التفسير الميسر" : "Al-Muyassar tafsir", Tafsir.PUBLISHERS[0] + " · QuranEnc.com"},
@@ -1095,7 +1265,7 @@ public class MushafActivity extends Activity {
             List<String> all = ar ? java.util.Arrays.asList("مرة واحدة", "٣ مرات", "٥ مرات", "١٠ مرات") : java.util.Arrays.asList("Once", "3 times", "5 times", "10 times");
             int at = 0;
             for (int i = 0; i < REPEATS.length; i++) if (REPEATS[i] == repeat) at = i;
-            list(ar ? "التكرار للحفظ" : "Repeat", all, at, i -> { repeat = REPEATS[i]; times = 0; closeMenu(); });
+            list(ar ? "التكرار للحفظ" : "Repeat", all, at, i -> { repeat = REPEATS[i]; times = 0; requeue(); closeMenu(); });
         });
         rows.add(removes() ? (ar ? "شيل العلامة" : "Remove the bookmark") : ar ? "ضع علامة هنا" : "Put the bookmark here");
         does.add(() -> { closeMenu(); bookmark(); });
@@ -1139,7 +1309,7 @@ public class MushafActivity extends Activity {
                 closeMenu();
             });
         });
-        rows.add((ar ? "نوع المصحف: " : "Look: ") + (MushafPrint.worn(this) ? (ar ? "الاحترافي" : "Professional") : ar ? "العادي" : "Simple"));
+        rows.add((ar ? "نوع المصحف: " : "Look: ") + (MushafFine.simple(this) ? (ar ? "العادي" : "Simple") : ar ? "الاحترافي" : "Professional"));
         does.add(() -> { closeMenu(); openChooser(false); });
         rows.add(ar ? "المصادر والحقوق" : "Sources and rights");
         does.add(this::credits);

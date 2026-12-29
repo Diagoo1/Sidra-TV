@@ -300,7 +300,7 @@ final class PhoneControl {
         if (post != null) {
             if (post.has("mushaf_style")) {
                 String st = post.optString("mushaf_style", "");
-                if ("plain".equals(st) || "print".equals(st)) Prefs.put(c, "mushaf_style", st);
+                if ("plain".equals(st) || "print".equals(st)) Prefs.put(c, "mushaf_style", "plain".equals(st) ? st : "fine");
             }
             if (post.has("mushaf_theme3")) {
                 int th = post.optInt("mushaf_theme3", 0);
@@ -348,8 +348,6 @@ final class PhoneControl {
                 if (from >= 1) i.putExtra("from", from);
                 if (post.optBoolean("listen")) i.putExtra("listen", true);
                 c.startActivity(i);
-            } else if ("download_print".equals(action)) {
-                if (!MushafPrint.ready(c) && !MushafPrint.running()) MushafPrint.download(c, null);
             } else if ("play_surah".equals(action)) {
                 int s = post.optInt("surah", 1);
                 if (s >= 1 && s <= 114) {
@@ -401,10 +399,10 @@ final class PhoneControl {
         out.put("mushaf_page", Prefs.number(c, "mushaf_page", 1, 1, 604))
            .put("mushaf_surah", ayahKey / 1000)
            .put("mushaf_ayah", ayahKey % 1000)
-           .put("mushaf_style", Prefs.get(c, "mushaf_style", "plain"))
-           .put("print_ready", MushafPrint.ready(c))
-           .put("print_running", MushafPrint.running())
-           .put("print_percent", MushafPrint.percent())
+           .put("mushaf_style", MushafFine.simple(c) ? "plain" : "print")
+           .put("print_ready", true)
+           .put("print_running", false)
+           .put("print_percent", 100)
            .put("mushaf_theme3", Prefs.number(c, "mushaf_theme3", 0, -1, 5))
            .put("mushaf_view", Prefs.get(c, "mushaf_view", ""))
            .put("mushaf_turn", Prefs.get(c, "mushaf_turn", ""))

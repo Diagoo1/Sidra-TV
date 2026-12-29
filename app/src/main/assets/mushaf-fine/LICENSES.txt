@@ -1,0 +1,10 @@
+KFGQPC HAFS Uthmanic Script, version 2.2 (MushafHafs.ttf, the pages of the mushaf) and version 0.12 (Hafs.ttf): Copyright (c) 2010 King Fahd Glorious Quran Printing Complex, Madinah.
+"Permission is hereby granted, Free of Cost, to any person obtaining a copy of this Font accompanying this license, the rights to Use, Copy, Distribute", on condition that it is not sold, modified, altered or converted. Shipped whole and unaltered: never subset, convert or rename these two files. The full agreement is inside each font.
+
+Surah name font v4 (SurahNames.ttf): Quranic Universal Library, Tarteel, CC BY 4.0, https://qul.tarteel.ai/resources/font/surah-name-fonts-v4?tab=licence. Unaltered.
+
+The words of the 604 pages (assets/quran/mushaf.txt) are the Hafs text the King Fahd Complex publishes with that font (UthmanicHafs v22). Where each line begins follows the 1441H print of the Complex (KFGQPC V4 layout of the Quranic Universal Library, Tarteel, CC BY 4.0, https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v4-layout-1441h-print?tab=licence, read through Quran.com, and compared with the Complex's own files).
+
+Daleel Juz (DaleelJuz.otf, the names of the thirty parts above each page): outlines taken from the 1441H Mushaf al-Madinah files of the King Fahd Complex, https://qurancomplex.gov.sa/mushaf-printing: "ويمكن استخدام النسخة المذكورة مجانا في المجالات الشخصية والأعمال الفردية كافة ... ومواقع الإنترنت والبرامج الحاسوبية وغيرها، وذلك داخل المملكة العربية السعودية وخارجها".
+The border of the page, the bands of the surahs and the medallion of the page number are our own drawing.
+The page-by-page fonts of the King Fahd Complex are not used here.

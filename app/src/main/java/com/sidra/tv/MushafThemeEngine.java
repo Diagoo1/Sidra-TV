@@ -46,6 +46,8 @@ final class MushafThemeEngine {
                     0xFFFBFAF6, 0xFFE9E7E0, 0xFF1B1D1B, 0xFFA79F8C, 0xFFD6D2C6, 0xFF303432, 0xFF4C524E, 0xFFE8E5D8, 0xFF121413),
             new Theme("مخطوطة عتيقة", "Vintage Manuscript", true, false,
                     0xFFF1E5C8, 0xFFDDC99F, 0xFF2A1F12, 0xFF8E6C30, 0xFFC0A36C, 0xFF4A2B1B, 0xFF5C3B1F, 0xFFE3CD95, 0xFF16100B),
+            new Theme("أبيض وفيروزي", "White and teal", true, false,
+                    0xFFF7F8FB, 0xFFE4E7EE, 0xFF15162A, 0xFF127566, 0xFF8FC4BA, 0xFF12343B, 0xFF1F5C52, 0xFFD5ECE7, 0xFF0C1216),
     };
 
     static final int CLASSIC = 0, MIDNIGHT = 1;

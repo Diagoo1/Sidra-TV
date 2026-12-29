@@ -18,12 +18,13 @@
 
 ## The Mushaf
 
-- Page font: DigitalKhatt New Madina, (c) 2020-2024 Amine Anane, (c) 2024 Tarteel Inc., SIL Open Font License 1.1 (`app/src/main/assets/fonts/DigitalKhatt-OFL.txt`).
+- Simple look's font: DigitalKhatt New Madina, (c) 2020-2024 Amine Anane, (c) 2024 Tarteel Inc., SIL Open Font License 1.1 (`app/src/main/assets/fonts/DigitalKhatt-OFL.txt`).
 - Quran text and page layout: Quranic Universal Library, https://qul.tarteel.ai (licence not yet confirmed; these files are not in this repository).
 - Recitation: AlQuran Cloud CDN, https://alquran.cloud, offered for personal and educational use; cached on the television, not stored in this repository.
 - Tafsir Al-Muyassar, Al-Mukhtasar and the word meanings of As-Siraj (M. al-Khudayri): fetched on request from https://quranenc.com, shown unchanged with publisher and version number. Not stored in this repository.
 - Hadith: the Arabic Encyclopedia of Prophetic Hadiths, https://hadeethenc.com, version 1.8.0, unchanged, kept in the `library` branch and fetched on request. Shown with its grade and attribution.
-- The professional look (downloaded on request from the `mushaf-v1` release, not stored in the source): page fonts of the King Fahd Glorious Quran Printing Complex; glyph layout, surah frame and page-number ornament from the Wahy app (Tafsir Center).
+- The professional look (`app/src/main/assets/mushaf-fine/`, sources and terms in its LICENSES.txt): KFGQPC Uthmanic Hafs font, shipped whole and unaltered; surah-name font by Tarteel (CC BY 4.0); part names from the King Fahd Complex; line breaks of the 1441H print. Border and ornaments are the app owner's own drawing.
+- Whole-surah recitation and the time each ayah begins: [mp3quran.net](https://mp3quran.net), streamed; the times are kept on the television.
 
 ## Reciters' photographs (fetched when shown, not bundled)
 Retouched by the app owner, from these Wikimedia Commons pictures, each under the licence named:

@@ -17,7 +17,7 @@ import java.io.InputStream;
 
 /**
  * The first thing the Mushaf asks: which look. Two cards, each with a real picture of the same page and what it costs in
- * room. The printed look is downloaded once; its bar fills here, and the Mushaf opens by itself when it is full.
+ * room.
  */
 final class MushafChooser extends FrameLayout {
     interface Done {
@@ -32,9 +32,6 @@ final class MushafChooser extends FrameLayout {
     private final float u;
     private final boolean ar;
     private final LinearLayout page;
-    private boolean loading, over;
-    private Bar bar;
-    private TextView percentText, amount;
 
     MushafChooser(Activity a, float u, Done done) {
         super(a);
@@ -49,9 +46,11 @@ final class MushafChooser extends FrameLayout {
         page.setGravity(Gravity.CENTER);
         page.setLayoutDirection(L.dir(a));
         addView(page, new LayoutParams(-1, -1));
-        if (MushafPrint.running()) load();
-        else cards();
+        cards();
     }
+
+    /** finished or left: nothing more happens */
+    private boolean over;
 
     private int px(float v) { return Math.round(v * u); }
 
@@ -74,7 +73,6 @@ final class MushafChooser extends FrameLayout {
     // ---------- the two cards ----------
 
     private void cards() {
-        loading = false;
         setKeepScreenOn(false);
         page.removeAllViews();
         page.addView(text(Fonts.bold(activity), 48, 0xFFFFFFFF, ar ? "اختر شكل المصحف" : "Choose how the Mushaf looks"), line(-2, 0));
@@ -83,35 +81,33 @@ final class MushafChooser extends FrameLayout {
         row.setLayoutDirection(L.dir(activity));
         row.setClipChildren(false);
         page.setClipChildren(false);
-        boolean here = MushafPrint.ready(activity);
         final View best = card("mushaf_look_print.webp",
                 ar ? "الاحترافي" : "Professional",
                 ar ? "مُوصى به" : "Recommended",
-                ar ? "خط مصحف المدينة كالمطبوع، وبراويز السور المزخرفة" : "The Madinah print's lettering and its decorated surah frames",
-                here ? (ar ? "محمّل على التلفزيون" : "Already on this TV")
-                        : ar ? "تنزيل " + MushafPrint.MEGABYTES + " ميجا مرة واحدة · يشغل " + MushafPrint.ON_DISK + " ميجا"
-                        : MushafPrint.MEGABYTES + " MB download, once · " + MushafPrint.ON_DISK + " MB of room",
+                ar ? "خط مجمع الملك فهد، وإطار وزخارف السور" : "The King Fahd Complex's lettering in a decorated border",
+                ar ? "جاهز فوراً · بدون تنزيل" : "Ready at once · nothing to download",
                 () -> {
-                    Prefs.put(activity, "mushaf_style", "print");
-                    if (MushafPrint.ready(activity)) finish();
-                    else load();
+                    Prefs.put(activity, "mushaf_style", "fine");
+                    finish();
                 });
         View plain = card("mushaf_look_plain.webp",
                 ar ? "العادي" : "Simple",
                 null,
-                ar ? "خط واضح وخفيف، جاهز فوراً" : "A clear, light lettering, ready at once",
+                ar ? "خط أخف، بنفس الإطار والزخارف" : "A lighter lettering in the same border",
                 ar ? "بدون تنزيل · لا يأخذ مساحة إضافية" : "Nothing to download · no extra room",
                 () -> {
                     Prefs.put(activity, "mushaf_style", "plain");
                     finish();
                 });
-        LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(px(600), px(800)), b = new LinearLayout.LayoutParams(px(600), px(800));
-        a.setMarginEnd(px(32));
-        b.setMarginStart(px(32));
-        row.addView(best, a);
-        row.addView(plain, b);
+        for (View v : new View[] {best, plain}) {
+            LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(px(600), px(800));
+            at.setMarginStart(px(18));
+            at.setMarginEnd(px(18));
+            row.addView(v, at);
+        }
         page.addView(row, line(-2, 36));
-        View wanted = "plain".equals(Prefs.get(activity, "mushaf_style", "")) ? plain : best;
+        String worn = Prefs.get(activity, "mushaf_style", "");
+        View wanted = "plain".equals(worn) ? plain : best;
         wanted.post(wanted::requestFocus);
     }
 
@@ -173,102 +169,6 @@ final class MushafChooser extends FrameLayout {
         return g;
     }
 
-    // ---------- the download ----------
-
-    /** a rounded bar that fills from the side reading starts at */
-    private final class Bar extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private int at;
-
-        Bar() { super(activity); }
-
-        void set(int percent) { at = percent; invalidate(); }
-
-        @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), full = Math.max(h, w * at / 100f);
-            paint.setColor(0x33FFFFFF);
-            c.drawRoundRect(0, 0, w, h, h / 2, h / 2, paint);
-            paint.setColor(0xFFFFFFFF);
-            if (ar) c.drawRoundRect(w - full, 0, w, h, h / 2, h / 2, paint);
-            else c.drawRoundRect(0, 0, full, h, h / 2, h / 2, paint);
-        }
-    }
-
-    private void load() {
-        loading = true;
-        setKeepScreenOn(true);
-        page.removeAllViews();
-        page.addView(text(Fonts.bold(activity), 44, 0xFFFFFFFF, ar ? "جارٍ تنزيل المصحف الاحترافي" : "Downloading the professional Mushaf"), line(-2, 0));
-        percentText = text(Fonts.bold(activity), 96, 0xFFFFFFFF, "0٪");
-        page.addView(percentText, line(-2, 30));
-        bar = new Bar();
-        LinearLayout.LayoutParams b = new LinearLayout.LayoutParams(px(1000), px(22));
-        b.topMargin = px(18);
-        page.addView(bar, b);
-        amount = text(Fonts.medium(activity), 26, 0xD9FFFFFF, "");
-        page.addView(amount, line(-2, 22));
-        page.addView(text(Fonts.medium(activity), 22, 0xA8FFFFFF,
-                ar ? "سيفتح المصحف تلقائياً عند اكتمال التنزيل\nزر الرجوع: اقرأ الآن بالشكل العادي ويكمل التنزيل في الخلفية"
-                        : "The Mushaf opens by itself when the download is complete\nBack: read now in the simple look while it carries on"), line(-2, 60));
-        setFocusable(true);
-        requestFocus();
-        at(MushafPrint.running() ? MushafPrint.percent() : 0);
-        MushafPrint.download(activity, new MushafPrint.Progress() {
-            @Override public void at(int percent) { post(() -> { if (!over) MushafChooser.this.at(percent); }); }
-            @Override public void done(String error) { post(() -> {
-                if (over) return;
-                if (error == null) {
-                    MushafChooser.this.at(100);
-                    postDelayed(() -> { if (!over) finish(); }, 700);
-                } else failed(error);
-            }); }
-        });
-    }
-
-    private void at(int percent) {
-        if (bar == null) return;
-        bar.set(percent);
-        percentText.setText(L.digits(activity, percent + "٪"));
-        int got = Math.round(MushafPrint.MEGABYTES * percent / 100f);
-        amount.setText(L.digits(activity, ar ? got + " من " + MushafPrint.MEGABYTES + " ميجا" : got + " of " + MushafPrint.MEGABYTES + " MB"));
-    }
-
-    private void failed(String error) {
-        loading = false;
-        setKeepScreenOn(false);
-        setFocusable(false);
-        page.removeAllViews();
-        page.addView(text(Fonts.bold(activity), 40, 0xFFFFFFFF, error.equals("space")
-                ? (ar ? "لا توجد مساحة كافية على التلفزيون" : "Not enough room on this TV")
-                : ar ? "تعذّر التنزيل. تأكد من الإنترنت" : "The download failed. Check the connection"), line(-2, 0));
-        LinearLayout row = new LinearLayout(activity);
-        row.setLayoutDirection(L.dir(activity));
-        TextView again = button(ar ? "أعد المحاولة" : "Try again", this::load);
-        TextView plain = button(ar ? "استخدم العادي" : "Use the simple look", () -> {
-            Prefs.put(activity, "mushaf_style", "plain");
-            finish();
-        });
-        LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(px(360), px(80)), b = new LinearLayout.LayoutParams(px(360), px(80));
-        a.setMarginEnd(px(24));
-        row.addView(again, a);
-        row.addView(plain, b);
-        page.addView(row, line(-2, 40));
-        again.post(again::requestFocus);
-    }
-
-    private TextView button(String label, Runnable does) {
-        final TextView t = text(Fonts.bold(activity), 28, 0xFFFFFFFF, label);
-        t.setFocusable(true);
-        t.setClickable(true);
-        t.setBackground(SettingsLook.pill(false, px(40)));
-        t.setOnFocusChangeListener((v, focus) -> {
-            v.setBackground(SettingsLook.pill(focus, px(40)));
-            t.setTextColor(focus ? SettingsLook.INK : 0xFFFFFFFF);
-        });
-        t.setOnClickListener(v -> does.run());
-        return t;
-    }
-
     private void finish() {
         if (over) return;
         over = true;
@@ -276,8 +176,7 @@ final class MushafChooser extends FrameLayout {
     }
 
     void back() {
-        if (loading) finish();   // the download carries on; the page is drawn in the simple look until it is all here
-        else if (!over) {
+        if (!over) {
             over = true;
             done.leave();
         }
