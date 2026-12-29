@@ -49,6 +49,7 @@ public class SettingsActivity extends Activity {
     private static final int W = 1920;
 
     // the first page lists these; each opens a page of its own rows
+    private String hideBack = SECTION;
     private static final String SECTION = "section";
     private static final int DEVICE = 10;
     private static final int SCENES = 0, SOUNDS = 1, SCREEN = 2, LOOK = 3, RECITE = 4, PRAYER = 5, APPS = 6, PEOPLE = 7, REMOTE = 8, GENERAL = 9;
@@ -313,6 +314,19 @@ public class SettingsActivity extends Activity {
     }
 
     /** a switch row for one part of the home screen */
+    private void shownRow(String name, String key, boolean on, Runnable flip) {
+        row(R.drawable.ic_h_layout, name, on ? (ar ? "ظاهر" : "Shown") : (ar ? "مخفي" : "Hidden"), ar ? "اضغط للإظهار أو الإخفاء" : "Select to show or hide", false, on, () -> {
+            flip.run();
+            Prefs.bump(this);
+            render(name);
+        });
+    }
+
+    private void saverRow(String name, String key) {
+        final boolean on = !Prefs.get(this, "sv_" + key, "1").equals("0");
+        shownRow(name, key, on, () -> Prefs.put(this, "sv_" + key, on ? "0" : "1"));
+    }
+
     private void part(String key) {
         for (final Object[] p : Prefs.PARTS) {
             if (!p[0].equals(key)) continue;
@@ -478,6 +492,7 @@ public class SettingsActivity extends Activity {
                 FloatingCardsConfig fcSummary = FloatingCardsConfig.load(this);
                 String fcVal = fcSummary.enabled ? L.digits(this, fcSummary.cards.size() + (ar ? " كروت" : " cards")) : (ar ? "متوقفة" : "Off");
                 row(R.drawable.ic_h_layout, ar ? "الكروت العائمة" : "Floating Cards", fcVal, ar ? "كروت خفيفة للصلاة والساعة والأذكار فوق التطبيقات دون مقاطعة الريموت أو الفيديو" : "Lightweight prayer, clock and adhkar overlays that never block remote or video", true, false, () -> go("floating"));
+                row(R.drawable.ic_h_layout, ar ? "إظهار وإخفاء" : "Show or hide", "", ar ? "الساعة والكروت، في الرئيسية وفي شاشة التوقف" : "The clock and the cards, on the home and on the screen saver", true, false, () -> { hideBack = page; go("hide"); });
             } else if (section == SCENES) {
                 gallery(0, ar ? "مشاهد العمق" : "Depth scenes", ar ? "مشهد ثابت أو تناوب بين المشاهد، للرئيسية ولشاشة التوقف" : "One scene or a rotation, for the home screen and the screen saver");
                 gallery(1, ar ? "الخلفيات والصور" : "Backgrounds and photos", ar ? "صور من المكتبة وصورك الخاصة" : "Photos from the library, and your own");
@@ -730,6 +745,28 @@ public class SettingsActivity extends Activity {
                 WelcomeActivity.restore(this);
                 render(back);
             });
+        } else if (page.equals("hide")) {
+            title.setText(ar ? "إظهار وإخفاء" : "Show or hide");
+            final boolean deep = DepthScenes.active(this, DepthScenes.HOME) != null;
+            final String home = ar ? "الرئيسية: " : "Home: ", saver = ar ? "التوقف: " : "Saver: ";
+            shownRow(home + (ar ? "الساعة" : "clock"), "show_clock", Prefs.on(this, "clock"), () -> Prefs.set(this, "clock", !Prefs.on(this, "clock")));
+            shownRow(home + (ar ? "التاريخ" : "date"), "show_date", Prefs.on(this, "date"), () -> Prefs.set(this, "date", !Prefs.on(this, "date")));
+            final boolean cards = !Prefs.get(this, "cards_off", "0").equals("1");
+            shownRow(home + (ar ? "الكروت" : "cards"), "cards", cards, () -> Prefs.put(this, "cards_off", cards ? "1" : "0"));
+            // the person's own layout and the one smart card choose their contents elsewhere
+            if (cards && Prefs.get(this, CardStudio.key(deep), "").isEmpty() && (deep || !SmartCard.on(this)))
+                for (final String[] k : new String[][] {{"prayer", "بطاقة الصلاة", "prayer card"}, {"verse", "بطاقة الآية", "verse card"}, {"adhkar", "بطاقة الأذكار", "adhkar card"}})
+                    shownRow(home + k[ar ? 1 : 2], k[0], Prefs.on(this, k[0]), () -> Prefs.set(this, k[0], !Prefs.on(this, k[0])));
+            saverRow(saver + (ar ? "الساعة" : "clock"), "clock");
+            saverRow(saver + (ar ? "التاريخ" : "date"), "date");
+            saverRow(saver + (ar ? "الكروت" : "cards"), "cards");
+            if (!Prefs.get(this, "sv_cards", "1").equals("0")) {
+                saverRow(saver + (ar ? "الآية" : "verse"), "verse");
+                saverRow(saver + (ar ? "الصلاة القادمة" : "next prayer"), "prayer");
+                saverRow(saver + (ar ? "المناسبة" : "occasion"), "occasion");
+                saverRow(saver + (ar ? "الموسم" : "season"), "season");
+            }
+            saverRow(saver + (ar ? "الطقس" : "weather"), "weather");
         } else if (page.equals("floating")) {
             title.setText(ar ? "الكروت العائمة" : "Floating Cards");
             final FloatingCardsConfig fc = FloatingCardsConfig.load(this);
@@ -823,6 +860,38 @@ public class SettingsActivity extends Activity {
                     if (fc.cards.isEmpty()) fc.cards.add(firstCard);
                     firstCard.scale = sizeVals[i];
                     firstCard.fontScale = Math.max(0.70f, Math.min(1.50f, sizeVals[i] + 0.10f));
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                }));
+            final String lblText = ar ? "حجم الخط والأرقام في الكارت" : "Card text and figures size";
+            final int[] textVals = {80, 90, 100, 115, 130, 150, 175, 200};
+            final String[] textLbls = new String[textVals.length];
+            int curText = 2;
+            for (int i = 0; i < textVals.length; i++) {
+                textLbls[i] = L.digits(this, textVals[i] + "%");
+                if (firstCard.textPct == textVals[i]) curText = i;
+            }
+            final int selText = curText;
+            row(R.drawable.ic_shapes, lblText, L.digits(this, firstCard.textPct + "%"),
+                ar ? "يكبّر الأرقام والكلام وحدهما، ولا يتغيّر عند تغيير حجم الكارت" : "Enlarges the words and figures alone; changing the card size keeps it",
+                true, false, () -> pick(lblText, textLbls, selText, i -> {
+                    if (fc.cards.isEmpty()) fc.cards.add(firstCard);
+                    for (FloatingCardsConfig.CardSpec s : fc.cards) s.textPct = textVals[i];
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                }));
+            final String lblGap = ar ? "المسافة بين الأسطر في الكارت" : "Space between the card's lines";
+            final int[] gapVals = {-25, -15, 0, 20, 40};
+            final String[] gapLbls = ar ? new String[]{"متقاربة جدًا", "متقاربة", "عادية", "متباعدة", "متباعدة جدًا"}
+                : new String[]{"Very close", "Close", "Normal", "Open", "Very open"};
+            int curGap = 2;
+            for (int i = 0; i < gapVals.length; i++) if (firstCard.gapPct == gapVals[i]) curGap = i;
+            final int selGap = curGap;
+            row(R.drawable.ic_h_layout, lblGap, gapLbls[selGap],
+                ar ? "قرّب الأسطر من بعضها أو باعدها" : "Draw the lines closer or farther apart",
+                true, false, () -> pick(lblGap, gapLbls, selGap, i -> {
+                    if (fc.cards.isEmpty()) fc.cards.add(firstCard);
+                    for (FloatingCardsConfig.CardSpec s : fc.cards) s.gapPct = gapVals[i];
                     FloatingCardsConfig.save(this, fc);
                     FloatingCardsService.sync(this);
                 }));
@@ -1510,6 +1579,7 @@ public class SettingsActivity extends Activity {
                 }
                 pick(tvs, ar ? new String[] {"سِدرة", "كما كانت قبل سِدرة"} : new String[] {"Sidra", "As it was before Sidra"}, 0, k -> { if (k == 1) SystemSaver.turnOff(this); });
             });
+            row(R.drawable.ic_h_layout, ar ? "إظهار وإخفاء" : "Show or hide", "", ar ? "الساعة والكروت، في الرئيسية وفي شاشة التوقف" : "The clock and the cards, on the home and on the screen saver", true, false, () -> { hideBack = page; go("hide"); });
             final String face = ar ? "شكل الساعة" : "Clock style";
             final String[] faces = ar ? new String[] {"رقمية متحركة", "عقارب"} : new String[] {"Animated digital", "Analog"};
             final int f0 = Prefs.get(this, "saver_clock", "digital").equals("analog") ? 1 : 0;
@@ -2441,6 +2511,7 @@ public class SettingsActivity extends Activity {
         else if (page.equals(RECITER) || page.equals(SURAH) || page.equals(RADIO)) { page = QURAN; render(null); }
         else if (page.equals(QURAN)) toSection();
         else if (page.equals("welcome")) { page = SECTION; render(ar ? "شاشة الترحيب" : "Welcome screen"); }
+        else if (page.equals("hide")) { page = hideBack; render(ar ? "إظهار وإخفاء" : "Show or hide"); }
         else if (page.equals("floating")) { page = SECTION; render(ar ? "الكروت العائمة" : "Floating Cards"); }
         else if (page.equals("cardset")) { page = "shown"; render(ar ? "كروت الرئيسية" : "Home cards"); }
         else if (page.equals("look")) { page = CARDS; render(ar ? "الشكل" : "Look"); }

@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.23.1";
+    static final String FOR = "0.23.2";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,11 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "أرقام الآيات أصبحت داخل الفاصلة كما في المصحف، في الأذكار والكروت والقصص.",
-                "ساعة خلفية العمق أصبحت متوازنة: 03:53 بدل 3:53."
+                "إظهار وإخفاء: أخفِ الساعة أو الكروت من الرئيسية أو من شاشة التوقف.",
+                "في الكروت العائمة: حجم الخط والأرقام صار اختيارًا مستقلًا عن حجم الكارت.",
+                "ويمكنك تقريب الأسطر أو إبعادها. الاختياران في الإعدادات، الكروت العائمة."
         } : new String[] {
-                "Each ayah's number now sits inside its ornament, in the adhkar, the cards and the stories.",
-                "The depth clock is balanced now: 03:53 instead of 3:53."
+                "Show or hide: take the clock or the cards off the home or the screen saver.",
+                "Floating cards: the size of the words and figures is now its own choice, apart from the card size.",
+                "You can also draw the lines closer or farther apart. Both are in Settings, Floating Cards."
         };
     }
 }

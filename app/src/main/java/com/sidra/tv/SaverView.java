@@ -219,9 +219,13 @@ final class SaverView extends FrameLayout {
         part("verse",vc);part("zone",tzLine);part("clock",clockBox,dial);
         part("season",rLabel,rBig,rSub);part("occasion",oLabel,oBig,oSub);
         part("prayer",pLabel,pTitle,pSub);part("track",soundRow);
+        // the city's time belongs to the clock, and the line belongs to the cards under it
+        if("0".equals(Prefs.get(getContext(),"sv_clock","1")))tzLine.setAlpha(0f);
+        if("0".equals(Prefs.get(getContext(),"sv_cards","1")))line.setAlpha(0f);
     }
     private void part(String key,View... views){
-        if("0".equals(Prefs.get(getContext(),"sv_"+key,"1")))
+        boolean card="verse".equals(key)||"prayer".equals(key)||"season".equals(key)||"occasion".equals(key);
+        if("0".equals(Prefs.get(getContext(),"sv_"+key,"1"))||card&&"0".equals(Prefs.get(getContext(),"sv_cards","1")))
             for(View child:views)if(child!=null)child.setAlpha(0f);
     }
 

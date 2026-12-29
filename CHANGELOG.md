@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.23.2
+- **Show or hide:** a new page in Settings hides the clock, the date or the cards, separately on the home screen and on the screen saver.
+- **Floating cards:** the words and figures have their own size (80% to 200%), apart from the card size, and the lines can be drawn closer or farther apart.
+
 ## 0.23.1
 - **Fixed:** the ayah numbers in the adhkar, the cards and the stories now sit inside their ornament, as in the Mushaf.
 - **Fixed:** the brackets around an ayah looked like plain angles; they are ornate now.

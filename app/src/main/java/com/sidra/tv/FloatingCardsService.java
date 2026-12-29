@@ -512,7 +512,30 @@ public final class FloatingCardsService extends Service {
         } else {
             appendElementContent(c, ar, box, spec.type, spec, dens, accentColor, textColor);
         }
+        if (spec.gapPct != 0) space(box, spec.gapPct / 100f);
         return box;
+    }
+
+    /** Draws the lines of a card closer together or farther apart. */
+    private static void space(LinearLayout box, float gap) {
+        for (int i = 0; i < box.getChildCount(); i++) {
+            View v = box.getChildAt(i);
+            if (v instanceof TextView) ((TextView) v).setLineSpacing(0f, 1f + gap);
+            else if (v instanceof LinearLayout) space((LinearLayout) v, gap);
+            float size = textSizeIn(v);
+            if (box.getOrientation() == LinearLayout.VERTICAL && i > 0 && size > 0)
+                ((LinearLayout.LayoutParams) v.getLayoutParams()).topMargin = Math.round(gap * size);
+        }
+    }
+
+    private static float textSizeIn(View v) {
+        if (v instanceof TextView) return ((TextView) v).getTextSize();
+        if (v instanceof LinearLayout)
+            for (int i = 0; i < ((LinearLayout) v).getChildCount(); i++) {
+                float size = textSizeIn(((LinearLayout) v).getChildAt(i));
+                if (size > 0) return size;
+            }
+        return 0;
     }
 
     private static int resolveAccent(FloatingCardsConfig.CardSpec spec) {
@@ -527,9 +550,9 @@ public final class FloatingCardsService extends Service {
     private void appendElementContent(Context c, boolean ar, LinearLayout box, String type,
                                       FloatingCardsConfig.CardSpec spec, float dens,
                                       int accentColor, int textColor) {
-        float fs = spec.scale * spec.fontScale * Fonts.k;
+        float fs = spec.scale * spec.fontScale * Fonts.k * spec.textPct / 100f;
         int subColor = (textColor == Glass.TEXT) ? Glass.SUB : ((0xB3 << 24) | (textColor & 0xFFFFFF));
-        int maxW = Math.round(360 * dens * spec.scale);
+        int maxW = Math.round(360 * dens * spec.scale * Math.max(1f, spec.textPct / 100f));
         switch (type) {
             case FloatingCardsConfig.TYPE_NEXT_PRAYER: {
                 addNextPrayer(c, ar, box, fs, accentColor, textColor, subColor, maxW);

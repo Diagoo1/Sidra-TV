@@ -695,12 +695,13 @@ public class MainActivity extends Activity {
         cards.onCardData = null;
         cards.onPrayerFrame = null;
         studioDepth = deep;
-        boolean custom = !Scenes.guests(this) && !Prefs.get(this, CardStudio.key(deep), "").isEmpty();
+        final boolean noCards = Prefs.get(this, "cards_off", "0").equals("1") && !Scenes.guests(this);   // the person hid the cards
+        boolean custom = !noCards && !Scenes.guests(this) && !Prefs.get(this, CardStudio.key(deep), "").isEmpty();
         cards.verseBox.setVisibility(View.VISIBLE);
         cards.prayerBox.setVisibility(View.VISIBLE);
         cards.dhikrBox.setVisibility(View.VISIBLE);
-        final boolean one = !custom && SmartCard.on(this) && !Scenes.guests(this);
-        boolean p = !one && show("prayer"), v = !one && show("verse"), a = !one && show("adhkar");
+        final boolean one = !noCards && !custom && SmartCard.on(this) && !Scenes.guests(this);
+        boolean p = !noCards && !one && show("prayer"), v = !noCards && !one && show("verse"), a = !noCards && !one && show("adhkar");
         smart = null;
         if (one && !deep) {
             smart = new SmartCard(this, backdrop);
@@ -716,7 +717,8 @@ public class MainActivity extends Activity {
             // over the dock, chosen apart from the usual layout (which is left as it is)
             java.util.List<GlassCard> row = new java.util.ArrayList<>();
             for (String k : Prefs.get(this, "depth_cards", "prayer,verse,adhkar").split(",")) {
-                if (row.size() == 3) break;
+                if (row.size() == 3 || noCards) break;
+                if (!k.isEmpty() && !show(k)) continue;
                 if (k.equals("prayer")) row.add(cards.prayerBox);
                 else if (k.equals("verse")) { row.add(cards.verseBox); opensMushaf(cards.verseBox); }
                 else if (k.equals("adhkar")) row.add(cards.dhikrBox);

@@ -53,6 +53,7 @@ final class Prefs {
     static void useLayout(Context c, int i) {
         java.util.List<String> want = java.util.Arrays.asList(LAYOUTS[i]);
         for (Object[] p : PARTS) set(c, (String) p[0], want.contains((String) p[0]));
+        put(c, "cards_off", "0");
         bump(c);
     }
 
