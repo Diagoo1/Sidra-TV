@@ -11,10 +11,10 @@
 - Reciters: the curated list shared with the Riwaq launcher.
 
 ## Madinah adhan and reminder
-`adhan_madinah.mp3` (full) and `adhan_madinah_short.mp3` (short reminder) were supplied by the app owner. The screensaver nature sound `mix_nature.mp3` ("Mix Nature Sounds") was supplied by the app owner.
+`adhan_madinah.ogg` (full) and `adhan_madinah_short.ogg` (short reminder) were supplied by the app owner. The screensaver nature sound `mix_nature.mp3` ("Mix Nature Sounds") was supplied by the app owner.
 
 ## Dhikr reminders
-`dhikr_salat.mp3` and `dhikr_tasbeeh.mp3` (the short salawat and tasbeeh sounds) and the developer card photo were supplied by the app owner.
+`dhikr_salat.ogg` and `dhikr_tasbeeh.ogg` (the short salawat and tasbeeh sounds) and the developer card photo were supplied by the app owner.
 
 ## The Mushaf
 
@@ -81,7 +81,7 @@ Background designed by Freepik (https://www.freepik.com), used under the free Fr
 
 ## Also
 - Weather data by Open-Meteo.com (CC BY 4.0).
-- `reminder_jazi.mp3` was supplied by the app owner; no licence is stated.
+- `reminder_jazi.ogg` was supplied by the app owner; no licence is stated.
 - Hisn al-Muslim text and recordings: hisnmuslim.com (licence not confirmed), kept in the `library` branch.
 - Ibtihalat and the rare Quran recordings remain their rights holders' and are not openly licensed (see those repositories).
 - Font: Noto Naskh Arabic, SIL Open Font License (`app/src/main/assets/fonts/NotoNaskhArabic-OFL.txt`).
