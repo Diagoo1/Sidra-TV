@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.23.2";
+    static final String FOR = "0.23.3";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "إظهار وإخفاء: أخفِ الساعة أو الكروت من الرئيسية أو من شاشة التوقف.",
-                "في الكروت العائمة: حجم الخط والأرقام صار اختيارًا مستقلًا عن حجم الكارت.",
-                "ويمكنك تقريب الأسطر أو إبعادها. الاختياران في الإعدادات، الكروت العائمة."
+                "إظهار وإخفاء: أخفِ الساعة أو التاريخ أو الكروت من الرئيسية أو من شاشة التوقف.",
+                "تحكّم في ما يظهر من الإعدادات، المظهر، إظهار وإخفاء.",
+                "صفحة جديدة: الداعمون، في الإعدادات، عن سِدرة."
         } : new String[] {
-                "Show or hide: take the clock or the cards off the home or the screen saver.",
-                "Floating cards: the size of the words and figures is now its own choice, apart from the card size.",
-                "You can also draw the lines closer or farther apart. Both are in Settings, Floating Cards."
+                "Show or hide: take the clock, the date or the cards off the home or the screen saver.",
+                "Choose what is shown in Settings, Appearance, Show or hide.",
+                "A new page: Supporters, in Settings, About."
         };
     }
 }

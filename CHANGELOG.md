@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.23.3
+- **Supporters:** a new page under About for the people who stood behind the app.
+- **Show or hide (since 0.23.2):** choose whether the clock, the date and the cards show on the home and on the screen saver.
+
 ## 0.23.2
 - **Show or hide:** a new page in Settings hides the clock, the date or the cards, separately on the home screen and on the screen saver.
 - **Floating cards:** the words and figures have their own size (80% to 200%), apart from the card size, and the lines can be drawn closer or farther apart.

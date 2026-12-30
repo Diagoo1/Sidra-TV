@@ -2017,6 +2017,7 @@ public class SettingsActivity extends Activity {
             first = row(ar ? R.drawable.logo_card_ar : R.drawable.logo_card_en, ar ? "سِدرة" : "Sidra", BuildConfig.VERSION_NAME, ar ? "تطبيق أصلي بلا ودجات" : "A native launcher with no widgets", false, false, () -> { });
             row(R.drawable.ic_person, ar ? "المطوّر" : "Developer", ar ? "طارق صادق" : "Tarek Sadek", ar ? "صُنع بكل حب بواسطة طارق صادق" : "Made with love by Tarek Sadek", true, false, () -> startActivity(new Intent(this, DevActivity.class)));
             row(R.drawable.ic_h_info2, ar ? "المصادر والتراخيص" : "Sources and licences", "", ar ? "من أين جاء كل شيء، وبأي رخصة" : "Where everything comes from, and under what licence", true, false, () -> go(CREDITS));
+            row(R.drawable.ic_heart, ar ? "الداعمون" : "Supporters", "", ar ? "قلوبٌ تقف خلف سِدرة" : "Hearts that stand behind Sidra", true, false, () -> startActivity(new Intent(this, SupportersActivity.class)));
         }
         if (focusLabel != null) for (int i = 0; i < list.getChildCount(); i++) if (focusLabel.equals(list.getChildAt(i).getTag())) { first = list.getChildAt(i); break; }
         if (first == null) first = list.getChildAt(0);
