@@ -285,7 +285,7 @@ public final class PhoneService extends Service {
                         }
                         String does = post == null ? "" : post.optString("action", "");
                         // Android drops a screen started from behind another app without saying so: say it instead
-                        if (post != null && (does.startsWith("open_") || does.equals("saver_preview") || post.has("addon_open")) && !canShow()) {
+                        if (post != null && (does.startsWith("open_") || does.equals("saver_preview") || post.has("addon_open") || post.has("reader") && !post.optString("reader").equals("stop")) && !canShow()) {
                             // the button that opens a permission page cannot ask for that permission first
                             body = answer(does.endsWith("_perm") ? "front" : "perm");
                         } else {

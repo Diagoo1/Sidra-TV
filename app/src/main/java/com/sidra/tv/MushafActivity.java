@@ -41,7 +41,7 @@ import java.util.Map;
  */
 public class MushafActivity extends Activity {
     /** AlQuran Cloud's name for the recitation, Arabic name, English name, the bitrate it is kept at */
-    private static final String[][] RECITERS = {
+    static final String[][] RECITERS = {
             {"ar.husary", "محمود خليل الحصري", "Al-Husary", "128"},
             {"ar.minshawi", "محمد صديق المنشاوي", "Al-Minshawi", "128"},
             {"ar.abdulbasitmurattal", "عبد الباسط عبد الصمد", "Abdul Basit", "192"},
@@ -209,7 +209,7 @@ public class MushafActivity extends Activity {
         options.add(R.drawable.ic_book, ar ? "التفسير" : "Tafsir", () -> { closeOptions(); openTafsir(); });
         options.add(R.drawable.ic_q_words, ar ? "المعاني" : "Words", () -> { closeOptions(); openWords(); });
         options.add(R.drawable.ic_q_mark, ar ? "علامة" : "Bookmark", () -> { closeOptions(); bookmark(); });
-        options.add(R.drawable.ic_q_scroll, ar ? "نزول" : "Scroll", () -> { closeOptions(); openReader(); });
+        options.add(R.drawable.ic_q_scroll, ar ? "نزول" : "Scroll", () -> { closeOptions(); openReader(null); });
         FrameLayout.LayoutParams ol = new FrameLayout.LayoutParams(px(130), -2, Gravity.CENTER_VERTICAL | (ar ? Gravity.LEFT : Gravity.RIGHT));
         ol.leftMargin = ol.rightMargin = px(12);
         root.addView(options.view, ol);
@@ -238,7 +238,11 @@ public class MushafActivity extends Activity {
         if (look.isEmpty()) openChooser(true);
         else {
             final int asked = getIntent().getIntExtra("surah", 0);
-            if (asked >= 1 && asked <= 114) {
+            final String start = getIntent().getStringExtra("reader");   // the phone asks for the scrolling sheet
+            if (start != null) {
+                enter(chosen, right, false, 0);
+                if (state == null) openReader(start);
+            } else if (asked >= 1 && asked <= 114) {
                 final int first = asked * 1000 + Math.max(1, getIntent().getIntExtra("from", 1)), last = getIntent().getIntExtra("to", 0);
                 if (last > 0) until = asked * 1000 + last;
                 enter(first, mushaf.pageOf(first), true, getIntent().getIntExtra("from", 1) > 1 ? 0 : asked);
@@ -261,6 +265,7 @@ public class MushafActivity extends Activity {
         hint.animate().cancel();
         hint.setAlpha(0f);
         index = new MushafIndex(this, mushaf, theme, u, right, chosen / 1000, markKey(), new MushafIndex.Pick() {
+            @Override public void scroll() { openReader("run"); }
             @Override public void mark() { enter(markKey(), mushaf.pageOf(markKey()), true, 0); }
             @Override public void resume() { enter(chosen, right, false, 0); }
             @Override public void surah(int s) { enter(s * 1000 + 1, mushaf.pageOf(s * 1000 + 1), true, s); }
@@ -844,8 +849,7 @@ public class MushafActivity extends Activity {
 
     private void play(int key) {
         times = 0;
-        // each surah but Al-Fatiha and At-Tawbah opens with the basmala, which is not part of its first ayah's sound
-        basmala = key % 1000 == 1 && key / 1000 != 1 && key / 1000 != 9;
+        basmala = Mushaf.basmala(key);
         chosen = key;
         lit = true;
         show(key);
@@ -877,12 +881,12 @@ public class MushafActivity extends Activity {
         player = p;
         p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         final String edition = RECITERS[reciter][0];
-        final int rate = Integer.parseInt(RECITERS[reciter][3]), number = through(key);
+        final int rate = Integer.parseInt(RECITERS[reciter][3]), number = mushaf.through(key);
         final Context app = getApplicationContext();
         p.setOnPreparedListener(x -> {
             if (player != p) return;
             ready = true;
-            if (!paused) { p.start(); pace(p); }
+            if (!paused) { p.start(); pace(this, p); }
             // the next ayah is fetched while this one is heard, so it follows without a wait
             if (number < 6236) fetch(app, edition, rate, number + 1, null);
             queue(p);
@@ -906,9 +910,9 @@ public class MushafActivity extends Activity {
 
     private String flow() { return Prefs.get(this, "recite_flow", "gapless"); }
 
-    private void pace(MediaPlayer p) {
+    static void pace(Context c, MediaPlayer p) {
         float speed;
-        try { speed = Float.parseFloat(Prefs.get(this, "recite_speed", "1")); } catch (NumberFormatException e) { speed = 1; }
+        try { speed = Float.parseFloat(Prefs.get(c, "recite_speed", "1")); } catch (NumberFormatException e) { speed = 1; }
         try {
             if (speed != p.getPlaybackParams().getSpeed()) p.setPlaybackParams(p.getPlaybackParams().setSpeed(speed));
         } catch (RuntimeException unsupported) { }
@@ -922,7 +926,7 @@ public class MushafActivity extends Activity {
         else if ((until == 0 || chosen < until) && chosen % 1000 < mushaf.surahAyat[chosen / 1000]) key = chosen + 1;
         else return;
         final String edition = RECITERS[reciter][0];
-        fetch(getApplicationContext(), edition, Integer.parseInt(RECITERS[reciter][3]), through(key), file -> {
+        fetch(getApplicationContext(), edition, Integer.parseInt(RECITERS[reciter][3]), mushaf.through(key), file -> {
             if (player != now || file == null || next != null) return;
             MediaPlayer p = new MediaPlayer();
             next = p;
@@ -969,9 +973,9 @@ public class MushafActivity extends Activity {
             show(chosen);
             if (explaining) meaning.show(chosen, heading(chosen));
         }
-        if (paused) p.pause(); else pace(p);
+        if (paused) p.pause(); else pace(this, p);
         refreshBar();
-        final int number = through(chosen);
+        final int number = mushaf.through(chosen);
         if (number < 6236) fetch(getApplicationContext(), RECITERS[reciter][0], Integer.parseInt(RECITERS[reciter][3]), number + 1, null);
         queue(p);
     }
@@ -986,7 +990,7 @@ public class MushafActivity extends Activity {
             paused = false;
             seek(chosen % 1000);
             player.start();
-            pace(player);
+            pace(this, player);
             refreshBar();
             return;
         }
@@ -1004,7 +1008,7 @@ public class MushafActivity extends Activity {
             if (player != p) return;
             ready = true;
             seek(chosen % 1000);
-            if (!paused) { p.start(); pace(p); }
+            if (!paused) { p.start(); pace(this, p); }
             handler.post(clock);
         });
         // the end of the recording is the end of the surah's last ayah
@@ -1059,13 +1063,6 @@ public class MushafActivity extends Activity {
         show(chosen);
         if (explaining) meaning.show(chosen, heading(chosen));
         refreshBar();
-    }
-
-    /** the ayah counted through the whole Quran, as the recitations are numbered */
-    private int through(int key) {
-        int n = key % 1000;
-        for (int s = 1; s < key / 1000; s++) n += mushaf.surahAyat[s];
-        return n;
     }
 
     /** gets one ayah's sound onto the television, then hands it over on the main thread (null if it couldn't) */
@@ -1135,9 +1132,9 @@ public class MushafActivity extends Activity {
     // ---------- the menu ----------
 
     /** the same words as one long sheet, from the ayah the reader is on */
-    private void openReader() {
+    private void openReader(String start) {
         stopSound();
-        startActivityForResult(new android.content.Intent(this, MushafReader.class).putExtra("ayah", chosen), 1);
+        startActivityForResult(new android.content.Intent(this, MushafReader.class).putExtra("ayah", chosen).putExtra("start", start), 1);
     }
 
     @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
@@ -1146,7 +1143,10 @@ public class MushafActivity extends Activity {
         choice = number("mushaf_theme3", MushafThemeEngine.CLASSIC, MushafThemeEngine.AUTO, MushafThemeEngine.ALL.length - 1);
         wear(MushafThemeEngine.resolve(this, choice));
         redraw();   // the lettering may be the other one now
-        if (data != null) goTo(data.getIntExtra("ayah", chosen), mushaf.pageOf(data.getIntExtra("ayah", chosen)));
+        if (index != null) {   // it left from the index: the book opens where the sheet was
+            int key = data == null ? chosen : data.getIntExtra("ayah", chosen);
+            enter(key, mushaf.pageOf(key), data != null, 0);
+        } else if (data != null) goTo(data.getIntExtra("ayah", chosen), mushaf.pageOf(data.getIntExtra("ayah", chosen)));
     }
 
     private void closeMenu() {
@@ -1267,7 +1267,7 @@ public class MushafActivity extends Activity {
         List<String> rows = new ArrayList<>();
         final List<Runnable> does = new ArrayList<>();
         rows.add(ar ? "قراءة بنزول تلقائي" : "Read with automatic scrolling");
-        does.add(() -> { closeMenu(); openReader(); });
+        does.add(() -> { closeMenu(); openReader(null); });
         rows.add(ar ? "تفسير الآية" : "Tafsir of the ayah");
         does.add(() -> { closeMenu(); openTafsir(); });
         rows.add(ar ? "معاني الكلمات" : "Word meanings");

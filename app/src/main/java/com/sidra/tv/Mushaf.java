@@ -119,6 +119,16 @@ final class Mushaf {
 
     String[] arabicNames() { return arabic; }
 
+    /** the ayah counted through the whole Quran, as the recitations are numbered */
+    int through(int key) {
+        int n = key % 1000;
+        for (int s = 1; s < key / 1000; s++) n += surahAyat[s];
+        return n;
+    }
+
+    /** each surah but Al-Fatiha and At-Tawbah opens with the basmala, which is not part of its first ayah's sound */
+    static boolean basmala(int key) { return key % 1000 == 1 && key / 1000 != 1 && key / 1000 != 9; }
+
     int pageOf(int key) {
         int s = key / 1000, a = key % 1000;
         if (s < 1 || s > 114 || a < 1 || a > surahAyat[s]) return 1;

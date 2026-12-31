@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.25.0";
+    static final String FOR = "0.26.0";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "المصحف بنزول تلقائي: يتحرك النص وحده وأنت تقرأ، والسرعة وحجم الخط باختيارك.",
-                "تجده في قائمة المصحف: قراءة بنزول تلقائي.",
-                "أثناء النزول: يمين ويسار للسرعة، وOK للإيقاف."
+                "المصحف مع القارئ: ينزل النص مع التلاوة، والآية التي تُتلى مظلّلة.",
+                "تجد النزول التلقائي في فهرس المصحف، ثم اختر: استماع.",
+                "ومن تطبيق الهاتف: التشغيل والسرعة وحجم الخط."
         } : new String[] {
-                "The Mushaf scrolls by itself while you read, at the speed and letter size you choose.",
-                "It is in the Mushaf's menu: Read with automatic scrolling.",
-                "While it scrolls: left and right for the speed, OK to stop."
+                "The Mushaf follows the reciter: the text moves with the recitation and the ayah heard is lit.",
+                "Automatic scrolling is now in the Mushaf's index. Then choose Listen.",
+                "From the phone app: start, speed and letter size."
         };
     }
 }

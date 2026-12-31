@@ -28,6 +28,7 @@ final class MushafIndex extends FrameLayout {
         void surah(int surah);
         void juz(int juz);
         void mark();
+        void scroll();
     }
 
     /** the surahs the Madinah Mushaf heads as revealed in Madinah */
@@ -101,16 +102,7 @@ final class MushafIndex extends FrameLayout {
             TextView ribbon = text(Fonts.bold(c), 29, titles);
             ribbon.setText(L.digits(c, (ar ? "العلامة  ·  سورة " : "Bookmark  ·  ") + mushaf.names[mark / 1000] + (ar ? "  ·  آية " : "  ·  ") + mark % 1000));
             button(ribbon, false);
-            android.graphics.drawable.Drawable symbol=c.getDrawable(R.drawable.ic_q_mark).mutate();
-            symbol.setTint(deepGold());
-            symbol.setBounds(0,0,px(32),px(36));
-            ribbon.setCompoundDrawablesRelative(symbol,null,null,null);
-            ribbon.setCompoundDrawablePadding(px(10));
-            ribbon.setPaddingRelative(px(22),0,px(22),0);
-            ribbon.setOnFocusChangeListener((v, f) -> {
-                ribbon.setBackground(plate(0, f ? deepGold() : look.gold, f ? 5 : 1.5f));
-                lift(ribbon, f);
-            });
+            sign(ribbon, R.drawable.ic_q_mark);
             ribbon.setOnClickListener(v -> pick.mark());
             LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(px(600), px(78));
             ml.setMargins(px(10), 0, px(10), 0);
@@ -136,6 +128,14 @@ final class MushafIndex extends FrameLayout {
             tl.setMargins(px(10), 0, px(10), 0);
             row.addView(tabs[i], tl);
         }
+        TextView flow = text(Fonts.bold(c), 25, titles);
+        flow.setText(ar ? "قراءة بنزول تلقائي" : "Automatic scrolling");
+        button(flow, false);
+        sign(flow, R.drawable.ic_q_scroll);
+        flow.setOnClickListener(v -> pick.scroll());
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(px(370), px(58));
+        fl.setMargins(px(10), 0, px(10), 0);
+        row.addView(flow, fl);
         LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
         wl.topMargin = px(16);
         column.addView(row, wl);
@@ -184,6 +184,20 @@ final class MushafIndex extends FrameLayout {
         raise(b);
         if (filled) b.setOnFocusChangeListener((v, f) -> {
             b.setBackground(plate(accent, f ? deepGold() : look.gold, f ? 5 : 1.5f));
+            lift(b, f);
+        });
+    }
+
+    /** a button with a gold sign beside its words */
+    private void sign(TextView b, int icon) {
+        android.graphics.drawable.Drawable symbol = getContext().getDrawable(icon).mutate();
+        symbol.setTint(deepGold());
+        symbol.setBounds(0, 0, px(32), px(36));
+        b.setCompoundDrawablesRelative(symbol, null, null, null);
+        b.setCompoundDrawablePadding(px(10));
+        b.setPaddingRelative(px(22), 0, px(22), 0);
+        b.setOnFocusChangeListener((v, f) -> {
+            b.setBackground(plate(!f ? 0 : look.light ? 0xFFFFFBF0 : look.paper, f ? deepGold() : look.gold, f ? 5 : 1.5f));
             lift(b, f);
         });
     }

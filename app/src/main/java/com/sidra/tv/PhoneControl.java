@@ -304,7 +304,7 @@ final class PhoneControl {
             }
             if (post.has("mushaf_theme3")) {
                 int th = post.optInt("mushaf_theme3", 0);
-                if (th >= -1 && th <= 5) Prefs.put(c, "mushaf_theme3", String.valueOf(th));
+                if (th >= -1 && th < MushafThemeEngine.ALL.length) Prefs.put(c, "mushaf_theme3", String.valueOf(th));
             }
             if (post.has("mushaf_view")) {
                 String vw = post.optString("mushaf_view", "");
@@ -393,6 +393,8 @@ final class PhoneControl {
                 if (il != null && il.length() <= 20) Prefs.put(c, "ibtihal_lists", il.toString());
             }
         }
+        JSONObject reader = post == null ? MushafReader.phone(c, "", -1, -1)
+                : MushafReader.phone(c, post.optString("reader", ""), Math.min(post.optInt("reader_speed", -1), MushafReader.SPEED_COUNT - 1), Math.min(post.optInt("reader_size", -1), MushafReader.SIZE_COUNT - 1));
         int ayahKey = 1001;
         try { ayahKey = Integer.parseInt(Prefs.get(c, "mushaf_ayah", "1001")); } catch (NumberFormatException ignored) {}
         JSONObject out = new JSONObject().put("ok", true);
@@ -403,11 +405,12 @@ final class PhoneControl {
            .put("print_ready", true)
            .put("print_running", false)
            .put("print_percent", 100)
-           .put("mushaf_theme3", Prefs.number(c, "mushaf_theme3", 0, -1, 5))
+           .put("mushaf_theme3", Prefs.number(c, "mushaf_theme3", 0, -1, MushafThemeEngine.ALL.length - 1))
            .put("mushaf_view", Prefs.get(c, "mushaf_view", ""))
            .put("mushaf_turn", Prefs.get(c, "mushaf_turn", ""))
            .put("mushaf_mark", Prefs.get(c, "mushaf_mark", "0"))
            .put("mushaf_reciter", Prefs.number(c, "mushaf_reciter", 0, 0, 12))
+           .put("reader", reader)
            .put("mushaf_tafsir", Prefs.get(c, "mushaf_tafsir", "0"))
            .put("reciter_id", Prefs.get(c, "reciter_id", ""))
            .put("reciter_name", Prefs.get(c, "reciter_name", ""))

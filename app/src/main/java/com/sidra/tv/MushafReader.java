@@ -8,6 +8,8 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,7 +33,7 @@ import java.util.concurrent.Executors;
 /**
  * The Mushaf as one long sheet that moves up by itself: letters of any size, lines broken to fit them, and one surah
  * following another. The words, the fonts and the colours are the Mushaf's own; it opens at the ayah in the intent's
- * "ayah" and hands back the one the reader reached.
+ * "ayah" and hands back the one the reader reached. It moves at a chosen speed, or with a reciter.
  */
 public class MushafReader extends Activity {
     /** letter sizes on the 1920 grid; how far the sheet moves in a second, on the same grid, with letters of 92 */
@@ -39,15 +41,15 @@ public class MushafReader extends Activity {
     private static final float SIDE = 116, HEAD = 102, FOOT = 1054, TRIM = 1.35f, TOP = HEAD + 38, END = FOOT - 38, PITCH = 1.9f, BAND = 128, GAP = .26f;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ExecutorService loader = Executors.newSingleThreadExecutor();
+    private final ExecutorService loader = Executors.newSingleThreadExecutor(), fetcher = Executors.newSingleThreadExecutor();
     private Mushaf mushaf;
-    private boolean ar, plain, running, moved, held;
+    private boolean ar, plain, running, aloud, moved, held;   // aloud: it runs with the recitation, not at its own speed
     private float u;
     private int size, speed, theme;
     private Sheet sheet;
     private FrameLayout root;
     private GlassCard bar, note;
-    private TextView play, sizeWord, speedWord, faceWord, hint;
+    private TextView play, listen, sizeWord, speedWord, faceWord, hint;
     private MushafIndex index;
     private final Runnable hideHint = () -> note.animate().alpha(0f).setDuration(250).start();
     private final Runnable rest = () -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -79,6 +81,7 @@ public class MushafReader extends Activity {
         bar.setGravity(Gravity.CENTER);
         bar.setPadding(px(20), px(14), px(20), px(14));
         play = button(t("ابدأ", "Start"), this::toggle);
+        listen = button(t("استماع", "Listen"), this::listen);
         gap();
         button(t("أبطأ", "Slower"), () -> speed(-1));
         speedWord = word();
@@ -112,6 +115,14 @@ public class MushafReader extends Activity {
         sheet.open(key);
         play.requestFocus();
         awake();
+        String start = state == null ? getIntent().getStringExtra("start") : null;
+        if ("run".equals(start)) toggle();
+        else if ("listen".equals(start)) listen();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (sheet != null) live = this;
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -120,6 +131,7 @@ public class MushafReader extends Activity {
     }
 
     @Override protected void onPause() {
+        live = null;
         if (sheet != null) {
             stop();
             save();
@@ -130,6 +142,7 @@ public class MushafReader extends Activity {
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         loader.shutdownNow();
+        fetcher.shutdownNow();
         super.onDestroy();
     }
 
@@ -287,6 +300,7 @@ public class MushafReader extends Activity {
     private void say(String s) {
         hint.setText(L.digits(this, s));
         note.animate().cancel();
+        note.setTranslationY(bar.getVisibility() == View.VISIBLE ? -px(118) : 0);   // above the buttons, not over them
         note.setAlpha(1f);
         handler.removeCallbacks(hideHint);
         handler.postDelayed(hideHint, 3500);
@@ -296,7 +310,7 @@ public class MushafReader extends Activity {
         speed = Math.max(0, Math.min(SPEEDS.length - 1, speed + by));
         Prefs.put(this, "reader_speed", String.valueOf(speed));
         words();
-        if (running) say(speedWord.getText().toString());
+        if (running && !aloud) say(speedWord.getText().toString());
     }
 
     private void size(int by) {
@@ -340,14 +354,157 @@ public class MushafReader extends Activity {
 
     private void stop() {
         if (!running) return;
-        running = false;
+        TextView back = aloud ? listen : play;
+        hush();
+        running = aloud = false;
         handler.removeCallbacks(hideHint);
         note.animate().cancel();
         note.setAlpha(0f);
         bar.setVisibility(View.VISIBLE);
-        play.requestFocus();
+        back.requestFocus();
         sheet.invalidate();
         awake();
+    }
+
+    // ---------- with a reciter ----------
+
+    private MediaPlayer voice, ahead;   // the sound heard, and the one after it, waiting so that no gap is heard
+    private boolean opening;            // the basmala before a surah's first ayah
+    private volatile int turn;          // sounds asked for before this turn are no longer wanted
+
+    /** recites from the ayah in sight, the sheet moving along; the Mushaf's own reciter */
+    private void listen() {
+        if (running) stop();
+        running = aloud = moved = true;
+        bar.setVisibility(View.GONE);
+        QuranPlayer.stop(this);   // never two recitations at once
+        recite(sheet.ayah());
+        say(reciter()[ar ? 1 : 2] + t("    ◄ التالية    ► السابقة    OK إيقاف", "    ► Next    ◄ Previous    OK Stop"));
+        awake();
+    }
+
+    private String[] reciter() { return MushafActivity.RECITERS[Prefs.number(this, "mushaf_reciter", 0, 0, MushafActivity.RECITERS.length - 1)]; }
+
+    private void recite(int key) {
+        hush();
+        sheet.spoken = key;
+        opening = Mushaf.basmala(key);
+        sheet.wake();
+        sound(opening ? 1001 : key, this::begin);
+    }
+
+    private int after(int key) { return key % 1000 < mushaf.surahAyat[key / 1000] ? key + 1 : key / 1000 < 114 ? (key / 1000 + 1) * 1000 + 1 : 0; }
+
+    private int before(int key) { return key % 1000 > 1 ? key - 1 : key > 1001 ? (key / 1000 - 1) * 1000 + mushaf.surahAyat[key / 1000 - 1] : 0; }
+
+    /** gets one ayah's sound ready, then hands it over on the main thread (null if it couldn't) */
+    private void sound(int key, java.util.function.Consumer<MediaPlayer> then) {
+        final int mine = turn;
+        final String[] who = reciter();
+        fetcher.execute(() -> {
+            if (mine != turn) return;
+            MediaPlayer p = new MediaPlayer();
+            try {
+                p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+                p.setDataSource(Recitations.get(getApplicationContext(), who[0], Integer.parseInt(who[3]), mushaf.through(key)).getPath());
+                p.prepare();
+            } catch (IOException | RuntimeException e) {
+                p.release();
+                p = null;
+            }
+            final MediaPlayer got = p;
+            handler.post(() -> {
+                if (mine == turn) then.accept(got);
+                else if (got != null) got.release();
+            });
+        });
+    }
+
+    private void begin(MediaPlayer p) {
+        if (p == null) {
+            stop();
+            say(t("تعذّر تشغيل التلاوة، تأكد من الإنترنت", "Couldn't play. Check the internet connection"));
+            return;
+        }
+        voice = p;
+        p.setOnCompletionListener(x -> { if (voice == p) next(); });
+        p.setOnErrorListener((x, a, b) -> {
+            if (voice == p) begin(null);
+            return true;
+        });
+        if (!p.isPlaying()) p.start();
+        MushafActivity.pace(this, p);
+        int key = opening ? sheet.spoken : after(sheet.spoken);
+        if (key != 0) sound(!opening && Mushaf.basmala(key) ? 1001 : key, q -> {
+            ahead = q;
+            if (q != null) try { p.setNextMediaPlayer(q); } catch (RuntimeException tooLate) { }
+        });
+    }
+
+    /** the sound has ended: what waited has begun by itself, or is still to come */
+    private void next() {
+        MediaPlayer p = ahead;
+        ahead = null;
+        voice.release();
+        voice = null;
+        turn++;
+        if (opening) opening = false;
+        else {
+            int key = after(sheet.spoken);
+            if (key == 0) {
+                stop();
+                say(t("صدق الله العظيم", "The end of the Mushaf"));
+                return;
+            }
+            sheet.spoken = key;
+            opening = Mushaf.basmala(key);
+        }
+        if (p != null) begin(p);
+        else sound(opening ? 1001 : sheet.spoken, this::begin);
+    }
+
+    private void hush() {
+        turn++;
+        if (voice != null) voice.release();
+        if (ahead != null) ahead.release();
+        voice = ahead = null;
+    }
+
+    // ---------- from the phone ----------
+
+    static final int SPEED_COUNT = SPEEDS.length, SIZE_COUNT = SIZES.length;
+    private static volatile MushafReader live;   // the sheet on screen now
+
+    /** does what the phone asks, if the sheet is on screen, and tells what it does now; never on the main thread */
+    static org.json.JSONObject phone(Context c, String does, int speed, int size) throws Exception {
+        final MushafReader r = live;
+        String state = "off";
+        if (r != null) {
+            java.util.concurrent.FutureTask<String> t = new java.util.concurrent.FutureTask<>(() -> {
+                if (live != r) return "off";
+                if (speed >= 0) r.speed(speed - r.speed);
+                if (size >= 0) r.size(size - r.size);
+                if (r.index != null && !does.isEmpty()) r.closeIndex();
+                if ("stop".equals(does)) r.stop();
+                else if ("run".equals(does) && (!r.running || r.aloud)) { r.stop(); r.toggle(); }
+                else if ("listen".equals(does) && !r.aloud) r.listen();
+                r.awake();
+                return !r.running ? "still" : r.aloud ? "listen" : "run";
+            });
+            r.handler.post(t);
+            state = t.get(3, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        if (state.equals("off")) {
+            if (speed >= 0) Prefs.put(c, "reader_speed", String.valueOf(speed));
+            if (size >= 0) Prefs.put(c, "reader_size", String.valueOf(size));
+            if ("run".equals(does) || "listen".equals(does)) {
+                c.startActivity(new Intent(c, MushafActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("reader", does));
+                state = does;
+            }
+        }
+        return new org.json.JSONObject().put("state", state)
+                .put("speed", Prefs.number(c, "reader_speed", 3, 0, SPEED_COUNT - 1)).put("speeds", SPEED_COUNT)
+                .put("size", Prefs.number(c, "reader_size", 2, 0, SIZE_COUNT - 1)).put("sizes", SIZE_COUNT);
     }
 
     /** the screen stays on while the sheet moves, and for a quarter of an hour after the last key */
@@ -361,6 +518,7 @@ public class MushafReader extends Activity {
         int key = sheet.ayah();
         index = new MushafIndex(this, mushaf, theme, u, mushaf.pageOf(key), key / 1000, 0, new MushafIndex.Pick() {
             @Override public void mark() { }
+            @Override public void scroll() { closeIndex(); toggle(); }
             @Override public void resume() { closeIndex(); }
             @Override public void surah(int s) { go(s * 1000 + 1); }
             @Override public void juz(int j) { go(mushaf.juzKey[j - 1]); }
@@ -392,6 +550,14 @@ public class MushafReader extends Activity {
         if (index != null) {
             if (k != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e);
             if (!down) closeIndex();
+            return true;
+        }
+        if (aloud && k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (down && e.getRepeatCount() == 0) {
+                boolean on = k == KeyEvent.KEYCODE_DPAD_DOWN || k == (ar ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
+                int key = on ? after(sheet.spoken) : before(sheet.spoken);
+                if (key != 0) recite(key);
+            }
             return true;
         }
         if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN) {
@@ -449,7 +615,7 @@ public class MushafReader extends Activity {
     private final class Sheet extends View implements Choreographer.FrameCallback {
         private final SparseArray<Part> parts = new SparseArray<>();
         private final List<Integer> asked = new ArrayList<>();
-        private final Paint ink, sign, shade = new Paint();
+        private final Paint ink, sign, shade = new Paint(), lamp = new Paint(Paint.ANTI_ALIAS_FLAG);
         private String[] basmala;
         private Bitmap page, crown;   // the paper with its border; the name of the surah being read, in its band
         private int crowned;
@@ -459,7 +625,9 @@ public class MushafReader extends Activity {
         private int again = -1;     // and the word in it, when the same place is laid out anew
         private int wanted;         // the ayah to open at, once its surah is ready
         private int anchor = -1;    // the word the top line was chosen for, until the sheet moves: sizes tried one after another lose no place
-        private long before;
+        int spoken;                 // the ayah heard, or heard last until the sheet is moved
+        private float part;         // how much of it has been heard, 0 to 1
+        private long listened, before;
         private boolean ticking;
 
         Sheet(Context c) {
@@ -564,6 +732,7 @@ public class MushafReader extends Activity {
             surah = key / 1000;
             y = glide = 0;
             anchor = -1;
+            spoken = 0;
             ask(surah);
             settle();
             invalidate();
@@ -597,6 +766,7 @@ public class MushafReader extends Activity {
 
         /** the first ayah that begins on the top line or after it on the screen; within a long ayah, that one */
         int ayah() {
+            if (spoken != 0) return spoken;
             Part p = parts.get(surah);
             if (p == null || p.first == null || wanted != 0) return wanted != 0 ? wanted : surah * 1000 + 1;
             if (anchor >= 0) return p.keys[anchor];
@@ -608,8 +778,46 @@ public class MushafReader extends Activity {
         /** the first word of the top line, 0 while the surah's name is still in sight */
         int word() {
             Part p = parts.get(surah);
+            if (p != null && spoken / 1000 == surah) return start(p, spoken);
             if (anchor >= 0) return anchor;
             return p == null || p.first == null || y < above(p) ? 0 : p.first[line(p)];
+        }
+
+        /** where an ayah's words begin */
+        private int start(Part p, int key) {
+            int i = 0;
+            while (p.keys[i] != key) i++;
+            return i;
+        }
+
+        /** how far the sheet still is from having the words now heard a third of the way down */
+        private float away(long now) {
+            if (now - listened > 200_000_000L || voice == null) {   // five looks a second at the player's clock are enough
+                listened = now;
+                part = voice == null || opening ? 0 : Math.min(1, voice.getCurrentPosition() / (float) Math.max(1, voice.getDuration()));
+            }
+            int s = spoken / 1000;
+            Part p = parts.get(s);
+            if (Math.abs(s - surah) > 1) { go(); return 0; }
+            if (p == null || p.first == null || parts.get(surah) == null) { ask(s); return 0; }
+            int from = start(p, spoken), to = from;
+            while (to < p.keys.length && p.keys[to] == spoken) to++;
+            float word = from + part * (to - from), line = 0;
+            while (line < p.first.length - 2 && p.first[(int) line + 1] <= word) line++;
+            int l = (int) line;
+            line += (word - p.first[l]) / (p.first[l + 1] - p.first[l]);
+            float at = above(p) + (opening ? -1 : line) * pitch() - tall() * .34f - y;
+            if (s > surah) at += height(parts.get(surah));
+            if (s < surah) at -= height(p);
+            if (Math.abs(at) > 2 * tall()) { go(); return 0; }
+            return at;
+        }
+
+        /** straight to the ayah heard, when it is too far to glide to */
+        private void go() {
+            int key = spoken;
+            open(key);
+            spoken = key;
         }
 
         void resize(int word) {
@@ -681,7 +889,10 @@ public class MushafReader extends Activity {
                 by = Math.abs(glide) < 1 ? glide : glide * Math.min(1, s * 9);
                 glide -= by;
             }
-            if (running) {
+            if (aloud) {
+                float far = away(now);
+                by = far * Math.min(1, s * 1.6f);
+            } else if (running) {
                 // larger letters put fewer words in a line and the lines further apart: the words keep their pace
                 float k = SIZES[size] / 92f;
                 by += SPEEDS[speed] * u * k * k * s;
@@ -689,7 +900,7 @@ public class MushafReader extends Activity {
             }
             if (!move(by) && by > 0) {
                 glide = 0;
-                if (running && ended()) { stop(); say(t("صدق الله العظيم", "The end of the Mushaf")); }
+                if (running && !aloud && ended()) { stop(); say(t("صدق الله العظيم", "The end of the Mushaf")); }
             }
             invalidate();
             ticking = running || glide != 0;
@@ -707,7 +918,10 @@ public class MushafReader extends Activity {
         private boolean move(float by) {
             Part p = parts.get(surah);
             if (p == null || p.first == null) return false;
-            if (by != 0) anchor = -1;
+            if (by != 0) {
+                anchor = -1;
+                if (!aloud) spoken = 0;
+            }
             y += by;
             while (y < 0) {
                 Part up = parts.get(surah - 1);
@@ -751,7 +965,7 @@ public class MushafReader extends Activity {
             // above the border: the part, the surah in its band, the ayah. The band waits while the surah's own is in sight
             MushafFine.above(c, juz(key), key % 1000, 60 * u, getWidth() - 60 * u, 54 * u, 72 * u, t.ink);
             if (crown == null || crowned != surah) crown = title(crowned = surah, theme, 900, 92);
-            shade.setAlpha(Math.round(255 * Math.max(0, Math.min(1, (y / u - 60) / 90))));
+            shade.setAlpha(key / 1000 != surah ? 0 : Math.round(255 * Math.max(0, Math.min(1, (y / u - 60) / 90))));
             if (c.isHardwareAccelerated()) post(MushafReader.this::see);   // not for the glass's own look at the page
             c.drawBitmap(crown, Math.round((getWidth() - crown.getWidth()) / 2f), Math.round(6 * u), shade);
         }
@@ -785,6 +999,20 @@ public class MushafReader extends Activity {
                 boolean end = to == p.words.length;
                 if (!end && to - from > 1) space = (room() - all) / (to - from - 1);   // both edges straight, as in the book
                 float x = end ? middle + (all + gap * (to - from - 1)) / 2 : getWidth() - SIDE * u;
+                if (spoken / 1000 == p.surah && !(aloud && opening)) {   // the ayah heard, lit as in the book
+                    float right = 0, left = 0, at = x;
+                    for (int i = from; i < to; i++) {
+                        if (p.keys[i] == spoken) {
+                            if (right == 0) right = at;
+                            left = at - wide(p, i);
+                        }
+                        at -= wide(p, i) + space;
+                    }
+                    if (right != 0) {
+                        lamp.setColor(look().highlight);
+                        c.drawRoundRect(left - gap / 2, up + line * .04f, right + gap / 2, up + line * .96f, 14 * u, 14 * u, lamp);
+                    }
+                }
                 for (int i = from; i < to; i++) {
                     x -= wide(p, i);
                     String w = p.words[i];
