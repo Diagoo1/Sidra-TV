@@ -41,7 +41,21 @@ final class MushafFine {
 
     static boolean simple(Context c) { return "plain".equals(Prefs.get(c, "mushaf_style", "")); }
 
-    private static synchronized void load(Context c) throws IOException {
+    /** how much smaller the simple look's letters are set beside the Hafs ones */
+    static final float LIGHTER = LIGHT_SIZE / SIZE;
+
+    static Typeface hafs() { return hafs; }
+
+    static String[] basmala(boolean simple) { return simple ? Mushaf.BASMALA.split(" ") : HAFS_BASMALA; }
+
+    /** a page's lines as its file gives them, in the words of the look asked for */
+    static String[] lines(Context c, int number, boolean simple) throws IOException {
+        load(c);
+        String[] lines = pages[number - 1].split("\n");
+        return simple ? relined(lines, read(c, "mushaf/" + number + ".txt")) : lines;
+    }
+
+    static synchronized void load(Context c) throws IOException {
         if (pages != null) return;
         hafs = Typeface.createFromAsset(c.getAssets(), "mushaf-fine/MushafHafs.ttf");
         surahs = Typeface.createFromAsset(c.getAssets(), "mushaf-fine/SurahNames.ttf");
@@ -107,7 +121,7 @@ final class MushafFine {
         return key.equals("36:22") && bare(a).equals("وما") && bare(b).equals("لي");
     }
 
-    private static Paint text(Typeface face, float size, int color) {
+    static Paint text(Typeface face, float size, int color) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
         p.setTypeface(face);
         p.setTextSize(size);
@@ -122,9 +136,7 @@ final class MushafFine {
         boolean simple = simple(c);
         String[] lines;
         try {
-            load(c);
-            lines = pages[number - 1].split("\n");
-            if (simple) lines = relined(lines, read(c, "mushaf/" + number + ".txt"));
+            lines = lines(c, number, simple);
         } catch (IOException | RuntimeException missing) { return false; }
         Typeface face = simple ? m.khatt : hafs;
         float base0 = simple ? LIGHT_SIZE : SIZE;
@@ -150,7 +162,7 @@ final class MushafFine {
             List<String> words = new ArrayList<>();
             List<Integer> keys = new ArrayList<>();
             boolean basmala = line.equals("b"), centred = basmala;
-            if (basmala) for (String w : simple ? Mushaf.BASMALA.split(" ") : HAFS_BASMALA) { words.add(w); keys.add(0); }
+            if (basmala) for (String w : basmala(simple)) { words.add(w); keys.add(0); }
             else {
                 String[] part = line.split("\t");
                 centred = part[1].equals("1");
@@ -259,6 +271,25 @@ final class MushafFine {
         c.drawText(word, left + b.width() + gap - a.left, base, p);
     }
 
+    /** "the ayah", written with the signs this font has */
+    private static final String AYAH = "\u0627\u0644\u0627\u0653\u064a\u064e\u0629";
+
+    /** above a sheet of any width, in the book's own lettering: the part at the right, the ayah at the left */
+    static void above(Canvas c, int juz, int ayah, float left, float right, float middle, float size, int ink) {
+        Paint p = text(parts, size, ink), word = text(hafs, size * .62f, ink), digits = new Paint(word);
+        digits.setTextSize(size * 1.05f);
+        digits.setFontFeatureSettings("'rlig' off, 'liga' off, 'calt' off");   // plain figures, not the sign that closes an ayah
+        StringBuilder n = new StringBuilder();
+        for (char d : String.valueOf(ayah).toCharArray()) n.append((char) ('\u0660' + d - '0'));
+        String part = String.valueOf((char) (0xe000 + juz)), number = n.toString();
+        Rect r = new Rect();
+        p.getTextBounds(part, 0, 1, r);
+        c.drawText(part, right - r.right, middle - r.exactCenterY(), p);
+        float base = middle + size * .16f;
+        c.drawText(number, left, base, digits);
+        c.drawText(AYAH, left + digits.measureText(number) + size * .16f, base, word);
+    }
+
     /** the part on the right, the page's surahs on the left, as printed */
     private static void heading(Canvas c, Mushaf m, int number, MushafThemeEngine.Theme t) {
         Paint j = text(parts, 50, t.ink);
@@ -290,16 +321,21 @@ final class MushafFine {
 
     private static void number(Canvas c, int number, int accent) {
         medallion(c, WIDTH / 2, HEIGHT - 27, 48, accent);
-        float size = number < 100 ? 56 : 46;
+        digits(c, number, WIDTH / 2, HEIGHT - 27, 1, accent);
+    }
+
+    /** a page's number, to stand in the medallion */
+    static void digits(Canvas c, int number, float x, float y, float k, int accent) {
+        float size = (number < 100 ? 56 : 46) * k;
         Paint p = text(hafs, size, accent);
         p.setFontFeatureSettings("'rlig' off, 'liga' off, 'calt' off");
         p.setTextAlign(Paint.Align.CENTER);
         StringBuilder s = new StringBuilder();
         for (char d : String.valueOf(number).toCharArray()) s.append((char) ('\u0660' + d - '0'));
-        c.drawText(s.toString(), WIDTH / 2, HEIGHT - 27 + size * .133f, p);
+        c.drawText(s.toString(), x, y + size * .133f, p);
     }
 
-    private static void band(Canvas c, RectF box, int surah, int accent, int ink) {
+    static void band(Canvas c, RectF box, int surah, int accent, int ink) {
         float half = box.width() / box.height() * 24;
         ornamentBand(c, box, half, accent);
         float size = box.height() * .62f;
@@ -521,6 +557,17 @@ final class MushafFine {
         if (edges == null) build(new RectF(3, 50, WIDTH - 3, HEIGHT - 13), 58);
         c.drawPath(vine, stroke(ink, .8f));
         c.drawPath(edges, stroke(ink, 1.15f));
+    }
+
+    /** the same border and medallion around a sheet of any size; the medallion's middle stands 14 above the lower edge */
+    static synchronized void border(Canvas c, RectF box, int ink) {
+        Path e = edges, v = vine;
+        build(box, 58);
+        c.drawPath(vine, stroke(ink, .8f));
+        c.drawPath(edges, stroke(ink, 1.15f));
+        edges = e;
+        vine = v;
+        medallion(c, box.centerX(), box.bottom - 14, 48, ink);
     }
 
     private static final float CORNER = 30;

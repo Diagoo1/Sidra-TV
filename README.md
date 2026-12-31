@@ -147,7 +147,8 @@ The signing key changed, so the old version cannot update itself: the new one in
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.23.2
+## What's new up to 0.25.0
+- **Read with automatic scrolling:** the Mushaf as one long page that moves by itself, at the speed and letter size you choose.
 - **A new Mushaf page:** decorated border and surah bands, ready with no download, and recitation with no gap between ayat.
 - **Your main date:** choose Hijri or Gregorian to come first and stand out.
 - **A screen saver that knows:** it comes when the TV is left, even inside an app, and never while a video is playing. It needs no Accessibility.

@@ -209,6 +209,7 @@ public class MushafActivity extends Activity {
         options.add(R.drawable.ic_book, ar ? "التفسير" : "Tafsir", () -> { closeOptions(); openTafsir(); });
         options.add(R.drawable.ic_q_words, ar ? "المعاني" : "Words", () -> { closeOptions(); openWords(); });
         options.add(R.drawable.ic_q_mark, ar ? "علامة" : "Bookmark", () -> { closeOptions(); bookmark(); });
+        options.add(R.drawable.ic_q_scroll, ar ? "نزول" : "Scroll", () -> { closeOptions(); openReader(); });
         FrameLayout.LayoutParams ol = new FrameLayout.LayoutParams(px(130), -2, Gravity.CENTER_VERTICAL | (ar ? Gravity.LEFT : Gravity.RIGHT));
         ol.leftMargin = ol.rightMargin = px(12);
         root.addView(options.view, ol);
@@ -1133,6 +1134,21 @@ public class MushafActivity extends Activity {
 
     // ---------- the menu ----------
 
+    /** the same words as one long sheet, from the ayah the reader is on */
+    private void openReader() {
+        stopSound();
+        startActivityForResult(new android.content.Intent(this, MushafReader.class).putExtra("ayah", chosen), 1);
+    }
+
+    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (mushaf == null || request != 1) return;
+        choice = number("mushaf_theme3", MushafThemeEngine.CLASSIC, MushafThemeEngine.AUTO, MushafThemeEngine.ALL.length - 1);
+        wear(MushafThemeEngine.resolve(this, choice));
+        redraw();   // the lettering may be the other one now
+        if (data != null) goTo(data.getIntExtra("ayah", chosen), mushaf.pageOf(data.getIntExtra("ayah", chosen)));
+    }
+
     private void closeMenu() {
         menu.setVisibility(View.GONE);
         menu.removeAllViews();
@@ -1250,6 +1266,8 @@ public class MushafActivity extends Activity {
     private void openMenu() {
         List<String> rows = new ArrayList<>();
         final List<Runnable> does = new ArrayList<>();
+        rows.add(ar ? "قراءة بنزول تلقائي" : "Read with automatic scrolling");
+        does.add(() -> { closeMenu(); openReader(); });
         rows.add(ar ? "تفسير الآية" : "Tafsir of the ayah");
         does.add(() -> { closeMenu(); openTafsir(); });
         rows.add(ar ? "معاني الكلمات" : "Word meanings");

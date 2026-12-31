@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.25.0
+- **Read with automatic scrolling:** the Mushaf's text as one long page that moves by itself while you read. Nine speeds, six letter sizes, both letterings and all the Mushaf's colours. Open it from the Mushaf's menu, or from an ayah's options.
+- **With the remote:** left and right change the speed, up and down move the text, OK stops. When you go back, the Mushaf opens at the ayah you reached.
+
 ## 0.24.0
 - **An app from your phone:** send an APK from Sidra Mobile 0.6.0. The TV shows its name and installs it only after you approve with the remote.
 - Only a paired phone can send, and never in guest mode. The app stores' edition does not install apps.

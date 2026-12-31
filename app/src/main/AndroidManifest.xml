@@ -114,6 +114,7 @@
         </receiver>
 
         <activity android:name=".MushafActivity" android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".MushafReader" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".WeatherActivity" android:exported="false" android:screenOrientation="landscape" />
         <activity android:name=".SendActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/Sidra.Clear" />
         <activity android:name=".BridgeActivity" android:exported="false" android:screenOrientation="landscape" />
