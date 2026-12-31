@@ -99,6 +99,72 @@ final class Installer {
         }
     }
 
+    // ---- an app sent from a paired phone: the system itself names it on the screen and asks before installing
+
+    private static final java.util.concurrent.atomic.AtomicBoolean taking = new java.util.concurrent.atomic.AtomicBoolean();
+    private static volatile int sentId = -1;
+    /** "" once it is installed, "wait" while the question is on the screen, otherwise why it was not installed */
+    private static volatile String sentState = "none";
+
+    static String sentState() { return sentState; }
+
+    /** null when an app of this size can be taken now, otherwise why not */
+    static String refuse(Context c, long size) {
+        if (size <= 0) return "notapk";
+        if (c.getFilesDir().getUsableSpace() < size + (100L << 20)) return "space";
+        if (allowed(c)) return null;
+        try { c.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (RuntimeException noSuchPage) { return "refused"; }
+        return "allow";
+    }
+
+    static String take(Context c, InputStream in, long size) {
+        String no = refuse(c, size);
+        if (no != null) return no;
+        if (!taking.compareAndSet(false, true)) return "busy";
+        PackageInstaller.Session s = null;
+        try {
+            PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            sp.setSize(size);
+            int id = pi.createSession(sp);
+            s = pi.openSession(id);
+            try (OutputStream out = s.openWrite("app.apk", 0, size)) {
+                byte[] buf = new byte[64 * 1024];
+                long left = size;
+                for (int n; left > 0; left -= n) {
+                    if ((n = in.read(buf, 0, (int) Math.min(buf.length, left))) <= 0) throw new java.io.IOException("cut");
+                    out.write(buf, 0, n);
+                }
+                s.fsync(out);
+            }
+            sentId = id;
+            sentState = "wait";
+            s.commit(PendingIntent.getBroadcast(c, id, new Intent(c, InstallResult.class).putExtra("sent", true), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender());
+            s.close();
+            return null;
+        } catch (java.io.IOException | RuntimeException e) {
+            if (s != null) try { s.abandon(); } catch (RuntimeException ignored) { }   // half an app is not kept
+            return "cut";
+        } finally {
+            taking.set(false);
+        }
+    }
+
+    private static String why(int status, String said) {
+        if (status == PackageInstaller.STATUS_SUCCESS) return "";
+        if (said != null && said.contains("SPLIT")) return "split";
+        if (said != null && said.contains("DOWNGRADE")) return "conflict";
+        switch (status) {
+            case PackageInstaller.STATUS_FAILURE_ABORTED: return "declined";
+            case PackageInstaller.STATUS_FAILURE_STORAGE: return "space";
+            case PackageInstaller.STATUS_FAILURE_INVALID: return "notapk";
+            case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE: return "incompatible";
+            case PackageInstaller.STATUS_FAILURE_CONFLICT: return "conflict";
+            default: return "refused";
+        }
+    }
+
     /** the system asks for the person's OK on the install; this passes that request on to the screen */
     public static class InstallResult extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
@@ -106,6 +172,10 @@ final class Installer {
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent go = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (go != null) c.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            }
+            if (i.getBooleanExtra("sent", false)) {
+                if (i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1) == sentId) sentState = why(status, i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
                 return;
             }
             Updater.Listener l = watching;

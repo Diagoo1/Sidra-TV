@@ -231,6 +231,7 @@ public final class PhoneService extends Service {
                 case "/api/backup": backup(out); return;
                 case "/api/restore": if (!p[0].equals("POST") || !receive(in, length)) body = "{\"ok\":false}"; break;
                 case "/api/photo": if (!p[0].equals("POST") || !photo(in, length)) body = "{\"ok\":false}"; break;
+                case "/api/app": body = app(p[0].equals("POST"), in, length, a.get("size")); break;
                 case "/api/key":
                     if(!key(a.get("k")))body="{\"ok\":false,\"unavailable\":true}";
                     break;
@@ -391,6 +392,17 @@ public final class PhoneService extends Service {
         Prefs.put(this, "bg_stamp", String.valueOf(System.currentTimeMillis()));
         Prefs.bump(this);
         return true;
+    }
+
+    /** an app from the phone. GET with a size asks whether it can come, POST brings it, a plain GET says what became of it */
+    private String app(boolean brings, InputStream in, int length, String size) {
+        if (Scenes.guests(this)) return "{\"ok\":false,\"reason\":\"guests\"}";
+        if (brings || size != null) {
+            if (!canShow()) return answer("perm");
+            return answer(brings ? Installer.take(this, in, length) : Installer.refuse(this, Long.parseLong(size)));
+        }
+        String at = Installer.sentState();
+        return at.equals("wait") ? "{\"ok\":true,\"wait\":true}" : answer(at.isEmpty() ? null : at);
     }
 
     private static void send(OutputStream out, String type, byte[] body) throws IOException {

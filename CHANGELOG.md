@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.24.0
+- **An app from your phone:** send an APK from Sidra Mobile 0.6.0. The TV shows its name and installs it only after you approve with the remote.
+- Only a paired phone can send, and never in guest mode. The app stores' edition does not install apps.
+
 ## 0.23.3
 - **Supporters:** a new page under About for the people who stood behind the app.
 - **Show or hide (since 0.23.2):** choose whether the clock, the date and the cards show on the home and on the screen saver.

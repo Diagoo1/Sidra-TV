@@ -16,5 +16,9 @@ final class Installer {
         Updater.post(l, "found", (ar ? "متاح " : "Available: ") + tag.replace("v", ""));
     }
 
+    static String sentState() { return "store"; }
+    static String refuse(Context c, long size) { return "store"; }
+    static String take(Context c, java.io.InputStream in, long size) { return "store"; }
+
     static String where(boolean ar) { return ar ? "حدّث سِدرة من المتجر الذي نزّلتها منه" : "Update Sidra from the store you got it from"; }
 }
