@@ -70,6 +70,10 @@
 
 ![The Mushaf](mushaf.jpg)
 
+### Mushaf with automatic scrolling
+
+![Mushaf with automatic scrolling](mushaf-scroll.jpg)
+
 ### Tafsir
 
 ![Tafsir](mushaf-tafsir.jpg)

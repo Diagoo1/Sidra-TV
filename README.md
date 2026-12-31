@@ -140,6 +140,8 @@ The signing key changed, so the old version cannot update itself: the new one in
 | **Atmosphere**: photos, glass and sound that follow dawn, day, sunset, night, Friday, Ramadan and Eid | **Depth scenes**: a glass clock behind the mountain on Home and the Screensaver. Mix rotates the downloaded scenes. |
 | <img src="docs/screenshots/en/mushaf.jpg" alt="The Mushaf" width="100%"> | <img src="docs/screenshots/en/quran-library.jpg" alt="Quran library" width="100%"> |
 | **The Mushaf**: the Madinah pages as they are, turned like a book, with recitation | **Quran library**: reciters with their pictures, whole or rare recordings |
+| <img src="docs/screenshots/en/mushaf-scroll.jpg" alt="Mushaf with automatic scrolling" width="100%"> | <img src="docs/screenshots/en/mushaf-index.jpg" alt="The Mushaf's index" width="100%"> |
+| **Automatic scrolling**: the Mushaf moves up by itself while you read, in the size and speed you choose | **The Mushaf's index**: by surah or juz, and back to where you stopped |
 | <img src="docs/screenshots/en/gallery.jpg" alt="Backgrounds gallery" width="100%"> | <img src="docs/screenshots/en/control.jpg" alt="Control centre" width="100%"> |
 | **Backgrounds**: a library you download from, your own photos, or a random mix | **Control centre**: Wi-Fi name, sound, calm sleep, screensaver and more |
 | <img src="docs/screenshots/en/screensaver.jpg" alt="Screensaver" width="100%"> | <img src="docs/screenshots/en/stories.jpg" alt="Quran stories" width="100%"> |
