@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.27.0
+- **Reading statistics:** a new button in the Mushaf's index shows how many ayat you read and how many you heard, as bars for the day, the week and the month, with your reading days in a row.
+- **An honest number:** a page counts once it has stayed open for 20 seconds, and in automatic scrolling an ayah counts after it has gone past. Turning pages quickly counts nothing.
+- **Yours alone:** each profile has its own numbers. They stay on the TV and in your backup. Counting starts with this version.
+
 ## 0.26.0
 - **Listen while it scrolls:** in the scrolling Mushaf choose Listen. The reciter reads, the text moves with the recitation, and the ayah heard is lit. Left and right go to the next or the previous ayah.
 - **Easier to find:** automatic scrolling is now a button in the Mushaf's index.

@@ -411,6 +411,7 @@ final class PhoneControl {
            .put("mushaf_mark", Prefs.get(c, "mushaf_mark", "0"))
            .put("mushaf_reciter", Prefs.number(c, "mushaf_reciter", 0, 0, 12))
            .put("reader", reader)
+           .put("stats", ReadLog.json(c))
            .put("mushaf_tafsir", Prefs.get(c, "mushaf_tafsir", "0"))
            .put("reciter_id", Prefs.get(c, "reciter_id", ""))
            .put("reciter_name", Prefs.get(c, "reciter_name", ""))

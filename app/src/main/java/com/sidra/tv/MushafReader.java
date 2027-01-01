@@ -450,6 +450,7 @@ public class MushafReader extends Activity {
         turn++;
         if (opening) opening = false;
         else {
+            ReadLog.add(this, 0, 1);
             int key = after(sheet.spoken);
             if (key == 0) {
                 stop();
@@ -549,7 +550,7 @@ public class MushafReader extends Activity {
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN, ok = k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER;
         if (index != null) {
             if (k != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e);
-            if (!down) closeIndex();
+            if (!down && !index.back()) closeIndex();
             return true;
         }
         if (aloud && k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -629,6 +630,7 @@ public class MushafReader extends Activity {
         private float part;         // how much of it has been heard, 0 to 1
         private long listened, before;
         private boolean ticking;
+        private int counted = -1;   // the ayat gone past the top, out of the whole Quran; -1 until the sheet moves from where it was opened
 
         Sheet(Context c) {
             super(c);
@@ -732,6 +734,7 @@ public class MushafReader extends Activity {
             surah = key / 1000;
             y = glide = 0;
             anchor = -1;
+            counted = -1;
             spoken = 0;
             ask(surah);
             settle();
@@ -781,6 +784,21 @@ public class MushafReader extends Activity {
             if (p != null && spoken / 1000 == surah) return start(p, spoken);
             if (anchor >= 0) return anchor;
             return p == null || p.first == null || y < above(p) ? 0 : p.first[line(p)];
+        }
+
+        /** the ayat that have gone up past the top, counted through the whole Quran */
+        private int gone() {
+            Part p = parts.get(surah);
+            if (p == null || p.first == null || wanted != 0) return -1;
+            int line = Math.max(0, Math.min(p.first.length - 1, (int) ((y - above(p)) / pitch())));
+            return line == p.first.length - 1 ? mushaf.through(p.keys[p.keys.length - 1]) : mushaf.through(p.keys[p.first[line]]) - 1;
+        }
+
+        /** counts as read what went past by itself; what the keys moved, or the reciter, only moves the mark */
+        private void count(boolean read, int now) {
+            if (now <= counted) return;
+            if (read && counted >= 0) ReadLog.add(MushafReader.this, now - counted, 0);
+            counted = now;
         }
 
         /** where an ayah's words begin */
@@ -900,8 +918,9 @@ public class MushafReader extends Activity {
             }
             if (!move(by) && by > 0) {
                 glide = 0;
-                if (running && !aloud && ended()) { stop(); say(t("صدق الله العظيم", "The end of the Mushaf")); }
+                if (running && !aloud && ended()) { count(true, 6236); stop(); say(t("صدق الله العظيم", "The end of the Mushaf")); }
             }
+            count(running && !aloud && glide == 0, gone());
             invalidate();
             ticking = running || glide != 0;
             if (ticking) Choreographer.getInstance().postFrameCallback(this);

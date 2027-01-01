@@ -149,7 +149,8 @@ The signing key changed, so the old version cannot update itself: the new one in
 
 <p align="center"><a href="docs/screenshots/en/README.md"><img src="https://raw.githubusercontent.com/Diagoo1/Sidra-TV/badges/screens-en.png" alt="See every screen" height="58"></a></p>
 
-## What's new up to 0.26.0
+## What's new up to 0.27.0
+- **Reading statistics:** how many ayat you read and heard in the day, the week and the month, as bars, and your days in a row.
 - **Listen while it scrolls:** the Mushaf's text moves with the reciter, and the ayah heard is lit.
 - **Read with automatic scrolling:** the Mushaf as one long page that moves by itself, at the speed and letter size you choose.
 - **A new Mushaf page:** decorated border and surah bands, ready with no download, and recitation with no gap between ayat.

@@ -135,6 +135,13 @@ final class Mushaf {
         return ayahPage[s][a - 1];
     }
 
+    /** how many ayat this page is counted for: one that runs over the edge belongs to one page only */
+    int ayatOn(int page) {
+        int n = 0;
+        for (int s = 1; s <= 114; s++) for (int p : ayahPage[s]) if (p == page) n++;
+        return n;
+    }
+
     /** 1..30 */
     int juzOfPage(int page) {
         int j = 0;

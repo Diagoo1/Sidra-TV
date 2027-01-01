@@ -35,15 +35,18 @@ final class MushafIndex extends FrameLayout {
     private static final int[] MADANI = {2, 3, 4, 5, 8, 9, 13, 22, 24, 33, 47, 48, 49, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 76, 98, 99, 110};
     private static final float RADIUS = 18;
 
-    private final float u;
+    final float u;
     private final boolean ar;
     private final Mushaf mushaf;
-    private final MushafThemeEngine.Theme look;
+    final MushafThemeEngine.Theme look;
     private final Pick pick;
-    private final int accent, onAccent, titles;
+    final int accent, onAccent, titles;
     private final GlideScroll scroll;
     private final TextView[] tabs = new TextView[2];
     private final TextView resume;
+    private final LinearLayout column;
+    private final TextView numbers;
+    private MushafStats stats;
     private LinearLayout surahs, juz;
     private int shown = -1;
 
@@ -78,7 +81,7 @@ final class MushafIndex extends FrameLayout {
             }
         }, new LayoutParams(-1, -1));
 
-        LinearLayout column = new LinearLayout(c);
+        column = new LinearLayout(c);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
         column.setPadding(0, px(46), 0, px(40));
@@ -136,6 +139,19 @@ final class MushafIndex extends FrameLayout {
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(px(370), px(58));
         fl.setMargins(px(10), 0, px(10), 0);
         row.addView(flow, fl);
+        numbers = text(Fonts.bold(c), 25, titles);
+        numbers.setText(ar ? "إحصائيات القراءة" : "Reading statistics");
+        button(numbers, false);
+        sign(numbers, R.drawable.ic_q_stats);
+        numbers.setOnClickListener(v -> {
+            stats = new MushafStats(c, this);
+            addView(stats, new LayoutParams(-1, -1));
+            column.setVisibility(INVISIBLE);
+            stats.ready();
+        });
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(px(340), px(58));
+        nl.setMargins(px(10), 0, px(10), 0);
+        row.addView(numbers, nl);
         LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
         wl.topMargin = px(16);
         column.addView(row, wl);
@@ -154,9 +170,19 @@ final class MushafIndex extends FrameLayout {
     /** the remote starts on the way back to where the reader was: one press of OK */
     void ready() { resume.requestFocus(); }
 
-    private int px(float v) { return Math.round(v * u); }
+    /** from the statistics back to the index; false when they are not open */
+    boolean back() {
+        if (stats == null) return false;
+        column.setVisibility(VISIBLE);
+        numbers.requestFocus();
+        removeView(stats);
+        stats = null;
+        return true;
+    }
 
-    private TextView text(android.graphics.Typeface face, float size, int colour) {
+    int px(float v) { return Math.round(v * u); }
+
+    TextView text(android.graphics.Typeface face, float size, int colour) {
         TextView t = new TextView(getContext());
         t.setTypeface(face);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, (size * u) * Fonts.k);
@@ -166,7 +192,7 @@ final class MushafIndex extends FrameLayout {
         return t;
     }
 
-    private GradientDrawable plate(int fill, int edge, float width) {
+    GradientDrawable plate(int fill, int edge, float width) {
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(RADIUS * u);
         g.setColor(fill);
@@ -175,7 +201,7 @@ final class MushafIndex extends FrameLayout {
     }
 
     /** the darker gold of whatever the remote is on */
-    private int deepGold() { return look.light ? 0xFF8A6A22 : look.gold; }
+    int deepGold() { return look.light ? 0xFF8A6A22 : look.gold; }
 
     private void button(final TextView b, final boolean filled) {
         b.setFocusable(true);
@@ -211,7 +237,7 @@ final class MushafIndex extends FrameLayout {
         }
     }
 
-    private void raise(View v) {
+    void raise(View v) {
         v.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View w, Outline o) {
                 o.setRoundRect(0, 0, w.getWidth(), w.getHeight(), RADIUS * u);
@@ -220,7 +246,7 @@ final class MushafIndex extends FrameLayout {
         });
     }
 
-    private void lift(View v, boolean up) {
+    void lift(View v, boolean up) {
         v.setElevation(up ? px(14) : 0);
         v.animate().scaleX(up ? 1.035f : 1f).scaleY(up ? 1.035f : 1f).setDuration(120).start();
     }

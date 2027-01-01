@@ -579,6 +579,7 @@ public class MushafActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (mushaf != null && choice == MushafThemeEngine.AUTO) wear(MushafThemeEngine.resolve(this, choice));
+        if (mushaf != null) handler.post(reading);
     }
 
     private void wear(int look) {
@@ -614,7 +615,32 @@ public class MushafActivity extends Activity {
         Prefs.put(this, "mushaf_ayah", String.valueOf(chosen));
     }
 
-    @Override protected void onPause() { save(); super.onPause(); }
+    @Override protected void onPause() {
+        handler.removeCallbacks(reading);
+        save();
+        super.onPause();
+    }
+
+    /** the seconds a page must stay open to count as read: turning through the pages counts nothing */
+    private static final int READ = 20;
+    private int openPage, openFor;
+
+    /** a look every second at the open pages; of two facing ones the left is counted after as long again */
+    private final Runnable reading = new Runnable() {
+        @Override public void run() {
+            handler.postDelayed(this, 1000);
+            if (index != null || chooser != null || menu.getVisibility() == View.VISIBLE || playing && !paused) return;
+            if (right != openPage) {
+                openPage = right;
+                openFor = 0;
+            }
+            openFor++;
+            if (openFor == READ) ReadLog.add(MushafActivity.this, mushaf.ayatOn(right), 0);
+            if (openFor == 2 * READ && !single && right < Mushaf.PAGES) ReadLog.add(MushafActivity.this, mushaf.ayatOn(right + 1), 0);
+        }
+    };
+
+    private void heard() { ReadLog.add(this, 0, 1); }
 
     /** the recitation pauses for the prayer and goes on after it, unless the reader touched it meanwhile */
     private final Brain.Voice voice = new Brain.Voice() {
@@ -677,7 +703,7 @@ public class MushafActivity extends Activity {
         }
         if (index != null) {
             if (k != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(e);
-            if (e.getAction() == KeyEvent.ACTION_UP) { if (indexFirst) finish(); else closeIndex(); }
+            if (e.getAction() == KeyEvent.ACTION_UP) { if (!index.back()) { if (indexFirst) finish(); else closeIndex(); } }
             return true;
         }
         if (book.arriving()) {
@@ -967,6 +993,7 @@ public class MushafActivity extends Activity {
         if (basmala) basmala = false;
         else if (times + 1 < repeat) times++;
         else {
+            heard();
             times = 0;
             chosen++;
             lit = true;
@@ -1056,6 +1083,7 @@ public class MushafActivity extends Activity {
     /** the recording has run into the next ayah */
     private void passed() {
         if (++times < repeat) { seek(chosen % 1000); return; }
+        heard();
         if (until != 0 && chosen >= until) { until = 0; stopSound(); openTafsir(); return; }
         times = 0;
         chosen++;
@@ -1098,6 +1126,7 @@ public class MushafActivity extends Activity {
             player.start();
             return;
         }
+        heard();
         int s = chosen / 1000, a = chosen % 1000;
         // a session's passage is done: the tafsir follows
         if (until != 0 && chosen >= until) { until = 0; stopSound(); openTafsir(); return; }

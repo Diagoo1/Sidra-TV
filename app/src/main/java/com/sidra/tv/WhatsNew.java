@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.26.0";
+    static final String FOR = "0.27.0";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
-                "المصحف مع القارئ: ينزل النص مع التلاوة، والآية التي تُتلى مظلّلة.",
-                "تجد النزول التلقائي في فهرس المصحف، ثم اختر: استماع.",
-                "ومن تطبيق الهاتف: التشغيل والسرعة وحجم الخط."
+                "إحصائيات القراءة: كم آية قرأت وكم استمعت، في اليوم والأسبوع والشهر.",
+                "تجدها في فهرس المصحف، ومعها عدد أيام القراءة المتتالية.",
+                "يبدأ العدّ من اليوم، ويبقى على تلفزيونك."
         } : new String[] {
-                "The Mushaf follows the reciter: the text moves with the recitation and the ayah heard is lit.",
-                "Automatic scrolling is now in the Mushaf's index. Then choose Listen.",
-                "From the phone app: start, speed and letter size."
+                "Reading statistics: the ayat you read and heard in the day, the week and the month.",
+                "Find them in the Mushaf's index, with your reading days in a row.",
+                "Counting starts today, and the numbers stay on your TV."
         };
     }
 }
