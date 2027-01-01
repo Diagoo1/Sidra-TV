@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.27.0";
+    static final String FOR = "0.27.1";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
+                "إصلاح أرقام الآيات: كانت تظهر معكوسة أو في دائرتين على Android 11 وما قبله.",
                 "إحصائيات القراءة: كم آية قرأت وكم استمعت، في اليوم والأسبوع والشهر.",
-                "تجدها في فهرس المصحف، ومعها عدد أيام القراءة المتتالية.",
-                "يبدأ العدّ من اليوم، ويبقى على تلفزيونك."
+                "تجدها في فهرس المصحف، ومعها عدد أيام القراءة المتتالية."
         } : new String[] {
+                "Ayah numbers fixed: on Android 11 and older they came out reversed or in two circles.",
                 "Reading statistics: the ayat you read and heard in the day, the week and the month.",
-                "Find them in the Mushaf's index, with your reading days in a row.",
-                "Counting starts today, and the numbers stay on your TV."
+                "Find them in the Mushaf's index, with your reading days in a row."
         };
     }
 }

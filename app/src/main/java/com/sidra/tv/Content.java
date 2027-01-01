@@ -25,6 +25,7 @@ final class Content {
     static synchronized CharSequence numbered(Context c, String text, boolean quran) {
         if (!quran) return text;
         if (ornaments == null) ornaments = android.graphics.Typeface.createFromAsset(c.getAssets(), "mushaf-fine/MushafHafs.ttf");
+        text = MushafFine.signs(text, ornaments);
         android.text.SpannableString s = new android.text.SpannableString(text);
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("[\u0660-\u0669]+").matcher(text);
         while (m.find()) s.setSpan(new FontSpan(ornaments), m.start(), m.end(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

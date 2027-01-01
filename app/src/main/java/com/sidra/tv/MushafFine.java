@@ -17,6 +17,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The Mushaf's page: a border, surah bands and page medallion drawn here (from the same author's Kafr Saad app), and the
@@ -52,7 +54,27 @@ final class MushafFine {
     static String[] lines(Context c, int number, boolean simple) throws IOException {
         load(c);
         String[] lines = pages[number - 1].split("\n");
-        return simple ? relined(lines, read(c, "mushaf/" + number + ".txt")) : lines;
+        if (simple) lines = relined(lines, read(c, "mushaf/" + number + ".txt"));
+        for (int i = 0; i < lines.length; i++) lines[i] = signs(lines[i], hafs);
+        return lines;
+    }
+
+    private static final Pattern FIGURES = Pattern.compile("[\u0660-\u0669]{2,}");
+    private static Boolean backwards;
+
+    /**
+     * Android 11 and older hand the font a number's figures last first, so 45 closed its ayah as 54 and 154 fell into two
+     * signs. There the figures are turned beforehand; the device is asked by measuring, one sign or two.
+     */
+    static synchronized String signs(String text, Typeface hafs) {
+        if (backwards == null) {
+            Paint p = text(hafs, 100, 0);
+            backwards = p.measureText("\u0661\u0665\u0664") > 1.5f * p.measureText("\u0661");
+        }
+        if (!backwards) return text;
+        StringBuilder b = new StringBuilder(text);
+        for (Matcher m = FIGURES.matcher(text); m.find(); ) b.replace(m.start(), m.end(), new StringBuilder(m.group()).reverse().toString());
+        return b.toString();
     }
 
     static synchronized void load(Context c) throws IOException {

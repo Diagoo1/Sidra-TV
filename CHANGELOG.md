@@ -2,6 +2,9 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.27.1
+- **Urgent fix for ayah numbers:** on Android 11 and older, ayah numbers came out reversed (45 as 54) and many above 100 split into two circles. They are right again in the Mushaf, automatic scrolling, stories and adhkar. The text of the ayat was never affected.
+
 ## 0.27.0
 - **Reading statistics:** a new button in the Mushaf's index shows how many ayat you read and how many you heard, as bars for the day, the week and the month, with your reading days in a row.
 - **An honest number:** a page counts once it has stayed open for 20 seconds, and in automatic scrolling an ayah counts after it has gone past. Turning pages quickly counts nothing.
