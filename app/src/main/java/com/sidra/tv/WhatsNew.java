@@ -8,7 +8,7 @@ final class WhatsNew {
     private WhatsNew() { }
 
     /** the version these lines were written for; app/build.gradle compares it with VERSION */
-    static final String FOR = "0.27.1";
+    static final String FOR = "0.27.2";
 
     /** true once per version, and never on a first install */
     static boolean due(Context c) {
@@ -27,13 +27,13 @@ final class WhatsNew {
 
     static String[] lines(boolean ar) {
         return ar ? new String[] {
+                "الرقابة الأبوية: اجعل «إعدادات سِدرة» مفتوحة ليُطلب الرمز للتطبيقات المقفلة وحدها.",
                 "إصلاح أرقام الآيات: كانت تظهر معكوسة أو في دائرتين على Android 11 وما قبله.",
-                "إحصائيات القراءة: كم آية قرأت وكم استمعت، في اليوم والأسبوع والشهر.",
-                "تجدها في فهرس المصحف، ومعها عدد أيام القراءة المتتالية."
+                "إحصائيات القراءة: كم آية قرأت وكم استمعت، في اليوم والأسبوع والشهر."
         } : new String[] {
+                "Parental Control: set “Sidra's settings” to Free and only the locked apps ask for the PIN.",
                 "Ayah numbers fixed: on Android 11 and older they came out reversed or in two circles.",
-                "Reading statistics: the ayat you read and heard in the day, the week and the month.",
-                "Find them in the Mushaf's index, with your reading days in a row."
+                "Reading statistics: the ayat you read and heard in the day, the week and the month."
         };
     }
 }

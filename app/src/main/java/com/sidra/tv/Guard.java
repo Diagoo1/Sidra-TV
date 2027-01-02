@@ -20,7 +20,7 @@ import java.util.Set;
 
 /**
  * Parental control: one 4-digit PIN for the whole box (not per profile, so a child's profile cannot change it), a list of apps that ask for it
- * before opening, and the settings, which ask for it too. The first profile is the manager's; each other profile can be given its own limits.
+ * before opening, and the settings, which ask for it too unless the manager leaves them open. The first profile is the manager's; each other profile can be given its own limits.
  * Every way of opening an app (the home, search, the phone, the remote's buttons) goes through here. The PIN is kept as a salted hash.
  * It guards what is opened through Sidra only.
  */
@@ -91,7 +91,7 @@ final class Guard {
     /** the apps this profile does not see at all */
     static Set<String> blocked(Context c) { int p = Prefs.profile(c); return hasPin(c) && p > 0 ? csv(c, "p" + p + "_block") : new LinkedHashSet<>(); }
 
-    static boolean settingsOpen(Context c, int profile) { return profile > 0 && sp(c).getBoolean("p" + profile + "_settings", false); }
+    static boolean settingsOpen(Context c, int profile) { return sp(c).getBoolean("p" + profile + "_settings", false); }
     static void setSettingsOpen(Context c, int profile, boolean v) { sp(c).edit().putBoolean("p" + profile + "_settings", v).apply(); }
     static boolean mayEdit(Context c, int profile) { return profile == 0 || sp(c).getBoolean("p" + profile + "_edit", true); }
     static void setMayEdit(Context c, int profile, boolean v) { sp(c).edit().putBoolean("p" + profile + "_edit", v).apply(); }

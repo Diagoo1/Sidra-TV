@@ -2,6 +2,10 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.27.2
+- **The PIN for apps only:** a new choice in Parental Control, “Sidra's settings”: set it to Free and only the locked apps ask for the PIN. Parental control, backup, cleanup and profile limits still ask.
+- Searching the settings no longer opens the Parental Control page without the PIN.
+
 ## 0.27.1
 - **Urgent fix for ayah numbers:** on Android 11 and older, ayah numbers came out reversed (45 as 54) and many above 100 split into two circles. They are right again in the Mushaf, automatic scrolling, stories and adhkar. The text of the ayat was never affected.
 
