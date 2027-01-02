@@ -825,7 +825,7 @@ final class PhoneControl {
                 JSONObject cfgObj = post.optJSONObject("config");
                 if (cfgObj != null) {
                     FloatingCardsConfig next = FloatingCardsConfig.fromJson(cfgObj);
-                    // a phone that does not know the two text choices leaves them out: keep what the television has
+                    // a phone that does not know the text choices leaves them out: keep what the television has
                     org.json.JSONArray sent = cfgObj.optJSONArray("cards");
                     for (int i = 0; sent != null && i < next.cards.size(); i++) {
                         FloatingCardsConfig.CardSpec card = next.cards.get(i);
@@ -833,6 +833,7 @@ final class PhoneControl {
                         for (FloatingCardsConfig.CardSpec old : FloatingCardsConfig.load(c).cards) {
                             if (raw == null || !old.id.equals(card.id)) continue;
                             if (!raw.has("text_pct")) card.textPct = old.textPct;
+                            if (!raw.has("frame_pct")) { card.framePct = old.framePct; card.textBase = old.textBase; }
                             if (!raw.has("line_gap_pct")) card.gapPct = old.gapPct;
                         }
                     }

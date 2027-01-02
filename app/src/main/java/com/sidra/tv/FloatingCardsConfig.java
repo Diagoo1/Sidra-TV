@@ -65,7 +65,9 @@ final class FloatingCardsConfig {
         int opacity = 82;         // 5..100
         int backing = -1;         // -1 follows glass style, 0..100 flat background opacity
         float fontScale = 0.90f;  // 0.70..1.50
-        int textPct = 100;         // 70..200: the words and figures alone, on top of the card size
+        int textPct = 100;         // 50..200: the words and figures alone, on top of the card size
+        int framePct = 0;          // 0: the card grows with its text. Else its size is fixed, as it was with the text at this percent
+        float textBase = 1f;       // the card size when it was fixed: later card sizes leave the text alone
         int gapPct = 0;            // -25..40: lines closer or farther, in percent of the text height
         int textColor = 0xFFF5F1E8;
         int accentColor = 0xFFD9B25F;
@@ -97,6 +99,8 @@ final class FloatingCardsConfig {
             o.put("backing_pct", backing);
             o.put("font_scale", Math.round(fontScale * 100f) / 100.0);
             o.put("text_pct", textPct);
+            o.put("frame_pct", framePct);
+            o.put("text_base", Math.round(textBase * 100f) / 100.0);
             o.put("line_gap_pct", gapPct);
             o.put("text_color", String.format("#%06X", textColor & 0xFFFFFF));
             o.put("accent_color", String.format("#%06X", accentColor & 0xFFFFFF));
@@ -144,7 +148,9 @@ final class FloatingCardsConfig {
             s.opacity = clampInt(o.optInt("opacity", 82), 5, 100);
             s.backing = clampInt(o.optInt("backing_pct", -1), -1, 100);
             s.fontScale = clampFloat((float) o.optDouble("font_scale", 0.90), 0.70f, 1.50f);
-            s.textPct = clampInt(o.optInt("text_pct", 100), 70, 200);
+            s.textPct = clampInt(o.optInt("text_pct", 100), 50, 200);
+            s.framePct = o.optInt("frame_pct", 0) <= 0 ? 0 : clampInt(o.optInt("frame_pct"), 50, 200);
+            s.textBase = clampFloat((float) o.optDouble("text_base", 1), 0.55f, 1.60f);
             s.gapPct = clampInt(o.optInt("line_gap_pct", 0), -25, 40);
             s.textColor = parseHexColor(o.optString("text_color", "#F5F1E8"), 0xFFF5F1E8);
             s.accentColor = parseHexColor(o.optString("accent_color", "#D9B25F"), 0xFFD9B25F);

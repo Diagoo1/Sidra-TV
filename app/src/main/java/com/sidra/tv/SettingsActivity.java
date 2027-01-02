@@ -859,27 +859,40 @@ public class SettingsActivity extends Activity {
                 true, false, () -> pick(lblSize, sizeLbls, selSz, i -> {
                     if (fc.cards.isEmpty()) fc.cards.add(firstCard);
                     firstCard.scale = sizeVals[i];
-                    firstCard.fontScale = Math.max(0.70f, Math.min(1.50f, sizeVals[i] + 0.10f));
+                    if (firstCard.framePct == 0) firstCard.fontScale = Math.max(0.70f, Math.min(1.50f, sizeVals[i] + 0.10f));
                     FloatingCardsConfig.save(this, fc);
                     FloatingCardsService.sync(this);
                 }));
             final String lblText = ar ? "حجم الخط والأرقام في الكارت" : "Card text and figures size";
-            final int[] textVals = {80, 90, 100, 115, 130, 150, 175, 200};
+            final int[] textVals = {50, 60, 70, 80, 90, 100, 115, 130, 150, 175, 200};
             final String[] textLbls = new String[textVals.length];
-            int curText = 2;
+            int curText = 5;
             for (int i = 0; i < textVals.length; i++) {
                 textLbls[i] = L.digits(this, textVals[i] + "%");
                 if (firstCard.textPct == textVals[i]) curText = i;
             }
             final int selText = curText;
             row(R.drawable.ic_shapes, lblText, L.digits(this, firstCard.textPct + "%"),
-                ar ? "يكبّر الأرقام والكلام وحدهما، ولا يتغيّر عند تغيير حجم الكارت" : "Enlarges the words and figures alone; changing the card size keeps it",
+                firstCard.framePct > 0
+                    ? (ar ? "يتغيّر الخط ويبقى الكارت كما هو. إن لم يكبر أكثر فقد امتلأ الكارت، فكبّر حجمه" : "The text changes and the card stays. If it grows no more the card is full: enlarge the card")
+                    : (ar ? "يكبر الكارت مع الخط. لتثبيته اختر «ثابت» من «مقاس الكارت مع الخط»" : "The card grows with the text. To hold it, choose Fixed under “Card when text changes”"),
                 true, false, () -> pick(lblText, textLbls, selText, i -> {
                     if (fc.cards.isEmpty()) fc.cards.add(firstCard);
                     for (FloatingCardsConfig.CardSpec s : fc.cards) s.textPct = textVals[i];
                     FloatingCardsConfig.save(this, fc);
                     FloatingCardsService.sync(this);
                 }));
+            final String lblFix = ar ? "مقاس الكارت مع الخط" : "Card when text changes";
+            row(R.drawable.ic_h_layout, lblFix, firstCard.framePct > 0 ? (ar ? "ثابت" : "Fixed") : (ar ? "يتبع الخط" : "Follows the text"),
+                ar ? "ثابت: تتحكم في حجم الكارت وحده، وحجم الخط والأرقام وحده" : "Fixed: the card's size and its text size are each set on their own",
+                false, false, () -> {
+                    if (fc.cards.isEmpty()) fc.cards.add(firstCard);
+                    final boolean fix = firstCard.framePct == 0;
+                    for (FloatingCardsConfig.CardSpec s : fc.cards) { s.framePct = fix ? s.textPct : 0; s.textBase = s.scale; }
+                    FloatingCardsConfig.save(this, fc);
+                    FloatingCardsService.sync(this);
+                    render(lblFix);
+                });
             final String lblGap = ar ? "المسافة بين الأسطر في الكارت" : "Space between the card's lines";
             final int[] gapVals = {-25, -15, 0, 20, 40};
             final String[] gapLbls = ar ? new String[]{"متقاربة جدًا", "متقاربة", "عادية", "متباعدة", "متباعدة جدًا"}

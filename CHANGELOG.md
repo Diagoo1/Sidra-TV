@@ -2,6 +2,11 @@
 
 [Back](README.md) · [عربي](CHANGELOG.ar.md)
 
+## 0.27.3
+- **The size of the figures alone:** a new choice for floating cards, “Card when text changes”: set it to Fixed to make the figures larger or smaller while the card stays, or to resize the card while the figures stay. The figures grow until the card is full.
+- Smaller text sizes for floating cards: 50, 60 and 70%.
+- The combined card no longer stretches across the whole screen.
+
 ## 0.27.2
 - **The PIN for apps only:** a new choice in Parental Control, “Sidra's settings”: set it to Free and only the locked apps ask for the PIN. Parental control, backup, cleanup and profile limits still ask.
 - Searching the settings no longer opens the Parental Control page without the PIN.
